@@ -1,7 +1,33 @@
-# Rapport – Normandie Panorama 12, provversion 4
+# Rapport – Normandie Panorama 12, provversion 5
 
 Byggd av Claude på Fredriks uppdrag, 24 december 2026, efter instruktionen "del 3" och tillägget.
-Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 1 och 2 på sin iPhone, inne i Claude-appen. Gyrot är inte provat på en riktig telefon med den nya länken än.
+Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 är inte provad på en telefon än.
+
+## Version 5 – vrida kroppen, karta, zoomratt och riktigt granatkast
+
+Byggd efter Fredriks lista och två skärmbilder med ritade fält.
+
+### FUNGERAR (provat här)
+- **Dra åt sidan vrider kroppen.** En fjärdedel av skärmen gav 21°. Går att ändra.
+- **Håll vid kanten = sidsteg. Tryck två gånger och håll = snabbare:** 0,9 m/s mot 0,18 m/s. Liggande aldrig över 5 % av springfarten.
+- **Överkanten:** gyroruta, ammunition och meny längst till höger. Under den kartan till vänster, och ställning och hälsa till höger. 17 delar är kontrollerade upprätt, och ingen ligger över någon annan.
+- **Överblickskartan** visar var man är och vart kroppen pekar. Norr är uppåt. Ett tryck visar hela banan. Fiender visas inte.
+- **Hinder:** 1 500 slumpade vandringar, 180 000 steg, vid murar, häckar, hus och staket. Ingen gick igenom.
+- **Geväret går inte in i häcken.** Hindret är nu lika brett som bladen, och pipan viks undan. Provat i 12 lägen.
+- **Siktet har bara ratten till höger.** Uppåt zoomar in, neråt zoomar ut, 1–4 gånger. Kulan träffar rätt på 100 m i alla provade zoomlägen.
+- **Granatkast med telefonen.** Skjutknappen blir en granat. Bilden står still medan man svingar (0,00° rörelse i provet). Uppmätt med låtsad telefon: hård sving 46 m, lugnare 22 m, sent släpp 23 m med låg bana. Släpp utan sving kastar inte.
+- **Träden i häckarna** är utbytta mot hela träd. Förut satt bladen bredvid stammen.
+
+### FUNGERAR INTE längre (avsiktligt)
+- **Siktet går inte att justera i höjd och sida.** Den övre ratten och pilarna är borta enligt önskemålet.
+
+### INTE TESTAT
+- **Kastet på en riktig telefon.** Kraften är inställd efter en påhittad sving och behöver troligen justeras.
+- **Hur mjukt spelet flyter**, och om vridningen känns lagom snabb.
+
+### Fel som proven hittade (rättade)
+- Ett mycket snabbt svep åt sidan kunde räknas som noll.
+- Kastets kraft berodde på hur snabbt bilden ritades. Nu används telefonens egna tidsstämplar.
 
 ## Version 4 – en egen länk
 
@@ -153,7 +179,7 @@ Alla tre hade sett rätt ut i en rapport som bara byggde på automatiska prov. D
 
 ## Återbruk – vad provet visade
 - **Återanvänt oförändrat:** studions effektmodul och gyroruta. De fungerade, men effektmodulen kräver att bilden läses in på ett visst sätt. Det stod ingenstans. Skriv in det i modulens beskrivning.
-- **Nya delar som kan användas igen:** frågan om gyro (`js/gyrolov.js`, ny i version 2), vägen från en app till Safari (`js/tillsafari.js`, ny i version 3), egen länk med låst paket (`js/paket.js`, `js/egenlank.js` och `verktyg/bygg_lank.mjs`, nya i version 4), kollision (`js/kollision.js`), fingerstyrning (`js/styrning.js`), introduktion (`js/intro.js`), sikte med rattar (`js/sikte.js`), inställningar (`js/installningar.js`), soldatens rörelselista (`js/klippkarta.js`) och testbanan.
+- **Nya delar som kan användas igen:** frågan om gyro (`js/gyrolov.js`, ny i version 2), vägen från en app till Safari (`js/tillsafari.js`, ny i version 3), överblickskarta (`js/oversikt.js`) och kast med telefonen (`js/kastsving.js`), nya i version 5, egen länk med låst paket (`js/paket.js`, `js/egenlank.js` och `verktyg/bygg_lank.mjs`, nya i version 4), kollision (`js/kollision.js`), fingerstyrning (`js/styrning.js`), introduktion (`js/intro.js`), sikte med rattar (`js/sikte.js`), inställningar (`js/installningar.js`), soldatens rörelselista (`js/klippkarta.js`) och testbanan.
 - De räknas som återanvändbara först när de har fungerat i ett spel till.
 
 ## Alla värden du kan ändra (Meny → Inställningar)
@@ -165,7 +191,8 @@ Alla tre hade sett rätt ut i en rapport som bara byggde på automatiska prov. D
 - Smyg (två tryck): 0,45 m/s
 - På knä: andel av gångfarten: 0,55 ×
 - Backa: 0,6 m/s
-- Sidled, andel av maxfart: 5 %
+- Sidsteg, andel av maxfart: 5 %
+- Snabbt sidsteg (två tryck), andel av maxfart: 25 % (ny i version 5)
 - Hur snabbt farten ökar: 3,2 m/s²
 - Hur snabbt man bromsar: 4,5 m/s²
 
@@ -177,7 +204,9 @@ Alla tre hade sett rätt ut i en rapport som bara byggde på automatiska prov. D
 **Fingerstyrning**
 - Hur långt man måste dra: 26 px
 - Håll in så här länge för att stanna (kortare = kort tryck): 0,5 s
-- Kantzon för sidsteg: så stor del av skärmens bredd på varje sida: 20 % (ny i version 2)
+- Kantzon för sidsteg: så stor del av skärmens bredd på varje sida: 17 %
+- Två tryck vid kanten: längsta tid emellan: 0,35 s (ny i version 5)
+- Vrid kroppen: ett drag över hela skärmen: 90° (ny i version 5)
 - Sikta med fingret (till höger om mitten) när gyro saknas: på
 - Känslighet när man siktar med fingret: 1 ×
 
@@ -189,13 +218,15 @@ Alla tre hade sett rätt ut i en rapport som bara byggde på automatiska prov. D
 **Sikte**
 - Röda prickens storlek: 3 px
 - Röda prickens ljusstyrka: 1 ×
-- Ett klick på ratten flyttar träffen: 0,5 mrad
 - Siktet är inskjutet på: 100 m
-- Förstoring när man siktar: 1,5 ×
+- Förstoring när man siktar (ratten): 1,5 ×
 - Kulan faller med avståndet: på
 
 **Handgranat**
-- Kastfart: 15 m/s
+- Kastfart utan gyro: 15 m/s
+- Hårdaste kastet med telefonen: 20 m/s (ny i version 5)
+- Så långt bakåt för full kraft: 60° (ny i version 5)
+- Så snabbt framåt för full kraft: 450°/s (ny i version 5)
 - Tid till explosion: 3,5 s
 - Farlig radie: 9 m
 - Extra tid innan handen greppar geväret igen: 0,6 s
@@ -223,4 +254,4 @@ Alla tre hade sett rätt ut i en rapport som bara byggde på automatiska prov. D
 - Ljudvolym: 0,8 ×
 - Visa bilder per sekund: av
 
-Antal värden: 47
+Antal värden: 52

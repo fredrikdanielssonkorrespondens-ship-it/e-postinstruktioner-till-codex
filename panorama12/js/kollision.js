@@ -37,12 +37,14 @@ export function skapaKollision({ hojd }) {
   function flytta(x, z, nx, nz, r, fot, kropp, filter = 'ga') {
     const dx = nx - x, dz = nz - z, L = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(L / (r * 0.5))); let stott = null;
     for (let s = 1; s <= n; s++) {
-      x += dx / n; z += dz / n;
+      const xs = x, zs = z; x += dx / n; z += dz / n; let nagon = false;
       for (let it = 0; it < 4; it++) {
-        let nagon = false; nara(x - r, x + r, z - r, z + r, kand);
+        nagon = false; nara(x - r, x + r, z - r, z + r, kand);
         for (const f of kand) { if (!f[filter] || !lodratt(f, fot, fot + kropp)) continue; const k = knuff(f, x, z, r); if (k) { x += k[0]; z += k[1]; nagon = true; stott = f; } }
         if (!nagon) break;
       }
+      // Kläms man fast mellan två hinder (ett hörn) stannar man där man stod i stället för att tryckas igenom.
+      if (nagon) { nara(x - r, x + r, z - r, z + r, kand); for (const f of kand) if (f[filter] && lodratt(f, fot, fot + kropp)) { const k = knuff(f, x, z, r); if (k && Math.hypot(k[0], k[1]) > 0.02) { x = xs; z = zs; break; } } }
     }
     return { x, z, stott };
   }

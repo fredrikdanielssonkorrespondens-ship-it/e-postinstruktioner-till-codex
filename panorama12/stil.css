@@ -1,6 +1,6 @@
 /* Normandie Panorama 12 – utseende. Telefon först. Ren spelbild: små genomskinliga knappar, allt annat bakom menyn. */
 :root { --ljus: #f3f0e4; --dov: #c8ccb9; --mork: #0f1512; --glas: rgba(16, 22, 18, 0.46); --kant: rgba(255, 255, 255, 0.28); --gul: #e0f1a4; --rod: #e2513b;
-  --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); --sv: env(safe-area-inset-left, 0px); --sh: env(safe-area-inset-right, 0px); --k: clamp(50px, 13.5vmin, 66px); }
+  --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); --sv: env(safe-area-inset-left, 0px); --sh: env(safe-area-inset-right, 0px); --k: clamp(50px, 13.5vmin, 66px); --kb: min(54vw, 196px); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--mork); color: var(--ljus); font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
 [hidden] { display: none !important; }
@@ -8,7 +8,7 @@ button { font: inherit; color: inherit; touch-action: none; cursor: pointer; }
 #duk { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 #yta { position: fixed; inset: 0; touch-action: none; }
 #hud { position: fixed; inset: 0; pointer-events: none; }
-#hud button, #hud .ratt, #siktinfo { pointer-events: auto; }
+#hud button, #hud .ratt, #karta { pointer-events: auto; }
 
 .rund { width: var(--k); height: var(--k); border-radius: 50%; border: 1.5px solid var(--kant); background: var(--glas); display: grid; place-items: center; padding: 0; position: relative; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); transition: background 0.08s, transform 0.08s; }
 .rund svg { width: 46%; height: 46%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -23,45 +23,45 @@ button { font: inherit; color: inherit; touch-action: none; cursor: pointer; }
 .rund.stor.av { opacity: 0.55; border-color: var(--kant); background: var(--glas); }
 .rund b { position: absolute; top: -3px; right: -3px; min-width: 20px; height: 20px; border-radius: 10px; background: var(--mork); border: 1px solid var(--kant); font-size: 11px; display: grid; place-items: center; }
 
-#menyknapp { position: absolute; top: calc(var(--st) + 8px); right: calc(var(--sh) + 8px); }
+/* Överkanten: en rad för gyroruta, ammunition och meny. Under den kartan till vänster och läget till höger. Mitten är fri. */
+#topprad { position: absolute; top: 0; left: 0; right: 0; height: calc(var(--st) + 46px); background: linear-gradient(rgba(10, 14, 12, 0.62), rgba(10, 14, 12, 0.34)); }
+#menyknapp { position: absolute; top: calc(var(--st) + 3px); right: calc(var(--sh) + 8px); }
+#karta { position: absolute; top: calc(var(--st) + 52px); left: calc(var(--sv) + 8px); width: var(--kb); height: calc(var(--kb) * 0.54); border-radius: 10px; border: 1px solid var(--kant); opacity: 0.88; touch-action: manipulation; }
+#status { position: absolute; top: calc(var(--st) + 52px); right: calc(var(--sh) + 8px); width: calc(100vw - var(--sv) - var(--sh) - var(--kb) - 24px); max-width: 190px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+#status [hidden] { display: none; }
 #knapparH { position: absolute; right: calc(var(--sh) + 12px); bottom: calc(var(--sb) + 14px); display: grid; grid-template-columns: var(--k) var(--k) auto; grid-template-areas: "andas sikta eld" "ladda granat eld"; gap: 9px; align-items: end; justify-items: end; }
 #eld { grid-area: eld; align-self: center; } #sikta { grid-area: sikta; } #ladda { grid-area: ladda; } #granat { grid-area: granat; } #andas { grid-area: andas; }
 #knapparV { position: absolute; left: calc(var(--sv) + 12px); bottom: calc(var(--sb) + 14px); display: grid; grid-template-columns: var(--k) var(--k); grid-template-areas: "upp ." "ner stopp"; gap: 9px; }
 #upp { grid-area: upp; } #ner { grid-area: ner; } #stopp { grid-area: stopp; border-color: rgba(255, 190, 170, 0.6); } #stopp svg { fill: currentColor; stroke: none; }
 /* kantzoner för sidsteg: en liten markering vid varje kant. Zonen lyser när fingret hålls där, och visas en stund när spelet börjar. */
-.kant { position: absolute; top: 0; bottom: 0; left: 0; width: var(--kz, 20%); } .kant.hoger { left: auto; right: 0; }
+.kant { position: absolute; top: 24%; bottom: 20%; left: 0; width: var(--kz, 20%); } .kant.hoger { left: auto; right: 0; }
 .kant::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(224, 241, 164, 0.46), rgba(224, 241, 164, 0.1) 70%, rgba(224, 241, 164, 0)); opacity: 0; transition: opacity 0.16s; }
 .kant.hoger::before { background: linear-gradient(270deg, rgba(224, 241, 164, 0.46), rgba(224, 241, 164, 0.1) 70%, rgba(224, 241, 164, 0)); } .kant.pa::before { opacity: 1; }
-.kant i { position: absolute; top: 40%; left: calc(var(--sv) + 3px); width: 18px; height: 56px; margin-top: -28px; display: grid; place-items: center; border-radius: 9px; background: var(--glas); border: 1px solid var(--kant); font-style: normal; font-size: 18px; line-height: 1; padding-bottom: 2px; opacity: 0.55; transition: opacity 0.16s, background 0.16s, color 0.16s; }
+.kant i { position: absolute; top: 44%; left: calc(var(--sv) + 3px); width: 18px; height: 56px; margin-top: -28px; display: grid; place-items: center; border-radius: 9px; background: var(--glas); border: 1px solid var(--kant); font-style: normal; font-size: 18px; line-height: 1; padding-bottom: 2px; opacity: 0.55; transition: opacity 0.16s, background 0.16s, color 0.16s; }
 .kant.hoger i { left: auto; right: calc(var(--sh) + 3px); } .kant.pa i { opacity: 1; background: var(--gul); border-color: var(--gul); color: var(--mork); }
 #hud.kantvisa .kant::before { animation: kantVisa 3.6s ease-out 1; } @keyframes kantVisa { 0%, 100% { opacity: 0; } 12%, 68% { opacity: 0.9; } }
-#gyroav { position: absolute; top: calc(var(--st) + 44px); left: calc(var(--sv) + 8px); min-height: 30px; padding: 5px 11px; border-radius: 10px; border: 1px solid var(--gul); background: rgba(18, 24, 22, 0.9); color: var(--gul); font-size: 12px; font-weight: 650; touch-action: manipulation; }
+#gyroav { min-height: 30px; padding: 5px 11px; border-radius: 10px; border: 1px solid var(--gul); background: rgba(18, 24, 22, 0.9); color: var(--gul); font-size: 12px; font-weight: 650; touch-action: manipulation; }
 
-#lage { position: absolute; left: 50%; bottom: calc(var(--sb) + 10px); transform: translateX(-50%); display: flex; gap: 8px; align-items: baseline; padding: 4px 11px; border-radius: 12px; background: var(--glas); font-size: 12px; white-space: nowrap; }
+#lage { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 7px; align-items: baseline; padding: 4px 10px; border-radius: 10px; background: var(--glas); font-size: 12px; }
 #lage b { font-weight: 600; } #lage span { color: var(--dov); } #lage i { font-style: normal; color: var(--mork); background: var(--gul); border-radius: 7px; padding: 0 6px; font-size: 11px; }
-#halsa, #luft { position: absolute; left: 50%; transform: translateX(-50%); width: min(180px, 36vw); height: 5px; border-radius: 3px; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
-#halsa { bottom: calc(var(--sb) + 40px); } #halsa i { display: block; height: 100%; width: 100%; background: var(--rod); }
-#luft { bottom: calc(var(--sb) + 49px); } #luft i { display: block; height: 100%; width: 100%; background: #9fd0e6; }
-#ammo { position: absolute; right: calc(var(--sh) + 16px); bottom: calc(var(--sb) + 2 * var(--k) + 34px); font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px #000; text-align: right; }
+#halsa, #luft { width: 100%; max-width: 150px; height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
+#halsa i { display: block; height: 100%; width: 100%; background: var(--rod); }
+#luft i { display: block; height: 100%; width: 100%; background: #9fd0e6; }
+#ammo { position: absolute; right: calc(var(--sh) + 60px); top: calc(var(--st) + 8px); line-height: 28px; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px #000; text-align: right; }
 #ammo b { font-size: 22px; font-weight: 650; } #ammo span { font-size: 13px; color: var(--dov); margin-left: 5px; } #ammo span::before { content: "+ "; } #ammo.tomt b { color: var(--rod); }
-#besked { position: absolute; top: calc(var(--st) + 56px); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(86vw, 460px); padding: 7px 13px; border-radius: 12px; background: rgba(10, 14, 12, 0.72); font-size: 14px; text-align: center; opacity: 0; transition: opacity 0.25s; }
+#besked { position: absolute; top: calc(var(--st) + 60px + var(--kb) * 0.54); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(86vw, 460px); padding: 7px 13px; border-radius: 12px; background: rgba(10, 14, 12, 0.72); font-size: 14px; text-align: center; opacity: 0; transition: opacity 0.25s; }
 #besked.syns { opacity: 1; }
-#uppdrag { position: absolute; top: calc(var(--st) + 12px); left: 50%; transform: translateX(-50%); font-size: 12px; color: var(--ljus); text-shadow: 0 1px 3px #000; white-space: nowrap; opacity: 0.9; }
-#fps { position: absolute; top: calc(var(--st) + 30px); left: 50%; transform: translateX(-50%); font: 11px/1.2 ui-monospace, Menlo, monospace; background: rgba(0, 0, 0, 0.5); padding: 2px 6px; border-radius: 6px; white-space: pre; }
+#zoom { font-size: 13px; font-weight: 650; color: var(--gul); text-shadow: 0 1px 3px #000; font-variant-numeric: tabular-nums; }
+#uppdrag { font-size: 12px; color: var(--ljus); text-shadow: 0 1px 3px #000; white-space: nowrap; opacity: 0.9; }
+#fps { position: absolute; top: calc(var(--st) + 50px); left: 50%; transform: translateX(-50%); font: 11px/1.2 ui-monospace, Menlo, monospace; background: rgba(0, 0, 0, 0.5); padding: 2px 6px; border-radius: 6px; white-space: pre; }
 #mitt { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; opacity: 0.55; transition: opacity 0.12s; background:
   linear-gradient(#fff, #fff) 50% 0 / 1.5px 6px no-repeat, linear-gradient(#fff, #fff) 50% 100% / 1.5px 6px no-repeat, linear-gradient(#fff, #fff) 0 50% / 6px 1.5px no-repeat, linear-gradient(#fff, #fff) 100% 50% / 6px 1.5px no-repeat; filter: drop-shadow(0 0 1px #000); }
 #mitt.dold { opacity: 0; }
-#kikare { position: absolute; top: calc(var(--st) + 56px); right: calc(var(--sh) + 8px); width: 132px; height: 132px; border-radius: 12px; border: 1px solid var(--kant); background: rgba(10, 14, 12, 0.6); }
+#kikare { position: absolute; top: calc(var(--st) + 52px); right: calc(var(--sh) + 206px); width: 132px; height: 132px; border-radius: 12px; border: 1px solid var(--kant); background: rgba(10, 14, 12, 0.6); }
 
-.ratt { position: absolute; left: 0; top: 0; width: 84px; height: 52px; margin: -26px 0 0 -42px; display: flex; justify-content: space-between; align-items: center; border-radius: 14px; touch-action: none; }
-.ratt.lodratt { width: 52px; height: 84px; margin: -42px 0 0 -26px; flex-direction: column; }
-.ratt i { font-style: normal; font-size: 13px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: rgba(10, 14, 12, 0.55); color: var(--gul); opacity: 0.85; }
-.ratt.tar i { background: var(--gul); color: var(--mork); }
-#siktinfo { position: absolute; left: 50%; top: calc(var(--st) + 8px); transform: translateX(-50%); display: flex; gap: 8px; align-items: center; padding: 5px 6px 5px 12px; border-radius: 14px; background: rgba(10, 14, 12, 0.74); font-size: 12.5px; white-space: nowrap; }
-/* när siktets panel visas flyttas uppdragsraden och beskeden ner så att inget skyms */
-#hud:has(#siktinfo:not([hidden])) #uppdrag { top: calc(var(--st) + 46px); }
-#hud:has(#siktinfo:not([hidden])) #besked { top: calc(var(--st) + 70px); }
-#siktinfo button { border: 1px solid var(--kant); background: #24302b; border-radius: 10px; padding: 5px 10px; font-size: 12px; }
+.ratt { position: absolute; left: 0; top: 0; width: 74px; height: 116px; margin: -58px 0 0 -30px; touch-action: none; }
+#eld .granatbild { display: none; width: 62%; height: 76%; stroke-linejoin: round; } #eld.granatlage svg { display: none; } #eld.granatlage .granatbild { display: block; } #eld.granatlage { background: rgba(224, 241, 164, 0.3); border-color: var(--gul); }
+#eld.granatlage.tryckt { box-shadow: 0 0 0 7px rgba(224, 241, 164, 0.45); }
 #skada { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(160, 20, 10, 0) 45%, rgba(160, 20, 10, 0.75) 100%); opacity: 0; }
 #blixt { position: absolute; inset: 0; background: #fff8e8; opacity: 0; }
 
@@ -121,12 +121,10 @@ h2 { margin: 0; font-size: 21px; text-wrap: balance; } .ingress { margin: 0; col
 #fel { position: fixed; left: 12px; right: 12px; bottom: calc(var(--sb) + 12px); padding: 10px 14px; border-radius: 12px; background: #5a1d14; font-size: 13px; z-index: 99; }
 /* Upprätt: gyrorutan och menyknappen fyller överkanten. Uppdrag, sikte, besked och målkikare får egna rader under den. */
 @media (orientation: portrait) {
-  #uppdrag, #hud:has(#siktinfo:not([hidden])) #uppdrag { top: calc(var(--st) + 54px); left: auto; right: calc(var(--sh) + 10px); transform: none; }
-  #siktinfo { top: calc(var(--st) + 84px); } #besked { top: calc(var(--st) + 86px); } #hud:has(#siktinfo:not([hidden])) #besked { top: calc(var(--st) + 128px); }
   .introkant .hand { top: 88%; }
-  #kikare { top: calc(var(--st) + 130px); } #hud:has(#kikare:not([hidden])) #besked, #hud:has(#kikare:not([hidden])):has(#siktinfo:not([hidden])) #besked { top: calc(var(--st) + 272px); }
+  #kikare { top: calc(var(--st) + 98px + var(--kb) * 0.54); right: calc(var(--sh) + 8px); }
 }
-@media (orientation: portrait) { #knapparH { grid-template-columns: var(--k) auto; grid-template-areas: "andas sikta" "ladda granat" "eld eld"; justify-items: center; } #lage { bottom: calc(var(--sb) + 2 * var(--k) + 120px); } #halsa { bottom: calc(var(--sb) + 2 * var(--k) + 150px); } #luft { bottom: calc(var(--sb) + 2 * var(--k) + 159px); } #ammo { bottom: calc(var(--sb) + 2 * var(--k) + 130px + clamp(72px, 20vmin, 96px)); } }
+@media (orientation: portrait) { #knapparH { grid-template-columns: var(--k) auto; grid-template-areas: "andas sikta" "ladda granat" "eld eld"; justify-items: center; } }
 @media (max-height: 420px) { .startruta { gap: 6px; padding-bottom: 0; } h1 { font-size: 30px; } #introscen { height: 34vh; } .introruta { gap: 5px; } #introtext { font-size: 19px; } .menyruta { gap: 6px; } .primar, .andra, .menyruta button { min-height: 42px; padding: 7px 14px; }
   #start, #intro, #meny { place-items: start center; } .menyruta > #menyHuvud { grid-template-columns: 1fr 1fr; } #menyHuvud h2, #menyHuvud .fot, #menyHuvud .primar { grid-column: 1 / -1; } }
 @media (prefers-reduced-motion: reduce) { .hand, .hand .finger, .hand .ring, #introtelefon i { animation-duration: 4s; } }

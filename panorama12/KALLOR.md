@@ -22,7 +22,7 @@ Spelet ligger därför bara som en privat sida. Red ut "vet inte"-raderna innan 
 | Explosion och mekanik | `ljud/uppladdad_*.mp3`, `ww2_explosion_mark.mp3` | `gyro-range/vagn-test/ljud` | Vet inte |
 | Titelbilden | `bilder/titel.webp` | Duell-projektets `normandie.webp` | Vet inte |
 | Ikonen för hemskärmen | `bilder/ikon.png` | Ritad i kod för det här spelet | Egen, fri att använda |
-| Händer, rödpunktsikte med rattar, kärra, skjutmål, skyltar, brunn, lådor, himmel, gräs, markens form | `js/hander.js`, `js/sikte.js`, `js/rekvisita.js`, `js/himmel.js`, `js/gras.js`, `js/mark.js` | Gjorda i kod för det här spelet | Din |
+| Händer, rödpunktsikte med zoomratt, kärra, skjutmål, skyltar, brunn, lådor, himmel, gräs, markens form | `js/hander.js`, `js/sikte.js`, `js/rekvisita.js`, `js/himmel.js`, `js/gras.js`, `js/mark.js` | Gjorda i kod för det här spelet | Din |
 | Three.js r160 med GLTFLoader och BufferGeometryUtils | `js/vendor/` | three.js | MIT |
 
 ## Delar med licensbevis i studions egna anteckningar

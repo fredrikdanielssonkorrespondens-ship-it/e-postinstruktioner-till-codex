@@ -17,20 +17,23 @@
 <div id="hud" hidden>
   <div id="kantV" class="kant" aria-hidden="true"><i>‹</i></div>
   <div id="kantH" class="kant hoger" aria-hidden="true"><i>›</i></div>
+  <div id="topprad" aria-hidden="true"></div>
   <button id="menyknapp" class="rund liten" type="button" aria-label="Meny"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <button id="gyroav" type="button" hidden>Gyro av · tryck här</button>
   <div id="fps" hidden></div>
   <div id="mitt" aria-hidden="true"></div>
-  <div id="besked" role="status" aria-live="polite"></div>
-  <div id="uppdrag"></div>
-  <canvas id="kikare" width="264" height="264" hidden></canvas>
-  <div id="lage"><b id="lageStallning">Står</b><span id="lageFart">Står still</span><i id="stod" hidden>Stöd</i></div>
-  <div id="halsa" hidden><i></i></div>
-  <div id="luft" hidden><i></i></div>
   <div id="ammo"><b id="ammoSkott">8</b><span id="ammoKlamrar">11</span></div>
-  <div id="siktinfo" hidden><span id="sikttext"></span><button id="siktnoll" type="button">Nollställ</button></div>
-  <div id="rattHojd" class="ratt" hidden><i>▼</i><i>▲</i></div>
-  <div id="rattSida" class="ratt lodratt" hidden><i>▶</i><i>◀</i></div>
+  <canvas id="karta" role="img" aria-label="Överblickskarta. Tryck för att se hela banan."></canvas>
+  <div id="status">
+    <div id="lage"><b id="lageStallning">Står</b><span id="lageFart">Står still</span><i id="stod" hidden>Stöd</i></div>
+    <div id="halsa" hidden><i></i></div>
+    <div id="luft" hidden><i></i></div>
+    <div id="uppdrag"></div>
+    <div id="zoom" hidden></div>
+    <button id="gyroav" type="button" hidden>Gyro av · tryck här</button>
+  </div>
+  <div id="besked" role="status" aria-live="polite"></div>
+  <canvas id="kikare" width="264" height="264" hidden></canvas>
+  <div id="rattZoom" class="ratt" aria-label="Zoomratt: dra uppåt eller neråt" hidden></div>
   <div id="knapparV">
     <button id="upp" class="rund" type="button" aria-label="Res dig"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg><small>Upp</small></button>
     <button id="ner" class="rund" type="button" aria-label="Gå ner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><small>Ner</small></button>
@@ -39,9 +42,10 @@
   <div id="knapparH">
     <button id="andas" class="rund" type="button" hidden><small>Håll andan</small></button>
     <button id="ladda" class="rund" type="button"><small>Ladda</small></button>
-    <button id="granat" class="rund" type="button"><small>Granat</small><b id="granatAntal">4</b></button>
+    <button id="granat" class="rund" type="button"><small id="granatText">Granat</small><b id="granatAntal">4</b></button>
     <button id="sikta" class="rund" type="button"><small>Sikta</small></button>
-    <button id="eld" class="rund stor" type="button" aria-label="Skjut"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
+    <button id="eld" class="rund stor" type="button" aria-label="Skjut"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>
+      <svg class="granatbild" viewBox="0 0 48 64" aria-hidden="true"><path d="M24 20c-11 0-17 8-17 19s7 21 17 21 17-10 17-21-6-19-17-19z" fill="#56652f" stroke="#1c2412" stroke-width="2"/><path d="M8 34h32M7 43h34M11 52h26M17 22c-3 12-3 25 1 37M31 22c3 12 3 25-1 37M24 20v40" fill="none" stroke="#2a3417" stroke-width="2.4"/><path d="M18 11h12v10H18z" fill="#8d9087" stroke="#1c2412" stroke-width="2"/><path d="M18 11l3-6h11c6 1 9 6 10 13l2 14-4 1-3-13c-1-5-4-7-9-7z" fill="#b9bcb1" stroke="#1c2412" stroke-width="2"/><circle cx="11" cy="13" r="6" fill="none" stroke="#e0c860" stroke-width="2.6"/></svg></button>
   </div>
   <div id="skada" aria-hidden="true"></div>
   <div id="blixt" aria-hidden="true"></div>

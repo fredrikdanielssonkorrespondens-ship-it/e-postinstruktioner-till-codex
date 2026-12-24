@@ -105,7 +105,7 @@ export function fruktgard() {
 // Fiender: plats, ställning och uppgift. vakt = står kvar, patrull = går mellan två punkter.
 export const FIENDER = [
   { x: -3.5, z: 26, stallning: 'sta', uppgift: 'patrull', till: [-3.6, -6], riktning: Math.PI },
-  { x: 9.4, z: -51.3, stallning: 'kna', uppgift: 'vakt', riktning: Math.PI },
+  { x: 9.8, z: -51.4, stallning: 'kna', uppgift: 'vakt', riktning: Math.PI },
   { x: 0.9, z: -53.7, stallning: 'sta', uppgift: 'vakt', riktning: Math.PI },
   { x: -40.2, z: -42.2, stallning: 'kna', uppgift: 'vakt', riktning: 2.4 },
   { x: -52, z: -88, stallning: 'ligg', uppgift: 'vakt', riktning: 2.6 },

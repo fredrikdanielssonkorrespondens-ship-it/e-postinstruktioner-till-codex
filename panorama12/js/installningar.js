@@ -8,7 +8,8 @@ export const SCHEMA = [
   { id: 'gaSmyg', grupp: 'Rörelse', namn: 'Smyg (två tryck)', varde: 0.45, min: 0.1, max: 1.5, steg: 0.05, enhet: 'm/s' },
   { id: 'knaFaktor', grupp: 'Rörelse', namn: 'På knä: andel av gångfarten', varde: 0.55, min: 0.2, max: 1, steg: 0.05, enhet: '×' },
   { id: 'backFart', grupp: 'Rörelse', namn: 'Backa', varde: 0.6, min: 0.1, max: 1.5, steg: 0.05, enhet: 'm/s' },
-  { id: 'sidledProcent', grupp: 'Rörelse', namn: 'Sidled, andel av maxfart', varde: 5, min: 1, max: 40, steg: 0.5, enhet: '%' },
+  { id: 'sidledProcent', grupp: 'Rörelse', namn: 'Sidsteg, andel av maxfart', varde: 5, min: 1, max: 40, steg: 0.5, enhet: '%' },
+  { id: 'sidledSnabb', grupp: 'Rörelse', namn: 'Snabbt sidsteg (två tryck), andel av maxfart', varde: 25, min: 5, max: 60, steg: 1, enhet: '%' },
   { id: 'acceleration', grupp: 'Rörelse', namn: 'Hur snabbt farten ökar', varde: 3.2, min: 1, max: 10, steg: 0.2, enhet: 'm/s²' },
   { id: 'broms', grupp: 'Rörelse', namn: 'Hur snabbt man bromsar', varde: 4.5, min: 1, max: 12, steg: 0.5, enhet: 'm/s²' },
   // --- Krypning (steg 2)
@@ -18,7 +19,9 @@ export const SCHEMA = [
   // --- Fingerstyrning (tillägg A)
   { id: 'dragTroskel', grupp: 'Fingerstyrning', namn: 'Hur långt man måste dra', varde: 26, min: 10, max: 80, steg: 2, enhet: 'px' },
   { id: 'hallTid', grupp: 'Fingerstyrning', namn: 'Håll in så här länge för att stanna (kortare = kort tryck)', varde: 0.5, min: 0.3, max: 1.5, steg: 0.05, enhet: 's' },
-  { id: 'kantZon', grupp: 'Fingerstyrning', namn: 'Kantzon för sidsteg: så stor del av skärmens bredd på varje sida', varde: 20, min: 8, max: 30, steg: 1, enhet: '%' },
+  { id: 'kantZon', grupp: 'Fingerstyrning', namn: 'Kantzon för sidsteg: så stor del av skärmens bredd på varje sida', varde: 17, min: 8, max: 30, steg: 1, enhet: '%' },
+  { id: 'dubbelTid', grupp: 'Fingerstyrning', namn: 'Två tryck vid kanten: längsta tid emellan', varde: 0.35, min: 0.15, max: 0.8, steg: 0.05, enhet: 's' },
+  { id: 'vridGrader', grupp: 'Fingerstyrning', namn: 'Vrid kroppen: ett drag över hela skärmen', varde: 90, min: 30, max: 240, steg: 5, enhet: '°' },
   { id: 'fingerTitt', grupp: 'Fingerstyrning', namn: 'Sikta med fingret (till höger om mitten) när gyro saknas', varde: true, typ: 'bool' },
   { id: 'tittKanslighet', grupp: 'Fingerstyrning', namn: 'Känslighet när man siktar med fingret', varde: 1, min: 0.3, max: 3, steg: 0.1, enhet: '×' },
   // --- Kollision (steg 1)
@@ -28,12 +31,14 @@ export const SCHEMA = [
   // --- Sikte (steg 3)
   { id: 'prickStorlek', grupp: 'Sikte', namn: 'Röda prickens storlek', varde: 3, min: 1.5, max: 8, steg: 0.5, enhet: 'px' },
   { id: 'prickLjus', grupp: 'Sikte', namn: 'Röda prickens ljusstyrka', varde: 1, min: 0.4, max: 2, steg: 0.1, enhet: '×' },
-  { id: 'klickMrad', grupp: 'Sikte', namn: 'Ett klick på ratten flyttar träffen', varde: 0.5, min: 0.1, max: 2, steg: 0.1, enhet: 'mrad' },
   { id: 'nollAvstand', grupp: 'Sikte', namn: 'Siktet är inskjutet på', varde: 100, min: 25, max: 300, steg: 25, enhet: 'm' },
-  { id: 'siktZoom', grupp: 'Sikte', namn: 'Förstoring när man siktar', varde: 1.5, min: 1, max: 3, steg: 0.1, enhet: '×' },
+  { id: 'siktZoom', grupp: 'Sikte', namn: 'Förstoring när man siktar (ratten)', varde: 1.5, min: 1, max: 4, steg: 0.1, enhet: '×' },
   { id: 'kulfall', grupp: 'Sikte', namn: 'Kulan faller med avståndet', varde: true, typ: 'bool' },
   // --- Handgranat (steg 4)
-  { id: 'granatKastFart', grupp: 'Handgranat', namn: 'Kastfart', varde: 15, min: 8, max: 22, steg: 0.5, enhet: 'm/s' },
+  { id: 'granatKastFart', grupp: 'Handgranat', namn: 'Kastfart utan gyro', varde: 15, min: 8, max: 22, steg: 0.5, enhet: 'm/s' },
+  { id: 'kastMax', grupp: 'Handgranat', namn: 'Hårdaste kastet med telefonen', varde: 20, min: 10, max: 30, steg: 0.5, enhet: 'm/s' },
+  { id: 'kastBak', grupp: 'Handgranat', namn: 'Så långt bakåt för full kraft', varde: 60, min: 20, max: 100, steg: 5, enhet: '°' },
+  { id: 'kastFram', grupp: 'Handgranat', namn: 'Så snabbt framåt för full kraft', varde: 450, min: 150, max: 900, steg: 25, enhet: '°/s' },
   { id: 'granatStubin', grupp: 'Handgranat', namn: 'Tid till explosion', varde: 3.5, min: 2, max: 6, steg: 0.1, enhet: 's' },
   { id: 'granatRadie', grupp: 'Handgranat', namn: 'Farlig radie', varde: 9, min: 4, max: 20, steg: 0.5, enhet: 'm' },
   { id: 'greppFordrojning', grupp: 'Handgranat', namn: 'Extra tid innan handen greppar geväret igen', varde: 0.6, min: 0, max: 2, steg: 0.05, enhet: 's' },
@@ -80,6 +85,7 @@ export function vidAndring(f) { lyssnare.add(f); return () => lyssnare.delete(f)
 // Härledda värden (m/s) så att all kod räknar lika.
 export const fart = {
   kryp: n => I.maxFart * Math.min(5, [I.krypProcent1, I.krypProcent2, I.krypProcent3][n - 1]) / 100,      // n = 1 (mycket sakta), 2, 3 (snabb). Aldrig över 5 % av maxfart.
-  sidled: () => I.maxFart * I.sidledProcent / 100
+  sidled: () => I.maxFart * I.sidledProcent / 100,
+  sidledSnabb: () => I.maxFart * Math.max(I.sidledProcent, I.sidledSnabb) / 100
 };
 export function textVarde(s, v = I[s.id]) { if (s.typ === 'bool') return v ? 'På' : 'Av'; if (s.typ === 'val') return (s.val.find(a => a[0] === v) || [0, v])[1]; const d = s.steg < 0.1 ? 2 : s.steg < 1 ? 1 : 0; return v.toFixed(d).replace('.', ',') + ' ' + (s.enhet || ''); }

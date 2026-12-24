@@ -18,10 +18,11 @@ export function skapaGranater(THREE, o) {
   const fara = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff8a5a, transparent: true, opacity: 0.35, depthWrite: false, depthTest: false, fog: false, toneMapped: false })); fara.visible = false; fara.renderOrder = 15; scen.add(fara);
 
   // Var kastet börjar och med vilken fart (ur kamerans riktning, lite uppåt).
-  function utgang(pos, fart) {
+  // data = kast med telefonen (se kastsving.js): egen hastighet, och höjdvinkel mätt från blicken.
+  function utgang(pos, fart, data = null) {
     kamera.getWorldPosition(pos); kamera.getWorldQuaternion(q); fram.set(0, 0, -1).applyQuaternion(q); hoger.set(1, 0, 0).applyQuaternion(q); upp.set(0, 1, 0).applyQuaternion(q);
     pos.addScaledVector(hoger, 0.16).addScaledVector(upp, 0.13).addScaledVector(fram, 0.6);
-    const f = I.granatKastFart * (KASTFAKTOR[R.S.stallning] || 1); fart.copy(fram).multiplyScalar(Math.cos(0.2)).addScaledVector(upp, Math.sin(0.2)).normalize().multiplyScalar(f);
+    const f = (data ? data.hastighet : I.granatKastFart) * (KASTFAKTOR[R.S.stallning] || 1), h = data ? data.hojdvinkel * Math.PI / 180 : 0.2; fart.copy(fram).multiplyScalar(Math.cos(h)).addScaledVector(upp, Math.sin(h)).normalize().multiplyScalar(f);
     // får inte börja inne i ett hinder: dra tillbaka mot ögat om något är i vägen
     kamera.getWorldPosition(d); n.copy(pos).sub(d); const L = n.length(); n.multiplyScalar(1 / L); const tr = K.strale(d.x, d.y, d.z, n.x, n.y, n.z, L + 0.08, 'kula'); if (tr) pos.copy(d).addScaledVector(n, Math.max(0.05, tr.t - 0.1));
   }
@@ -48,7 +49,7 @@ export function skapaGranater(THREE, o) {
     return prov.p;
   }
   function kasta() {
-    const m = new THREE.Mesh(geo, mat); m.castShadow = true; const g = { p: new V(), v: new V(), m, t: 0, vila: false, snurr: new V(7 + Math.random() * 6, 3, 9 + Math.random() * 5), studs: null }; utgang(g.p, g.v);
+    const m = new THREE.Mesh(geo, mat); m.castShadow = true; const g = { p: new V(), v: new V(), m, t: 0, vila: false, snurr: new V(7 + Math.random() * 6, 3, 9 + Math.random() * 5), studs: null }; utgang(g.p, g.v, vapen.T.kastData); vapen.T.kastData = null;
     // soldatens egen rörelse följer med
     const yaw = blickYaw(); g.v.x += Math.sin(yaw) * R.S.v * 0.6; g.v.z += -Math.cos(yaw) * R.S.v * 0.6;
     m.position.copy(g.p); scen.add(m); lista.push(g); vid('kastad', g); return g;
@@ -73,7 +74,7 @@ export function skapaGranater(THREE, o) {
       g.m.position.copy(g.p); if (!g.vila) { g.m.rotation.x += g.snurr.x * dt; g.m.rotation.z += g.snurr.z * dt; }
       if (g.t >= I.granatStubin) { lista.splice(i, 1); explodera(g); }
     }
-    if (vapen.T.kast >= 0 && !vapen.T.kastSlappt && vapen.T.haller && vapen.T.kast > 0.2) visaBana(true); else if (bana.visible) visaBana(false);
+    if (vapen.granatVald() && vapen.T.hallerIn && !vapen.T.medTelefon && vapen.T.kast > 0.2) visaBana(true); else if (bana.visible) visaBana(false);
   }
   vapen.T.kastKlar = kasta;
   return { uppdatera, visaBana, kasta, lista, kopplaSoldater(s) { soldater = s; }, rensa() { for (const g of lista) scen.remove(g.m); lista.length = 0; visaBana(false); } };

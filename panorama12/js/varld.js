@@ -27,7 +27,8 @@ export function skapaVarld(THREE, renderer, res, kval) {
 
   // ---------- natur ----------
   const N = skapaNatur(THREE, res.natur, res.naturIndex, res.laddaTextur, renderer);
-  const HACK4 = ['hack_bocage_4m_a', 'hack_bocage_4m_b', 'hack_bocage_4m_c'], HACKTRAD = ['hack_bocage_med_trad_a', 'hack_bocage_med_trad_b'], MUR2 = ['mur_sten_2m_a', 'mur_sten_2m_b', 'mur_sten_2m_c'];
+  const HACK4 = ['hack_bocage_4m_a', 'hack_bocage_4m_b', 'hack_bocage_4m_c'], HACKTRAD = ['trad_ek_a', 'trad_bok_c', 'trad_ek_b', 'trad_ek_c'], MUR2 = ['mur_sten_2m_a', 'mur_sten_2m_b', 'mur_sten_2m_c'];
+  const HACK_BREDD = 1.12;            // halva häckens tjocklek (m), lika bred som bladen
   let fro = 1, forraTrad = false;
   // En rak häcksträcka från (x, z) i riktningen (dx, dz), längd L. Moduler om cirka 4 m som följer markens lutning.
   function hackStracka(x, z, dx, dz, L, kapStart, kapSlut, o = {}) {
@@ -47,16 +48,16 @@ export function skapaVarld(THREE, renderer, res, kval) {
         const n = Math.max(1, Math.round(kvar / 4)), steg = kvar / n;
         for (let i = 0; i < n; i++) {
           const s = slump(fro++ * 3 + 7), trad = o.trad !== false && s < (o.tradAndel ?? 0.16) && i > 0 && i < n - 1 && !forraTrad; forraTrad = trad;
-          modul(trad ? HACKTRAD[fro % 2] : HACK4[Math.floor(s * 97) % 3], a + i * steg, steg, steg / 4);
-          if (trad) { const cx = x + dx * (a + (i + 0.5) * steg), cz = z + dz * (a + (i + 0.5) * steg), y = hojd(cx, cz); K.laggCylinder({ x: cx, z: cz, r: 0.3, y0: y - 1, y1: y + 6.5, material: 'tra', namn: 'häckträd' }); }
+          modul(HACK4[Math.floor(s * 97) % 3], a + i * steg, steg, steg / 4);
+          if (trad) { const cx = x + dx * (a + (i + 0.5) * steg), cz = z + dz * (a + (i + 0.5) * steg), y = hojd(cx, cz), art = HACKTRAD[Math.floor(s * 1931) % 4]; N.placera(art, cx, y - 0.1, cz, { rotY: s * 60, skala: art === 'trad_bok_c' ? 0.6 : 0.74, omrade }); K.laggCylinder({ x: cx, z: cz, r: 0.3, y0: y - 1, y1: y + 6.5, material: 'tra', namn: 'häckträd' }); }
         }
       }
     }
     const nb = Math.max(1, Math.ceil(L / 6)), lb = L / nb;       // kollision i bitar så att höjden följer marken
     for (let i = 0; i < nb; i++) {
       const cx = x + dx * (i + 0.5) * lb, cz = z + dz * (i + 0.5) * lb, hA = hojd(x + dx * i * lb, z + dz * i * lb), hB = hojd(x + dx * (i + 1) * lb, z + dz * (i + 1) * lb), mitt = (hA + hB) / 2, bas = { x: cx, z: cz, bx: lb / 2 + 0.02, rot: rotY };
-      K.laggLada({ ...bas, bz: 0.8, y0: Math.min(hA, hB) - 1.5, y1: mitt + 1.0, material: 'jord', namn: 'häckvall' });          // jordvallen stoppar allt
-      K.laggLada({ ...bas, bz: 0.95, y0: mitt + 1.0, y1: Math.max(hA, hB) + 2.45, material: 'lov', kula: false, namn: 'häck' });   // lövverket stoppar kroppar och sikt, inte kulor
+      K.laggLada({ ...bas, bz: HACK_BREDD, y0: Math.min(hA, hB) - 1.5, y1: mitt + 1.0, material: 'jord', namn: 'häckvall' });          // jordvallen stoppar allt
+      K.laggLada({ ...bas, bz: HACK_BREDD, y0: mitt + 1.0, y1: Math.max(hA, hB) + 2.6, material: 'lov', kula: false, namn: 'häck' });   // lövverket stoppar kroppar och sikt, inte kulor
     }
   }
   // En häck längs en bruten linje, med gluggar. oppningar = [[start längs linjen, längd], ...]
@@ -100,7 +101,7 @@ export function skapaVarld(THREE, renderer, res, kval) {
   }
   function buske(modell, x, z, skala = 1, omrade = 'a') {
     const y = hojd(x, z), m = N.matt(modell); N.placera(modell, x, y - 0.05, z, { rotY: slump(fro++) * 6.283, skala, omrade });
-    K.laggCylinder({ x, z, r: (m.max[0] - m.min[0]) / 2 * 0.7 * skala, y0: y - 0.5, y1: y + m.max[1] * 0.88 * skala, material: 'lov', kula: false, namn: 'buske' });
+    K.laggCylinder({ x, z, r: (m.max[0] - m.min[0]) / 2 * 0.88 * skala, y0: y - 0.5, y1: y + m.max[1] * 0.88 * skala, material: 'lov', kula: false, namn: 'buske' });
   }
   // sandsäckar (egen modell)
   const sack = res.sandsackar ? (() => { const g = res.sandsackar.scene; g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g); return { g, b, st: b.getSize(new THREE.Vector3()), mitt: b.getCenter(new THREE.Vector3()) }; })() : null;

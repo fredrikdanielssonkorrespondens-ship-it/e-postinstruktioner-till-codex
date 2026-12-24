@@ -4,10 +4,10 @@ import { I, SCHEMA, satt, aterstall, textVarde } from './installningar.js';
 
 const HJALP = [
   ['Dra uppåt', 'Gå framåt. Dra en gång till för att springa.'], ['Kort tryck', 'Sakta ner ett steg. Tryck igen för ännu saktare.'], ['Håll in', 'Stanna.'], ['Dra neråt', 'Backa långsamt. Går du framåt bromsar du först.'],
-  ['Håll vid kanten', 'Sidsteg. Håll fingret längst ut till vänster eller höger på skärmen. Du går åt sidan tills du släpper.'], ['Stopp', 'Knappen nere till vänster stannar dig direkt.'],
+  ['Dra åt sidan', 'Vrid kroppen åt höger eller vänster.'], ['Håll vid kanten', 'Sidsteg. Håll fingret längst ut till vänster eller höger. Du går åt sidan tills du släpper. Tryck två gånger och håll för att gå snabbare.'], ['Stopp', 'Knappen nere till vänster stannar dig direkt.'],
   ['Luta telefonen', 'Sikta. Utan gyro siktar du med fingret till höger om mitten.'], ['Upp / Ner', 'Stå, knä eller ligg. Liggande kryper du i tre farter.'],
-  ['Sikta', 'Lyfter geväret till ögat. Den röda pricken syns i siktet.'], ['Rattarna', 'Dra på siktets rattar: höjd sitter uppe, sida till höger. Varje klick flyttar träffen.'], ['Håll andan', 'Stadigare sikte i några sekunder.'],
-  ['Stöd', 'Liggande, eller med geväret mot en mur, blir siktet stadigare.'], ['Granat', 'Håll in för att se kastbanan. Släpp för att kasta. Dra bort fingret för att ångra.'], ['Gyrolådan', 'Uppe till vänster: känslighet, vänd håll och nollställ.'], ['Gyrokontroll', 'I menyn. Visar varför gyrot fungerar eller inte, och låter dig prova igen.'],
+  ['Sikta', 'Lyfter geväret till ögat. Den röda pricken syns i siktet.'], ['Ratten på siktet', 'Dra uppåt på ratten för att zooma in. Dra neråt för att zooma ut.'], ['Kartan', 'Den röda pilen är du och pekar dit kroppen pekar. Tryck på kartan för att se hela banan.'], ['Håll andan', 'Stadigare sikte i några sekunder.'],
+  ['Stöd', 'Liggande, eller med geväret mot en mur, blir siktet stadigare.'], ['Granat', 'Tryck på Granat. Skjutknappen blir en granat. Håll in den, sving telefonens övre del bakåt och sedan framåt, och släpp. Längre bakåt och snabbare framåt ger längre kast. Lutningen när du släpper avgör höjden. Tryck på Gevär för att ångra. Utan gyro: håll in och sikta med bågen.'], ['Gyrolådan', 'Uppe till vänster: känslighet, vänd håll och nollställ.'], ['Gyrokontroll', 'I menyn. Visar varför gyrot fungerar eller inte, och låter dig prova igen.'],
   ['Dator', 'W/S fart, A/D sidsteg, mellanslag stanna, C ner, X upp, F sikta, R ladda, G granat, Skift håll andan. Musen siktar och skjuter.']
 ];
 
@@ -20,20 +20,17 @@ export function skapaHud(o) {
     const slut = (e, avbrot) => { if (aktiv !== e.pointerId) return; aktiv = null; el.classList.remove('tryckt'); if (upp) upp(e, avbrot); };
     el.addEventListener('pointerup', e => { e.stopPropagation(); const r = el.getBoundingClientRect(), utanfor = e.clientX < r.left - 30 || e.clientX > r.right + 30 || e.clientY < r.top - 30 || e.clientY > r.bottom + 30; slut(e, utanfor); });
     el.addEventListener('pointercancel', e => slut(e, true)); el.addEventListener('pointermove', e => e.stopPropagation()); el.addEventListener('contextmenu', e => e.preventDefault()); return el; };
-  tryck('eld', () => vid('eld')); tryck('sikta', () => vid('sikta')); tryck('ladda', () => vid('ladda')); tryck('upp', () => vid('upp')); tryck('ner', () => vid('ner')); tryck('stopp', () => vid('stopp'));
-  tryck('granat', () => vid('granat-ner'), (e, avbrot) => vid(avbrot ? 'granat-angra' : 'granat-upp')); tryck('andas', () => vid('andas', true), () => vid('andas', false));
-  tryck('menyknapp', () => {}, (e, avbrot) => { if (!avbrot) vid('meny'); }); tryck('siktnoll', () => vid('sikt-noll'));
+  tryck('eld', () => vid('eld-ner'), (e, avbrot) => vid(e.type === 'pointercancel' ? 'eld-avbrot' : 'eld-upp', avbrot)); tryck('sikta', () => vid('sikta')); tryck('ladda', () => vid('ladda')); tryck('upp', () => vid('upp')); tryck('ner', () => vid('ner')); tryck('stopp', () => vid('stopp'));
+  tryck('granat', () => vid('granat')); tryck('andas', () => vid('andas', true), () => vid('andas', false));
+  tryck('menyknapp', () => {}, (e, avbrot) => { if (!avbrot) vid('meny'); }); tryck('karta', () => vid('karta'));
   // "Gyro av" måste vara ett riktigt klick: telefonen frågar bara om lov direkt i ett tryck
   $('gyroav').addEventListener('click', e => { e.stopPropagation(); vid('gyro-prova'); });
-  // ---- rattarna: dra för att vrida, eller tryck på en pil ----
-  for (const [id, vilken, lodratt] of [['rattHojd', 'hojd', false], ['rattSida', 'sida', true]]) {
-    const el = $(id); let d = null;
-    el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } d = { id: e.pointerId, x: e.clientX, y: e.clientY, klick: 0 }; el.classList.add('tar'); });
-    el.addEventListener('pointermove', e => { e.stopPropagation(); if (!d || d.id !== e.pointerId) return; const v = lodratt ? -(e.clientY - d.y) : e.clientX - d.x, n = Math.trunc(v / 15); if (n !== d.klick) { vid('ratt', { vilken, steg: n - d.klick }); d.klick = n; } });
-    const slut = e => { e.stopPropagation(); if (!d || d.id !== e.pointerId) return; if (d.klick === 0 && e.type === 'pointerup') { const r = el.getBoundingClientRect(), a = lodratt ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width; vid('ratt', { vilken, steg: lodratt ? (a < 0.5 ? 1 : -1) : (a < 0.5 ? -1 : 1) }); } d = null; el.classList.remove('tar'); };
-    el.addEventListener('pointerup', slut); el.addEventListener('pointercancel', slut);
-  }
-  function ratt(vilken, p) { const el = $(vilken === 'hojd' ? 'rattHojd' : 'rattSida'); satt1('rs' + vilken, p.syns, v => { el.hidden = !v; }); if (p.syns) el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`; }
+  // ---- zoomratten: dra uppåt = zooma in, neråt = zooma ut ----
+  { const el = $('rattZoom'); let d = null;
+    el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } d = { id: e.pointerId, y: e.clientY, klick: 0 }; });
+    el.addEventListener('pointermove', e => { e.stopPropagation(); if (!d || d.id !== e.pointerId) return; const n = Math.trunc((d.y - e.clientY) / 7); if (n !== d.klick) { vid('zoom', n - d.klick); d.klick = n; } });
+    const slut = e => { e.stopPropagation(); if (d && d.id === e.pointerId) d = null; }; el.addEventListener('pointerup', slut); el.addEventListener('pointercancel', slut); }
+  function ratt(p) { const el = $('rattZoom'); satt1('rs', p.syns, v => { el.hidden = !v; }); if (p.syns) el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`; }
   // ---- besked ----
   let beskedT = 0; const bEl = $('besked');
   function besked(text, tid = 2.4) { bEl.textContent = text; bEl.classList.add('syns'); beskedT = tid; }
@@ -66,11 +63,12 @@ export function skapaHud(o) {
     satt1('lu', s.ads > 0.5 ? Math.round(s.luft * 50) : -1, v => { $('luft').hidden = v < 0 || v >= 50; if (v >= 0) $('luft').firstElementChild.style.width = v * 2 + '%'; });
     satt1('sko', s.skott, v => { $('ammoSkott').textContent = v; $('ammo').classList.toggle('tomt', v === 0); }); satt1('kla', s.klamrar, v => { $('ammoKlamrar').textContent = v * 8; });
     satt1('gr', s.granater, v => { $('granatAntal').textContent = v; $('granat').classList.toggle('av', v <= 0); });
+    satt1('gv', s.granatVald, v => { $('eld').classList.toggle('granatlage', v); $('eld').setAttribute('aria-label', v ? 'Granat: håll in, sving och släpp' : 'Skjut'); $('granat').classList.toggle('pa', v); $('granatText').textContent = v ? 'Gevär' : 'Granat'; });
     satt1('si', s.sikta, v => { $('sikta').classList.toggle('pa', v); }); satt1('an', s.ads > 0.6 && I.andningPa, v => { $('andas').hidden = !v; }); satt1('anh', s.hallerAndan, v => { $('andas').classList.toggle('pa', v); });
-    satt1('eld', s.kanSkjuta || s.varfor === 'väntar', v => { $('eld').classList.toggle('av', !v); });
+    satt1('eld', s.kanSkjuta || s.varfor === 'väntar' || s.granatVald, v => { $('eld').classList.toggle('av', !v); });
     satt1('mi', s.ads > 0.4 || !s.lever, v => { $('mitt').classList.toggle('dold', v); });
     satt1('up', s.uppdrag, v => { $('uppdrag').textContent = v; });
-    const visaSikt = s.ads > 0.85 && (s.siktAndrat || s.siktVisa > 0); satt1('sv', visaSikt, v => { $('siktinfo').hidden = !v; }); if (visaSikt) satt1('stx', s.sikttext, v => { $('sikttext').textContent = v; });
+    satt1('zo', s.ads > 0.85 ? s.zoomtext : '', v => { $('zoom').hidden = !v; $('zoom').textContent = v; });
     if (I.visaFps) { satt1('fpsv', true, () => { $('fps').hidden = false; }); satt1('fps', s.fpstext, v => { $('fps').textContent = v; }); } else satt1('fpsv', false, () => { $('fps').hidden = true; });
   }
   // ---- meny ----
