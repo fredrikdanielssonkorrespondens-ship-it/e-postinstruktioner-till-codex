@@ -24,6 +24,7 @@ const TEXTER = {
   'okant-nej': ['Rörelse släpps inte fram hit.', 'Rörelserna släpps inte fram. Öppnar du sidan inne i Claude-appen går det inte: öppna länken i Safari. I Safari: stäng Safari helt, öppna sidan igen och svara Tillåt på frågorna.'],
   'osaker': ['Gyro kräver en säker adress (https).', 'Sidan visas utan säker anslutning. Då lämnar telefonen inte ut rörelser. Öppna sidan med en adress som börjar på https.'],
   'saknas': ['Ingen gyro här. Sikta med fingret eller musen.', 'Den här webbläsaren har ingen gyro. Sikta med fingret till höger om mitten, eller med musen.'],
+  'app-visare': ['Gyro släpps inte fram i den här appen. Öppna länken i Safari.', 'Sidan visas inne i en app som inte släpper fram telefonens rörelser. Öppna samma länk i Safari i stället. Du kan spela ändå och sikta med fingret.'],
   'tyst': ['Inga rörelser kommer fram. Sikta med fingret eller musen.', 'Inget hindrar gyrot, men inga rörelser kommer fram. På en dator är det normalt. På en telefon: ladda om sidan och tryck Prova gyro igen.']
 };
 // En rad till startsidan, innan något har frågats: vad som väntar när man trycker Starta.
@@ -34,6 +35,7 @@ const FORHAND = {
   prompt: 'Första gången får du två frågor om rörelse. Svara Tillåt på båda. Sidan laddas om mellan frågorna.',
   denied: 'Rörelse är avstängt för den här sidan. Starta och öppna Gyrokontroll i menyn.',
   granted: 'Svara Tillåt när telefonen frågar om rörelse. Bäst med telefonen på bredden och ljudet på.',
+  vanlig: 'Tryck Starta och svara Tillåt när telefonen frågar om rörelse.',
   osaker: 'Gyro kräver en säker adress (https). Du kan spela ändå och sikta med fingret.'
 };
 const VARDNAMN = { ingen: 'behövs inte', okant: 'okänt', granted: 'tillåtet', prompt: 'inte frågat än', denied: 'nekat', unavailable: 'går inte här' };
@@ -53,11 +55,12 @@ export function skapaGyrolov(o = {}) {
   } catch (e) { L.visare = 'okänd'; }
 
   const klar = kod => { L.kod = kod; return kod; };
+  const fragarSjalv = () => [g.DeviceOrientationEvent, g.DeviceMotionEvent].some(k => k && typeof k.requestPermission === 'function');      // iPhone och iPad frågar själva
   // Claude-sidan släpper inte fram rörelser. Vad det beror på avgörs av var sidan visas: i en app, i en webbläsare på telefonen eller på en dator.
   const stangd = () => L.visare === 'inbyggd visare i en app' ? 'app' : L.visare === 'dator eller annan enhet' ? 'dator' : 'stangt';
   // Sant när sidan visas inne i en app som inte släpper fram rörelser. Då hjälper det inte att fråga igen, bara att öppna sidan i Safari.
-  const iApp = () => L.kod === 'app' || (L.vard === 'unavailable' && stangd() === 'app');
-  const forhand = () => !L.saker ? FORHAND.osaker : L.vard === 'unavailable' ? FORHAND[stangd()] : FORHAND[L.vard] || '';
+  const iApp = () => L.kod === 'app' || L.kod === 'app-visare' || (L.vard === 'unavailable' && stangd() === 'app');
+  const forhand = () => !L.saker ? FORHAND.osaker : L.vard === 'unavailable' ? FORHAND[stangd()] : FORHAND[L.vard] || (L.vard === 'ingen' && fragarSjalv() ? FORHAND.vanlig : '');
   const flodar = (inom = 1000) => L.handelser > 2 && nu() - L.senast < inom;
   function handelse(p) { L.handelser++; L.senast = nu(); if (p) L.varden = p; if (L.handelser > 2 && L.kod !== 'ja' && L.kod !== 'vantar') L.kod = 'ja'; }      // rörelser som kommer = gyrot fungerar, vad en tidigare fråga än kom fram till
   async function lasVard() {
@@ -113,6 +116,7 @@ export function skapaGyrolov(o = {}) {
         if (L.vard === 'prompt') return klar('vard-vantar');
         if (L.vard !== 'granted' && L.telefon === 'denied') return klar(L.visare === 'inbyggd visare i en app' ? 'app' : 'okant-nej');
       }
+      if (L.visare === 'inbyggd visare i en app') return klar('app-visare');
       if (L.telefon === 'denied') return klar('telefon-nej');
       if (L.telefon === 'saknas') return klar('saknas');
       return klar('tyst');

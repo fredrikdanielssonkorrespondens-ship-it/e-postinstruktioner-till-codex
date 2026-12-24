@@ -117,6 +117,7 @@ h2 { margin: 0; font-size: 21px; text-wrap: balance; } .ingress { margin: 0; col
 #gyrosvar { margin: 0; font-size: 15px; } #gyrosvar.ok { color: var(--gul); } .knapprad { display: flex; gap: 9px; } .knapprad button { flex: 1; }
 .lank { margin: 0; font-size: 14px; color: var(--gul); overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; -webkit-touch-callout: default; } #safaristeg { margin: 0; padding-left: 22px; display: grid; gap: 4px; font-size: 14px; } #safaristeg li::marker { color: var(--gul); }
 #gyrolista { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13.5px; } #gyrolista dt { color: var(--dov); white-space: nowrap; } #gyrolista dd { margin: 0; } #gyrolista dd.ok { color: var(--gul); } #gyrolista dd.fel { color: #ffab99; }
+#stoppsida { position: fixed; inset: 0; z-index: 120; display: grid; align-content: center; justify-items: start; gap: 12px; padding: 24px max(24px, calc(50vw - 210px)); background: var(--mork); } #stoppsida p { margin: 0 0 8px; }
 #fel { position: fixed; left: 12px; right: 12px; bottom: calc(var(--sb) + 12px); padding: 10px 14px; border-radius: 12px; background: #5a1d14; font-size: 13px; z-index: 99; }
 /* Upprätt: gyrorutan och menyknappen fyller överkanten. Uppdrag, sikte, besked och målkikare får egna rader under den. */
 @media (orientation: portrait) {

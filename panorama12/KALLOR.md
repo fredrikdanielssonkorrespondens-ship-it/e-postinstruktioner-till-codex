@@ -21,6 +21,7 @@ Spelet ligger därför bara som en privat sida. Red ut "vet inte"-raderna innan 
 | Vind, hylsor, träffar, explosioner och klick | `ljud/vind_loop.mp3`, `hylsor.mp3`, `traff_mark.mp3`, `traff_metall.mp3`, `skada_egen.mp3`, `klick_brytare.mp3`, `explosion_nara.mp3`, `explosion_fjarran.mp3` | `gyro-range/rotor/ljud` (Rotor Strike). Filerna är exakt desamma. | CC0 enligt studions förteckning, med källa för varje ljud (se listan nedan). Inte kontrollerat av mig mot källsidorna. |
 | Explosion och mekanik | `ljud/uppladdad_*.mp3`, `ww2_explosion_mark.mp3` | `gyro-range/vagn-test/ljud` | Vet inte |
 | Titelbilden | `bilder/titel.webp` | Duell-projektets `normandie.webp` | Vet inte |
+| Ikonen för hemskärmen | `bilder/ikon.png` | Ritad i kod för det här spelet | Egen, fri att använda |
 | Händer, rödpunktsikte med rattar, kärra, skjutmål, skyltar, brunn, lådor, himmel, gräs, markens form | `js/hander.js`, `js/sikte.js`, `js/rekvisita.js`, `js/himmel.js`, `js/gras.js`, `js/mark.js` | Gjorda i kod för det här spelet | Din |
 | Three.js r160 med GLTFLoader och BufferGeometryUtils | `js/vendor/` | three.js | MIT |
 

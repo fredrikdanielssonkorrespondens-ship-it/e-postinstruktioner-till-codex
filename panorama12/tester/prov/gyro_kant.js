@@ -1,10 +1,12 @@
 // Provar den riktiga sidan med en låtsad telefon: frågan om gyro i olika lägen, sikte som följer telefonen,
 // sidsteg i kantzonerna, stoppknappen och det nya steget i introduktionen.
-//   node gyro_kant.js <läge> <utmapp>      läge: app | forsta | nej | safari | kant | intro
+//   node gyro_kant.js <läge> <utmapp>      läge: app | forsta | nej | safari | kant | intro | lank | visare
+//   Sidan med egen länk provas med P12_NYCKEL=<det som står efter # i länken> och antingen P12_MAPP=<den byggda mappen>
+//   (ingen server behövs, sidan visas på en låtsad https-adress) eller P12_ADRESS=<riktig adress>.
 //   STAENDE=1 framför kör med telefonen upprätt (393×739, så stor är ytan inne i Claude-appen).
 // Telefonens svar och rörelser är påhittade här. Provet visar att sidan gör rätt med dem, inte hur en riktig iPhone svarar.
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const { pathToFileURL } = require('url');
-const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index.html';   // se LAS_MIG.md
+const MAPP = process.env.P12_MAPP, ADRESS = MAPP ? 'https://egen-lank.invalid/p12/' : process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index.html';   // se LAS_MIG.md
 const SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
 const APPVISARE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
 const LAGEN = {
@@ -13,6 +15,8 @@ const LAGEN = {
   nej: { claude: true, vard: 'prompt', svar: 'denied', telefon: 'granted' },           // Safari, första besöket: besökaren säger nej
   safari: { claude: true, vard: 'granted', telefon: 'granted', rorelser: true },       // Safari efter omladdningen: telefonen säger ja och rörelserna kommer
   kant: { claude: true, vard: 'granted', telefon: 'granted', rorelser: true },         // samma läge, men provar kantzonerna och stoppknappen
+  lank: { telefon: 'granted', rorelser: true },                                        // sidan med egen länk i Safari: en enda fråga, från telefonen
+  visare: { ua: APPVISARE },                                                           // sidan med egen länk, öppnad inne i en app som inte släpper fram rörelser
   intro: { intro: true }                                                               // vanlig sida, introduktionen visas
 };
 (async () => {
@@ -44,10 +48,14 @@ const LAGEN = {
   const vinklar = (yaw, pitch, skarm) => { const qd = new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch * D, -yaw * D, 0, 'YXZ')).multiply(new THREE.Quaternion().setFromAxisAngle(zee, -skarm * D).invert()).multiply(q1.clone().invert()); const e = new THREE.Euler().setFromQuaternion(qd, 'YXZ'); let a = e.y / D, b2 = e.x / D, g = -e.z / D; if (g >= 90 || g < -90) { a += 180; b2 = 180 - b2; g += g >= 90 ? -180 : 180; } a = ((a % 360) + 360) % 360; if (b2 >= 180) b2 -= 360; if (b2 < -180) b2 += 360; return { alpha: a, beta: b2, gamma: g }; };
   let skarm = 90; const hall = async (yaw, pitch) => { await p.evaluate(v => { window.__m.vinklar = v; }, vinklar(yaw, pitch, skarm)); };
 
+  if (MAPP) await ctx.route('https://egen-lank.invalid/**', r => {
+    const n = new URL(r.request().url()).pathname.replace('/p12/', '') || 'index.html', fil = path.join(MAPP, path.normalize(n)); if (!fs.existsSync(fil)) return r.fulfill({ status: 404, body: 'finns inte' });
+    return r.fulfill({ body: fs.readFileSync(fil), contentType: { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.png': 'image/png' }[path.extname(fil)] || 'application/octet-stream' });
+  });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(ADRESS).origin });
-  await p.route('**/adress.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ lank: 'https://exempel.invalid/spel' }) }));
+  if (L.claude) await p.route('**/adress.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ lank: 'https://exempel.invalid/spel' }) }));
   const urklipp = () => p.evaluate(() => navigator.clipboard.readText().catch(e => 'läsfel: ' + e.message));
-  await p.goto(ADRESS + '?prov'); await vanta(700); skarm = await p.evaluate(() => (screen.orientation && screen.orientation.angle) || 0);
+  await p.goto(ADRESS + '?prov' + (process.env.P12_NYCKEL ? '#' + process.env.P12_NYCKEL : '')); await vanta(700); skarm = await p.evaluate(() => (screen.orientation && screen.orientation.angle) || 0);
   console.log(namn, '| skärmvinkel', skarm, '| text under startknappen:', await txt('startfot')); await bild('1_start');
   if (L.rorelser) await hall(0, 0);
   const startaSpelet = async () => { await p.tap('#starta'); try { await p.waitForFunction(() => window.__p12 && !document.getElementById('hud').hidden, null, { timeout: 110000 }); } catch (e) { console.log('SPELET STARTADE INTE'); } await vanta(1800); };
@@ -62,11 +70,14 @@ const LAGEN = {
     await startaSpelet(); console.log('besked i spelet:', await txt('besked'), '| Gyro av-knappen syns:', await syns('gyroav'), '| anrop:', JSON.stringify(await m())); await bild('2_spel');
     await p.tap('#gyroav'); await vanta(1900); console.log('gyrokontrollen öppen:', await syns('menyGyro'), '| råd:', await txt('gyrosvar')); console.log('rader:', await p.evaluate(() => [...document.querySelectorAll('#gyrolista dt')].map(d => d.textContent + ': ' + d.nextElementSibling.textContent + (d.nextElementSibling.className ? ' [' + d.nextElementSibling.className + ']' : '')).join(' | '))); await bild('3_gyrokontroll');
     console.log('i rutan: Kopiera länken syns:', await syns('gyrosafari'), '| Prova gyro igen syns:', await syns('gyroprova'), '| stegen syns:', await syns('safaristeg')); await p.tap('#gyrosafari'); await vanta(900); console.log('efter tryck i rutan, urklipp:', await urklipp(), '| råd:', await txt('gyrosvar'), '| länken visas:', await syns('safarilank'), await txt('safarilank')); await bild('4_gyrokontroll_efter');
-  } else if (namn === 'safari' || namn === 'kant') {
+  } else if (namn === 'visare') {
+    await startaSpelet(); console.log('besked i spelet:', await txt('besked'), '| Gyro av-knappen syns:', await syns('gyroav')); await p.tap('#gyroav'); await vanta(150); console.log('direkt efter tryck:', await txt('besked')); await p.waitForFunction(() => { const e = document.getElementById('gyrosafari'); return e && e.offsetParent; }, null, { timeout: 25000 }).catch(() => {});
+    console.log('gyrokontrollen öppen:', await syns('menyGyro'), '| råd:', await txt('gyrosvar'), '| Kopiera länken syns:', await syns('gyrosafari')); await p.tap('#gyrosafari'); await vanta(900); const u = await urklipp(); console.log('efter tryck: rätt länk i urklipp:', u === await p.evaluate(() => location.href), '| råd:', await txt('gyrosvar')); await bild('2_gyrokontroll');
+  } else if (namn === 'safari' || namn === 'kant' || namn === 'lank') {
     await startaSpelet(); console.log('besked i spelet:', await txt('besked'), '| Gyro av-knappen syns:', await syns('gyroav'), '| anrop:', JSON.stringify(await m()));
     await p.evaluate(() => { window.__p12.bana('t'); window.__p12.I.ododlig = true; }); await vanta(1500); await hall(0, 0); await vanta(700);
     const a = await spel(); await bild('2_rakt_fram');
-    if (namn === 'safari') {
+    if (namn !== 'kant') {
     for (let i = 1; i <= 10; i++) { await hall(i * 2.5, i * 0.8); await vanta(50); } await vanta(900); const c = await spel(); await bild('3_vridit_hoger');
     console.log('gyro: vred telefonen 25° höger och 8° upp → siktet flyttade', (c.yaw - a.yaw).toFixed(2) + '° höger och', (c.pitch - a.pitch).toFixed(2) + '° upp', '| gyro på:', c.gyro);
     for (let i = 10; i >= -8; i--) { await hall(i * 2.5, i * 0.8); await vanta(40); } await vanta(1800); const d = await spel(); console.log('gyro: tillbaka förbi mitten till 20° vänster →', (d.yaw - a.yaw).toFixed(2) + '°');
@@ -90,10 +101,10 @@ const LAGEN = {
     console.log('knappar:', await p.evaluate(() => Object.fromEntries(['upp', 'ner', 'stopp', 'eld', 'sikta', 'granat', 'ladda', 'menyknapp', 'kantV', 'kantH'].map(i => { const r = document.getElementById(i).getBoundingClientRect(); return [i, [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]]; }))));
     await bild('6_spel');
     }
-    if (namn === 'safari') {
+    if (namn !== 'kant') {
     await p.tap('#menyknapp'); await vanta(700); await bild('7_meny'); await p.tap('button[data-g="gyro"]'); await vanta(1300); console.log('gyrokontroll, råd:', await txt('gyrosvar'));
     console.log('rader:', await p.evaluate(() => [...document.querySelectorAll('#gyrolista dt')].map(d => d.textContent + ': ' + d.nextElementSibling.textContent + (d.nextElementSibling.className ? ' [' + d.nextElementSibling.className + ']' : '')).join(' | '))); await bild('8_gyrokontroll');
-    await p.tap('button[data-g="gyroprova"]'); await vanta(2200); console.log('prova igen i menyn → anrop:', JSON.stringify(await m()), '| Öppna tillstånd syns:', await syns('gyrotillstand')); await p.tap('#gyrotillstand'); await vanta(400); console.log('öppna tillstånd → anrop:', JSON.stringify(await m()));
+    if (namn === 'safari') { await p.tap('button[data-g="gyroprova"]'); await vanta(2200); console.log('prova igen i menyn → anrop:', JSON.stringify(await m()), '| Öppna tillstånd syns:', await syns('gyrotillstand')); await p.tap('#gyrotillstand'); await vanta(400); console.log('öppna tillstånd → anrop:', JSON.stringify(await m())); }
     }
   } else if (namn === 'intro') {
     await p.tap('#starta'); await vanta(600); const steg = () => p.evaluate(() => document.getElementById('introtext').textContent + ' | ' + document.getElementById('introsteg').textContent + ' | ' + document.getElementById('introlage').textContent);

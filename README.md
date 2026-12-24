@@ -6,7 +6,7 @@ Spelet har gyrosikte, fingerstyrning, krypning i tre farter, rödpunktsikte med 
 Det byggdes den 24 december 2026 för att lära, och för att få delar som går att använda i fler spel.
 Arkivet heter som det gör eftersom arbetet började som instruktioner per e-post.
 
-**Provat på en riktig iPhone inne i Claude-appen. Där släpps gyrot aldrig fram. Gyrot är inte provat i Safari än.**
+**Provat på en riktig iPhone inne i Claude-appen. Där släpps gyrot aldrig fram. Därför finns spelet nu på en egen webbsida. Gyrot är inte provat där på en riktig telefon än.**
 
 ## Läs först
 
@@ -26,10 +26,23 @@ De här delarna väntar tills rätten att sprida dem är utredd:
 - `panorama12/texturer/natur/`, `panorama12/texturer/mark/` och `panorama12/texturer/fx/`
 - åtta ljud i `panorama12/ljud/` – skott, mantelrörelse och fyra ljud utan känd källa
 - `panorama12/bilder/titel.webp`
-- `panorama12/adress.json` – adressen till den privata sidan. Utan den visas inte knappen "Kopiera länken till Safari".
+- `panorama12/adress.json` – den egna länken med nyckeln. Utan den visas inte knappen "Kopiera länken till Safari".
 
 **Spelet startar därför inte från det här arkivet ensamt.**
 En fullständig kopia finns i ZIP-filen `Normandie_Panorama12_kallkod.zip` och på den privata sidan hos Claude.
+
+## Den egna webbsidan
+
+Grenen `gh-pages` visas som webbsida av GitHub. Där ligger den färdigbyggda sidan, med modeller, bilder och ljud i ett låst paket.
+Nyckeln finns bara i länken och sparas aldrig här. Så byggs sidan:
+
+```
+cd panorama12/verktyg
+npm install
+node bygg_lank.mjs <utmapp> <sidans adress>
+```
+
+Lägg sedan innehållet i `<utmapp>` i mappen `panorama12` på grenen `gh-pages`.
 
 ## Så är det uppbyggt
 
@@ -40,7 +53,7 @@ En fullständig kopia finns i ZIP-filen `Normandie_Panorama12_kallkod.zip` och p
 | `panorama12/js/delat/` | Studions egna delar (gyrorutan, sensor, vibration, effekter), oförändrade |
 | `panorama12/js/vendor/` | three.js r160 (MIT) |
 | `panorama12/tester/` | Automatiska prov, och prov i en riktig webbläsare under `prov/` |
-| `panorama12/verktyg/` | Packar modeller ur biblioteket till lätta filer |
+| `panorama12/verktyg/` | Packar modeller ur biblioteket till lätta filer, och bygger den egna webbsidan |
 
 Delar som är tänkta att användas i fler spel:
 
@@ -48,6 +61,7 @@ Delar som är tänkta att användas i fler spel:
 |---|---|
 | Frågan om gyro, och besked om varför det inte går | `js/gyrolov.js` |
 | Vägen från en app till Safari (kopierar länken) | `js/tillsafari.js` |
+| Egen länk med låst paket | `js/paket.js`, `js/egenlank.js`, `verktyg/bygg_lank.mjs` |
 | Kollision | `js/kollision.js` |
 | Fingerstyrning | `js/styrning.js` |
 | Introduktion medan spelet laddar | `js/intro.js` |
@@ -67,7 +81,7 @@ python3 -m http.server 8000
 ```
 
 Gyrot kräver en säker adress (https). Från en telefon fungerar det därför inte på det här sättet.
-På en Claude-sida fungerar gyrot bara i en webbläsare (Safari), inte inne i Claude-appen. Se rapporten.
+På den egna webbsidan fungerar det. På en Claude-sida går det bara i en webbläsare (Safari), inte inne i Claude-appen. Se rapporten.
 
 Automatiska prov:
 
@@ -76,6 +90,7 @@ node panorama12/tester/styrning.test.mjs
 node panorama12/tester/kollision.test.mjs
 node panorama12/tester/gyro.test.mjs
 node panorama12/tester/tillsafari.test.mjs
+node panorama12/tester/paket.test.mjs
 ```
 
 Prov i en riktig webbläsare beskrivs i [panorama12/tester/prov/LAS_MIG.md](panorama12/tester/prov/LAS_MIG.md).

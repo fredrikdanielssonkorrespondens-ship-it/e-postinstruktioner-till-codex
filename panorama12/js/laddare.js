@@ -1,13 +1,14 @@
 // Panorama 12 – laddare. Hämtar modeller, texturer och data, räknar hur mycket som är klart och går vidare även
 // om en enstaka fil saknas (då hoppas just den saken över i stället för att hela spelet stannar).
-export function skapaLaddare(THREE, GLTFLoader, vidFramsteg = () => {}) {
+// paket (frivilligt): alla filer i ett låst paket, se paket.js och egenlank.js. Då väntar varje hämtning tills paketet är öppnat.
+export function skapaLaddare(THREE, GLTFLoader, vidFramsteg = () => {}, paket = null) {
   let totalt = 0, klara = 0; const tl = new THREE.TextureLoader(), gl = new GLTFLoader(), fel = [];
-  const rot = new URL('../', import.meta.url), adress = s => new URL(s, rot).href;
-  const steg = () => { klara++; vidFramsteg(klara, totalt); };
+  const rot = new URL('../', import.meta.url), adress = s => (paket && paket.karta.get(s)) || new URL(s, rot).href;
+  const steg = () => { klara++; vidFramsteg(klara, totalt); }; if (paket) paket.vid = () => vidFramsteg(klara, totalt);
   // textur som får laddas i bakgrunden (ytan blir mörk tills den kommit)
   function laddaTextur(sokvag) { totalt++; return tl.load(adress(sokvag), steg, undefined, () => { fel.push(sokvag); steg(); }); }
   // textur som måste vara klar innan vi fortsätter
-  async function textur(sokvag) { totalt++; try { return await tl.loadAsync(adress(sokvag)); } catch (e) { fel.push(sokvag); return new THREE.DataTexture(new Uint8Array([120, 120, 110, 255]), 1, 1); } finally { steg(); } }
+  async function textur(sokvag) { totalt++; try { if (paket) await paket.redo; return await tl.loadAsync(adress(sokvag)); } catch (e) { fel.push(sokvag); return new THREE.DataTexture(new Uint8Array([120, 120, 110, 255]), 1, 1); } finally { steg(); } }
   // Modeller: på vanliga webbplatser hämtas .glb direkt. Claudes sidvisare lämnar inte ut .glb, så där hämtas en kopia
   // som ligger bredvid (.glb.json, samma innehåll i base64, gjord med verktyg/packa_for_claude.mjs). Båda vägarna provas.
   function b64TillBuffert(t) { const bin = atob(t), n = bin.length, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
@@ -23,12 +24,12 @@ export function skapaLaddare(THREE, GLTFLoader, vidFramsteg = () => {}) {
   }
   async function glb(sokvag) {
     totalt++;
-    try { const buf = await glbBuffert(sokvag); if (!buf) throw new Error('filen gick inte att hämta'); return await new Promise((ok, inte) => gl.parse(buf, adress(sokvag).replace(/[^/]*$/, ''), ok, inte)); }
+    try { if (paket) await paket.redo; const buf = await glbBuffert(sokvag); if (!buf) throw new Error('filen gick inte att hämta'); return await new Promise((ok, inte) => gl.parse(buf, adress(sokvag).replace(/[^/]*$/, ''), ok, inte)); }
     catch (e) { fel.push(sokvag); console.warn('Kunde inte ladda', sokvag, e); return null; } finally { steg(); }
   }
-  async function json(sokvag) { totalt++; try { const r = await fetch(adress(sokvag)); if (!r.ok) throw new Error(r.status); return await r.json(); } catch (e) { fel.push(sokvag); return null; } finally { steg(); } }
-  async function buffert(sokvag) { totalt++; try { const r = await fetch(adress(sokvag)); if (!r.ok) throw new Error(r.status); return await r.arrayBuffer(); } catch (e) { fel.push(sokvag); return null; } finally { steg(); } }
-  return { laddaTextur, textur, glb, json, buffert, adress, fel, get andel() { return totalt ? klara / totalt : 0; }, get klara() { return klara; }, get totalt() { return totalt; } };
+  async function json(sokvag) { totalt++; try { if (paket) await paket.redo; const r = await fetch(adress(sokvag)); if (!r.ok) throw new Error(r.status); return await r.json(); } catch (e) { fel.push(sokvag); return null; } finally { steg(); } }
+  async function buffert(sokvag) { totalt++; try { if (paket) await paket.redo; const r = await fetch(adress(sokvag)); if (!r.ok) throw new Error(r.status); return await r.arrayBuffer(); } catch (e) { fel.push(sokvag); return null; } finally { steg(); } }
+  return { laddaTextur, textur, glb, json, buffert, adress, fel, get andel() { const a = totalt ? klara / totalt : 0; return paket ? paket.andel * 0.85 + a * 0.15 : a; }, get klara() { return klara; }, get totalt() { return totalt; } };
 }
 // Bildkvalitet: hur mycket som ritas. Väljs i menyn; "mellan" är tänkt för en vanlig iPhone.
 export const KVALITET = {

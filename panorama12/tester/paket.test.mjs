@@ -1,0 +1,27 @@
+// Prov av det låsta paketet. Körs med: node tester/paket.test.mjs
+import { packa, oppna, hamta, nyNyckel, nyckelUrLank, giltigNyckel } from '../js/paket.js';
+
+let fel = 0, antal = 0; const ok = (v, text) => { antal++; if (!v) { fel++; console.log('FEL:', text); } };
+const kodAv = async f => { try { await f(); return 'inget fel'; } catch (e) { return e.kod || String(e); } }, lika = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+const slump = n => { const u = new Uint8Array(n); for (let i = 0; i < n; i += 65536) crypto.getRandomValues(u.subarray(i, Math.min(n, i + 65536))); return u; };
+const nyckel = nyNyckel(), filer = [{ namn: 'modeller/a.glb', typ: 'model/gltf-binary', data: slump(300001) }, { namn: 'ljud/å ä ö.mp3', typ: 'audio/mpeg', data: slump(77) }, { namn: 'tom.json', typ: 'application/json', data: new Uint8Array(0) }];
+ok(giltigNyckel(nyckel) && nyNyckel() !== nyckel, 'nyckeln har rätt form och är ny varje gång');
+
+const last = await packa(filer, nyckel), m = await oppna(last, nyckel);
+ok(m.size === 3 && filer.every(f => lika(m.get(f.namn).data, f.data) && m.get(f.namn).typ === f.typ), 'alla filer kommer ut oförändrade');
+ok(lika(await packa(filer, nyckel), last), 'samma innehåll ger samma paket'); ok(!lika((await packa(filer.slice(0, 2), nyckel)).subarray(4, 16), last.subarray(4, 16)), 'annat innehåll ger ett annat slumptal');
+const klartext = new TextDecoder('latin1').decode(last); ok(!klartext.includes('modeller') && !klartext.includes('gltf'), 'varken namn eller typ går att läsa i det låsta paketet');
+ok(!Buffer.from(last).includes(Buffer.from(filer[1].data.subarray(0, 24))), 'inget av innehållet syns i det låsta paketet');
+
+ok(await kodAv(() => oppna(last, nyNyckel())) === 'fel-nyckel', 'fel nyckel öppnar inte'); ok(await kodAv(() => oppna(last, '')) === 'fel-nyckel', 'ingen nyckel öppnar inte');
+{ const trasig = last.slice(); trasig[500] ^= 1; ok(await kodAv(() => oppna(trasig, nyckel)) === 'fel-nyckel', 'ett ändrat paket öppnas inte'); }
+ok(await kodAv(() => oppna(new TextEncoder().encode('<!DOCTYPE html><html><body>404 – sidan finns inte</body></html>'), nyckel)) === 'fel-fil', 'en felsida känns igen som fel fil');
+
+ok(nyckelUrLank('#' + nyckel) === nyckel && nyckelUrLank(nyckel) === nyckel, 'nyckeln läses ur länken'); ok(nyckelUrLank('#' + nyckel + ').') === nyckel, 'skräptecken efter nyckeln stör inte');
+for (const s of ['', '#', '#kort', '#' + nyckel + 'extra', undefined, null]) ok(nyckelUrLank(s) === '', 'ingen nyckel i: ' + s);
+
+const svar = (data, bitar = 5) => ({ ok: true, body: new ReadableStream({ start(c) { const n = Math.ceil(data.length / bitar); for (let i = 0; i < data.length; i += n) c.enqueue(data.slice(i, i + n)); c.close(); } }), arrayBuffer: async () => data.slice().buffer }), vanta = async () => {};
+{ const steg = [], b = await hamta('x', last.length, a => steg.push(a), { fetch: async () => svar(last), vanta }); ok(lika(new Uint8Array(b), last) && steg.length === 5 && steg.at(-1) === 1 && steg.every((v, i) => !i || v > steg[i - 1]), 'hämtningen säger hur långt den kommit'); }
+{ let n = 0; const b = await hamta('x', last.length, () => {}, { fetch: async () => { n++; if (n === 1) throw new Error('nätet'); return n === 2 ? svar(last.slice(0, 900)) : svar(last); }, vanta }); ok(n === 3 && b.byteLength === last.length, 'avbruten eller ofullständig hämtning görs om'); }
+{ let n = 0; ok(await kodAv(() => hamta('x', 10, () => {}, { fetch: async () => { n++; return { ok: false, status: 404 }; }, vanta })) === 'natet' && n === 3, 'efter tre försök sägs det till'); }
+console.log(fel ? `PAKET: ${fel} FEL av ${antal}` : `PAKET: alla ${antal} prov godkända`); process.exit(fel ? 1 : 0);

@@ -1,7 +1,27 @@
-# Rapport – Normandie Panorama 12, provversion 3
+# Rapport – Normandie Panorama 12, provversion 4
 
 Byggd av Claude på Fredriks uppdrag, 24 december 2026, efter instruktionen "del 3" och tillägget.
-Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 1 och 2 på sin iPhone, inne i Claude-appen. Gyrot är inte provat i Safari än.
+Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 1 och 2 på sin iPhone, inne i Claude-appen. Gyrot är inte provat på en riktig telefon med den nya länken än.
+
+## Version 4 – en egen länk
+
+Vägen via Claude-sidan krävde kopiering, inloggning och två frågor. Fredrik bad om något enklare och godkände en egen webbadress.
+
+### FUNGERAR (provat här)
+- **Ett tryck på en länk öppnar spelet.** Ingen inloggning och ingen kopiering. Telefonen ställer en enda fråga om rörelse. Sidan ligger hos GitHub, från grenen `gh-pages`.
+- **Provat i WebKit 2.52, samma webbläsarmotor som Safari använder**, liggande och stående: frågan ställs direkt i trycket, 20° vridning ger 20,00° på siktet, alla 16 ljud laddas och inga fel visas på sidan. Rörelserna är påhittade i provet.
+- **Snabbare laddning:** fyra hämtningar i stället för över hundra, tillsammans 7 MB.
+- **Filerna utan licensbevis är låsta** i ett krypterat paket. Nyckeln finns bara i länken. Utan den visar sidan "Länken är inte hel". 21 automatiska prov godkända.
+- **Telefonen minns nyckeln** till nästa besök.
+- **Öppnas länken i en app som inte släpper fram rörelser** säger spelet det och kopierar länken till Safari.
+
+### BRA ATT VETA
+- **Den som får hela länken kan öppna allt.** Dela den inte förrän rätten till filerna är klar.
+- Koden och startsidan kan ses av alla.
+
+### INTE TESTAT
+- **Gyrot på en riktig iPhone med den nya länken.**
+- **Hur mjukt spelet flyter på telefonen**, och om Safaris verktygsfält ligger i vägen för knapparna.
 
 ## Version 3 – vägen från appen till Safari
 
@@ -120,7 +140,7 @@ Alla tre hade sett rätt ut i en rapport som bara byggde på automatiska prov. D
 - **Stå upp under lågt tak**, **skydd mot granat bakom mur** och **fiendens kulor mot skydd**: koden finns men är inte provad i spelet.
 
 ## Så provar du
-1. Öppna länken i **Safari** på telefonen, inte i Claude-appen. Enklast: öppna spelet i appen, tryck på "Kopiera länken till Safari", öppna Safari och klistra in länken i adressfältet. Logga in på samma sätt som i appen om Safari ber om det.
+1. Tryck på den egna länken. Tryck Starta och svara Tillåt.
 2. Vrid telefonen på bredden och tryck Starta. Första gången: svara Tillåt när Claude frågar. Sidan laddas om. Tryck Starta igen och svara Tillåt när telefonen frågar.
 3. Är gyrot ändå av: tryck på "Gyro av · tryck här" uppe till vänster. Rutan Gyrokontroll visar varför. Ta en skärmbild av den.
 4. Känn efter: Följer siktet handen? Hackar bilden? Hörs ljudet? Är krypningen för långsam? Når tummen kanten?
@@ -132,7 +152,7 @@ Alla tre hade sett rätt ut i en rapport som bara byggde på automatiska prov. D
 
 ## Återbruk – vad provet visade
 - **Återanvänt oförändrat:** studions effektmodul och gyroruta. De fungerade, men effektmodulen kräver att bilden läses in på ett visst sätt. Det stod ingenstans. Skriv in det i modulens beskrivning.
-- **Nya delar som kan användas igen:** frågan om gyro (`js/gyrolov.js`, ny i version 2), vägen från en app till Safari (`js/tillsafari.js`, ny i version 3), kollision (`js/kollision.js`), fingerstyrning (`js/styrning.js`), introduktion (`js/intro.js`), sikte med rattar (`js/sikte.js`), inställningar (`js/installningar.js`), soldatens rörelselista (`js/klippkarta.js`) och testbanan.
+- **Nya delar som kan användas igen:** frågan om gyro (`js/gyrolov.js`, ny i version 2), vägen från en app till Safari (`js/tillsafari.js`, ny i version 3), egen länk med låst paket (`js/paket.js`, `js/egenlank.js` och `verktyg/bygg_lank.mjs`, nya i version 4), kollision (`js/kollision.js`), fingerstyrning (`js/styrning.js`), introduktion (`js/intro.js`), sikte med rattar (`js/sikte.js`), inställningar (`js/installningar.js`), soldatens rörelselista (`js/klippkarta.js`) och testbanan.
 - De räknas som återanvändbara först när de har fungerat i ett spel till.
 
 ## Alla värden du kan ändra (Meny → Inställningar)

@@ -18,7 +18,7 @@ import { skapaHud } from './hud.js';
 import { monteraGyrobox } from './delat/gyrobox.js';
 import { knack } from './delat/haptik.js';
 
-const VERSION = 'Panorama 12 · provversion 3', PROV = new URLSearchParams(location.search).has('prov');
+const VERSION = 'Panorama 12 · provversion 4', PROV = new URLSearchParams(location.search).has('prov');
 const $ = id => document.getElementById(id);
 lasInstallningar();
 const kval = KVALITET[I.kvalitet] || KVALITET.mellan;
@@ -36,7 +36,7 @@ storlek(); addEventListener('resize', storlek); addEventListener('orientationcha
 
 // ---------- laddning ----------
 let visadAndel = 0;
-const laddare = skapaLaddare(THREE, GLTFLoader, () => framsteg());
+const laddare = skapaLaddare(THREE, GLTFLoader, () => framsteg(), globalThis.P12PAKET || null);      // P12PAKET finns bara på sidan med egen länk (egenlank.js)
 const ljud = skapaLjud(laddare), R = skapaRorelse(rorelseHandelse), blick = skapaBlick(THREE), safari = skapaTillSafari();
 const intro = skapaIntro({ blick, ljud, harGyro: () => blick.B.gyro, vidStang: (spela) => { if (lage === 'ovning') { lage = 'spel'; forraMs = performance.now(); return; } if (redo) startaSpel(); else { villStarta = true; lage = 'start'; $('start').hidden = false; $('starta').disabled = true; $('starta').textContent = 'Laddar …'; } } });
 function framsteg(text) { const a = redo ? 1 : Math.min(0.97, laddare.andel * 0.92); visadAndel = Math.max(visadAndel, a); $('laddfyll').style.width = Math.round(visadAndel * 100) + '%'; $('laddtext').textContent = redo ? 'Klart' : (text || 'Laddar ' + Math.round(visadAndel * 100) + ' %'); intro.framsteg(visadAndel, redo, text); }
@@ -75,10 +75,11 @@ const sattKantzon = () => document.documentElement.style.setProperty('--kz', I.k
 blick.lov.forbered().then(async () => {
   const rad = blick.lov.forhand(); if (!harBorjat && rad) $('startfot').textContent = rad;
   // Inne i Claude-appen: visa vägen till Safari först. Det går att spela ändå, utan gyro.
+  if (blick.lov.L.sida === 'vanlig') { safari.satt(location.href); return; }
   if (!blick.lov.iApp() || !await safari.hamta() || harBorjat) return;
   startNamn = 'Spela här utan gyro'; $('starta').textContent = startNamn; $('starta').className = 'andra'; $('startsafari').hidden = false;
 });
-$('startsafari').addEventListener('click', () => { safari.kopiera().then(lage => { $('startfot').textContent = safari.text() + (lage === 'visa' ? ' ' + safari.T.lank : ' Logga in på samma sätt som här.'); }); });      // kopieringen görs direkt i trycket
+$('startsafari').addEventListener('click', () => { safari.kopiera().then(lage => { $('startfot').textContent = safari.text() + (lage === 'visa' ? ' ' + safari.T.lank : ''); }); });      // kopieringen görs direkt i trycket
 // På en Claude-sida väntar Starta en kort stund tills läget är känt. Då ställs rätt fråga redan i första trycket. Efter 2,5 s släpps knappen ändå.
 if (globalThis.claude) { const knapp = $('starta'), slapp = () => { if (!harBorjat) knapp.disabled = false; }; knapp.disabled = true; blick.lov.forbered().then(slapp, slapp); setTimeout(slapp, 2500); }
 function gaVidare() {
@@ -115,7 +116,7 @@ function visaGyro() {
 }
 setInterval(() => { if (hud.gyroOppen) visaGyro(); }, 500);
 // "Gyro av" i spelet: fråga igen. Går det inte öppnas gyrokontrollen, där orsaken står.
-function provaGyro() { blick.fragaOmGyro().then(kod => { if (kod === 'ja') { hud.besked(blick.lov.text('ja'), 3); return; } if (lage === 'spel') { oppnaMeny('gyro'); visaGyro(); } }); }
+function provaGyro() { hud.besked('Provar gyrot …', 2); blick.fragaOmGyro().then(kod => { if (kod === 'ja') { hud.besked(blick.lov.text('ja'), 3); return; } if (lage === 'spel') { oppnaMeny('gyro'); visaGyro(); } }); }
 function startaSpel() {
   $('start').hidden = true; intro.stang(); hud.visa(true); lage = 'spel'; forraMs = performance.now(); villStarta = false;
   if (!lada) { lada = monteraGyrobox({ spel: 'panorama12', axlar: [{ id: 'sida', funktion: 'Sikta i sidled', axel: 'vridning' }, { id: 'hojd', funktion: 'Sikta i höjdled', axel: 'lutning' }], standard: { sida: { spann: 90 }, hojd: { spann: 60 } },

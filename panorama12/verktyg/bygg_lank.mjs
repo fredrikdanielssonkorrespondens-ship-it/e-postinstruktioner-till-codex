@@ -1,0 +1,50 @@
+// Bygger sidan med egen länk: hela spelet i fem filer som kan ligga på en vanlig webbplats. Inget Claude-konto behövs för att öppna den.
+//   node bygg_lank.mjs <utmapp> [adressen till sidan, t.ex. https://exempel.github.io/arkiv/panorama12/]
+//
+// Alla modeller, bilder och ljud läggs i ett låst paket (se js/paket.js), eftersom några saknar licensbevis och webbplatsen är öppen.
+// Nyckeln läses ur länken i ../adress.json. Finns den inte skapas en ny. Filen adress.json sparas aldrig i arkivet.
+// Kräver esbuild:  npm install   i den här mappen.
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, rmSync } from 'node:fs';
+import { join, dirname, relative, extname, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import { build } from 'esbuild';
+import { packa, oppna, nyNyckel, nyckelUrLank } from '../js/paket.js';
+
+const rot = join(dirname(fileURLToPath(import.meta.url)), '..'), ut = process.argv[2], adress = process.argv[3] || '';
+if (!ut) { console.error('Ange en utmapp.'); process.exit(1); }
+const TYPER = { '.glb': 'model/gltf-binary', '.json': 'application/json', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
+const alla = m => readdirSync(join(rot, m), { withFileTypes: true }).flatMap(d => d.isDirectory() ? alla(join(m, d.name)) : [join(m, d.name)]);
+const las = namn => ({ namn: namn.split(sep).join('/'), typ: TYPER[extname(namn)], data: new Uint8Array(readFileSync(join(rot, namn))) });
+const en = (t, a, b) => { if (t.split(a).length !== 2) throw new Error('Hittade inte exakt en gång: ' + a.slice(0, 80)); return t.replace(a, () => b); };
+const marke = d => createHash('sha256').update(d).digest('hex').slice(0, 10);
+
+// ---- nyckeln ----
+const adressfil = join(rot, 'adress.json'); let nyckel = '';
+try { nyckel = nyckelUrLank(new URL(JSON.parse(readFileSync(adressfil, 'utf8')).lank).hash); } catch (e) { /* ingen adress än */ }
+const ny = !nyckel; if (ny) nyckel = nyNyckel();
+if (adress) writeFileSync(adressfil, JSON.stringify({ lank: new URL(adress).href.replace(/#.*$/, '') + '#' + nyckel }) + '\n');
+
+// ---- paketen ----
+const filer = ['modeller', 'texturer', 'ljud'].flatMap(alla).filter(n => TYPER[extname(n)] && !n.endsWith('.glb.json')).sort().map(las);
+const start = await packa([las('bilder/titel.webp')], nyckel), paket = await packa(filer, nyckel);
+if ((await oppna(paket, nyckel)).size !== filer.length) throw new Error('Paketet gick inte att öppna igen.');
+
+// ---- koden ----
+const gemensamt = { bundle: true, format: 'iife', minify: true, charset: 'utf8', target: ['safari15.4', 'chrome100'], write: false, logLevel: 'error' };
+const spel = (await build({ ...gemensamt, entryPoints: [join(rot, 'js/huvud.js')], define: { 'import.meta.url': '__SIDA__' }, banner: { js: 'var __SIDA__=new URL("js/",document.baseURI).href;' }, legalComments: 'eof' })).outputFiles[0].text;
+const forst = (await build({ ...gemensamt, entryPoints: [join(rot, 'js/egenlank.js')], legalComments: 'none' })).outputFiles[0].text;
+const css = async f => (await build({ entryPoints: [join(rot, f)], minify: true, charset: 'utf8', target: ['safari15.4', 'chrome100'], write: false, logLevel: 'error' })).outputFiles[0].text;
+let stil = await css('stil.css') + await css('js/delat/gyrobox.css'); stil = en(stil, /url\("?bilder\/titel\.webp"?\)/.exec(stil)[0], 'var(--titel,linear-gradient(#2b3226,#12160f))');
+
+// ---- sidan ----
+const P12FILER = { start: ['start.bin?v=' + marke(start), start.length], paket: ['paket.bin?v=' + marke(paket), paket.length] };
+let sida = readFileSync(join(rot, 'index.html'), 'utf8');
+sida = en(sida, /<meta name="claude:search"[^>]*>/.exec(sida)[0], '<meta name="robots" content="noindex, nofollow">\n<meta name="referrer" content="no-referrer">\n<link rel="apple-touch-icon" href="ikon.png">\n<link data-gyrobox>');
+sida = en(sida, '<link rel="stylesheet" href="stil.css">', '<style>' + stil + '</style>');
+sida = en(sida, '<script type="module" src="js/huvud.js"></script>', '<script>var P12FILER=' + JSON.stringify(P12FILER) + ';' + forst.replace(/<\/script/gi, '<\\/script') + '</script>\n<script src="spel.js?v=' + marke(spel) + '"></script>');
+
+if (existsSync(ut)) rmSync(ut, { recursive: true }); mkdirSync(ut, { recursive: true });
+writeFileSync(join(ut, 'index.html'), sida); writeFileSync(join(ut, 'spel.js'), spel); writeFileSync(join(ut, 'start.bin'), start); writeFileSync(join(ut, 'paket.bin'), paket); writeFileSync(join(ut, 'ikon.png'), readFileSync(join(rot, 'bilder/ikon.png')));
+const kb = n => Math.round(n / 1024) + ' kB';
+console.log(`${filer.length} filer i paketet, ${kb(paket.length)} | titelbild ${kb(start.length)} | kod ${kb(spel.length)} | sida ${kb(sida.length)} | nyckel: ${ny ? 'ny' : 'samma som förut'}${adress ? ' | länken står i ' + relative(process.cwd(), adressfil) : ''}`);
