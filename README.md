@@ -53,6 +53,7 @@ Lägg sedan innehållet i `<utmapp>` i mappen `panorama12` på grenen `gh-pages`
 | `panorama12/js/delat/` | Studions egna delar (gyrorutan, sensor, vibration, effekter), oförändrade |
 | `panorama12/js/vendor/` | three.js r160 (MIT) |
 | `panorama12/tester/` | Automatiska prov, och prov i en riktig webbläsare under `prov/` |
+| `panorama12/provscen/` | Gemensam provscen: visar en modell eller ett effektark i spelets ljus och kontrollerar filen mot standarden. Se [LAS_MIG.md](panorama12/provscen/LAS_MIG.md) |
 | `panorama12/verktyg/` | Packar modeller ur biblioteket till lätta filer, och bygger den egna webbsidan |
 
 Delar som är tänkta att användas i fler spel:
@@ -99,6 +100,8 @@ node panorama12/tester/kollision.test.mjs
 node panorama12/tester/gyro.test.mjs
 node panorama12/tester/tillsafari.test.mjs
 node panorama12/tester/paket.test.mjs
+node panorama12/tester/kastsving.test.mjs
+node panorama12/tester/provscen.test.mjs
 ```
 
 Prov i en riktig webbläsare beskrivs i [panorama12/tester/prov/LAS_MIG.md](panorama12/tester/prov/LAS_MIG.md).

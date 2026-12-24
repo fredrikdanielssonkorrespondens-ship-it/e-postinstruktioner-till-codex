@@ -7,6 +7,7 @@ panorama12/modeller/*.glb.json
 
 # Bilder som proven skriver ut
 panorama12/tester/prov/ut*/
+panorama12/provscen/ut*/
 
 # Filer utan licensbevis (se panorama12/KALLOR.md). Arkivet är publikt, så de får inte sparas här.
 # De finns på den privata sidan hos Claude och i ZIP-filen. Ta bort raderna först när arkivet är privat.

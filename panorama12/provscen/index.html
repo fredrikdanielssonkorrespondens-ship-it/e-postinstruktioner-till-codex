@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Provscen – Normandie Panorama 12</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #20241c; overflow: hidden; font: 14px/1.35 -apple-system, system-ui, sans-serif; color: #f2efe4; }
+  #duk { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #knappar { position: fixed; left: 8px; right: 8px; bottom: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  #knappar button { font: inherit; padding: 8px 10px; border: 0; border-radius: 8px; background: rgba(20, 24, 16, .78); color: #f2efe4; }
+  #knappar button.vald { background: #d9b44a; color: #1a1c14; }
+  #rapport { position: fixed; left: 8px; top: 8px; max-width: min(92vw, 720px); max-height: 46vh; overflow: auto; margin: 0; padding: 8px 10px; border-radius: 8px; background: rgba(20, 24, 16, .78); white-space: pre-wrap; font: 12px/1.4 ui-monospace, Menlo, monospace; }
+  .ren #knappar, .ren #rapport { display: none; }
+</style>
+</head>
+<body>
+<canvas id="duk"></canvas>
+<pre id="rapport">Laddar …</pre>
+<div id="knappar"></div>
+<script type="module" src="./provscen.js"></script>
+</body>
+</html>
