@@ -26,6 +26,13 @@ export const GRANS = { maxKB: 3000, maxKBTrad: 4000, maxBild: 2048, bildVanlig: 
 // Roller som får ha bilder på 2048 punkter. Allt annat ska klara sig med 1024 eller mindre.
 const FAR_2048 = /^(eget_vapen|hander|soldat)/;
 
+// Vapnets punkter: tomma noder i filen, i vapnets mått. Spelet läser dem i stället för att någon mäter för hand.
+export const PUNKTER = {
+  p_mynning: 'mynningens mitt', p_oga: 'ögats plats när man siktar', p_hylsa: 'där tomhylsan kastas ut', p_bakpunkt: 'kolvhalsen, som vapnet vrids kring vid ett hinder',
+  p_grepp_h: 'höger handflatas mitt', p_grepp_v: 'vänster handflatas mitt', p_lins: 'kikarsiktets bakre lins (bara vapen med kikare; linsen har ett eget material som heter lins)'
+};
+const KRAV_PUNKTER = { eget_vapen: ['p_mynning', 'p_oga', 'p_hylsa', 'p_bakpunkt', 'p_grepp_h', 'p_grepp_v'], fiendevapen: ['p_mynning', 'p_grepp_h', 'p_grepp_v'] };
+
 // Tillägg i filen som spelets laddare inte klarar, och tillägg som fungerar men bör ses över.
 export const KAN_INTE_LASAS = {
   KHR_draco_mesh_compression: 'Draco-packad form', EXT_meshopt_compression: 'Meshopt-packad form', KHR_texture_basisu: 'KTX2-bilder',
@@ -92,6 +99,11 @@ export function kontrollera(m, val = {}) {
     if (typ === 'vapen' && roll !== 'hander') {
       rad(s[2] >= s[0] && s[2] >= s[1] ? 'OK' : 'FEL', `Vapnets längsta mått ligger ${s[2] >= s[0] && s[2] >= s[1] ? '' : 'inte '}längs z. Pipan ska peka mot −z och +y ska vara uppåt.`);
       if (s[2] < 0.5 || s[2] > 1.5) rad('KOLLA', `Vapnet är ${dec(s[2])} m långt. Ett gevär är 0,9–1,3 m. Är skalan i meter?`);
+      const pk = m.punkter || {}, saknas = (KRAV_PUNKTER[roll] || []).filter(n => !pk[n]);
+      if (pk.p_mynning) rad(pk.p_mynning[2] < (m.min[2] + m.max[2]) / 2 ? 'OK' : 'FEL', pk.p_mynning[2] < (m.min[2] + m.max[2]) / 2 ? 'Mynningen (p_mynning) ligger åt −z, som den ska.' : 'Mynningen (p_mynning) ligger åt +z. Vapnet är vänt bakfram: pipan ska peka mot −z.');
+      if (saknas.length) rad('KOLLA', `Vapnet saknar punkterna ${saknas.join(', ')}. Lägg in tomma noder med de namnen (${saknas.map(n => PUNKTER[n]).join('; ')}), eller lämna måtten i en fil bredvid.`);
+      else if ((KRAV_PUNKTER[roll] || []).length) rad('OK', `Vapnet har alla ${KRAV_PUNKTER[roll].length} punkter som spelet läser` + (pk.p_lins ? ', och p_lins.' : '.'));
+      if ((m.material || []).some(y => y.namn === 'lins') && !pk.p_lins) rad('KOLLA', 'Vapnet har ett material som heter lins men ingen punkt p_lins.');
     }
     if (typ === 'figur') {
       rad(s[1] >= 1.6 && s[1] <= 2.0 ? 'OK' : 'FEL', `Figuren är ${dec(s[1])} m hög. En soldat med hjälm ska vara 1,6–2,0 m.`);
@@ -141,6 +153,7 @@ export function somText(m, rader, val = {}) {
     const st = (m.bilder || []).reduce((a, b) => Math.max(a, b.w, b.h), 0);
     t.push((m.bilder || []).length ? `Bilder: ${m.bilder.length} st, största sidan ${st} punkter, cirka ${tusen(m.bildMB)} MB grafikminne` : 'Bilder: inga');
     if (m.min && m.max) t.push(`Mått i meter: bredd ${dec(m.max[0] - m.min[0])} · höjd ${dec(m.max[1] - m.min[1])} · längd ${dec(m.max[2] - m.min[2])}  (x ${dec(m.min[0])} till ${dec(m.max[0])}, y ${dec(m.min[1])} till ${dec(m.max[1])}, z ${dec(m.min[2])} till ${dec(m.max[2])})`);
+    if (m.punkter && Object.keys(m.punkter).length) t.push('Punkter: ' + Object.entries(m.punkter).map(([n, v]) => `${n} (${v.map(x => dec(x, 3)).join('; ')})`).join(' · '));
     t.push(`Skelett: ${(m.leder || []).length} leder · klipp: ${(m.klipp || []).length}` + ((m.klipp || []).length ? ' (' + m.klipp.map(k => `${k.namn} ${dec(k.sek, 1)} s`).join(', ') + ')' : ''));
   }
   t.push('', 'KONTROLL MOT STANDARDEN'); for (const r of rader) t.push((r.niva + '     ').slice(0, 6) + r.text);

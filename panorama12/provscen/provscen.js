@@ -55,7 +55,7 @@ async function las(adress) {
 }
 const PLATSER = { map: 'farg', normalMap: 'normal', aoMap: 'ao', roughnessMap: 'rahet', metalnessMap: 'metall', emissiveMap: 'glod', alphaMap: 'alfa' };
 function mat(filer) {
-  const m = { filer: filer.map(f => ({ namn: f.namn, kb: Math.round(f.kb) })), tillagg: [], krav: [], trianglar: 0, horn: 0, ritningar: 0, material: [], bilder: [], bildMB: 0, leder: [], klipp: [], min: null, max: null, lampor: 0, kameror: 0, laddfel: filer.filter(f => f.fel).map(f => f.fel) };
+  const m = { filer: filer.map(f => ({ namn: f.namn, kb: Math.round(f.kb) })), tillagg: [], krav: [], trianglar: 0, horn: 0, ritningar: 0, material: [], bilder: [], bildMB: 0, leder: [], klipp: [], punkter: {}, min: null, max: null, lampor: 0, kameror: 0, laddfel: filer.filter(f => f.fel).map(f => f.fel) };
   const ytor = new Map(), bilder = new Map(), leder = new Set(), lada = new THREE.Box3();
   for (const f of filer) {
     for (const t of (f.json && f.json.extensionsUsed) || []) if (!m.tillagg.includes(t)) m.tillagg.push(t);
@@ -65,6 +65,7 @@ function mat(filer) {
     f.gltf.scene.updateMatrixWorld(true);
     f.gltf.scene.traverse(n => {
       if (n.isLight) m.lampor++; if (n.isCamera) m.kameror++; if (n.isBone) leder.add(n.name);
+      if (/^p_[a-z_]+$/.test(n.name)) m.punkter[n.name] = n.getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(4));      // vapnets punkter, se PUNKTER i standard.js
       if (!n.isMesh) return;
       const g = n.geometry; m.trianglar += (g.index ? g.index.count : g.attributes.position.count) / 3; m.horn += g.attributes.position.count;
       for (const y of Array.isArray(n.material) ? n.material : [n.material]) {
@@ -98,8 +99,8 @@ function pose(namn, tid) { for (const x of blandare) { x.b.stopAllAction(); cons
 // --- kameralägen ---
 function iHanden(sikte, oga) { return () => { vm.add(hallare); hallare.position.set(0, 0, 0); skuggor(false); matfigur.visible = false; kamera.position.set(0, O, 0); kamera.up.set(0, 1, 0); kamera.rotation.set(0, 0, 0); kamera.fov = spelFov(); kamera.updateProjectionMatrix();
   if (sikte) { rigg.scale.set(SPEL.siktskala, SPEL.siktskala, 1); vm.position.set(-oga[0], -oga[1], -oga[2]); vm.rotation.set(0, 0, 0); } else { const h = SPEL.hoft; rigg.scale.set(1, 1, 1); vm.position.set(h[0], h[1], h[2]); vm.rotation.set(h[3], h[4], h[5], 'YXZ'); } }; }
-function vyerVapen(lada) {
-  const langd = lada.max.z - lada.min.z, k = Math.max(langd, 0.35) / 1.1, oga = fraga.get('oga') ? tre(fraga.get('oga')) : [(lada.min.x + lada.max.x) / 2, lada.max.y + 0.012, lada.max.z - 0.17 * langd];
+function vyerVapen(lada, punkter) {
+  const langd = lada.max.z - lada.min.z, k = Math.max(langd, 0.35) / 1.1, oga = fraga.get('oga') ? tre(fraga.get('oga')) : punkter.p_oga || [(lada.min.x + lada.max.x) / 2, lada.max.y + 0.012, lada.max.z - 0.17 * langd];
   const H = 1.3, my = H + (lada.min.y + lada.max.y) / 2, mz = (lada.min.z + lada.max.z) / 2, bak = lada.max.z;
   const stall = (p, m, fov, upp) => () => { scen.add(hallare); hallare.position.set(0, H, 0); skuggor(true); matfigur.visible = false; titta(p, m, fov, upp); };
   P.oga = oga.map(v => +v.toFixed(4));
@@ -185,7 +186,7 @@ async function bygg() {
   if (typ === 'effekt') { const e = await byggEffekt(); P.matt = e.m; vyer = e.vyer; }
   else {
     const filer = await Promise.all(fraga.getAll('modell').map(las)), { m, lada } = mat(filer); P.matt = m; stallIn(filer);
-    if (!lada.isEmpty()) vyer = (typ === 'vapen' ? vyerVapen : typ === 'figur' ? vyerFigur : vyerMiljo)(lada).concat(typ === 'vapen' ? [] : egnaVyer());
+    if (!lada.isEmpty()) vyer = (typ === 'vapen' ? vyerVapen : typ === 'figur' ? vyerFigur : vyerMiljo)(lada, m.punkter).concat(typ === 'vapen' ? [] : egnaVyer());
     // en extra bild för varje klipp som bads om: klipp=Namn eller klipp=Namn@sekund
     const grund = vyer[typ === 'vapen' ? 1 : 0];
     for (const s of fraga.getAll('klipp')) { const [namn, tid] = s.split('@'); if (grund && m.klipp.some(k => k.namn === namn)) vyer.push({ ...grund, namn: `klipp_${namn.replace(/[^a-z0-9_]/gi, '')}`, klipp: namn, tid: tid === undefined ? undefined : parseFloat(tid) }); else P.rader.push({ niva: 'KOLLA', text: `Klippet "${namn}" finns inte i filen.` }); }

@@ -59,6 +59,22 @@ Alla mått är i meter och +y är uppåt.
 | Hus, mur, träd, fordon | Marken ligger på y = 0. Framsidan vetter mot +z, där kameran står. |
 | Effektark | Rutorna läses från vänster till höger, uppifrån och ner. Rak alfa: låt färgen fortsätta ut förbi kanten. |
 
+### Vapnets punkter
+
+Lägg in tomma noder i vapnets fil, med de här namnen. Då läser spelet måtten ur filen, och ingen behöver mäta för hand.
+
+| Nod | Var den sitter |
+|---|---|
+| `p_mynning` | Mynningens mitt |
+| `p_oga` | Ögats plats när man siktar: i siktlinjen, där ögat är. Används också för siktbilden här. |
+| `p_hylsa` | Där tomhylsan kastas ut |
+| `p_bakpunkt` | Kolvhalsen. Vapnet vrids kring den när pipan stöter i något. |
+| `p_grepp_h`, `p_grepp_v` | Mitt i höger och vänster handflata |
+| `p_lins` | Kikarsiktets bakre lins, bara på vapen med kikare. Linsen ska ha ett eget material som heter `lins`, så att spelet kan rita kikarbilden där. |
+
+Eget vapen ska ha alla sex första. Fiendens vapen behöver `p_mynning` och de två greppen.
+Slutstyckets leder heter `bolt` och `bolthandle`, som i dagens gevär.
+
 ## Det här kontrolleras
 
 | Punkt | Krav |
