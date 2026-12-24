@@ -7,3 +7,19 @@ panorama12/modeller/*.glb.json
 
 # Bilder som proven skriver ut
 panorama12/tester/prov/ut*/
+
+# Filer utan licensbevis (se panorama12/KALLOR.md). Arkivet är publikt, så de får inte sparas här.
+# De finns på den privata sidan hos Claude och i ZIP-filen. Ta bort raderna först när arkivet är privat.
+panorama12/modeller/
+panorama12/texturer/natur/
+panorama12/texturer/mark/
+panorama12/texturer/fx/
+panorama12/bilder/titel.webp
+panorama12/ljud/bult_cykel.mp3
+panorama12/ljud/kar98k_bult.mp3
+panorama12/ljud/kar98k_skott.mp3
+panorama12/ljud/springfield_skott.mp3
+panorama12/ljud/uppladdad_explosion_b.mp3
+panorama12/ljud/uppladdad_mekanik_kort.mp3
+panorama12/ljud/uppladdad_traff_kort.mp3
+panorama12/ljud/ww2_explosion_mark.mp3
