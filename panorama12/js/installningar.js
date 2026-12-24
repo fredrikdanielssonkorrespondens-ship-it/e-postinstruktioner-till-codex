@@ -1,0 +1,84 @@
+// Panorama 12 – alla inställningar på ett ställe. Varje rad kan ändras i menyn (Meny → Inställningar) och sparas i telefonen.
+// Fält: id, grupp, namn, varde (standard), min, max, steg, enhet. typ 'bool' = av/på, 'val' = lista.
+export const SCHEMA = [
+  // --- Rörelse (steg 2 + tillägg A)
+  { id: 'maxFart', grupp: 'Rörelse', namn: 'Springfart (maxfart)', varde: 3.6, min: 2, max: 6, steg: 0.1, enhet: 'm/s' },
+  { id: 'gaFart', grupp: 'Rörelse', namn: 'Gå', varde: 1.6, min: 0.6, max: 2.5, steg: 0.05, enhet: 'm/s' },
+  { id: 'gaLangsam', grupp: 'Rörelse', namn: 'Gå långsammare (ett tryck)', varde: 0.9, min: 0.3, max: 2, steg: 0.05, enhet: 'm/s' },
+  { id: 'gaSmyg', grupp: 'Rörelse', namn: 'Smyg (två tryck)', varde: 0.45, min: 0.1, max: 1.5, steg: 0.05, enhet: 'm/s' },
+  { id: 'knaFaktor', grupp: 'Rörelse', namn: 'På knä: andel av gångfarten', varde: 0.55, min: 0.2, max: 1, steg: 0.05, enhet: '×' },
+  { id: 'backFart', grupp: 'Rörelse', namn: 'Backa', varde: 0.6, min: 0.1, max: 1.5, steg: 0.05, enhet: 'm/s' },
+  { id: 'sidledProcent', grupp: 'Rörelse', namn: 'Sidled, andel av maxfart', varde: 5, min: 1, max: 40, steg: 0.5, enhet: '%' },
+  { id: 'acceleration', grupp: 'Rörelse', namn: 'Hur snabbt farten ökar', varde: 3.2, min: 1, max: 10, steg: 0.2, enhet: 'm/s²' },
+  { id: 'broms', grupp: 'Rörelse', namn: 'Hur snabbt man bromsar', varde: 4.5, min: 1, max: 12, steg: 0.5, enhet: 'm/s²' },
+  // --- Krypning (steg 2)
+  { id: 'krypProcent1', grupp: 'Krypning', namn: 'Jättelångsam, andel av maxfart', varde: 1.5, min: 0.5, max: 5, steg: 0.1, enhet: '%' },
+  { id: 'krypProcent2', grupp: 'Krypning', namn: 'Lite snabbare, andel av maxfart', varde: 3, min: 0.5, max: 5, steg: 0.1, enhet: '%' },
+  { id: 'krypProcent3', grupp: 'Krypning', namn: 'Snabb, andel av maxfart (högst 5 %)', varde: 5, min: 0.5, max: 5, steg: 0.1, enhet: '%' },
+  // --- Fingerstyrning (tillägg A)
+  { id: 'dragTroskel', grupp: 'Fingerstyrning', namn: 'Hur långt man måste dra', varde: 26, min: 10, max: 80, steg: 2, enhet: 'px' },
+  { id: 'hallTid', grupp: 'Fingerstyrning', namn: 'Håll in så här länge för att stanna (kortare = kort tryck)', varde: 0.5, min: 0.3, max: 1.5, steg: 0.05, enhet: 's' },
+  { id: 'fingerTitt', grupp: 'Fingerstyrning', namn: 'Sikta med fingret (höger halva) när gyro saknas', varde: true, typ: 'bool' },
+  { id: 'tittKanslighet', grupp: 'Fingerstyrning', namn: 'Känslighet när man siktar med fingret', varde: 1, min: 0.3, max: 3, steg: 0.1, enhet: '×' },
+  // --- Kollision (steg 1)
+  { id: 'spelarRadie', grupp: 'Kollision', namn: 'Soldatens bredd (radie)', varde: 0.32, min: 0.2, max: 0.6, steg: 0.02, enhet: 'm' },
+  { id: 'vapenTillbaka', grupp: 'Kollision', namn: 'Hur långt geväret dras tillbaka vid hinder', varde: 0.3, min: 0.05, max: 0.5, steg: 0.01, enhet: 'm' },
+  { id: 'visaFormer', grupp: 'Kollision', namn: 'Provläge: visa osynliga hinder', varde: false, typ: 'bool' },
+  // --- Sikte (steg 3)
+  { id: 'prickStorlek', grupp: 'Sikte', namn: 'Röda prickens storlek', varde: 3, min: 1.5, max: 8, steg: 0.5, enhet: 'px' },
+  { id: 'prickLjus', grupp: 'Sikte', namn: 'Röda prickens ljusstyrka', varde: 1, min: 0.4, max: 2, steg: 0.1, enhet: '×' },
+  { id: 'klickMrad', grupp: 'Sikte', namn: 'Ett klick på ratten flyttar träffen', varde: 0.5, min: 0.1, max: 2, steg: 0.1, enhet: 'mrad' },
+  { id: 'nollAvstand', grupp: 'Sikte', namn: 'Siktet är inskjutet på', varde: 100, min: 25, max: 300, steg: 25, enhet: 'm' },
+  { id: 'siktZoom', grupp: 'Sikte', namn: 'Förstoring när man siktar', varde: 1.5, min: 1, max: 3, steg: 0.1, enhet: '×' },
+  { id: 'kulfall', grupp: 'Sikte', namn: 'Kulan faller med avståndet', varde: true, typ: 'bool' },
+  // --- Handgranat (steg 4)
+  { id: 'granatKastFart', grupp: 'Handgranat', namn: 'Kastfart', varde: 15, min: 8, max: 22, steg: 0.5, enhet: 'm/s' },
+  { id: 'granatStubin', grupp: 'Handgranat', namn: 'Tid till explosion', varde: 3.5, min: 2, max: 6, steg: 0.1, enhet: 's' },
+  { id: 'granatRadie', grupp: 'Handgranat', namn: 'Farlig radie', varde: 9, min: 4, max: 20, steg: 0.5, enhet: 'm' },
+  { id: 'greppFordrojning', grupp: 'Handgranat', namn: 'Extra tid innan handen greppar geväret igen', varde: 0.6, min: 0, max: 2, steg: 0.05, enhet: 's' },
+  { id: 'granatStorlek', grupp: 'Handgranat', namn: 'Explosionens storlek (eld, jord och rök)', varde: 1.3, min: 0.6, max: 2, steg: 0.1, enhet: '×' },
+  { id: 'granatMaxPartiklar', grupp: 'Handgranat', namn: 'Högsta antal partiklar', varde: 420, min: 100, max: 900, steg: 20, enhet: 'st' },
+  // --- Förbättringar (tillägg C). Alla går att stänga av.
+  { id: 'stodPa', grupp: 'Förbättringar', namn: '1. Stadigare sikte med stöd eller liggande', varde: true, typ: 'bool' },
+  { id: 'andningPa', grupp: 'Förbättringar', namn: '2. Andningsrörelse och Håll andan', varde: true, typ: 'bool' },
+  { id: 'hallAndanTid', grupp: 'Förbättringar', namn: '2. Hur länge man kan hålla andan', varde: 4, min: 1, max: 10, steg: 0.5, enhet: 's' },
+  { id: 'traffEffektPa', grupp: 'Förbättringar', namn: '3. Olika träffar i jord, trä, sten och metall', varde: true, typ: 'bool' },
+  { id: 'traffStorlek', grupp: 'Förbättringar', namn: '3. Träffarnas storlek (damm och flisor)', varde: 1.6, min: 0.6, max: 3, steg: 0.1, enhet: '×' },
+  { id: 'kastbanaPa', grupp: 'Förbättringar', namn: '4. Svag båge som visar var granaten landar', varde: true, typ: 'bool' },
+  { id: 'rekylPa', grupp: 'Förbättringar', namn: '5. Rekyl i bilden', varde: true, typ: 'bool' },
+  { id: 'rekylStyrka', grupp: 'Förbättringar', namn: '5. Rekylens styrka', varde: 1, min: 0, max: 2, steg: 0.05, enhet: '×' },
+  // --- Spel
+  { id: 'fiendeTraff', grupp: 'Spel', namn: 'Hur bra fienden skjuter', varde: 1, min: 0, max: 2, steg: 0.1, enhet: '×' },
+  { id: 'ododlig', grupp: 'Spel', namn: 'Provläge: du kan inte bli träffad', varde: false, typ: 'bool' },
+  // --- Bild och ljud
+  { id: 'kvalitet', grupp: 'Bild och ljud', namn: 'Bildkvalitet', varde: 'mellan', typ: 'val', val: [['lag', 'Låg (snabbast)'], ['mellan', 'Mellan'], ['hog', 'Hög (snyggast)']] },
+  { id: 'grasPa', grupp: 'Bild och ljud', namn: 'Gräs nära spelaren', varde: true, typ: 'bool' },
+  { id: 'skuggorPa', grupp: 'Bild och ljud', namn: 'Skuggor', varde: true, typ: 'bool' },
+  { id: 'volym', grupp: 'Bild och ljud', namn: 'Ljudvolym', varde: 0.8, min: 0, max: 1, steg: 0.05, enhet: '×' },
+  { id: 'visaFps', grupp: 'Bild och ljud', namn: 'Visa bilder per sekund', varde: false, typ: 'bool' }
+];
+const NYCKEL = 'panorama12:installningar:v1';
+export const STANDARD = Object.fromEntries(SCHEMA.map(s => [s.id, s.varde]));
+export const I = { ...STANDARD };            // aktuella värden – läs I.gaFart osv.
+const lyssnare = new Set();
+function begransa(s, v) {
+  if (s.typ === 'bool') return !!v;
+  if (s.typ === 'val') return s.val.some(a => a[0] === v) ? v : s.varde;
+  v = Number(v); if (!Number.isFinite(v)) return s.varde;
+  return Math.min(s.max, Math.max(s.min, v));
+}
+export function las() {
+  try { const j = JSON.parse(localStorage.getItem(NYCKEL) || '{}'); for (const s of SCHEMA) if (s.id in j) I[s.id] = begransa(s, j[s.id]); } catch (e) { /* inget sparat eller lagring avstängd */ }
+  I.visaFormer = false;                         // provlägen startar alltid avstängda
+  return I;
+}
+export function spara() { try { const ut = {}; for (const s of SCHEMA) if (I[s.id] !== s.varde) ut[s.id] = I[s.id]; localStorage.setItem(NYCKEL, JSON.stringify(ut)); } catch (e) { /* lagring avstängd */ } }
+export function satt(id, v) { const s = SCHEMA.find(a => a.id === id); if (!s) return; I[id] = begransa(s, v); spara(); for (const f of lyssnare) f(id, I[id]); }
+export function aterstall() { Object.assign(I, STANDARD); spara(); for (const f of lyssnare) f(null, null); }
+export function vidAndring(f) { lyssnare.add(f); return () => lyssnare.delete(f); }
+// Härledda värden (m/s) så att all kod räknar lika.
+export const fart = {
+  kryp: n => I.maxFart * Math.min(5, [I.krypProcent1, I.krypProcent2, I.krypProcent3][n - 1]) / 100,      // n = 1 (mycket sakta), 2, 3 (snabb). Aldrig över 5 % av maxfart.
+  sidled: () => I.maxFart * I.sidledProcent / 100
+};
+export function textVarde(s, v = I[s.id]) { if (s.typ === 'bool') return v ? 'På' : 'Av'; if (s.typ === 'val') return (s.val.find(a => a[0] === v) || [0, v])[1]; const d = s.steg < 0.1 ? 2 : s.steg < 1 ? 1 : 0; return v.toFixed(d).replace('.', ',') + ' ' + (s.enhet || ''); }

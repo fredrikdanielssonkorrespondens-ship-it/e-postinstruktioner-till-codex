@@ -1,0 +1,86 @@
+// Panorama 12 – spelaren: var soldaten står, hur hög han är (stå / knä / ligg), hur han rör sig mot hinder och mark,
+// stöd för vapnet, andning och hälsa. Kameran får aldrig hamna under marken.
+import { I } from './installningar.js';
+import { hojd, underlag } from './mark.js';
+import { START, TESTBANA, KANT } from './karta.js';
+import { farter } from './styrning.js';
+
+const klocka = () => (globalThis.performance ? performance.now() : Date.now()) / 1000;
+export const OGA = { sta: 1.66, kna: 1.06, ligg: 0.33 }, KROPP = { sta: 1.8, kna: 1.25, ligg: 0.55 };
+const LUTNING = { sta: [-1.25, 1.3], kna: [-1.1, 1.3], ligg: [-0.3, 0.75] }, STEGLANGD = { sta: 0.74, kna: 0.5, ligg: 0.3 };
+const SVAJ = { sta: 2.3, kna: 1.35, ligg: 0.42 };                 // tusendelar (mrad) när man står stilla och siktar
+
+export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}) {
+  const P = { x: START.x, z: START.z, y: hojd(START.x, START.z), oga: OGA.sta, stod: false, stodNamn: '', halsa: 100, lever: true, fas: 0, fartNu: 0, omrade: 'a', luft: 1, hallerAndan: false, andfadd: 0, svajX: 0, svajY: 0, svajFaktor: 1,
+    rekylP: 0, rekylY: 0, skak: 0, trott: 0, senastTraff: -99, fram: new THREE.Vector3(), tid: 0, kanResa: true, zoom: 1, sikt: 0 };
+  const rk = { p: 0, y: 0, vp: 0, vy: 0 }, tmp = new THREE.Vector3();
+  let fovBas = 60;
+  function synfalt() { const a = kamera.aspect, v = 2 * Math.atan(Math.tan(47.5 * Math.PI / 180) / a) * 180 / Math.PI; fovBas = Math.max(46, Math.min(68, v)); return fovBas; }
+  function tillOmrade(namn) {
+    P.omrade = namn; const s = namn === 't' ? TESTBANA : START; P.x = s.x; P.z = s.z; P.y = hojd(P.x, P.z); R.stanna(); R.sattStallning('sta'); R.S.v = 0; R.S.vs = 0; blick.sattRiktning(s.riktning || 0, 0); P.oga = OGA.sta; P.halsa = 100; P.lever = true; P.luft = 1; vid('omrade', namn);
+  }
+  // Byt ställning. Uppåt bara om det finns plats.
+  function stallning(ny) {
+    const nu = R.S.stallning; if (ny === nu || !P.lever) return true;
+    if (KROPP[ny] > KROPP[nu] && K.blockerad(P.x, P.z, I.spelarRadie * 0.9, P.y + 0.35, P.y + KROPP[ny])) { vid('for-lagt'); return false; }
+    R.sattStallning(ny); vid('stallning', ny); return true;
+  }
+  const ner = () => stallning(R.S.stallning === 'sta' ? 'kna' : 'ligg'), upp = () => stallning(R.S.stallning === 'ligg' ? 'kna' : 'sta');
+  function hallAndan(pa) { if (pa && P.luft > 0.2 && I.andningPa) P.hallerAndan = true; else P.hallerAndan = false; }
+  function rekyl(styrka = 1) { if (!I.rekylPa) return; const s = styrka * I.rekylStyrka; rk.vp += 0.55 * s; rk.vy += (Math.random() - 0.5) * 0.3 * s; }
+  function skaka(styrka) { if (I.rekylPa) P.skak = Math.max(P.skak, styrka * I.rekylStyrka); }
+  function skada(n, fran) { if (!P.lever || I.ododlig) { vid('traffad', fran); return; } P.halsa -= n; P.senastTraff = P.tid; skaka(0.6); vid('traffad', fran); if (P.halsa <= 0) { P.halsa = 0; P.lever = false; R.stanna(); vid('dod'); } }
+
+  function uppdatera(dt, t) {
+    P.tid = t; const st = R.S.stallning; R.tick(klocka()); const S = R.uppdatera(dt);       // fingrarnas tider mäts med webbläsarens klocka, inte med speltiden
+    blick.begransa(...LUTNING[st]); const b = blick.uppdatera(dt), sy = Math.sin(b.yaw), cy = Math.cos(b.yaw);
+    // --- flytta med kollision (framåt/bakåt och sidled) ---
+    let dx = 0, dz = 0;
+    if (P.lever) { dx = (sy * S.v + cy * S.vs) * dt; dz = (-cy * S.v + sy * S.vs) * dt; }
+    if (dx || dz) {
+      const r = K.flytta(P.x, P.z, P.x + dx, P.z + dz, I.spelarRadie, P.y, KROPP[st]); let nx = r.x, nz = r.z;
+      if (P.omrade === 't') { nx = Math.max(TESTBANA.x0 + 4, Math.min(TESTBANA.x1 - 4, nx)); nz = Math.max(TESTBANA.z0 + 4, Math.min(TESTBANA.z1 - 4, nz)); } else { nx = Math.max(-KANT, Math.min(KANT, nx)); nz = Math.max(-KANT, Math.min(KANT + 3, nz)); }
+      const gick = Math.hypot(nx - P.x, nz - P.z); P.fartNu = gick / dt; P.x = nx; P.z = nz;
+      const f0 = Math.floor(P.fas * 2); P.fas += gick / STEGLANGD[st]; if (Math.floor(P.fas * 2) !== f0) vid('steg', { stallning: st, underlag: underlag(P.x, P.z), fart: P.fartNu, sprint: st === 'sta' && R.S.vaxel === 4 });
+      if (r.stott && gick < Math.hypot(dx, dz) * 0.25 && Math.abs(S.v) > 1) { R.S.v *= 0.6; }
+    } else P.fartNu = 0;
+    P.y = hojd(P.x, P.z);
+    // --- ögonhöjd: mjuk övergång mellan stå, knä och ligg ---
+    const mal = OGA[st], tau = mal < P.oga ? 0.1 : 0.2; P.oga += (mal - P.oga) * (1 - Math.exp(-dt / tau));
+    // --- gung i steget / kryptaget ---
+    const maxf = farter(st)[farter(st).length - 1] || 1, rel = Math.min(1, P.fartNu / maxf), ph = P.fas * Math.PI * 2;
+    let gy = 0, gx = 0, roll = 0;
+    if (st === 'ligg') { const a = Math.min(1, P.fartNu / 0.06); gx = Math.sin(ph * 0.5) * 0.035 * a; gy = Math.abs(Math.sin(ph * 0.5)) * 0.012 * a; roll = Math.sin(ph * 0.5) * 0.035 * a; }
+    else { const a = (0.012 + 0.026 * rel) * Math.min(1, P.fartNu / 0.3); gy = Math.sin(ph) * a; gx = Math.sin(ph * 0.5) * a * 0.6; roll = Math.sin(ph * 0.5) * 0.006 * rel; }
+    // --- trötthet, andning, stöd och svaj (för siktet) ---
+    if (st === 'sta' && R.S.vaxel === 4 && P.fartNu > 2.5) P.trott = Math.min(1, P.trott + dt / 6); else P.trott = Math.max(0, P.trott - dt / 9);
+    if (P.hallerAndan) { P.luft -= dt / Math.max(0.5, I.hallAndanTid); if (P.luft <= 0) { P.luft = 0; P.hallerAndan = false; P.andfadd = 1; vid('andas-ut'); } } else { P.luft = Math.min(1, P.luft + dt / (I.hallAndanTid * 1.4)); P.andfadd = Math.max(0, P.andfadd - dt / 2.5); }
+    P.stod = false; P.stodNamn = '';
+    if (I.stodPa) {
+      if (st === 'ligg') { P.stod = true; P.stodNamn = 'marken'; }
+      else { const oy = P.y + P.oga, tr = K.strale(P.x, oy - 0.3, P.z, sy, 0, -cy, 0.95, 'ga', { mark: false }); if (tr && tr.form && tr.form.y1 > oy - 0.52 && tr.form.y1 < oy - 0.07 && tr.form.kula) { P.stod = true; P.stodNamn = tr.form.namn || 'stöd'; } }
+    }
+    const rorelse = 1 + Math.min(6, P.fartNu * (st === 'ligg' ? 14 : 2.6)), bas = SVAJ[st] * (P.stod && st !== 'ligg' ? 0.3 : 1) * rorelse * (1 + P.trott * 2.2 + P.andfadd * 1.4) * (P.hallerAndan ? 0.22 : 1);
+    const a1 = t * 1.15, a2 = t * 0.83 + 1.7, andning = I.andningPa && !P.hallerAndan ? Math.sin(t * (1.45 + P.trott * 2.2 + P.andfadd * 1.5)) * (st === 'ligg' ? 0.35 : P.stod ? 0.45 : 1.25) * (1 + P.trott) : 0;
+    P.svajFaktor = bas / SVAJ.sta;
+    P.svajX = (Math.sin(a1 + 0.6 * Math.sin(a2 * 0.37)) * 0.7 + Math.sin(a1 * 2.3 + 1) * 0.3) * bas * 0.001;
+    P.svajY = ((Math.sin(a2) * 0.6 + Math.sin(a2 * 2.1 + 2) * 0.25) * bas + andning) * 0.001;
+    if (P.utanSvaj) P.svajX = P.svajY = 0;                    // bara för prov: helt stilla sikte
+    // --- rekyl och skakning (fjäder tillbaka) ---
+    rk.vp += (-rk.p * 190 - rk.vp * 21) * dt; rk.vy += (-rk.y * 190 - rk.vy * 21) * dt; rk.p += rk.vp * dt; rk.y += rk.vy * dt; P.rekylP = rk.p; P.rekylY = rk.y;
+    let skx = 0, sky = 0; if (P.skak > 0.001) { skx = (Math.random() - 0.5) * 0.05 * P.skak; sky = (Math.random() - 0.5) * 0.05 * P.skak; P.skak *= Math.exp(-dt * 7); }
+    if (P.lever && P.halsa < 100 && t - P.senastTraff > 5) P.halsa = Math.min(100, P.halsa + dt * 9);
+    // --- kameran ---
+    const dod = P.lever ? 0 : Math.min(1, (P.dodT = (P.dodT || 0) + dt) / 0.9);
+    if (P.lever) P.dodT = 0;
+    let ky = P.y + P.oga + gy - dod * (P.oga - 0.22);
+    const kx = P.x + cy * gx, kz = P.z + sy * gx;
+    // aldrig under marken: titta också en bit framför ögat (viktigt i sluttningar och liggande)
+    ky = Math.max(ky, hojd(kx, kz) + 0.16, hojd(kx + sy * 0.3, kz - cy * 0.3) + 0.13, hojd(kx + sy * 0.6, kz - cy * 0.6) + 0.07);
+    kamera.position.set(kx, ky, kz); kamera.rotation.set(b.pitch + rk.p + sky - dod * 0.5, -(b.yaw + rk.y + skx), roll + dod * 0.9, 'YXZ');
+    const fov = synfalt() / (1 + (I.siktZoom - 1) * P.sikt); if (Math.abs(kamera.fov - fov) > 0.01) { kamera.fov = fov; kamera.updateProjectionMatrix(); }
+    P.fram.set(sy * Math.cos(b.pitch), Math.sin(b.pitch), -cy * Math.cos(b.pitch));
+    return P;
+  }
+  return { P, uppdatera, stallning, ner, upp, hallAndan, rekyl, skaka, skada, tillOmrade, get fovBas() { return fovBas; } };
+}

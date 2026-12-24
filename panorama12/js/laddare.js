@@ -1,0 +1,38 @@
+// Panorama 12 – laddare. Hämtar modeller, texturer och data, räknar hur mycket som är klart och går vidare även
+// om en enstaka fil saknas (då hoppas just den saken över i stället för att hela spelet stannar).
+export function skapaLaddare(THREE, GLTFLoader, vidFramsteg = () => {}) {
+  let totalt = 0, klara = 0; const tl = new THREE.TextureLoader(), gl = new GLTFLoader(), fel = [];
+  const rot = new URL('../', import.meta.url), adress = s => new URL(s, rot).href;
+  const steg = () => { klara++; vidFramsteg(klara, totalt); };
+  // textur som får laddas i bakgrunden (ytan blir mörk tills den kommit)
+  function laddaTextur(sokvag) { totalt++; return tl.load(adress(sokvag), steg, undefined, () => { fel.push(sokvag); steg(); }); }
+  // textur som måste vara klar innan vi fortsätter
+  async function textur(sokvag) { totalt++; try { return await tl.loadAsync(adress(sokvag)); } catch (e) { fel.push(sokvag); return new THREE.DataTexture(new Uint8Array([120, 120, 110, 255]), 1, 1); } finally { steg(); } }
+  // Modeller: på vanliga webbplatser hämtas .glb direkt. Claudes sidvisare lämnar inte ut .glb, så där hämtas en kopia
+  // som ligger bredvid (.glb.json, samma innehåll i base64, gjord med verktyg/packa_for_claude.mjs). Båda vägarna provas.
+  function b64TillBuffert(t) { const bin = atob(t), n = bin.length, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
+  async function glbBuffert(sokvag) {
+    for (const tillagg of (globalThis.claude ? ['.json', ''] : ['', '.json'])) {
+      try {
+        const r = await fetch(adress(sokvag + tillagg)); if (!r.ok) continue;
+        if (!tillagg) return await r.arrayBuffer();
+        const j = await r.json(); if (j && typeof j.glb === 'string') return b64TillBuffert(j.glb);
+      } catch (e) { /* prova nästa väg */ }
+    }
+    return null;
+  }
+  async function glb(sokvag) {
+    totalt++;
+    try { const buf = await glbBuffert(sokvag); if (!buf) throw new Error('filen gick inte att hämta'); return await new Promise((ok, inte) => gl.parse(buf, adress(sokvag).replace(/[^/]*$/, ''), ok, inte)); }
+    catch (e) { fel.push(sokvag); console.warn('Kunde inte ladda', sokvag, e); return null; } finally { steg(); }
+  }
+  async function json(sokvag) { totalt++; try { const r = await fetch(adress(sokvag)); if (!r.ok) throw new Error(r.status); return await r.json(); } catch (e) { fel.push(sokvag); return null; } finally { steg(); } }
+  async function buffert(sokvag) { totalt++; try { const r = await fetch(adress(sokvag)); if (!r.ok) throw new Error(r.status); return await r.arrayBuffer(); } catch (e) { fel.push(sokvag); return null; } finally { steg(); } }
+  return { laddaTextur, textur, glb, json, buffert, adress, fel, get andel() { return totalt ? klara / totalt : 0; }, get klara() { return klara; }, get totalt() { return totalt; } };
+}
+// Bildkvalitet: hur mycket som ritas. Väljs i menyn; "mellan" är tänkt för en vanlig iPhone.
+export const KVALITET = {
+  lag: { namn: 'lag', pixlar: 1.25e6, gras: 0, grasRadie: 20, skuggor: 1024, synvidd: 900 },
+  mellan: { namn: 'mellan', pixlar: 2.0e6, gras: 7000, grasRadie: 17, skuggor: 2048, synvidd: 1200 },
+  hog: { namn: 'hog', pixlar: 3.4e6, gras: 16000, grasRadie: 23, skuggor: 2048, synvidd: 1400 }
+};

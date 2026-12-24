@@ -1,0 +1,95 @@
+// Panorama 12 – det som ligger ovanpå spelbilden: knappar, besked, målkikare, rattarnas tryckytor och menyn.
+// Regeln är ren spelbild: små knappar, allt annat bakom menyknappen.
+import { I, SCHEMA, satt, aterstall, textVarde } from './installningar.js';
+
+const HJALP = [
+  ['Dra uppåt', 'Gå framåt. Dra en gång till för att springa.'], ['Kort tryck', 'Sakta ner ett steg. Tryck igen för ännu saktare.'], ['Håll in', 'Stanna.'], ['Dra neråt', 'Backa långsamt. Går du framåt bromsar du först.'],
+  ['Dra åt sidan', 'Sidsteg så länge du håller kvar fingret.'], ['Luta telefonen', 'Sikta. Saknas gyro siktar du med fingret på högra halvan.'], ['Upp / Ner', 'Stå, knä eller ligg. Liggande kryper du i tre farter.'],
+  ['Sikta', 'Lyfter geväret till ögat. Den röda pricken syns i siktet.'], ['Rattarna', 'Dra på siktets rattar: höjd sitter uppe, sida till höger. Varje klick flyttar träffen.'], ['Håll andan', 'Stadigare sikte i några sekunder.'],
+  ['Stöd', 'Liggande, eller med geväret mot en mur, blir siktet stadigare.'], ['Granat', 'Håll in för att se kastbanan. Släpp för att kasta. Dra bort fingret för att ångra.'], ['Gyrolådan', 'Uppe till vänster: känslighet, vänd håll och nollställ.'],
+  ['Dator', 'W/S fart, A/D sidsteg, mellanslag stanna, C ner, X upp, F sikta, R ladda, G granat, Skift håll andan. Musen siktar och skjuter.']
+];
+
+export function skapaHud(o) {
+  const $ = id => document.getElementById(id), vid = o.vid, hud = $('hud'), meny = $('meny');
+  const forra = {}; const satt1 = (nyckel, v, f) => { if (forra[nyckel] !== v) { forra[nyckel] = v; f(v); } };
+  // ---- knappar ----
+  const tryck = (id, ner, upp) => { const el = $(id); let aktiv = null;
+    el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (aktiv !== null) return; aktiv = e.pointerId; try { el.setPointerCapture(e.pointerId); } catch (x) { /* äldre webbläsare */ } el.classList.add('tryckt'); ner(e); });
+    const slut = (e, avbrot) => { if (aktiv !== e.pointerId) return; aktiv = null; el.classList.remove('tryckt'); if (upp) upp(e, avbrot); };
+    el.addEventListener('pointerup', e => { e.stopPropagation(); const r = el.getBoundingClientRect(), utanfor = e.clientX < r.left - 30 || e.clientX > r.right + 30 || e.clientY < r.top - 30 || e.clientY > r.bottom + 30; slut(e, utanfor); });
+    el.addEventListener('pointercancel', e => slut(e, true)); el.addEventListener('pointermove', e => e.stopPropagation()); el.addEventListener('contextmenu', e => e.preventDefault()); return el; };
+  tryck('eld', () => vid('eld')); tryck('sikta', () => vid('sikta')); tryck('ladda', () => vid('ladda')); tryck('upp', () => vid('upp')); tryck('ner', () => vid('ner'));
+  tryck('granat', () => vid('granat-ner'), (e, avbrot) => vid(avbrot ? 'granat-angra' : 'granat-upp')); tryck('andas', () => vid('andas', true), () => vid('andas', false));
+  tryck('menyknapp', () => {}, (e, avbrot) => { if (!avbrot) vid('meny'); }); tryck('siktnoll', () => vid('sikt-noll'));
+  // ---- rattarna: dra för att vrida, eller tryck på en pil ----
+  for (const [id, vilken, lodratt] of [['rattHojd', 'hojd', false], ['rattSida', 'sida', true]]) {
+    const el = $(id); let d = null;
+    el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } d = { id: e.pointerId, x: e.clientX, y: e.clientY, klick: 0 }; el.classList.add('tar'); });
+    el.addEventListener('pointermove', e => { e.stopPropagation(); if (!d || d.id !== e.pointerId) return; const v = lodratt ? -(e.clientY - d.y) : e.clientX - d.x, n = Math.trunc(v / 15); if (n !== d.klick) { vid('ratt', { vilken, steg: n - d.klick }); d.klick = n; } });
+    const slut = e => { e.stopPropagation(); if (!d || d.id !== e.pointerId) return; if (d.klick === 0 && e.type === 'pointerup') { const r = el.getBoundingClientRect(), a = lodratt ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width; vid('ratt', { vilken, steg: lodratt ? (a < 0.5 ? 1 : -1) : (a < 0.5 ? -1 : 1) }); } d = null; el.classList.remove('tar'); };
+    el.addEventListener('pointerup', slut); el.addEventListener('pointercancel', slut);
+  }
+  function ratt(vilken, p) { const el = $(vilken === 'hojd' ? 'rattHojd' : 'rattSida'); satt1('rs' + vilken, p.syns, v => { el.hidden = !v; }); if (p.syns) el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`; }
+  // ---- besked ----
+  let beskedT = 0; const bEl = $('besked');
+  function besked(text, tid = 2.4) { bEl.textContent = text; bEl.classList.add('syns'); beskedT = tid; }
+  // ---- målkikaren: visar var skotten tog på tavlan ----
+  const kik = $('kikare'), kg = kik.getContext('2d'); let kikMal = null, kikT = 0; const kikTraffar = new Map();
+  function malTraff(p) {
+    const lista = kikTraffar.get(p.mal) || []; lista.push({ dx: p.dx, dy: p.dy, traff: p.traff }); if (lista.length > 8) lista.shift(); kikTraffar.set(p.mal, lista); kikMal = p.mal; kikT = 7; kik.hidden = false; ritaKikare();
+    const cm = v => Math.round(Math.abs(v) * 100), hojdled = cm(p.dy) < 2 ? '' : `${cm(p.dy)} cm ${p.dy > 0 ? 'högt' : 'lågt'}`, sidled = cm(p.dx) < 2 ? '' : `${cm(p.dx)} cm ${p.dx > 0 ? 'höger' : 'vänster'}`;
+    besked(`${p.mal.avstand} m: ` + (p.traff ? (hojdled || sidled ? [hojdled, sidled].filter(Boolean).join(', ') : 'mitt i prick') : 'bom – ' + [hojdled, sidled].filter(Boolean).join(', ')), 3.2);
+  }
+  function ritaKikare() {
+    const m = kikMal; if (!m) return; const W = 264, c = W / 2, s = 92 / m.radie; kg.clearRect(0, 0, W, W); kg.fillStyle = '#0d120f'; kg.fillRect(0, 0, W, W);
+    kg.fillStyle = '#e9e2cf'; kg.fillRect(c - m.radie * s, c - m.radie * s, m.radie * 2 * s, m.radie * 2 * s);
+    for (let i = 5; i >= 1; i--) { kg.beginPath(); kg.arc(c, c, i * 24 / 128 * m.radie * s, 0, 7); kg.fillStyle = i <= 2 ? '#1d1d1d' : (i % 2 ? '#e9e2cf' : '#d6ceb8'); kg.fill(); kg.lineWidth = 1.5; kg.strokeStyle = i <= 2 ? '#e9e2cf' : '#2a2a2a'; kg.stroke(); }
+    const l = kikTraffar.get(m) || []; l.forEach((t, i) => { const sist = i === l.length - 1, x = Math.max(8, Math.min(W - 8, c + t.dx * s)), y = Math.max(8, Math.min(W - 8, c - t.dy * s)); kg.beginPath(); kg.arc(x, y, sist ? 9 : 6, 0, 7); kg.fillStyle = sist ? '#ff3b24' : 'rgba(255,90,60,0.6)'; kg.fill(); if (sist) { kg.lineWidth = 2.5; kg.strokeStyle = '#fff'; kg.stroke(); } });
+    kg.fillStyle = '#f3f0e4'; kg.font = '600 24px system-ui, sans-serif'; kg.textAlign = 'left'; kg.textBaseline = 'top'; kg.fillText(m.avstand + ' m', 10, 8);
+  }
+  // ---- skada och blixt ----
+  let skadaK = 0, blixtK = 0; const skadaEl = $('skada'), blixtEl = $('blixt');
+  function skada(k) { skadaK = Math.max(skadaK, k); } function blixt(k) { blixtK = Math.max(blixtK, k); }
+  const STALLNAMN = { sta: 'Står', kna: 'På knä', ligg: 'Ligger' };
+  function uppdatera(dt, s) {
+    if (beskedT > 0) { beskedT -= dt; if (beskedT <= 0) bEl.classList.remove('syns'); }
+    if (kikT > 0) { kikT -= dt; if (kikT <= 0) kik.hidden = true; }
+    skadaK = Math.max(s.halsa < 45 ? (45 - s.halsa) / 90 : 0, skadaK - dt * 1.2); satt1('sk', Math.round(skadaK * 40), v => { skadaEl.style.opacity = (v / 40).toFixed(3); });
+    blixtK = Math.max(0, blixtK - dt * 3.5); satt1('bl', Math.round(blixtK * 40), v => { blixtEl.style.opacity = (v / 40).toFixed(3); });
+    satt1('st', s.stallning, v => { $('lageStallning').textContent = STALLNAMN[v]; $('upp').classList.toggle('av', v === 'sta'); $('ner').classList.toggle('av', v === 'ligg'); });
+    satt1('fn', s.fartnamn, v => { $('lageFart').textContent = v; }); satt1('stod', s.stod, v => { $('stod').hidden = !v; });
+    satt1('ha', Math.round(s.halsa), v => { $('halsa').hidden = v >= 100; $('halsa').firstElementChild.style.width = v + '%'; });
+    satt1('lu', s.ads > 0.5 ? Math.round(s.luft * 50) : -1, v => { $('luft').hidden = v < 0 || v >= 50; if (v >= 0) $('luft').firstElementChild.style.width = v * 2 + '%'; });
+    satt1('sko', s.skott, v => { $('ammoSkott').textContent = v; $('ammo').classList.toggle('tomt', v === 0); }); satt1('kla', s.klamrar, v => { $('ammoKlamrar').textContent = v * 8; });
+    satt1('gr', s.granater, v => { $('granatAntal').textContent = v; $('granat').classList.toggle('av', v <= 0); });
+    satt1('si', s.sikta, v => { $('sikta').classList.toggle('pa', v); }); satt1('an', s.ads > 0.6 && I.andningPa, v => { $('andas').hidden = !v; }); satt1('anh', s.hallerAndan, v => { $('andas').classList.toggle('pa', v); });
+    satt1('eld', s.kanSkjuta || s.varfor === 'väntar', v => { $('eld').classList.toggle('av', !v); });
+    satt1('mi', s.ads > 0.4 || !s.lever, v => { $('mitt').classList.toggle('dold', v); });
+    satt1('up', s.uppdrag, v => { $('uppdrag').textContent = v; });
+    const visaSikt = s.ads > 0.85 && (s.siktAndrat || s.siktVisa > 0); satt1('sv', visaSikt, v => { $('siktinfo').hidden = !v; }); if (visaSikt) satt1('stx', s.sikttext, v => { $('sikttext').textContent = v; });
+    if (I.visaFps) { satt1('fpsv', true, () => { $('fps').hidden = false; }); satt1('fps', s.fpstext, v => { $('fps').textContent = v; }); } else satt1('fpsv', false, () => { $('fps').hidden = true; });
+  }
+  // ---- meny ----
+  const delar = { huvud: $('menyHuvud'), inst: $('menyInst'), hjalp: $('menyHjalp') };
+  function del(namn) { for (const k in delar) delar[k].hidden = k !== namn; }
+  function byggInst() {
+    const l = $('instLista'); l.innerHTML = ''; let grupp = '';
+    for (const s of SCHEMA) {
+      if (s.grupp !== grupp) { grupp = s.grupp; const h = document.createElement('h3'); h.textContent = grupp; l.append(h); }
+      const rad = document.createElement('label'); rad.className = 'inst'; const namn = document.createElement('span'); namn.textContent = s.namn; rad.append(namn);
+      if (s.typ === 'bool') { const c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!I[s.id]; c.addEventListener('change', () => { satt(s.id, c.checked); vid('installning', s.id); }); rad.append(c); }
+      else if (s.typ === 'val') { const v = document.createElement('select'); for (const [varde, text] of s.val) { const op = document.createElement('option'); op.value = varde; op.textContent = text; v.append(op); } v.value = I[s.id]; v.addEventListener('change', () => { satt(s.id, v.value); vid('installning', s.id); }); rad.append(v); }
+      else { const ut = document.createElement('output'); ut.textContent = textVarde(s); const r = document.createElement('input'); r.type = 'range'; r.min = s.min; r.max = s.max; r.step = s.steg; r.value = I[s.id]; r.addEventListener('input', () => { satt(s.id, +r.value); ut.textContent = textVarde(s); vid('installning', s.id); }); rad.append(ut, r); }
+      l.append(rad);
+    }
+  }
+  $('hjalplista').innerHTML = HJALP.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+  meny.addEventListener('click', e => { const b = e.target.closest('button[data-g]'); if (!b) return; const g = b.dataset.g;
+    if (g === 'installningar') { byggInst(); del('inst'); } else if (g === 'hjalp') del('hjalp'); else if (g === 'tillbaka') del('huvud'); else if (g === 'aterstall') { aterstall(); byggInst(); vid('installning', null); } else vid('meny:' + g); });
+  function oppnaMeny(info = {}) { del('huvud'); $('menyBana').textContent = info.omrade === 't' ? 'Till Normandie' : 'Till testbanan'; $('menyfot').textContent = info.fot || ''; meny.hidden = false; }
+  function stangMeny() { meny.hidden = true; }
+  function visa(pa) { hud.hidden = !pa; }
+  function fel(text) { const f = $('fel'); f.textContent = text; f.hidden = false; }
+  return { visa, besked, uppdatera, ratt, malTraff, skada, blixt, oppnaMeny, stangMeny, fel, get menyOppen() { return !meny.hidden; }, rensaKikare() { kikTraffar.clear(); kik.hidden = true; } };
+}

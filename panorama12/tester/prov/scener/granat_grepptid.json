@@ -1,0 +1,3 @@
+{ "steg": [
+  { "namn": "kast med 0,6 s extra", "gor": "G.bana('t'); G.I.ododlig = true; G.stall(360.4, 9.6, 0, 0); G.stega(20); const T = G.vapen.T; const mat = (extra) => { G.I.greppFordrojning = extra; G.handling('granat-ner'); G.stega(20); G.handling('granat-upp'); let t = 0, kan = -1, slapp = -1; const n0 = G.granater.lista.length; for (let i = 0; i < 400; i++) { G.stega(1); t += 1 / 60; if (slapp < 0 && G.granater.lista.length > n0) slapp = t; if (slapp >= 0 && kan < 0 && T.kanSkjuta) { kan = t; break; } } return { slapper: +slapp.toFixed(2), kanSkjutaIgen: +kan.toFixed(2) }; }; const a = mat(0.6); G.stega(300); const b = mat(0); G.stega(300); const c = mat(1.2); return { 'extra 0,6 s': a, 'extra 0 s': b, 'extra 1,2 s': c };" }
+] }

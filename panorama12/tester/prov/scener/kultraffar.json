@@ -1,0 +1,5 @@
+{ "dpr": 2, "steg": [
+  { "gor": "G.bana('t'); G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; G.stall(360.4, -20, 0, -0.08); G.kamera.children.forEach(c => c.visible = false); G.stega(20); const T = G.THREE; window.sl = () => { const n = new T.Vector3(0, 0.5, 1).normalize(), a = new T.Vector3(0, -0.2, -1).normalize(); ['jord', 'tra', 'sten', 'metall', 'sack'].forEach((m, i) => G.fx.traff(m, new T.Vector3(357.4 + i * 1.5, 1.0, -27), n, a)); }; window.sl(); G.stega(3);", "kor": 1, "bild": "a" },
+  { "gor": "G.stega(9);", "kor": 1, "bild": "b" },
+  { "gor": "G.stega(24);", "kor": 1, "bild": "c" }
+] }

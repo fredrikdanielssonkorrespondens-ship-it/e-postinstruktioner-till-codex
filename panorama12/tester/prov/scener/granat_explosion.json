@@ -1,0 +1,8 @@
+{ "dpr": 2, "steg": [
+  { "gor": "G.bana('t'); G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; G.stall(360.4, -20, 0, 0); G.kamera.children.forEach(c => c.visible = false); G.stega(20); window.gp = new G.THREE.Vector3(360.4, 0, -34); window.gp.y = 0.05; G.fx.granat(window.gp, 'grus'); G.stega(1);", "kor": 1, "bild": "a_000" },
+  { "gor": "G.stega(3);", "kor": 1, "bild": "b_005" },
+  { "gor": "G.stega(6);", "kor": 1, "bild": "c_015" },
+  { "gor": "G.stega(15);", "kor": 1, "bild": "d_040" },
+  { "gor": "G.stega(36);", "kor": 1, "bild": "e_100" },
+  { "gor": "G.stega(90);", "kor": 1, "bild": "f_250", "namn": "stat", "ra": false }
+] }

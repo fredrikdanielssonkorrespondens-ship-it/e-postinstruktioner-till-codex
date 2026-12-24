@@ -1,0 +1,9 @@
+{ "steg": [
+  { "gor": "G.bana('t'); G.I.ododlig = true; G.I.andningPa = false; G.stall(360.4, 9.6, 0, 0); G.stega(20); G.handling('granat-ner'); G.stega(30);", "kor": 1, "bild": "05_kastbana" },
+  { "gor": "G.handling('granat-upp'); G.stega(14);", "kor": 1, "bild": "10_kastar" },
+  { "gor": "G.stega(20);", "kor": 1, "bild": "11_kastat" },
+  { "namn": "kast", "gor": "const T = G.vapen.T; let t = 34 / 60, grepp = -1, kan = -1, small = -1; const gr = G.granater; for (let i = 0; i < 480; i++) { G.stega(1); t += 1 / 60; if (grepp < 0 && T.kast < 0) { grepp = t; window.vidGrepp = 1; } if (kan < 0 && grepp >= 0 && T.kanSkjuta) kan = t; if (small < 0 && gr.lista.length === 0 && t > 1) { small = t; break; } } return { kastSlut: +grepp.toFixed(2), kanSkjuta: +kan.toFixed(2), small: +small.toFixed(2), granater: T.granater, greppFordrojning: G.I.greppFordrojning };", "kor": 1, "bild": "06_small" },
+  { "gor": "G.stega(5);", "kor": 1, "bild": "07_small_01s" },
+  { "gor": "G.stega(24);", "kor": 1, "bild": "08_small_05s" },
+  { "gor": "G.stega(90);", "kor": 1, "bild": "09_small_2s", "namn": "partiklar" }
+] }

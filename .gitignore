@@ -1,0 +1,9 @@
+# Installerade paket och tillfälliga filer
+node_modules/
+.DS_Store
+
+# Skapas av panorama12/verktyg/packa_for_claude.mjs (kopior av modellerna för Claudes sidvisare)
+panorama12/modeller/*.glb.json
+
+# Bilder som proven skriver ut
+panorama12/tester/prov/ut*/

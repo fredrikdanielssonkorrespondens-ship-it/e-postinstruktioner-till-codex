@@ -1,0 +1,11 @@
+{ "steg": [
+  { "gor": "G.bana('t'); G.I.ododlig = true; G.I.andningPa = false; G.stall(374.5, -3, 0, 0); G.R.framat(); G.stega(260);", "kor": 1, "bild": "01_vid_hus" },
+  { "namn": "vid husväggen", "gor": "const T = G.vapen.T, P = G.spelare.P; return { z: +P.z.toFixed(2), hindrad: T.hindrad, typ: T.hindTyp, drag: +T.hindDrag.toFixed(3), vinkel: +T.hindVinkel.toFixed(3), kan: T.kanSkjuta, varfor: T.varfor };" },
+  { "gor": "G.handling('eld'); G.stega(5); G.handling('sikta'); G.stega(40);", "kor": 1, "bild": "02_sikta_vid_hus" },
+  { "namn": "skott och sikte vid vägg", "gor": "const T = G.vapen.T; const r = { ads: +T.ads.toFixed(2), hindradSikte: T.hindradSikte, skott: T.skott }; G.handling('sikta'); return r;" },
+  { "gor": "G.R.stanna(); G.R.bakat(); G.stega(100);", "kor": 1, "bild": "03_backat" },
+  { "namn": "efter back 1,7 s", "gor": "const T = G.vapen.T, P = G.spelare.P; G.R.stanna(); return { z: +P.z.toFixed(2), hindrad: T.hindrad, drag: +T.hindDrag.toFixed(3), vinkel: +T.hindVinkel.toFixed(3), kan: T.kanSkjuta };" },
+  { "gor": "G.stall(374.5, -5.4, 0, 0); G.handling('ner'); G.handling('ner'); G.R.framat(); G.stega(200);", "kor": 1, "bild": "04_ligg_vid_hus" },
+  { "namn": "liggande vid vägg", "gor": "const T = G.vapen.T, P = G.spelare.P; G.R.stanna(); return { z: +P.z.toFixed(2), hindrad: T.hindrad, typ: T.hindTyp, drag: +T.hindDrag.toFixed(3), vinkel: +T.hindVinkel.toFixed(3), kan: T.kanSkjuta, oga: +P.oga.toFixed(2) };" },
+  { "namn": "resa sig i dörr/under tak?", "gor": "G.handling('upp'); G.handling('upp'); G.stega(60); return { st: G.R.S.stallning, oga: +G.spelare.P.oga.toFixed(2) };" }
+] }

@@ -1,0 +1,3 @@
+{ "steg": [
+  { "namn": "krypfarter", "gor": "G.bana('t'); G.I.ododlig = true; G.stall(360.4, 9.6, 0, 0); G.stega(20); const R = G.R; if (R.sattStallning) R.sattStallning('ligg'); else return { fel: Object.keys(R) }; G.stega(120); const ut = { stallning: R.S.stallning, maxfart: G.I.maxFart }; for (const v of [1, 2, 3]) { R.S.back = false; R.S.sida = 0; R.S.vaxel = v; G.stega(120); const a = G.kamera.position.clone(); G.stega(240); const b = G.kamera.position.clone(); const cm = Math.hypot(b.x - a.x, b.z - a.z) / 4 * 100; ut['vaxel ' + v] = cm.toFixed(1) + ' cm/s = ' + (cm / G.I.maxFart).toFixed(2) + ' %'; } R.S.vaxel = 0; G.stega(60); return ut;" }
+] }

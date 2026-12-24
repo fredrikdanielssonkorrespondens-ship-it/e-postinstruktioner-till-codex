@@ -1,0 +1,8 @@
+{ "dpr": 2, "steg": [
+  { "gor": "G.I.andningPa = false; G.spelare.P.utanSvaj = true;", "kor": 30, "bild": "01_hoft" },
+  { "gor": "G.handling('sikta');", "kor": 45, "bild": "02_sikta" },
+  { "gor": "G.handling('ratt', { vilken: 'hojd', steg: 3 }); G.handling('ratt', { vilken: 'sida', steg: -2 });", "kor": 20, "bild": "03_rattar" },
+  { "gor": "G.handling('sikt-noll'); G.handling('sikta'); G.handling('ner'); G.handling('ner');", "kor": 70, "bild": "04_ligg" },
+  { "gor": "G.handling('sikta');", "kor": 45, "bild": "05_ligg_sikta" },
+  { "gor": "G.handling('sikta'); G.handling('upp');", "kor": 60, "bild": "06_kna" }
+] }

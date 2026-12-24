@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Normandie Panorama 12</title>
+<meta name="claude:search" content="Normandie Panorama 12 är ett förstapersonsspel i 3D för iPhone där man siktar genom att luta telefonen och rör sig med fingret. Privat provversion med kollision, krypning i tre farter, rödpunktsikte med rattar, handgranat och en testbana.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f1512">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<canvas id="duk"></canvas>
+<div id="yta"></div>
+
+<div id="hud" hidden>
+  <button id="menyknapp" class="rund liten" type="button" aria-label="Meny"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div id="fps" hidden></div>
+  <div id="mitt" aria-hidden="true"></div>
+  <div id="besked" role="status" aria-live="polite"></div>
+  <div id="uppdrag"></div>
+  <canvas id="kikare" width="264" height="264" hidden></canvas>
+  <div id="lage"><b id="lageStallning">Står</b><span id="lageFart">Står still</span><i id="stod" hidden>Stöd</i></div>
+  <div id="halsa" hidden><i></i></div>
+  <div id="luft" hidden><i></i></div>
+  <div id="ammo"><b id="ammoSkott">8</b><span id="ammoKlamrar">11</span></div>
+  <div id="siktinfo" hidden><span id="sikttext"></span><button id="siktnoll" type="button">Nollställ</button></div>
+  <div id="rattHojd" class="ratt" hidden><i>▼</i><i>▲</i></div>
+  <div id="rattSida" class="ratt lodratt" hidden><i>▶</i><i>◀</i></div>
+  <div id="knapparV">
+    <button id="upp" class="rund" type="button" aria-label="Res dig"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg><small>Upp</small></button>
+    <button id="ner" class="rund" type="button" aria-label="Gå ner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><small>Ner</small></button>
+  </div>
+  <div id="knapparH">
+    <button id="andas" class="rund" type="button" hidden><small>Håll andan</small></button>
+    <button id="ladda" class="rund" type="button"><small>Ladda</small></button>
+    <button id="granat" class="rund" type="button"><small>Granat</small><b id="granatAntal">4</b></button>
+    <button id="sikta" class="rund" type="button"><small>Sikta</small></button>
+    <button id="eld" class="rund stor" type="button" aria-label="Skjut"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
+  </div>
+  <div id="skada" aria-hidden="true"></div>
+  <div id="blixt" aria-hidden="true"></div>
+</div>
+
+<section id="start">
+  <div class="startruta">
+    <p class="over">Privat provversion</p>
+    <h1>Normandie <span>Panorama 12</span></h1>
+    <p class="ingress">Luta telefonen för att sikta. Dra med fingret för att gå.</p>
+    <div class="laddrad"><div class="laddstapel"><i id="laddfyll"></i></div><span id="laddtext">Laddar 0 %</span></div>
+    <button id="starta" class="primar" type="button">Starta</button>
+    <p class="fot" id="startfot">Bäst i Safari med telefonen på bredden och ljudet på.</p>
+  </div>
+</section>
+
+<section id="intro" hidden>
+  <div class="introruta">
+    <div class="introtopp"><span id="introsteg">1 av 7</span><button id="hoppa" type="button">Hoppa över</button></div>
+    <div id="introscen">
+      <canvas id="introbana" width="640" height="200"></canvas>
+      <div id="introhand" class="hand"><i class="ring"></i><i class="finger"></i></div>
+      <div id="introtelefon" hidden><i></i></div>
+      <div id="introbock" hidden>✓</div>
+    </div>
+    <h2 id="introtext">Dra uppåt: gå framåt</h2>
+    <p id="introlage">Står still</p>
+    <div class="introprick" id="introprickar"></div>
+    <div class="laddrad"><div class="laddstapel"><i id="introfyll"></i></div><span id="introladd">Laddar spelet</span></div>
+    <button id="spela" class="primar" type="button" hidden>Spela</button>
+  </div>
+</section>
+
+<section id="meny" hidden>
+  <div class="menyruta">
+    <div id="menyHuvud">
+      <h2>Paus</h2>
+      <button class="primar" data-g="fortsatt" type="button">Fortsätt</button>
+      <button data-g="hjalp" type="button">Så spelar du</button>
+      <button data-g="bana" type="button" id="menyBana">Till testbanan</button>
+      <button data-g="installningar" type="button">Inställningar</button>
+      <button data-g="om" type="button">Börja om</button>
+      <p class="fot" id="menyfot"></p>
+    </div>
+    <div id="menyInst" hidden>
+      <div class="menytopp"><button data-g="tillbaka" type="button">‹ Tillbaka</button><h2>Inställningar</h2></div>
+      <div id="instLista"></div>
+      <button data-g="aterstall" type="button">Återställ alla värden</button>
+    </div>
+    <div id="menyHjalp" hidden>
+      <div class="menytopp"><button data-g="tillbaka" type="button">‹ Tillbaka</button><h2>Så spelar du</h2></div>
+      <button class="primar" data-g="ovning" type="button">Öva på rörelserna</button>
+      <dl id="hjalplista"></dl>
+    </div>
+  </div>
+</section>
+
+<div id="fel" hidden></div>
+<script type="module" src="js/huvud.js"></script>
+</body>
+</html>
