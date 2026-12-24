@@ -1,0 +1,126 @@
+// Prov av gyrot utan telefon. Körs med: node tester/gyro.test.mjs
+// Del 1: frågan om lov (gyrolov.js) i alla lägen den kan hamna i – vanlig sida, Claude-sida i webbläsare, Claude-appen.
+// Del 2: att siktet följer telefonen grad för grad (blick.js), med vinklar räknade så som en telefon lämnar dem.
+// Proven visar att koden gör rätt med de svar den får. De visar inte hur en riktig iPhone svarar.
+import * as THREE from '../js/vendor/three.module.js';
+import { skapaGyrolov } from '../js/gyrolov.js';
+import { skapaBlick } from '../js/blick.js';
+
+let fel = 0, antal = 0; const ok = (v, text) => { antal++; if (!v) { fel++; console.log('FEL:', text); } };
+const SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+const APPVISARE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36';
+
+// En låtsasmiljö: claude = Claude-sida, vard = vad besökaren redan svarat Claude-sidan (null = går inte att fråga),
+// begar = vad besökaren svarar när Claude-sidan frågar, telefon = vad iPhone svarar på sin fråga (utelämnad = frågar inte).
+function miljo({ claude = false, vard = 'prompt', begar, telefon, ua = SAFARI, saker = true, api = true, trogVard = false, pekpunkter = 5 } = {}) {
+  let t = 0, tillstand = vard; const anrop = { telefon: 0, begar: 0, lyssna: 0, hantera: 0 };
+  const g = { isSecureContext: saker, navigator: { userAgent: ua, maxTouchPoints: pekpunkter } };
+  if (api) { g.DeviceOrientationEvent = function () {}; if (telefon) g.DeviceOrientationEvent.requestPermission = () => { anrop.telefon++; return telefon === 'kast' ? Promise.reject(new Error('nej')) : Promise.resolve(telefon); }; }
+  const namnrymd = { state: async () => tillstand, request: async () => { anrop.begar++; if (begar) tillstand = begar; return { motion: tillstand }; }, manage: async () => { anrop.hantera++; } };
+  if (claude) g.claude = { use: n => trogVard ? new Promise(() => {}) : Promise.resolve(n === 'permissions' && vard !== null ? namnrymd : null) };
+  const lov = skapaGyrolov({ global: g, nu: () => t, vanta: async ms => { t += ms; } });
+  const lyssna = rorelser => () => { anrop.lyssna++; if (rorelser) for (let i = 0; i < 5; i++) lov.handelse({ alpha: 10, beta: 20, gamma: 30 }); };
+  return { lov, anrop, lyssna };
+}
+
+// ---------- del 1: frågan om lov ----------
+{ // vanlig sida, iPhone säger ja, rörelser kommer
+  const m = miljo({ telefon: 'granted' }); await m.lov.forbered(); const l = m.lov.fraga(m.lyssna(true));
+  ok(m.anrop.telefon === 1, 'iPhone ska frågas direkt i trycket, innan något väntas in'); ok(await l === 'ja', 'vanlig sida + tillåtet = ja'); ok(m.lov.L.telefon === 'granted' && m.lov.L.sida === 'vanlig', 'läget efter ja'); ok(m.lov.flodar(), 'rörelserna räknas');
+}
+{ const m = miljo({ telefon: 'denied' }); await m.lov.forbered(); ok(await m.lov.fraga(m.lyssna(false)) === 'telefon-nej', 'vanlig sida + iPhone säger nej'); }
+{ const m = miljo({ telefon: 'kast' }); await m.lov.forbered(); ok(await m.lov.fraga(m.lyssna(false)) === 'tyst' && m.lov.L.telefon === 'fel', 'frågan gick inte att ställa'); }
+{ const m = miljo({ ua: ANDROID }); await m.lov.forbered(); ok(await m.lov.fraga(m.lyssna(true)) === 'ja' && m.lov.L.telefon === 'behovs-inte', 'Android frågar inte, rörelserna kommer ändå'); }
+{ const m = miljo({ ua: 'Mozilla/5.0 (Macintosh)', pekpunkter: 0 }); await m.lov.forbered(); ok(await m.lov.fraga(m.lyssna(false)) === 'tyst', 'dator: gyro finns i webbläsaren men inga rörelser kommer'); }
+{ const m = miljo({ api: false }); await m.lov.forbered(); ok(await m.lov.fraga(m.lyssna(false)) === 'saknas', 'webbläsare helt utan gyro'); }
+{ const m = miljo({ telefon: 'granted', saker: false }); await m.lov.forbered(); ok(await m.lov.fraga(m.lyssna(true)) === 'osaker' && m.anrop.telefon === 0, 'utan https frågas ingenting'); }
+{ // Claude-sida i webbläsare, första besöket: Claude-sidan ska fråga, inte telefonen. Ja = sidan laddas om.
+  const m = miljo({ claude: true, vard: 'prompt', begar: 'granted', telefon: 'granted' }); const L = await m.lov.forbered(); ok(L.sida === 'claude' && L.vard === 'prompt', 'förberedelsen läser Claude-sidans läge');
+  ok(await m.lov.fraga(m.lyssna(true)) === 'laddar-om', 'Claude-sida: ja på första frågan = sidan laddas om'); ok(m.anrop.begar === 1 && m.anrop.telefon === 0 && m.anrop.lyssna === 0, 'bara Claude-sidan frågas i det läget: ' + JSON.stringify(m.anrop));
+}
+{ const m = miljo({ claude: true, vard: 'prompt', begar: 'denied', telefon: 'granted' }); await m.lov.forbered(); ok(await m.lov.fraga(m.lyssna(true)) === 'vard-nej', 'Claude-sida: nej på första frågan'); }
+{ const m = miljo({ claude: true, vard: 'prompt', telefon: 'granted' }); await m.lov.forbered(); ok(await m.lov.fraga(m.lyssna(true)) === 'vard-vantar', 'Claude-sida: rutan stängdes utan svar'); }
+{ // Claude-sida efter omladdningen: nu ska telefonen frågas, och Claude-sidan lämnas i fred
+  const m = miljo({ claude: true, vard: 'granted', telefon: 'granted' }); await m.lov.forbered(); const l = m.lov.fraga(m.lyssna(true));
+  ok(m.anrop.telefon === 1, 'Claude-sida med lov: iPhone frågas direkt i trycket'); ok(await l === 'ja' && m.anrop.begar === 0, 'Claude-sida med lov + iPhone ja = ja');
+}
+{ const m = miljo({ claude: true, vard: 'granted', telefon: 'denied' }); await m.lov.forbered(); ok(await m.lov.fraga(m.lyssna(false)) === 'telefon-nej', 'Claude-sida med lov men iPhone säger nej'); }
+{ // Claude-appen: ingenting ska frågas, och beskedet ska säga Safari
+  const m = miljo({ claude: true, vard: 'unavailable', telefon: 'granted', ua: APPVISARE }); await m.lov.forbered(); ok(await m.lov.fraga(m.lyssna(true)) === 'app', 'Claude-appen ger beskedet app');
+  ok(m.anrop.telefon === 0 && m.anrop.begar === 0 && m.anrop.lyssna === 0, 'i appen frågas ingenting'); ok(/Safari/.test(m.lov.text()) && /Safari/.test(m.lov.rad()), 'beskedet nämner Safari'); ok(m.lov.L.visare === 'inbyggd visare i en app', 'visaren känns igen: ' + m.lov.L.visare); ok(!m.lov.kanOppnaTillstand(), 'i appen visas ingen knapp för tillstånd');
+}
+{ // samma läge i en vanlig webbläsare eller på en dator: då påstås inte att det är appen
+  const a = miljo({ claude: true, vard: 'unavailable', telefon: 'granted', ua: SAFARI }); await a.lov.forbered(); ok(await a.lov.fraga(a.lyssna(true)) === 'stangt' && a.anrop.telefon === 0, 'Safari där Claude-sidan inte släpper fram rörelser = stangt'); ok(/Safari/.test(a.lov.forhand()) && !/visas inne i/.test(a.lov.forhand()), 'startraden i Safari påstår inte att det är appen');
+  const b = miljo({ claude: true, vard: 'unavailable', ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/126 Safari/537.36', pekpunkter: 0 }); await b.lov.forbered(); ok(await b.lov.fraga(b.lyssna(false)) === 'dator' && /musen/.test(b.lov.text()) && /musen/.test(b.lov.forhand()), 'dator: sikta med musen');
+  const c = miljo({ claude: true, vard: 'unavailable', ua: APPVISARE }); await c.lov.forbered(); ok(/Claude-appen/.test(c.lov.forhand()) && /Safari/.test(c.lov.forhand()), 'startraden i appen säger Safari');
+  const d = miljo({ claude: true, vard: 'prompt' }); await d.lov.forbered(); ok(/två frågor/.test(d.lov.forhand()), 'startraden första gången i Safari'); const e = miljo({}); await e.lov.forbered(); ok(e.lov.forhand() === '', 'vanlig sida: ingen särskild startrad');
+}
+{ // tidigare nej hos Claude-sidan: frågan ställs om, och rutan med tillstånd går att öppna
+  const m = miljo({ claude: true, vard: 'denied', telefon: 'granted' }); await m.lov.forbered(); ok(await m.lov.fraga(m.lyssna(true)) === 'vard-nej' && m.anrop.begar === 1, 'tidigare nej ligger kvar');
+  ok(m.lov.kanOppnaTillstand() && await m.lov.oppnaTillstand() && m.anrop.hantera === 1, 'rutan med tillstånd går att öppna');
+}
+{ // Claude-sida där läget inte går att läsa, och telefonens fråga besvaras med nej (så svarar sidan själv innan lov finns)
+  const a = miljo({ claude: true, vard: null, telefon: 'denied', ua: APPVISARE }); await a.lov.forbered(); ok(await a.lov.fraga(a.lyssna(false)) === 'app', 'okänt läge i en app-visare = app');
+  const b = miljo({ claude: true, vard: null, telefon: 'denied', ua: SAFARI }); await b.lov.forbered(); ok(await b.lov.fraga(b.lyssna(false)) === 'okant-nej', 'okänt läge i Safari = båda råden');
+}
+{ // trycket kommer innan sidan hunnit ta reda på läget: frågan ställs ändå, och svaret väntar inte för evigt
+  const m = miljo({ claude: true, telefon: 'denied', trogVard: true }); m.lov.forbered(); const kod = await m.lov.fraga(m.lyssna(false)); ok(m.anrop.telefon === 1 && kod === 'okant-nej', 'trög Claude-sida: ' + kod);
+}
+{ // sidan är upptagen när svaret kommer (spelet byggs): rörelserna dröjer, men frågan ger inte upp för tidigt
+  const trog = skapaGyrolov({ global: { isSecureContext: true, navigator: { userAgent: SAFARI }, DeviceOrientationEvent: Object.assign(function () {}, { requestPermission: async () => 'granted' }) }, nu: () => 0, vanta: () => new Promise(r => setTimeout(r, 2)) });
+  let n = 0; const l = trog.fraga(() => { const id = setInterval(() => { if (++n === 12) { clearInterval(id); for (let i = 0; i < 5; i++) trog.handelse({ alpha: 1, beta: 2, gamma: 3 }); } }, 2); }); ok(await l === 'ja', 'rörelser som dröjer medan klockan står still räknas ändå');
+}
+{ // ett nej som följs av rörelser är inget nej: då fungerar gyrot
+  const m = miljo({ ua: ANDROID }); await m.lov.forbered(); ok(await m.lov.fraga(m.lyssna(false)) === 'tyst', 'först tyst'); for (let i = 0; i < 4; i++) m.lov.handelse({ alpha: 1, beta: 2, gamma: 3 }); ok(m.lov.L.kod === 'ja' && /fungerar/.test(m.lov.rad()), 'rörelser efteråt ändrar beskedet till ja');
+}
+{ // två tryck i rad ger en fråga, inte två
+  const m = miljo({ telefon: 'granted' }); await m.lov.forbered(); const a = m.lov.fraga(m.lyssna(true)), b = m.lov.fraga(m.lyssna(true)); ok(a === b && m.anrop.telefon === 1, 'en fråga åt gången'); await a;
+  const c = m.lov.fraga(m.lyssna(true)); ok(c !== a && m.anrop.telefon === 2, 'efter svaret går det att fråga igen'); await c;
+}
+{ // raderna i gyrokontrollen
+  const m = miljo({ claude: true, vard: 'granted', telefon: 'granted' }); await m.lov.forbered(); await m.lov.fraga(m.lyssna(true)); const r = m.lov.rader(), namn = r.map(x => x[0]);
+  ok(['Sidan visas', 'Webbläsare', 'Claude-sidans lov', 'Telefonens lov', 'Rörelser mottagna', 'Senaste värden'].every(n => namn.includes(n)), 'raderna finns: ' + namn.join(', '));
+  ok(r.find(x => x[0] === 'Claude-sidans lov')[2] === 'ok' && r.find(x => x[0] === 'Rörelser mottagna')[2] === 'ok' && r.find(x => x[0] === 'Webbläsare')[1] === 'Safari', 'raderna visar rätt läge');
+  for (const kod of ['ej-provat', 'vantar', 'ja', 'app', 'stangt', 'dator', 'laddar-om', 'vard-nej', 'vard-vantar', 'telefon-nej', 'okant-nej', 'osaker', 'saknas', 'tyst']) ok(m.lov.text(kod).length > 8 && m.lov.rad(kod).length > 8 && m.lov.text(kod).length <= 62, 'besked finns och får plats: ' + kod);
+}
+
+// ---------- del 2: siktet följer telefonen ----------
+// Räknar ut vilka vinklar (alpha, beta, gamma) en telefon lämnar när man tittar genom den åt ett visst håll.
+const D = Math.PI / 180, q1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), zee = new THREE.Vector3(0, 0, 1);
+function fran(alpha, beta, gamma, skarm) { return new THREE.Quaternion().setFromEuler(new THREE.Euler(beta * D, alpha * D, -gamma * D, 'YXZ')).multiply(q1).multiply(new THREE.Quaternion().setFromAxisAngle(zee, -skarm * D)); }
+function telefonvinklar(yaw, pitch, roll, skarm) {
+  // spelets regel: fram = (sin yaw, 0, -cos yaw). En kamera i three.js vrids åt andra hållet, därav minustecknet.
+  const qc = new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch * D, -yaw * D, roll * D, 'YXZ'));
+  const qd = qc.clone().multiply(new THREE.Quaternion().setFromAxisAngle(zee, -skarm * D).invert()).multiply(q1.clone().invert());
+  const e = new THREE.Euler().setFromQuaternion(qd, 'YXZ'); let a = e.y / D, b = e.x / D, g = -e.z / D;
+  if (g >= 90 || g < -90) { a += 180; b = 180 - b; g += g >= 90 ? -180 : 180; }          // telefoner håller gamma inom ±90° och vänder i stället på de andra två
+  a = ((a % 360) + 360) % 360; if (b >= 180) b -= 360; if (b < -180) b += 360;
+  return { alpha: a, beta: b, gamma: g, qc };
+}
+globalThis.screen = { orientation: { angle: 90 } };
+{ // kontroll av provets egen räkning: vinklarna ska ge tillbaka samma riktning, och gamma ska ligga inom ±90°
+  let storst = 0, utanfor = 0;
+  for (const skarm of [0, 90, 270]) for (let yaw = -180; yaw <= 180; yaw += 15) for (let pitch = -60; pitch <= 60; pitch += 20) for (const roll of [-12, 0, 12]) { const v = telefonvinklar(yaw, pitch, roll, skarm); storst = Math.max(storst, 1 - Math.abs(fran(v.alpha, v.beta, v.gamma, skarm).dot(v.qc))); if (v.gamma < -90 || v.gamma >= 90 || v.beta < -180 || v.beta >= 180) utanfor++; }
+  ok(storst < 1e-9 && utanfor === 0, 'provets vinklar stämmer: ' + storst + ' / ' + utanfor);
+}
+for (const skarm of [90, 270, 0]) {
+  globalThis.screen.orientation.angle = skarm; const blick = skapaBlick(THREE), B = blick.B;
+  const mata = (yaw, pitch, roll = 0) => { const v = telefonvinklar(yaw, pitch, roll, skarm); blick.vidProv(v); B.gyro = true; blick.uppdatera(0.016); };
+  const lage = skarm === 0 ? 'stående' : 'på bredden (' + skarm + '°)';
+  mata(0, 0); mata(0, 0);
+  let storstYaw = 0, storstPitch = 0, hopp = 0, forra = B.yaw;
+  // vrid ett helt varv och lite till åt höger, och sedan lika långt åt vänster: siktet ska följa grad för grad och aldrig hoppa
+  const vag = []; for (let y = 0; y <= 400; y += 4) vag.push(y); for (let y = 400; y >= -400; y -= 4) vag.push(y); for (let y = -400; y <= 0; y += 4) vag.push(y);
+  for (const y of vag) { const roll = 10 * Math.sin(y * 0.07); mata(y, 0, roll); storstYaw = Math.max(storstYaw, Math.abs(B.yaw / D - y)); storstPitch = Math.max(storstPitch, Math.abs(B.pitch / D)); hopp = Math.max(hopp, Math.abs(B.yaw - forra) / D); forra = B.yaw; }
+  ok(storstYaw < 0.01, lage + ': vridning följer grad för grad, största fel ' + storstYaw.toFixed(4) + '°'); ok(hopp < 4.01, lage + ': siktet hoppar aldrig, största steg ' + hopp.toFixed(2) + '°'); ok(storstPitch < 0.01, lage + ': höjden står still när man bara vrider, fel ' + storstPitch.toFixed(4) + '°');
+  // luta upp och ner åt flera håll
+  let storstH = 0, storstS = 0; for (const y of [0, 35, 90, 170, -120]) { for (let p = 0; p <= 60; p += 3) mata(y, p); for (let p = 60; p >= -60; p -= 3) { mata(y, p, 6); storstH = Math.max(storstH, Math.abs(B.pitch / D - p)); storstS = Math.max(storstS, Math.abs(B.yaw / D - y)); } for (let p = -60; p <= 0; p += 3) mata(y, p); const nasta = { 0: 35, 35: 90, 90: 170, 170: -120 }[y]; if (nasta !== undefined) for (let s = y; s !== nasta; s += Math.sign(nasta - y)) mata(s, 0); }
+  ok(storstH < 0.01 && storstS < 0.01, lage + ': lutning följer grad för grad, fel ' + storstH.toFixed(4) + '° / ' + storstS.toFixed(4) + '°');
+  // åt höger på riktigt = åt höger i spelet (fram = (sin yaw, 0, -cos yaw)), uppåt = uppåt
+  for (let s = -120; s !== 0; s++) mata(s, 0); mata(0, 0); const y0 = B.yaw; mata(3, 0); mata(6, 2); ok(B.yaw > y0 && B.pitch > 0, lage + ': höger är höger och upp är upp');
+  // nollställ: det håll telefonen har nu blir rakt fram, i höjdled vågrätt
+  for (let i = 1; i <= 10; i++) mata(6 + i * 2, 2 + i * 2); const fore = B.yaw; blick.nolla(); blick.uppdatera(0.016); ok(Math.abs(B.yaw - fore) < 1e-9 && Math.abs(B.pitch) < 1e-9, lage + ': nollställ behåller riktningen och gör höjden vågrät');
+  mata(36, 22); ok(Math.abs((B.yaw - fore) / D - 10) < 0.01, lage + ': efter nollställning följer siktet som förut');
+}
+console.log(fel ? `GYRO: ${fel} FEL av ${antal}` : `GYRO: alla ${antal} prov godkända`); process.exit(fel ? 1 : 0);

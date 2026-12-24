@@ -6,7 +6,7 @@ Spelet har gyrosikte, fingerstyrning, krypning i tre farter, rödpunktsikte med 
 Det byggdes den 24 december 2026 för att lära, och för att få delar som går att använda i fler spel.
 Arkivet heter som det gör eftersom arbetet började som instruktioner per e-post.
 
-**Inget är provat på en riktig telefon ännu.**
+**Version 1 har provats på en riktig iPhone. Då fungerade inte gyrot. Version 2 (ny fråga om gyro, sidsteg vid kanten, stoppknapp) är inte provad på telefonen än.**
 
 ## Läs först
 
@@ -45,6 +45,7 @@ Delar som är tänkta att användas i fler spel:
 
 | Del | Fil |
 |---|---|
+| Frågan om gyro, och besked om varför det inte går | `js/gyrolov.js` |
 | Kollision | `js/kollision.js` |
 | Fingerstyrning | `js/styrning.js` |
 | Introduktion medan spelet laddar | `js/intro.js` |
@@ -64,12 +65,14 @@ python3 -m http.server 8000
 ```
 
 Gyrot kräver en säker adress (https). Från en telefon fungerar det därför inte på det här sättet.
+På en Claude-sida fungerar gyrot bara i en webbläsare (Safari), inte inne i Claude-appen. Se rapporten.
 
 Automatiska prov:
 
 ```
 node panorama12/tester/styrning.test.mjs
 node panorama12/tester/kollision.test.mjs
+node panorama12/tester/gyro.test.mjs
 ```
 
 Prov i en riktig webbläsare beskrivs i [panorama12/tester/prov/LAS_MIG.md](panorama12/tester/prov/LAS_MIG.md).

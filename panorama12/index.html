@@ -15,7 +15,10 @@
 <div id="yta"></div>
 
 <div id="hud" hidden>
+  <div id="kantV" class="kant" aria-hidden="true"><i>‹</i></div>
+  <div id="kantH" class="kant hoger" aria-hidden="true"><i>›</i></div>
   <button id="menyknapp" class="rund liten" type="button" aria-label="Meny"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <button id="gyroav" type="button" hidden>Gyro av · tryck här</button>
   <div id="fps" hidden></div>
   <div id="mitt" aria-hidden="true"></div>
   <div id="besked" role="status" aria-live="polite"></div>
@@ -31,6 +34,7 @@
   <div id="knapparV">
     <button id="upp" class="rund" type="button" aria-label="Res dig"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg><small>Upp</small></button>
     <button id="ner" class="rund" type="button" aria-label="Gå ner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><small>Ner</small></button>
+    <button id="stopp" class="rund" type="button" aria-label="Stanna"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg><small>Stopp</small></button>
   </div>
   <div id="knapparH">
     <button id="andas" class="rund" type="button" hidden><small>Håll andan</small></button>
@@ -55,6 +59,8 @@
 </section>
 
 <section id="intro" hidden>
+  <div id="introkantV" class="introkant" hidden><div class="hand hall"><i class="ring"></i><i class="finger"></i></div></div>
+  <div id="introkantH" class="introkant hoger" hidden><div class="hand hall"><i class="ring"></i><i class="finger"></i></div></div>
   <div class="introruta">
     <div class="introtopp"><span id="introsteg">1 av 7</span><button id="hoppa" type="button">Hoppa över</button></div>
     <div id="introscen">
@@ -79,6 +85,7 @@
       <button data-g="hjalp" type="button">Så spelar du</button>
       <button data-g="bana" type="button" id="menyBana">Till testbanan</button>
       <button data-g="installningar" type="button">Inställningar</button>
+      <button data-g="gyro" type="button">Gyrokontroll</button>
       <button data-g="om" type="button">Börja om</button>
       <p class="fot" id="menyfot"></p>
     </div>
@@ -91,6 +98,12 @@
       <div class="menytopp"><button data-g="tillbaka" type="button">‹ Tillbaka</button><h2>Så spelar du</h2></div>
       <button class="primar" data-g="ovning" type="button">Öva på rörelserna</button>
       <dl id="hjalplista"></dl>
+    </div>
+    <div id="menyGyro" hidden>
+      <div class="menytopp"><button data-g="tillbaka" type="button">‹ Tillbaka</button><h2>Gyrokontroll</h2></div>
+      <p id="gyrosvar"></p>
+      <div class="knapprad"><button class="primar" data-g="gyroprova" type="button">Prova gyro igen</button><button data-g="gyrotillstand" id="gyrotillstand" type="button" hidden>Öppna tillstånd</button></div>
+      <dl id="gyrolista"></dl>
     </div>
   </div>
 </section>

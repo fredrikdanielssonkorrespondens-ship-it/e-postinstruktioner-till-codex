@@ -9,6 +9,7 @@ De kräver alla modeller, ljud och bilder. Saknas några startar inte spelet.
 1. Starta en enkel webbserver i arkivets rot: `python3 -m http.server 8765 --bind 127.0.0.1`
 2. Kör en scen: `node spel.js scener/krypfarter.json ut`
 3. Kör den riktiga sidan med pekskärm: `node sida.js ut` (`KORT=1` hoppar över introduktionen)
+4. Kör den riktiga sidan med en låtsad telefon: `node gyro_kant.js safari ut`. Lägena är `app`, `forsta`, `nej`, `safari` och `intro`.
 
 Ligger spelet på en annan adress: sätt `P12_ADRESS`, till exempel `P12_ADRESS=http://127.0.0.1:8000/index.html`.
 
@@ -28,6 +29,17 @@ Ligger spelet på en annan adress: sätt `P12_ADRESS`, till exempel `P12_ADRESS=
 | `kultraffar.json` | Träffar i jord, trä, sten, metall och sandsäck |
 | `krypfarter.json` | De tre krypfarterna i centimeter per sekund |
 | `ovningssoldater.json` | Övningssoldaterna och deras träffytor |
+
+## Den låtsade telefonen (`gyro_kant.js`)
+| Läge | Vad det visar |
+|---|---|
+| `app` | Sidan inne i Claude-appen: gyro går inte, och spelet säger varför |
+| `forsta` | Första besöket i Safari: Claude-sidan frågar, svaret är ja, sidan ska laddas om |
+| `nej` | Första besöket i Safari: svaret är nej, spelet går att starta ändå |
+| `safari` | Efter omladdningen: gyrot följer telefonen, sidsteg vid kanterna, stoppknappen och Gyrokontroll |
+| `intro` | Introduktionen med steget "Håll vid kanten" |
+
+Telefonens svar och rörelser är påhittade i provet. Det visar att sidan gör rätt med dem, inte hur en riktig iPhone svarar.
 
 ## Bra att veta
 - Utan grafikkort går webbläsaren mycket långsamt. Stega därför spelet med `G.stega(n)` i scenerna i stället för att vänta i verklig tid.

@@ -1,7 +1,7 @@
 // Panorama 12 – introduktion medan spelet laddar. En rörelse i taget, en enkel animerad hand och högst fem ord.
 // Spelaren provar rörelsen direkt och får ett tydligt kvitto. Går alltid att hoppa över. Egen del som kan återanvändas:
 // den behöver bara fingerstyrningens logik (styrning.js) och några element på sidan.
-import { skapaRorelse } from './styrning.js';
+import { skapaRorelse, kantzon } from './styrning.js';
 
 const NYCKEL = 'panorama12:intro:v1';
 export const harSettIntro = () => { try { return localStorage.getItem(NYCKEL) === '1'; } catch (e) { return false; } };
@@ -11,19 +11,20 @@ const STEG = [
   { id: 'bromsa2', text: 'Tryck igen: ännu saktare', hand: 'tryck', vantar: 'sakta', fore: s => { s.vaxel = 2; s.back = false; } },
   { id: 'stanna', text: 'Håll in: stanna', hand: 'hall', vantar: 'stanna', fore: s => { s.vaxel = Math.max(1, s.vaxel); s.back = false; } },
   { id: 'backa', text: 'Dra neråt: backa', hand: 'ner', vantar: 'backa', fore: s => { s.vaxel = 0; s.back = false; } },
-  { id: 'sidled', text: 'Dra åt sidan: sidsteg', hand: 'sida', vantar: 'sidled', fore: s => { s.vaxel = 0; s.back = false; } },
-  { id: 'sikta', text: 'Luta telefonen: sikta', textFinger: 'Dra på högra halvan: sikta', hand: 'telefon', vantar: 'sikta', fore: s => { s.vaxel = 0; s.back = false; } }
+  { id: 'sidled', text: 'Håll vid kanten: sidsteg', hand: 'kant', vantar: 'sidled', fore: s => { s.vaxel = 0; s.back = false; } },
+  { id: 'sikta', text: 'Luta telefonen: sikta', textFinger: 'Dra höger om mitten: sikta', hand: 'telefon', vantar: 'sikta', fore: s => { s.vaxel = 0; s.back = false; } }
 ];
 
 export function skapaIntro(o) {
   const $ = id => document.getElementById(id), rot = $('intro'), bana = $('introbana'), g = bana.getContext('2d'), hand = $('introhand'), telefon = $('introtelefon'), bock = $('introbock');
-  let nu = 0, oppen = false, vantar = false, klarAlla = false, laddat = false, ovning = false, forra = 0, rull = 0, sidX = 0, sikt0 = null, siktDrag = 0, raf = 0, felT = 0;
+  let nu = 0, oppen = false, vantar = false, klarAlla = false, laddat = false, ovning = false, forra = 0, rull = 0, sidX = 0, sikt0 = null, siktDrag = 0, raf = 0, felT = 0, felText = '';
   const R = skapaRorelse((typ) => handelse(typ));
   const prickar = $('introprickar'); prickar.innerHTML = STEG.map(() => '<i></i>').join('');
   function visa() {
     const s = STEG[nu], gyro = o.harGyro(); $('introsteg').textContent = `${nu + 1} av ${STEG.length}`; $('introtext').textContent = klarAlla ? 'Klart! Nu kan du rörelserna.' : (s.id === 'sikta' && !gyro ? s.textFinger : s.text);
-    hand.className = 'hand ' + (klarAlla ? '' : s.hand === 'telefon' ? (gyro ? '' : 'sida') : s.hand); hand.hidden = klarAlla || (s.hand === 'telefon' && gyro); telefon.hidden = klarAlla || !(s.hand === 'telefon' && gyro);
-    hand.style.left = s.hand === 'telefon' && !gyro ? '72%' : '50%';
+    const kant = !klarAlla && s.hand === 'kant'; $('introkantV').hidden = $('introkantH').hidden = !kant;        // sidsteg visas ute vid skärmens kanter, inte i rutan
+    hand.className = 'hand ' + (klarAlla ? '' : s.hand === 'telefon' ? (gyro ? '' : 'sida') : s.hand); hand.hidden = klarAlla || kant || (s.hand === 'telefon' && gyro); telefon.hidden = klarAlla || !(s.hand === 'telefon' && gyro);
+    hand.style.left = s.hand === 'telefon' && !gyro ? '66%' : '50%';
     [...prickar.children].forEach((p, i) => { p.className = i < nu || klarAlla ? 'klar' : i === nu ? 'nu' : ''; });
     if (!klarAlla) s.fore(R.S); sikt0 = null; siktDrag = 0;
     $('spela').hidden = !laddat; $('spela').textContent = ovning ? 'Tillbaka till spelet' : 'Spela'; $('hoppa').hidden = klarAlla && laddat;
@@ -37,12 +38,13 @@ export function skapaIntro(o) {
     if (typ === s.vantar) return kvitto();
     if (typ === 'sidled-slut' || typ === 'stallning') return;
     // fel rörelse: säg det kort och ställ tillbaka så att rätt rörelse går att göra
-    felT = 1.6; setTimeout(() => { if (!vantar && !klarAlla && STEG[nu] === s) s.fore(R.S); }, 500);
+    felText = typ === 'sidled' ? 'Kanten är för sidsteg – dra i mitten' : s.id === 'sidled' ? 'Håll fingret längst ut vid kanten' : 'Inte den rörelsen – prova igen';
+    felT = 2; setTimeout(() => { if (!vantar && !klarAlla && STEG[nu] === s) s.fore(R.S); }, 500);
   }
   const tid = e => { const n = performance.now(), s = e && e.timeStamp; return (s > 0 && s <= n + 50 && s > n - 5000 ? s : n) / 1000; };   // händelsens egen tid, så att ett kort tryck blir kort även om bilden hackar
-  function ner(e) { if (e.target.closest('button') || vantar || klarAlla) return; e.preventDefault(); const s = STEG[nu]; if (s.id === 'sikta') { if (!o.harGyro()) siktDrag = { x: e.clientX, id: e.pointerId }; return; } R.ner(e.pointerId, e.clientX, e.clientY, tid(e)); }
+  function ner(e) { if (e.target.closest('button') || vantar || klarAlla) return; e.preventDefault(); const s = STEG[nu]; if (s.id === 'sikta') { if (!o.harGyro()) siktDrag = { x: e.clientX, id: e.pointerId }; return; } R.ner(e.pointerId, e.clientX, e.clientY, tid(e), kantzon(e.clientX, innerWidth)); }
   function flytt(e) { if (vantar || klarAlla) return; const s = STEG[nu]; if (s.id === 'sikta') { if (siktDrag && siktDrag.id === e.pointerId && Math.abs(e.clientX - siktDrag.x) > 34) { siktDrag = 0; handelse('sikta'); } return; } R.flytt(e.pointerId, e.clientX, e.clientY); }
-  function upp(e) { if (STEG[nu].id === 'sikta') { siktDrag = 0; return; } R.upp(e.pointerId, tid(e)); }
+  function upp(e) { if (STEG[nu].id === 'sikta') { siktDrag = 0; R.avbryt(e.pointerId); return; } R.upp(e.pointerId, tid(e)); }
   rot.addEventListener('pointerdown', ner); rot.addEventListener('pointermove', flytt); rot.addEventListener('pointerup', upp); rot.addEventListener('pointercancel', e => R.avbryt(e.pointerId));
   $('hoppa').addEventListener('click', () => { try { localStorage.setItem(NYCKEL, '1'); } catch (e) { /* lagring avstängd */ } stang(); o.vidStang(false); });
   $('spela').addEventListener('click', () => { try { localStorage.setItem(NYCKEL, '1'); } catch (e) { /* lagring avstängd */ } stang(); o.vidStang(true); });
@@ -58,7 +60,7 @@ export function skapaIntro(o) {
     // soldaten: en prick med riktning
     const sx = W / 2 + Math.max(-110, Math.min(110, sidX)), sy = H * 0.56; g.fillStyle = '#e0f1a4'; g.beginPath(); g.arc(sx, sy, 15, 0, 7); g.fill(); g.beginPath(); g.moveTo(sx, sy - 30); g.lineTo(sx - 10, sy - 12); g.lineTo(sx + 10, sy - 12); g.fill();
     if (STEG[nu].id === 'sikta' && o.harGyro() && sikt0) { const a = o.blick.raSida() - sikt0[0], b = o.blick.raHojd() - sikt0[1]; g.strokeStyle = '#e2513b'; g.lineWidth = 3; g.beginPath(); g.arc(W / 2 + a * 9, H * 0.3 - b * 7, 9, 0, 7); g.stroke(); }
-    $('introlage').textContent = felT > 0 ? 'Inte den rörelsen – prova igen' : klarAlla ? (laddat ? 'Tryck på Spela när du vill börja.' : 'Spelet laddas färdigt …') : (S.sida ? 'Sidsteg' : R.namn());
+    $('introlage').textContent = felT > 0 ? felText : klarAlla ? (laddat ? 'Tryck på Spela när du vill börja.' : 'Spelet laddas färdigt …') : (S.sida ? 'Sidsteg' : R.namn());
   }
   function oppna(opt = {}) { ovning = !!opt.ovning; nu = 0; klarAlla = false; vantar = false; oppen = false; R.stanna(); R.S.v = 0; R.S.vs = 0; felT = 0; oppen = true; rot.hidden = false; visa(); cancelAnimationFrame(raf); forra = performance.now(); raf = requestAnimationFrame(rita); }
   function stang() { oppen = false; rot.hidden = true; cancelAnimationFrame(raf); }

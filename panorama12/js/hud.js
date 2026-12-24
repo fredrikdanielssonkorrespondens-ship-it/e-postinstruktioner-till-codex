@@ -4,9 +4,10 @@ import { I, SCHEMA, satt, aterstall, textVarde } from './installningar.js';
 
 const HJALP = [
   ['Dra uppåt', 'Gå framåt. Dra en gång till för att springa.'], ['Kort tryck', 'Sakta ner ett steg. Tryck igen för ännu saktare.'], ['Håll in', 'Stanna.'], ['Dra neråt', 'Backa långsamt. Går du framåt bromsar du först.'],
-  ['Dra åt sidan', 'Sidsteg så länge du håller kvar fingret.'], ['Luta telefonen', 'Sikta. Saknas gyro siktar du med fingret på högra halvan.'], ['Upp / Ner', 'Stå, knä eller ligg. Liggande kryper du i tre farter.'],
+  ['Håll vid kanten', 'Sidsteg. Håll fingret längst ut till vänster eller höger på skärmen. Du går åt sidan tills du släpper.'], ['Stopp', 'Knappen nere till vänster stannar dig direkt.'],
+  ['Luta telefonen', 'Sikta. Utan gyro siktar du med fingret till höger om mitten.'], ['Upp / Ner', 'Stå, knä eller ligg. Liggande kryper du i tre farter.'],
   ['Sikta', 'Lyfter geväret till ögat. Den röda pricken syns i siktet.'], ['Rattarna', 'Dra på siktets rattar: höjd sitter uppe, sida till höger. Varje klick flyttar träffen.'], ['Håll andan', 'Stadigare sikte i några sekunder.'],
-  ['Stöd', 'Liggande, eller med geväret mot en mur, blir siktet stadigare.'], ['Granat', 'Håll in för att se kastbanan. Släpp för att kasta. Dra bort fingret för att ångra.'], ['Gyrolådan', 'Uppe till vänster: känslighet, vänd håll och nollställ.'],
+  ['Stöd', 'Liggande, eller med geväret mot en mur, blir siktet stadigare.'], ['Granat', 'Håll in för att se kastbanan. Släpp för att kasta. Dra bort fingret för att ångra.'], ['Gyrolådan', 'Uppe till vänster: känslighet, vänd håll och nollställ.'], ['Gyrokontroll', 'I menyn. Visar varför gyrot fungerar eller inte, och låter dig prova igen.'],
   ['Dator', 'W/S fart, A/D sidsteg, mellanslag stanna, C ner, X upp, F sikta, R ladda, G granat, Skift håll andan. Musen siktar och skjuter.']
 ];
 
@@ -19,9 +20,11 @@ export function skapaHud(o) {
     const slut = (e, avbrot) => { if (aktiv !== e.pointerId) return; aktiv = null; el.classList.remove('tryckt'); if (upp) upp(e, avbrot); };
     el.addEventListener('pointerup', e => { e.stopPropagation(); const r = el.getBoundingClientRect(), utanfor = e.clientX < r.left - 30 || e.clientX > r.right + 30 || e.clientY < r.top - 30 || e.clientY > r.bottom + 30; slut(e, utanfor); });
     el.addEventListener('pointercancel', e => slut(e, true)); el.addEventListener('pointermove', e => e.stopPropagation()); el.addEventListener('contextmenu', e => e.preventDefault()); return el; };
-  tryck('eld', () => vid('eld')); tryck('sikta', () => vid('sikta')); tryck('ladda', () => vid('ladda')); tryck('upp', () => vid('upp')); tryck('ner', () => vid('ner'));
+  tryck('eld', () => vid('eld')); tryck('sikta', () => vid('sikta')); tryck('ladda', () => vid('ladda')); tryck('upp', () => vid('upp')); tryck('ner', () => vid('ner')); tryck('stopp', () => vid('stopp'));
   tryck('granat', () => vid('granat-ner'), (e, avbrot) => vid(avbrot ? 'granat-angra' : 'granat-upp')); tryck('andas', () => vid('andas', true), () => vid('andas', false));
   tryck('menyknapp', () => {}, (e, avbrot) => { if (!avbrot) vid('meny'); }); tryck('siktnoll', () => vid('sikt-noll'));
+  // "Gyro av" måste vara ett riktigt klick: telefonen frågar bara om lov direkt i ett tryck
+  $('gyroav').addEventListener('click', e => { e.stopPropagation(); vid('gyro-prova'); });
   // ---- rattarna: dra för att vrida, eller tryck på en pil ----
   for (const [id, vilken, lodratt] of [['rattHojd', 'hojd', false], ['rattSida', 'sida', true]]) {
     const el = $(id); let d = null;
@@ -58,7 +61,7 @@ export function skapaHud(o) {
     skadaK = Math.max(s.halsa < 45 ? (45 - s.halsa) / 90 : 0, skadaK - dt * 1.2); satt1('sk', Math.round(skadaK * 40), v => { skadaEl.style.opacity = (v / 40).toFixed(3); });
     blixtK = Math.max(0, blixtK - dt * 3.5); satt1('bl', Math.round(blixtK * 40), v => { blixtEl.style.opacity = (v / 40).toFixed(3); });
     satt1('st', s.stallning, v => { $('lageStallning').textContent = STALLNAMN[v]; $('upp').classList.toggle('av', v === 'sta'); $('ner').classList.toggle('av', v === 'ligg'); });
-    satt1('fn', s.fartnamn, v => { $('lageFart').textContent = v; }); satt1('stod', s.stod, v => { $('stod').hidden = !v; });
+    satt1('fn', s.fartnamn, v => { $('lageFart').textContent = v; }); satt1('kv', s.sida < 0, v => { $('kantV').classList.toggle('pa', v); }); satt1('kh', s.sida > 0, v => { $('kantH').classList.toggle('pa', v); }); satt1('ga', !!s.gyroAv, v => { $('gyroav').hidden = !v; }); satt1('stod', s.stod, v => { $('stod').hidden = !v; });
     satt1('ha', Math.round(s.halsa), v => { $('halsa').hidden = v >= 100; $('halsa').firstElementChild.style.width = v + '%'; });
     satt1('lu', s.ads > 0.5 ? Math.round(s.luft * 50) : -1, v => { $('luft').hidden = v < 0 || v >= 50; if (v >= 0) $('luft').firstElementChild.style.width = v * 2 + '%'; });
     satt1('sko', s.skott, v => { $('ammoSkott').textContent = v; $('ammo').classList.toggle('tomt', v === 0); }); satt1('kla', s.klamrar, v => { $('ammoKlamrar').textContent = v * 8; });
@@ -71,7 +74,7 @@ export function skapaHud(o) {
     if (I.visaFps) { satt1('fpsv', true, () => { $('fps').hidden = false; }); satt1('fps', s.fpstext, v => { $('fps').textContent = v; }); } else satt1('fpsv', false, () => { $('fps').hidden = true; });
   }
   // ---- meny ----
-  const delar = { huvud: $('menyHuvud'), inst: $('menyInst'), hjalp: $('menyHjalp') };
+  const delar = { huvud: $('menyHuvud'), inst: $('menyInst'), hjalp: $('menyHjalp'), gyro: $('menyGyro') };
   function del(namn) { for (const k in delar) delar[k].hidden = k !== namn; }
   function byggInst() {
     const l = $('instLista'); l.innerHTML = ''; let grupp = '';
@@ -86,10 +89,18 @@ export function skapaHud(o) {
   }
   $('hjalplista').innerHTML = HJALP.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
   meny.addEventListener('click', e => { const b = e.target.closest('button[data-g]'); if (!b) return; const g = b.dataset.g;
-    if (g === 'installningar') { byggInst(); del('inst'); } else if (g === 'hjalp') del('hjalp'); else if (g === 'tillbaka') del('huvud'); else if (g === 'aterstall') { aterstall(); byggInst(); vid('installning', null); } else vid('meny:' + g); });
-  function oppnaMeny(info = {}) { del('huvud'); $('menyBana').textContent = info.omrade === 't' ? 'Till Normandie' : 'Till testbanan'; $('menyfot').textContent = info.fot || ''; meny.hidden = false; }
+    if (g === 'installningar') { byggInst(); del('inst'); } else if (g === 'hjalp') del('hjalp'); else if (g === 'gyro') { del('gyro'); vid('meny:gyro'); } else if (g === 'tillbaka') del('huvud'); else if (g === 'aterstall') { aterstall(); byggInst(); vid('installning', null); } else vid('meny:' + g); });
+  function oppnaMeny(info = {}) { del(delar[info.del] ? info.del : 'huvud'); $('menyBana').textContent = info.omrade === 't' ? 'Till Normandie' : 'Till testbanan'; $('menyfot').textContent = info.fot || ''; meny.hidden = false; }
   function stangMeny() { meny.hidden = true; }
+  // ---- gyrokontroll: ett råd överst och en rad per steg, så att man ser var det tar stopp ----
+  function gyro(d) {
+    const sv = $('gyrosvar'); sv.textContent = d.rad; sv.className = d.pa ? 'ok' : ''; const l = $('gyrolista'); l.textContent = '';
+    for (const [namn, varde, lage] of d.rader) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = namn; dd.textContent = varde; if (lage) dd.className = lage; l.append(dt, dd); }
+    $('gyrotillstand').hidden = !d.kanTillstand;
+  }
+  // visa kantzonerna en stund (när spelet börjar)
+  function visaKanter() { hud.classList.remove('kantvisa'); void hud.offsetWidth; hud.classList.add('kantvisa'); }
   function visa(pa) { hud.hidden = !pa; }
   function fel(text) { const f = $('fel'); f.textContent = text; f.hidden = false; }
-  return { visa, besked, uppdatera, ratt, malTraff, skada, blixt, oppnaMeny, stangMeny, fel, get menyOppen() { return !meny.hidden; }, rensaKikare() { kikTraffar.clear(); kik.hidden = true; } };
+  return { visa, besked, uppdatera, ratt, malTraff, skada, blixt, oppnaMeny, stangMeny, fel, gyro, visaKanter, get menyOppen() { return !meny.hidden; }, get gyroOppen() { return !meny.hidden && !delar.gyro.hidden; }, rensaKikare() { kikTraffar.clear(); kik.hidden = true; } };
 }

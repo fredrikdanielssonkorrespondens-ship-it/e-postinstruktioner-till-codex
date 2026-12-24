@@ -24,7 +24,7 @@ const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index
   await tryck(300, 120); await vanta(950); console.log('efter tryck 2:', await text());
   await tryck(300, 120, 750); await vanta(950); console.log('efter håll:', await text());
   await dra(300, 80, 300, 170); await vanta(950); console.log('efter dra ner:', await text()); await bild('04_intro_6');
-  await dra(300, 120, 420, 120, 200); await vanta(950); console.log('efter sidled:', await text());
+  await tryck(40, 150, 500); await vanta(950); console.log('efter sidsteg vid kanten:', await text());
   await dra(620, 120, 720, 120); await vanta(1100); console.log('efter sikta:', await text()); await bild('05_intro_klar');
   }
   try { await p.waitForFunction(() => !document.getElementById('spela').hidden, null, { timeout: 80000 }); } catch (e) { console.log('SPELA-KNAPPEN KOM ALDRIG'); }
@@ -38,8 +38,9 @@ const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index
   await tryck(220, 220, 800); await vanta(2200); console.log('håll', JSON.stringify(await lage()));
   await dra(220, 180, 220, 260); await vanta(2500); console.log('dra ner', JSON.stringify(await lage()));
   await tryck(220, 220, 800); await vanta(2200); console.log('håll (stanna)', JSON.stringify(await lage()));
-  await dra(220, 220, 330, 220, 2500, false); console.log('sidled (hålls)', JSON.stringify(await lage())); await T('touchEnd', []); await vanta(600); console.log('släppt', JSON.stringify(await lage()));
-  await dra(600, 150, 700, 130); await vanta(300); console.log('dra höger halva', JSON.stringify(await lage()));
+  await T('touchStart', [[40, 200]]); await vanta(2500); console.log('vänster kant (hålls)', JSON.stringify(await lage())); await T('touchEnd', []); await vanta(600); console.log('släppt', JSON.stringify(await lage()));
+  await dra(220, 250, 220, 150); await vanta(1500); await p.tap('#stopp'); await vanta(1800); console.log('stoppknappen', JSON.stringify(await lage()));
+  await dra(600, 150, 700, 130); await vanta(300); console.log('dra höger om mitten', JSON.stringify(await lage()));
   await p.tap('#sikta'); await vanta(1200); console.log('sikta', JSON.stringify(await lage())); await bild('09_siktar');
   await p.tap('#eld'); await vanta(600); console.log('eld', JSON.stringify(await lage()));
   await p.tap('#sikta'); await vanta(500); await p.tap('#ner'); await vanta(1200); console.log('ner', JSON.stringify(await lage()));

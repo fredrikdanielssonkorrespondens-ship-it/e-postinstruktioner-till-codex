@@ -18,7 +18,8 @@ export const SCHEMA = [
   // --- Fingerstyrning (tillägg A)
   { id: 'dragTroskel', grupp: 'Fingerstyrning', namn: 'Hur långt man måste dra', varde: 26, min: 10, max: 80, steg: 2, enhet: 'px' },
   { id: 'hallTid', grupp: 'Fingerstyrning', namn: 'Håll in så här länge för att stanna (kortare = kort tryck)', varde: 0.5, min: 0.3, max: 1.5, steg: 0.05, enhet: 's' },
-  { id: 'fingerTitt', grupp: 'Fingerstyrning', namn: 'Sikta med fingret (höger halva) när gyro saknas', varde: true, typ: 'bool' },
+  { id: 'kantZon', grupp: 'Fingerstyrning', namn: 'Kantzon för sidsteg: så stor del av skärmens bredd på varje sida', varde: 20, min: 8, max: 30, steg: 1, enhet: '%' },
+  { id: 'fingerTitt', grupp: 'Fingerstyrning', namn: 'Sikta med fingret (till höger om mitten) när gyro saknas', varde: true, typ: 'bool' },
   { id: 'tittKanslighet', grupp: 'Fingerstyrning', namn: 'Känslighet när man siktar med fingret', varde: 1, min: 0.3, max: 3, steg: 0.1, enhet: '×' },
   // --- Kollision (steg 1)
   { id: 'spelarRadie', grupp: 'Kollision', namn: 'Soldatens bredd (radie)', varde: 0.32, min: 0.2, max: 0.6, steg: 0.02, enhet: 'm' },

@@ -1,7 +1,42 @@
-# Rapport – Normandie Panorama 12, provversion 1
+# Rapport – Normandie Panorama 12, provversion 2
 
 Byggd av Claude på Fredriks uppdrag, 24 december 2026, efter instruktionen "del 3" och tillägget.
-Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Inget är provat på en riktig iPhone.
+Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 1 på sin iPhone och rapporterat tre saker. De är åtgärdade i version 2, men version 2 är inte provad på telefonen än.
+
+## Version 2 – gyro, sidsteg vid kanten och stoppknapp
+
+Fredrik skrev: gyrot fungerar inte, sidsteg ska ske när fingret hålls i yttersta 20 % av skärmen till höger eller vänster, och det ska finnas en knapp för stopp.
+
+### Varför gyrot inte fungerade
+Det finns två orsaker. Jag vet inte vilken som gällde, men den första är troligast.
+1. **Inne i Claude-appen släpps telefonens rörelser aldrig fram till sidan.** Det är en gräns i appen. Den går inte att bygga bort i spelet. Sidan måste öppnas i Safari.
+2. **I Safari krävs två ja första gången:** först frågar Claude-sidan, sedan laddas sidan om, sedan frågar telefonen. Version 1 väntade bara 1,5 sekund på den första frågan och kunde hoppa över den. Den sa bara "Gyro nekades" och gick inte att försöka igen.
+
+### FUNGERAR (provat här, med en låtsad telefon)
+- **Spelet säger vad som gäller innan man trycker Starta:** "öppna i Safari", "du får två frågor" eller "svara Tillåt".
+- **Frågan ställs i rätt ordning** i alla lägen: i appen, första besöket i Safari (ja och nej), efter omladdningen, tidigare nej och på dator. 77 automatiska prov godkända.
+- **Siktet följer telefonen grad för grad**, liggande åt båda håll och stående. Ett helt varv åt vardera hållet utan hopp. I den riktiga sidan: 25° åt höger och 8° uppåt gav 25,00° och 8,00°.
+- **Knappen "Gyro av · tryck här"** visas under gyrorutan när gyrot är av. Ett tryck försöker igen.
+- **Meny → Gyrokontroll** visar varför gyrot är av, hur många rörelser som kommit fram och har knapparna "Prova gyro igen" och "Öppna tillstånd".
+- **Sidsteg vid kanten:** håll fingret i yttersta 20 % av skärmen, så går soldaten åt det hållet tills fingret lyfts. Farten är 0,18 m/s. Gränsen är provad: på en 852 punkter bred skärm ger x = 165 sidsteg men inte x = 176. Det går att göra sidsteg medan man går.
+- **Kanterna är märkta** med en liten pil som lyser när man gör sidsteg. Zonens bredd går att ändra (8–30 %).
+- **Stoppknappen** sitter nere till vänster, bredvid Ner. Provad: från gång till stillastående. "Håll in för att stanna" finns kvar.
+- **Introduktionen** har steget "Håll vid kanten: sidsteg" med båda kanterna markerade.
+- 50 prov för styrningen och 53 för kollision är godkända. Sidan startar i Claudes visare utan fel.
+
+### FUNGERAR INTE
+- **Gyro inne i Claude-appen.** Går inte att lösa i spelet. Där siktar man med fingret, till höger om mitten.
+- **Ett drag åt sidan mitt på skärmen ger inte längre sidsteg.** Det är avsiktligt. Spelet visar en påminnelse om kanten.
+
+### INTE TESTAT
+- **Gyro på en riktig iPhone i Safari.** Jag kan inte prova Claude-sidans riktiga fråga här, bara en efterbildning av den.
+- **Om Safari tolkar fingret vid kanten som "svep tillbaka".** Då kan sidan bläddra bakåt. Händer det: minska kantzonen eller säg till.
+- **Om tummen når bra.** Knapparna ligger också i kantzonerna. Den fria ytan för sidsteg är mitt på kanten, mellan gyrorutan och knapparna.
+
+### Ett fel som proven hittade (rättat)
+När spelet byggdes upp samtidigt som gyrot svarade kom rörelserna för sent, och spelet sa "Inga rörelser kommer fram" fast gyrot fungerade. Nu väntar frågan längre, och beskedet rättas så fort rörelserna kommer.
+
+# Version 1 – det som gällde innan
 
 ## FUNGERAR (provat här)
 
@@ -30,8 +65,8 @@ Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Inget är
 - Spelet säger "spring" eller "knäa", och en egen lista (`js/klippkarta.js`) pekar ut rörelsen. Samma idé som vi pratade om.
 
 **Fingerstyrning och introduktion (tillägget)**
-- Dra uppåt = gå. Kort tryck = saktare. Tryck igen = ännu saktare. Håll in = stanna. Dra neråt = backa. Dra åt sidan = sidsteg.
-- Provat med riktiga pekhändelser i sidan. 36 automatiska prov godkända.
+- Dra uppåt = gå. Kort tryck = saktare. Tryck igen = ännu saktare. Håll in = stanna. Dra neråt = backa. Håll fingret vid kanten = sidsteg (ändrat i version 2).
+- Provat med riktiga pekhändelser i sidan. 50 automatiska prov godkända.
 - Introduktionen visar sju rörelser, en i taget, medan spelet laddar. Man provar själv och får en bock. "Hoppa över" och "Spela" finns. Den visas bara första gången och finns kvar under Meny → Så spelar du.
 
 **Förbättringarna (C)**, alla går att stänga av:
@@ -62,15 +97,16 @@ Alla tre hade sett rätt ut i en rapport som bara byggde på automatiska prov. D
 - **Allt på en riktig iPhone:** gyro, flyt, laddtid, knapparnas storlek och om fingret och gyrot stör varandra.
 - **Bilder per sekund.** Går inte att mäta här. Spelet ritar ungefär 420 000 trianglar och 170 ritanrop i Normandie. Det kan bli tungt. Upplösningen sänks automatiskt om det hackar.
 - **Ljudet.** Jag kan inte lyssna. Jag vet bara att ljudfilerna laddas och spelas utan fel.
-- **Gyro i Claudes visare.** Tillståndet är begärt, men frågan till dig har jag inte kunnat prova.
+- **Gyro i Claudes visare.** Se version 2 överst.
 - **Omladdning i liggande ställning** har jag inte granskat i bild.
 - **Stå upp under lågt tak**, **skydd mot granat bakom mur** och **fiendens kulor mot skydd**: koden finns men är inte provad i spelet.
 
 ## Så provar du
-1. Öppna länken i **Safari** på telefonen. Gyrot fungerar inte inne i Claude-appen.
-2. Vrid telefonen på bredden och tryck Starta. Svara Tillåt på frågorna om rörelse. Sidan kan laddas om en gång.
-3. Känn efter: Följer siktet handen? Hackar bilden? Hörs ljudet? Är krypningen för långsam?
-4. Gå till Meny → Till testbanan för att prova väggar, rattar och granater i lugn och ro.
+1. Öppna länken i **Safari** på telefonen, inte i Claude-appen. Säkrast: kopiera länken, öppna Safari och klistra in den i adressfältet. Logga in på claude.ai om Safari ber om det.
+2. Vrid telefonen på bredden och tryck Starta. Första gången: svara Tillåt när Claude frågar. Sidan laddas om. Tryck Starta igen och svara Tillåt när telefonen frågar.
+3. Är gyrot ändå av: tryck på "Gyro av · tryck här" uppe till vänster. Rutan Gyrokontroll visar varför. Ta en skärmbild av den.
+4. Känn efter: Följer siktet handen? Hackar bilden? Hörs ljudet? Är krypningen för långsam? Når tummen kanten?
+5. Gå till Meny → Till testbanan för att prova väggar, rattar och granater i lugn och ro.
 
 ## Storlek
 - Hela spelet: 7,9 MB i Claudes visare, 7,2 MB på en vanlig webbplats.
@@ -78,7 +114,7 @@ Alla tre hade sett rätt ut i en rapport som bara byggde på automatiska prov. D
 
 ## Återbruk – vad provet visade
 - **Återanvänt oförändrat:** studions effektmodul och gyroruta. De fungerade, men effektmodulen kräver att bilden läses in på ett visst sätt. Det stod ingenstans. Skriv in det i modulens beskrivning.
-- **Nya delar som kan användas igen:** kollision (`js/kollision.js`), fingerstyrning (`js/styrning.js`), introduktion (`js/intro.js`), sikte med rattar (`js/sikte.js`), inställningar (`js/installningar.js`), soldatens rörelselista (`js/klippkarta.js`) och testbanan.
+- **Nya delar som kan användas igen:** frågan om gyro (`js/gyrolov.js`, ny i version 2), kollision (`js/kollision.js`), fingerstyrning (`js/styrning.js`), introduktion (`js/intro.js`), sikte med rattar (`js/sikte.js`), inställningar (`js/installningar.js`), soldatens rörelselista (`js/klippkarta.js`) och testbanan.
 - De räknas som återanvändbara först när de har fungerat i ett spel till.
 
 ## Alla värden du kan ändra (Meny → Inställningar)
@@ -102,7 +138,8 @@ Alla tre hade sett rätt ut i en rapport som bara byggde på automatiska prov. D
 **Fingerstyrning**
 - Hur långt man måste dra: 26 px
 - Håll in så här länge för att stanna (kortare = kort tryck): 0,5 s
-- Sikta med fingret (höger halva) när gyro saknas: på
+- Kantzon för sidsteg: så stor del av skärmens bredd på varje sida: 20 % (ny i version 2)
+- Sikta med fingret (till höger om mitten) när gyro saknas: på
 - Känslighet när man siktar med fingret: 1 ×
 
 **Kollision**
@@ -147,4 +184,4 @@ Alla tre hade sett rätt ut i en rapport som bara byggde på automatiska prov. D
 - Ljudvolym: 0,8 ×
 - Visa bilder per sekund: av
 
-Antal värden: 46
+Antal värden: 47

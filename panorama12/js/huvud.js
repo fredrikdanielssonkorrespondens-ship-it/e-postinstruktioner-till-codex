@@ -4,7 +4,7 @@ import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { skapaLaddare, KVALITET } from './laddare.js';
 import { I, las as lasInstallningar } from './installningar.js';
 import { skapaVarld } from './varld.js';
-import { skapaRorelse } from './styrning.js';
+import { skapaRorelse, kantzon } from './styrning.js';
 import { skapaBlick } from './blick.js';
 import { skapaSpelare } from './spelare.js';
 import { skapaVapen } from './vapen.js';
@@ -68,20 +68,49 @@ async function bygg() {
 bygg().catch(e => { console.error(e); hud.fel('Något gick fel när spelet byggdes: ' + (e && e.message ? e.message : e)); });
 
 // ---------- start: första trycket låser upp ljud och frågar om gyro ----------
-let harBorjat = false;
-$('starta').addEventListener('click', () => {
-  ljud.lasUpp(); ljud.S.knapp();
-  if (!harBorjat) { harBorjat = true; blick.fragaOmGyro().then(svar => { gyroSvar = svar; if (lage === 'spel') gyroBesked(); }); try { const fp = document.featurePolicy, far = !fp || !fp.allowsFeature || fp.allowsFeature('screen-wake-lock'); if (far && navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { wake = w; }).catch(() => {}); } catch (e) { /* inget skärmlås: skärmen kan släckas om man inte rör den */ } }
+let harBorjat = false, gyroSvar = '', vantarVard = false;
+const sattKantzon = () => document.documentElement.style.setProperty('--kz', I.kantZon + '%'); sattKantzon();
+// Texten under startknappen beror på var sidan visas. Det tas reda på direkt, innan man trycker.
+blick.lov.forbered().then(() => { const rad = blick.lov.forhand(); if (!harBorjat && rad) $('startfot').textContent = rad; });
+// På en Claude-sida väntar Starta en kort stund tills läget är känt. Då ställs rätt fråga redan i första trycket. Efter 2,5 s släpps knappen ändå.
+if (globalThis.claude) { const knapp = $('starta'), slapp = () => { if (!harBorjat) knapp.disabled = false; }; knapp.disabled = true; blick.lov.forbered().then(slapp, slapp); setTimeout(slapp, 2500); }
+function gaVidare() {
   if (!harSettIntro()) { lage = 'intro'; $('start').hidden = true; intro.oppna(); framsteg(); return; }
   if (redo) startaSpel(); else { villStarta = true; $('starta').disabled = true; $('starta').textContent = 'Laddar …'; }
+}
+$('starta').addEventListener('click', () => {
+  ljud.lasUpp(); ljud.S.knapp();
+  if (vantarVard) { vantarVard = false; $('starta').textContent = 'Starta'; return gaVidare(); }       // "Starta utan gyro" medan Claude-sidans fråga väntar på svar
+  if (!harBorjat) {
+    harBorjat = true; const fragarVard = blick.lov.L.vard === 'prompt', lofte = blick.fragaOmGyro();      // frågan ställs direkt i trycket
+    try { const fp = document.featurePolicy, far = !fp || !fp.allowsFeature || fp.allowsFeature('screen-wake-lock'); if (far && navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { wake = w; }).catch(() => {}); } catch (e) { /* inget skärmlås: skärmen kan släckas om man inte rör den */ }
+    if (fragarVard) {
+      // Claude-sidan frågar först. Svarar man ja laddas sidan om, så spelet väntar med att gå vidare. Knappen går ändå att trycka på.
+      vantarVard = true; $('starta').textContent = 'Starta utan gyro'; $('startfot').textContent = 'Svara Tillåt i rutan från Claude. Då laddas sidan om. Tryck sedan Starta igen.';
+      lofte.then(kod => {
+        if (kod === 'laddar-om') {
+          vantarVard = false; $('starta').disabled = true; $('starta').textContent = 'Laddar om sidan …'; $('startfot').textContent = blick.lov.text('laddar-om');
+          setTimeout(() => { harBorjat = false; $('starta').disabled = false; $('starta').textContent = 'Starta'; $('startfot').textContent = 'Sidan laddades inte om av sig själv. Ladda om den och tryck Starta.'; }, 13000); return;
+        }
+        gyroSvar = kod; if (vantarVard) { vantarVard = false; $('starta').textContent = 'Starta'; $('startfot').textContent = blick.lov.text(kod); gyroSvar = ''; } else if (lage === 'spel') gyroBesked();
+      });
+      return;
+    }
+    lofte.then(kod => { gyroSvar = kod; if (lage === 'spel') gyroBesked(); });
+  }
+  gaVidare();
 });
-let gyroSvar = '';
-function gyroBesked() { if (gyroSvar === 'ja') hud.besked('Gyro på: luta telefonen för att sikta.', 3); else if (gyroSvar === 'nej') hud.besked('Gyro nekades. Sikta med fingret på högra halvan.', 5); else if (gyroSvar === 'saknas') hud.besked('Ingen gyro här. Sikta med fingret på högra halvan (eller musen).', 5); gyroSvar = ''; }
+function gyroBesked() { if (!gyroSvar) return; if (blick.lov.flodar(1500)) gyroSvar = 'ja'; hud.besked(blick.lov.text(gyroSvar), gyroSvar === 'ja' ? 3 : 6); gyroSvar = ''; }
+// ---------- gyrokontroll: visar steg för steg varför gyrot fungerar eller inte ----------
+function visaGyro() { const lov = blick.lov, pa = lov.flodar(1500), kod = pa ? 'ja' : lov.L.kod === 'ja' ? 'tyst' : lov.L.kod; hud.gyro({ rad: lov.rad(kod), rader: lov.rader(), kanTillstand: lov.kanOppnaTillstand(), pa }); }
+setInterval(() => { if (hud.gyroOppen) visaGyro(); }, 500);
+// "Gyro av" i spelet: fråga igen. Går det inte öppnas gyrokontrollen, där orsaken står.
+function provaGyro() { blick.fragaOmGyro().then(kod => { if (kod === 'ja') { hud.besked(blick.lov.text('ja'), 3); return; } if (lage === 'spel') { oppnaMeny('gyro'); visaGyro(); } }); }
 function startaSpel() {
   $('start').hidden = true; intro.stang(); hud.visa(true); lage = 'spel'; forraMs = performance.now(); villStarta = false;
   if (!lada) { lada = monteraGyrobox({ spel: 'panorama12', axlar: [{ id: 'sida', funktion: 'Sikta i sidled', axel: 'vridning' }, { id: 'hojd', funktion: 'Sikta i höjdled', axel: 'lutning' }], standard: { sida: { spann: 90 }, hojd: { spann: 60 } },
-      funktion: id => blick.B.gyro ? (id === 'sida' ? 'Sikta i sidled' : 'Sikta i höjdled') : 'Gyro saknas', aktiv: () => aktivAxel, kalibrera: () => { blick.nolla(); hud.besked('Nollställt: så här håller du rakt fram.', 2); }, las: id => id === 'sida' ? blick.raSida() : blick.raHojd(), tillampa: () => {} }); blick.kopplaLada(lada); }
-  gyroBesked(); ljud.paus(false);
+      funktion: id => blick.B.gyro ? (id === 'sida' ? 'Sikta i sidled' : 'Sikta i höjdled') : 'Gyro av', aktiv: () => aktivAxel, kalibrera: () => { blick.nolla(); hud.besked('Nollställt: så här håller du rakt fram.', 2); }, las: id => id === 'sida' ? blick.raSida() : blick.raHojd(), tillampa: () => {} }); blick.kopplaLada(lada); }
+  gyroBesked(); hud.visaKanter(); ljud.paus(false);
 }
 
 // ---------- händelser ----------
@@ -92,6 +121,8 @@ function handling(vad, data) {
   if (lage !== 'spel' || !redo) return;
   switch (vad) {
     case 'eld': if (vapen.skjut(soldater, varld.mal)) knack(14); else if (vapen.T.varfor === 'springer') hud.besked('Sakta ner för att skjuta.', 1.6); else if (vapen.T.varfor === 'tomt' && vapen.T.klamrar <= 0) hud.besked('Slut på ammunition.', 2); break;
+    case 'stopp': R.stanna(); break;
+    case 'gyro-prova': provaGyro(); break;
     case 'sikta': vapen.siktaPa(); siktVisa = 2.5; break;
     case 'ladda': if (!vapen.ladda() && vapen.T.skott >= 8) hud.besked('Geväret är redan laddat.', 1.4); break;
     case 'upp': spelare.upp(); break;
@@ -104,7 +135,10 @@ function handling(vad, data) {
     case 'sikt-noll': if (vapen.sikte.nollstall()) { ljud.S.rattklick(); hud.besked('Siktet nollställt.', 1.4); } break;
   }
 }
-function rorelseHandelse(typ, S) { if (lage !== 'spel') return; if (typ === 'framat' && S.vaxel === 4) ljud.S.sprint(); if (typ === 'stanna' || typ === 'backa' || typ === 'framat' || typ === 'sakta') knack(6); }
+function rorelseHandelse(typ, S) {
+  if (lage !== 'spel') return; if (typ === 'framat' && S.vaxel === 4) ljud.S.sprint(); if (typ === 'stanna' || typ === 'backa' || typ === 'framat' || typ === 'sakta' || typ === 'sidled') knack(6);
+  if (typ === 'tvars') hud.besked('Sidsteg: håll fingret längst ut vid skärmens kant.', 2.6);
+}
 function spelarHandelse(typ, d) {
   if (typ === 'steg') { if (d.stallning === 'ligg') ljud.S.kryp(d.underlag, 0.6 + d.fart * 6); else ljud.S.steg(d.underlag, d.sprint ? 1.25 : d.stallning === 'kna' ? 0.55 : 0.5 + Math.min(0.5, d.fart * 0.25)); }
   else if (typ === 'stallning') ljud.S.tyg();
@@ -127,10 +161,13 @@ function soldatHandelse(typ, d) {
   if (typ === 'fallen') { const kvar = soldater.kvar(); if (kvar === 0 && !vann) { vann = true; hud.besked('Gården är rensad! Öppna menyn för att börja om eller gå till testbanan.', 7); ljud.S.ratt(); } }
   else if (typ === 'nara') ljud.S.vissla(d);
 }
-function oppnaMeny() { if (lage !== 'spel') return; lage = 'meny'; R.stanna(); hud.oppnaMeny({ omrade: P.omrade, fot: VERSION + (laddare.fel.length ? ' · ' + laddare.fel.length + ' filer saknas' : '') }); ljud.paus(true); }
+function oppnaMeny(del) { if (lage !== 'spel') return; lage = 'meny'; R.stanna(); hud.oppnaMeny({ del: typeof del === 'string' ? del : 'huvud', omrade: P.omrade, fot: VERSION + (laddare.fel.length ? ' · ' + laddare.fel.length + ' filer saknas' : '') }); ljud.paus(true); }
 function stangMeny() { hud.stangMeny(); lage = 'spel'; forraMs = performance.now(); ljud.paus(false); }
 function menyval(g) {
   if (g === 'fortsatt') return stangMeny();
+  if (g === 'gyro') return visaGyro();
+  if (g === 'gyroprova') { const l = blick.fragaOmGyro(); visaGyro(); l.then(visaGyro); return; }                 // anropas i själva trycket
+  if (g === 'gyrotillstand') { blick.lov.oppnaTillstand().then(() => blick.lov.lasVard()).then(visaGyro); return; }
   if (g === 'bana') { const ny = P.omrade === 't' ? 'a' : 't'; bytBana(ny); stangMeny(); hud.besked(ny === 't' ? 'Testbanan: mur, hus, backe, träd och mål på 25–300 m.' : 'Normandie: ta dig till gården och rensa den.', 4); return; }
   if (g === 'om') { borjaOm(); stangMeny(); return; }
   if (g === 'ovning') { hud.stangMeny(); lage = 'ovning'; ljud.paus(false); intro.oppna({ ovning: true }); intro.framsteg(1, true); }
@@ -138,6 +175,7 @@ function menyval(g) {
 function bytBana(namn) { varld.bytOmrade(namn); spelare.tillOmrade(namn); vapen.nollstall(); granater.rensa(); hud.rensaKikare(); }
 function borjaOm() { soldater.nollstall(); vann = false; bytBana(P.omrade); hud.besked('Börjar om.', 1.6); }
 function tillampaInstallningar(id) {
+  sattKantzon();
   ljud.volym(I.volym); renderer.shadowMap.enabled = !!I.skuggorPa; if (varld) { varld.visaFormer(!!I.visaFormer); if (varld.gras) varld.gras.mesh.visible = !!I.grasPa; if (varld.ljus && varld.ljus.sol) varld.ljus.sol.castShadow = !!I.skuggorPa; }
   if (id === 'kvalitet') hud.besked('Bildkvaliteten ändras helt när du laddar om sidan.', 3.5);
 }
@@ -151,8 +189,9 @@ yta.addEventListener('pointerdown', e => {
   if (lage !== 'spel') return; e.preventDefault();
   if (e.pointerType === 'mouse') { if (e.button === 2) return handling('sikta'); if (!last) { try { const p = yta.requestPointerLock && yta.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (x) { /* går inte här: dra för att sikta */ } pekare.set(e.pointerId, { titt: true, x: e.clientX, y: e.clientY, drog: 0 }); } else handling('eld'); return; }
   try { yta.setPointerCapture(e.pointerId); } catch (x) { /* ok */ }
-  const titt = !blick.B.gyro && I.fingerTitt && e.clientX > innerWidth * 0.5; pekare.set(e.pointerId, { titt, x: e.clientX, y: e.clientY, drog: 0 });
-  if (!titt) R.ner(e.pointerId, e.clientX, e.clientY, handelseTid(e));
+  // Yttersta delen av skärmen till vänster och höger är kantzoner: där ger ett nedsatt finger sidsteg tills det lyfts.
+  const kant = kantzon(e.clientX, innerWidth), titt = !kant && !blick.B.gyro && I.fingerTitt && e.clientX > innerWidth * 0.5; pekare.set(e.pointerId, { titt, x: e.clientX, y: e.clientY, drog: 0 });
+  if (!titt) R.ner(e.pointerId, e.clientX, e.clientY, handelseTid(e), kant);
 });
 yta.addEventListener('pointermove', e => {
   if (last && e.pointerType === 'mouse') { if (lage === 'spel') blick.finger(e.movementX || 0, e.movementY || 0, radPerPx()); return; }
@@ -165,16 +204,16 @@ document.addEventListener('pointerlockchange', () => { last = document.pointerLo
 yta.addEventListener('wheel', e => { if (lage !== 'spel' || !vapen || vapen.T.ads < 0.8) return; e.preventDefault(); handling('ratt', { vilken: e.shiftKey ? 'sida' : 'hojd', steg: e.deltaY < 0 ? 1 : -1 }); }, { passive: false });
 for (const typ of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(typ, e => e.preventDefault(), { passive: false });
 document.addEventListener('touchmove', e => { if (lage === 'spel' || lage === 'intro' || lage === 'ovning') e.preventDefault(); }, { passive: false });
-const nere = new Set();
+const nere = new Set(), tangentSida = () => (nere.has('KeyD') || nere.has('ArrowRight') ? 1 : 0) - (nere.has('KeyA') || nere.has('ArrowLeft') ? 1 : 0);
 addEventListener('keydown', e => {
   if (e.repeat || lage !== 'spel') { if (e.code === 'Escape' && lage === 'meny') stangMeny(); return; } nere.add(e.code);
   switch (e.code) {
     case 'KeyW': case 'ArrowUp': R.framat(); break; case 'KeyS': case 'ArrowDown': if (R.S.vaxel > 0 && !R.S.back) R.sakta(); else R.bakat(); break; case 'Space': R.stanna(); e.preventDefault(); break;
-    case 'KeyA': case 'ArrowLeft': R.sida(-1); break; case 'KeyD': case 'ArrowRight': R.sida(1); break; case 'KeyC': handling('ner'); break; case 'KeyX': handling('upp'); break; case 'KeyF': handling('sikta'); break;
+    case 'KeyA': case 'ArrowLeft': case 'KeyD': case 'ArrowRight': R.sida(tangentSida()); break; case 'KeyC': handling('ner'); break; case 'KeyX': handling('upp'); break; case 'KeyF': handling('sikta'); break;
     case 'KeyR': handling('ladda'); break; case 'KeyG': handling('granat-ner'); break; case 'ShiftLeft': handling('andas', true); break; case 'Enter': handling('eld'); break; case 'Escape': oppnaMeny(); break;
   }
 });
-addEventListener('keyup', e => { nere.delete(e.code); if (lage !== 'spel') return; if ((e.code === 'KeyA' || e.code === 'ArrowLeft') && R.S.sida < 0) R.sida(nere.has('KeyD') ? 1 : 0); if ((e.code === 'KeyD' || e.code === 'ArrowRight') && R.S.sida > 0) R.sida(nere.has('KeyA') ? -1 : 0); if (e.code === 'KeyG') handling('granat-upp'); if (e.code === 'ShiftLeft') handling('andas', false); });
+addEventListener('keyup', e => { nere.delete(e.code); if (lage !== 'spel') return; if (/^(Key[AD]|Arrow(Left|Right))$/.test(e.code)) R.sida(tangentSida()); if (e.code === 'KeyG') handling('granat-upp'); if (e.code === 'ShiftLeft') handling('andas', false); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (lage === 'spel') oppnaMeny(); else ljud.paus(true); } else if (lage !== 'meny') ljud.paus(false); });
 
 // ---------- spelets gång ----------
@@ -189,7 +228,7 @@ function steg(dt) {
   const rs = blick.raSida(), rh = blick.raHojd(), ds = Math.abs(rs - forraRa[0]), dh = Math.abs(rh - forraRa[1]); forraRa = [rs, rh]; axelT -= dt; if (axelT <= 0 && (ds > 0.05 || dh > 0.05)) { const ny = ds > dh * 1.3 ? 'sida' : dh > ds * 1.3 ? 'hojd' : aktivAxel; if (ny !== aktivAxel) { aktivAxel = ny; axelT = 0.5; } }
   const w = innerWidth, h = innerHeight; hud.ratt('hojd', vapen.rattPaSkarm('hojd', w, h)); hud.ratt('sida', vapen.rattPaSkarm('sida', w, h));
   const T = vapen.T, s = vapen.sikte.T;
-  hud.uppdatera(dt, { stallning: R.S.stallning, fartnamn: R.S.sida ? 'Sidsteg' : R.namn(), stod: P.stod && T.ads > 0.5, halsa: P.halsa, luft: P.luft, hallerAndan: P.hallerAndan, skott: T.skott, klamrar: T.klamrar, granater: T.granater, ads: T.ads, sikta: T.sikta, kanSkjuta: T.kanSkjuta, varfor: T.varfor, lever: P.lever,
+  hud.uppdatera(dt, { stallning: R.S.stallning, fartnamn: R.S.sida ? (R.S.sida < 0 ? 'Sidsteg vänster' : 'Sidsteg höger') : R.namn(), sida: R.S.sida, gyroAv: !blick.B.gyro, stod: P.stod && T.ads > 0.5, halsa: P.halsa, luft: P.luft, hallerAndan: P.hallerAndan, skott: T.skott, klamrar: T.klamrar, granater: T.granater, ads: T.ads, sikta: T.sikta, kanSkjuta: T.kanSkjuta, varfor: T.varfor, lever: P.lever,
     uppdrag: P.omrade === 't' ? 'Testbana' : (vann ? 'Gården är rensad' : 'Fiender kvar: ' + soldater.kvar()), siktAndrat: s.hojd !== 0 || s.sida !== 0, siktVisa, sikttext: vapen.sikte.text(), fpstext: fpsText });
 }
 function bild(ms) {
