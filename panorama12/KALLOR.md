@@ -15,14 +15,17 @@ Spelet ligger därför bara som en privat sida. Red ut "vet inte"-raderna innan 
 | Gyrorutan, sensor, vibration | `js/delat/gyrobox.js`, `gyrobox.css`, `sensor.js`, `haptik.js` | Studions egen kod i `gyro-range/shared`, **oförändrad kopia** | Din |
 | M1 Garand (spelarens gevär) | `modeller/garand.glb` | `gyro-range/form/verkstad/data/enheter/m1_garand`. Texturnamnet antyder paketet "Ultimate Low Poly Guns". | Vet inte |
 | Kar98k (fiendens gevär, och valbart för spelaren) | `modeller/kar98k.glb` | `gyro-range/assets/vapen/kar98k.glb`. Samma paket som ovan, enligt texturnamnet. | Vet inte |
+| Kulsprutan MG 42 (spelarens och nästets) | `modeller/mg42.glb` | `gyro-range/assets/vapen/mg42.glb`, ompackad till en lätt fil. | Vet inte |
+| Springfield och Enfield | `js/vapenlista.js`, `js/kikarsikte.js` | Kar 98k-modellen i annan färg, med sikten byggda i kod | Som Kar98k |
 | Tysk soldat med 16 rörelser | `modeller/soldat_tysk.glb` | `gyro-range/form/verkstad/data/enheter/tysk_infanterist` | Vet inte |
 | Sandsäckar | `modeller/sandsackar.glb` | `gyro-range/panorama/modeller/sack_trench.glb` | Vet inte |
-| Skott och mantelrörelse | `ljud/kar98k_skott.mp3`, `kar98k_bult.mp3`, `springfield_skott.mp3`, `bult_cykel.mp3` | `gyro-range/panorama/ljud` (Panorama från 16 november) | Vet inte |
+| Skott och mantelrörelse | `ljud/kar98k_skott.mp3`, `kar98k_bult.mp3`, `springfield_skott.mp3`, `bult_cykel.mp3`, `enfield_skott.mp3`, `mg42_salva.mp3` | `gyro-range/panorama/ljud` (Panorama från 16 november) | Vet inte |
 | Vind, hylsor, träffar, explosioner och klick | `ljud/vind_loop.mp3`, `hylsor.mp3`, `traff_mark.mp3`, `traff_metall.mp3`, `skada_egen.mp3`, `klick_brytare.mp3`, `explosion_nara.mp3`, `explosion_fjarran.mp3` | `gyro-range/rotor/ljud` (Rotor Strike). Filerna är exakt desamma. | CC0 enligt studions förteckning, med källa för varje ljud (se listan nedan). Inte kontrollerat av mig mot källsidorna. |
 | Explosion och mekanik | `ljud/uppladdad_*.mp3`, `ww2_explosion_mark.mp3` | `gyro-range/vagn-test/ljud` | Vet inte |
 | Titelbilden | `bilder/titel.webp` | Duell-projektets `normandie.webp` | Vet inte |
 | Ikonen för hemskärmen | `bilder/ikon.png` | Ritad i kod för det här spelet | Egen, fri att använda |
 | Händer, rödpunktsikte med zoomratt, kikarsikte, kärra, skjutmål, skyltar, brunn, lådor, himmel, gräs, markens form | `js/hander.js`, `js/sikte.js`, `js/kikarsikte.js`, `js/rekvisita.js`, `js/himmel.js`, `js/gras.js`, `js/mark.js` | Gjorda i kod för det här spelet | Din |
+| Byn: kyrktorn, ruiner, stridsvagnsvrak, höstackar, stolpar, gravkors, ammunition, rökpelare | `js/bybygge.js`, `js/rok.js` | Byggda i kod för det här spelet | Din |
 | Three.js r160 med GLTFLoader och BufferGeometryUtils | `js/vendor/` | three.js | MIT |
 
 ## Delar med licensbevis i studions egna anteckningar

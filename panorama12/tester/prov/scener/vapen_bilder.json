@@ -1,0 +1,12 @@
+{ "steg": [
+  { "gor": "G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; G.I.fiendeTraff = 0; G.bana('t'); G.stega(60); window.v = async id => { if (G.vapen.T.ads > 0.5) { G.handling('sikta'); G.stega(40); } G.valjVapen(id); G.stega(120); };", "kor": 1 },
+  { "gor": "await v('springfield');", "kor": 1, "bild": "1_spring" },
+  { "gor": "G.handling('sikta'); G.stega(50);", "kor": 1, "bild": "2_spring_sikte" },
+  { "gor": "await v('enfield');", "kor": 1, "bild": "3_enfield" },
+  { "gor": "G.handling('sikta'); G.stega(50);", "kor": 1, "bild": "4_enfield_sikte" },
+  { "gor": "await v('mg42');", "kor": 1, "bild": "5_mg" },
+  { "gor": "G.handling('sikta'); G.stega(50);", "kor": 1, "bild": "6_mg_sikte" },
+  { "namn": "mg-skur 1 s", "gor": "const a = G.vapen.T.skott; G.handling('eld-ner'); G.stega(60); const b = G.vapen.T.skott; G.handling('eld-upp'); G.stega(30); return { fore: a, efter: b, stannade: G.vapen.T.skott === b };" },
+  { "gor": "G.handling('sikta'); G.stega(40); G.handling('ladda'); G.stega(70);", "kor": 1, "bild": "7_mg_laddar" },
+  { "namn": "laddat", "gor": "G.stega(260); return [G.vapen.T.skott, G.vapen.T.kanSkjuta, G.vapen.T.varfor];" }
+] }

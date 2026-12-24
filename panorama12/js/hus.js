@@ -50,7 +50,7 @@ export function byggHus(THREE, B, def, markY, kollision) {
     B.lada('omfattning', Mv, -b / 2 - 0.06, 0, 0.02, 0.12, hh, 0.07, 1); B.lada('omfattning', Mv, b / 2 + 0.06, 0, 0.02, 0.12, hh, 0.07, 1);
     B.fyrkant('glas', Mv, [-b / 2, -hh / 2, 0.012], [b / 2, -hh / 2, 0.012], [b / 2, hh / 2, 0.012], [-b / 2, hh / 2, 0.012], [0, 0, 1, 1]);
     B.lada('karm', Mv, 0, 0, 0.02, 0.045, hh, 0.03, 1); B.lada('karm', Mv, 0, hh * 0.18, 0.02, b, 0.04, 0.03, 1); B.lada('karm', Mv, 0, -hh * 0.22, 0.02, b, 0.04, 0.03, 1);
-    for (const s of [-1, 1]) B.lada(lucka, Mv, s * (b / 2 + 0.14 + b * 0.26), 0, 0.04, b * 0.52, hh + 0.04, 0.045, 0.9);
+    if (!def.kyrka) for (const s of [-1, 1]) B.lada(lucka, Mv, s * (b / 2 + 0.14 + b * 0.26), 0, 0.04, b * 0.52, hh + 0.04, 0.045, 0.9);
   };
   const dorr = (Mv, b, hh) => {
     B.lada('omfattning', Mv, 0, hh / 2 + 0.11, 0.035, b + 0.44, 0.24, 0.1, 1); B.lada('omfattning', Mv, -b / 2 - 0.08, 0, 0.025, 0.16, hh, 0.08, 1); B.lada('omfattning', Mv, b / 2 + 0.08, 0, 0.025, 0.16, hh, 0.08, 1);
@@ -71,7 +71,7 @@ export function byggHus(THREE, B, def, markY, kollision) {
       if (vn === 0 && vilken === portSida && Math.abs(u) < L / n * 1.2) continue;
       if (y + 0.8 > h) continue;
       if (def.vaningar === 1 && h < 4 && (i % 2)) continue;
-      paVagg(vilken, u, y, vn ? 0.88 : 0.94, vn ? 1.18 : 1.32, fonster);
+      if (def.kyrka) paVagg(vilken, u, 3.4, 0.9, 2.9, fonster); else paVagg(vilken, u, y, vn ? 0.88 : 0.94, vn ? 1.18 : 1.32, fonster);
     }
   }
   for (const vilken of ['gavel+', 'gavel-']) {
@@ -99,6 +99,7 @@ export function skapaHusmaterial(THREE, laddaTextur, renderer) {
     dorr: () => foto('trapanel', { farg: 0x6f7f72 }), port: () => foto('gammalt-tra', { farg: 0xb9a892 }), bjalke: () => foto('gammalt-tra', { farg: 0x8a7a66 }), tra: () => foto('gammalt-tra'), planka: () => foto('trapanel', { farg: 0xc9b99a }),
     lucka_bla: () => foto('trapanel', { farg: 0x7d98a6, utanNormal: true }), lucka_rod: () => foto('trapanel', { farg: 0x9a5346, utanNormal: true }), lucka_gron: () => foto('trapanel', { farg: 0x6f8d6a, utanNormal: true }),
     tegel: () => foto('tegel'), sten: () => foto('gra-sten'), kalksten: () => foto('gul-sten'), betong: () => foto('betong', { utanNormal: true }), stal: () => slat(0x4c5054, 0.45, 0.9, 1), mork: () => slat(0x14110f, 1),
+    kol: () => slat(0x191512, 1), vrak: () => foto('betong', { farg: 0x8a735e, utanNormal: true, grovhet: 0.95 }), band: () => slat(0x3a322b, 0.9, 0.3), rost: () => slat(0x7a4728, 0.95, 0.25), tunna: () => slat(0x4d5236, 0.6, 0.4), massing: () => slat(0xc19a4a, 0.35, 1, 1),
     vit: () => slat(0xe9e6dc, 0.8), svart: () => slat(0x1c1c1c, 0.7), rod: () => slat(0xa1281e, 0.7), sack: () => slat(0x9a875f, 0.95)
   };
   return namn => {

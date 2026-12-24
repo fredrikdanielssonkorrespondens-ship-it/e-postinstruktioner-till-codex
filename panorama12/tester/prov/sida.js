@@ -43,8 +43,8 @@ const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index
   await dra(600, 150, 700, 130); await vanta(300); console.log('dra höger om mitten', JSON.stringify(await lage()));
   await p.tap('#sikta'); await vanta(1200); console.log('sikta', JSON.stringify(await lage())); await bild('09_siktar');
   await p.tap('#eld'); await vanta(600); console.log('eld', JSON.stringify(await lage()));
-  await p.tap('#sikta'); await vanta(500); await p.tap('#ner'); await vanta(1200); console.log('ner', JSON.stringify(await lage()));
-  await p.tap('#ner'); await vanta(1500); console.log('ner 2', JSON.stringify(await lage())); await bild('10_ligger');
+  await p.tap('#sikta'); await vanta(500); await p.tap('#kna'); await vanta(1200); console.log('ner', JSON.stringify(await lage()));
+  await p.tap('#ligg'); await vanta(1500); console.log('ner 2', JSON.stringify(await lage())); await bild('10_ligger');
   await p.tap('#menyknapp'); await vanta(600); await bild('11_meny');
   console.log('meny:', await p.evaluate(() => [...document.querySelectorAll('#meny button, #meny summary, #meny h2, #meny h3')].filter(e => e.offsetParent).map(e => e.textContent.trim().slice(0, 28)).slice(0, 30).join(' · ')));
   console.log(logg.length ? 'LOGG:\n' + [...new Set(logg)].slice(0, 30).join('\n') : 'inga fel i konsolen'); await b.close();

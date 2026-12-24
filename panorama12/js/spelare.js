@@ -11,13 +11,13 @@ const LUTNING = { sta: [-1.25, 1.3], kna: [-1.1, 1.3], ligg: [-0.3, 0.75] }, STE
 const SVAJ = { sta: 2.3, kna: 1.35, ligg: 0.42 };                 // tusendelar (mrad) när man står stilla och siktar
 
 export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}) {
-  const P = { x: START.x, z: START.z, y: hojd(START.x, START.z), oga: OGA.sta, stod: false, stodNamn: '', halsa: 100, lever: true, fas: 0, fartNu: 0, omrade: 'a', luft: 1, hallerAndan: false, andfadd: 0, svajX: 0, svajY: 0, svajFaktor: 1,
+  const P = { x: START.x, z: START.z, y: hojd(START.x, START.z), oga: OGA.sta, stod: false, stodNamn: '', halsa: 100, lever: true, fas: 0, fartNu: 0, omrade: 'a', bas: null, luft: 1, hallerAndan: false, andfadd: 0, svajX: 0, svajY: 0, svajFaktor: 1,
     rekylP: 0, rekylY: 0, skak: 0, trott: 0, senastTraff: -99, fram: new THREE.Vector3(), tid: 0, kanResa: true, vapenSkala: 1, sikt: 0 };
   const rk = { p: 0, y: 0, vp: 0, vy: 0 }, tmp = new THREE.Vector3();
   let fovBas = 60;
   function synfalt() { const a = kamera.aspect, v = 2 * Math.atan(Math.tan(47.5 * Math.PI / 180) / a) * 180 / Math.PI; fovBas = Math.max(46, Math.min(68, v)); return fovBas; }
   function tillOmrade(namn) {
-    P.omrade = namn; const s = namn === 't' ? TESTBANA : START; P.x = s.x; P.z = s.z; P.y = hojd(P.x, P.z); R.stanna(); R.sattStallning('sta'); R.S.v = 0; R.S.vs = 0; blick.sattRiktning(s.riktning || 0, 0); P.oga = OGA.sta; P.halsa = 100; P.lever = true; P.luft = 1; vid('omrade', namn);
+    P.omrade = namn; const s = namn === 't' ? TESTBANA : P.bas || START; P.x = s.x; P.z = s.z; P.y = hojd(P.x, P.z); R.stanna(); R.sattStallning('sta'); R.S.v = 0; R.S.vs = 0; blick.sattRiktning(s.riktning || 0, 0); P.oga = OGA.sta; P.halsa = 100; P.lever = true; P.luft = 1; vid('omrade', namn);
   }
   // Byt ställning. Uppåt bara om det finns plats.
   function stallning(ny) {

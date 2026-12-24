@@ -31,12 +31,14 @@ export const SCHEMA = [
   { id: 'vapenTillbaka', grupp: 'Kollision', namn: 'Hur långt geväret dras tillbaka vid hinder', varde: 0.3, min: 0.05, max: 0.5, steg: 0.01, enhet: 'm' },
   { id: 'visaFormer', grupp: 'Kollision', namn: 'Provläge: visa osynliga hinder', varde: false, typ: 'bool' },
   // --- Sikte (steg 3)
-  { id: 'vapen', grupp: 'Sikte', namn: 'Gevär', varde: 'garand', typ: 'val', val: [['garand', 'M1 Garand, rödpunkt'], ['kar98k', 'Kar 98k, kikarsikte'], ['garandjarn', 'M1 Garand, vanligt sikte']] },
+  { id: 'vapen', grupp: 'Sikte', namn: 'Gevär', varde: 'garand', typ: 'val', val: [['garand', 'M1 Garand, rödpunkt'], ['kar98k', 'Kar 98k, kikarsikte'], ['garandjarn', 'M1 Garand, vanligt sikte'], ['springfield', 'Springfield, kikarsikte 6×'], ['enfield', 'Enfield, kikarsikte 10×'], ['mg42', 'MG 42, kulspruta']] },
   { id: 'prickStorlek', grupp: 'Sikte', namn: 'Röda prickens storlek', varde: 3, min: 1.5, max: 8, steg: 0.5, enhet: 'px' },
   { id: 'prickLjus', grupp: 'Sikte', namn: 'Röda prickens ljusstyrka', varde: 1, min: 0.4, max: 2, steg: 0.1, enhet: '×' },
   { id: 'nollAvstand', grupp: 'Sikte', namn: 'Siktet är inskjutet på', varde: 100, min: 25, max: 300, steg: 25, enhet: 'm' },
   { id: 'siktZoom', grupp: 'Sikte', namn: 'Förstoring i rödpunktsiktet (ratten)', varde: 1.5, min: 1, max: 4, steg: 0.1, enhet: '×' },
-  { id: 'kikarZoom', grupp: 'Sikte', namn: 'Förstoring i kikarsiktet (ratten)', varde: 4, min: 2, max: 8, steg: 0.1, enhet: '×' },
+  { id: 'kikarZoom', grupp: 'Sikte', namn: 'Förstoring i Kar 98k-siktet (ratten)', varde: 4, min: 2, max: 8, steg: 0.1, enhet: '×' },
+  { id: 'springfieldZoom', grupp: 'Sikte', namn: 'Förstoring i Springfield-siktet (ratten)', varde: 6, min: 3, max: 9, steg: 0.1, enhet: '×' },
+  { id: 'enfieldZoom', grupp: 'Sikte', namn: 'Förstoring i Enfield-siktet (ratten)', varde: 10, min: 4, max: 12, steg: 0.1, enhet: '×' },
   { id: 'kulfall', grupp: 'Sikte', namn: 'Kulan faller med avståndet', varde: true, typ: 'bool' },
   // --- Handgranat (steg 4)
   { id: 'granatKastFart', grupp: 'Handgranat', namn: 'Kastfart utan gyro', varde: 15, min: 8, max: 22, steg: 0.5, enhet: 'm/s' },
@@ -59,6 +61,7 @@ export const SCHEMA = [
   { id: 'rekylStyrka', grupp: 'Förbättringar', namn: '5. Rekylens styrka', varde: 1, min: 0, max: 2, steg: 0.05, enhet: '×' },
   // --- Spel
   { id: 'fiendeTraff', grupp: 'Spel', namn: 'Hur bra fienden skjuter', varde: 1, min: 0, max: 2, steg: 0.1, enhet: '×' },
+  { id: 'fiendeTakt', grupp: 'Spel', namn: 'Tid mellan fiendernas skott (de turas om)', varde: 1.6, min: 0.2, max: 4, steg: 0.1, enhet: 's' },
   { id: 'ododlig', grupp: 'Spel', namn: 'Provläge: du kan inte bli träffad', varde: false, typ: 'bool' },
   // --- Bild och ljud
   { id: 'kvalitet', grupp: 'Bild och ljud', namn: 'Bildkvalitet', varde: 'mellan', typ: 'val', val: [['lag', 'Låg (snabbast)'], ['mellan', 'Mellan'], ['hog', 'Hög (snyggast)']] },

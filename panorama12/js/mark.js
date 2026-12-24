@@ -1,6 +1,6 @@
 // Panorama 12 – marken: höjd, lutning och underlag. Ren matematik (inget Three.js) så att spelare, fiender,
 // kulor, granater och tester alltid räknar på exakt samma mark som den som ritas.
-import { VAGAR, GARD, HACKAR, TESTBANA, avstandTillVag, avstandTillLinje, mjuk, slump } from './karta.js';
+import { VAGAR, PLANER, KRATRAR, DIKEN, HACKAR, TESTBANA, avstandTillVag, avstandTillLinje, mjuk, slump } from './karta.js';
 
 export const RUTA = 2;                        // meter per ruta i marknätet
 export const INRE = { x0: -180, z0: -180, x1: 180, z1: 180 };
@@ -9,15 +9,22 @@ export const KULLE = { x: 394, z: -62, radie: 24, hojd: 4.6 };   // testbanans b
 
 const kullar = (x, z) => 2.3 * Math.sin(0.0105 * x + 0.7) * Math.cos(0.0088 * z - 0.4) + 1.05 * Math.sin(0.023 * x - 0.019 * z + 1.3)
   + 0.42 * Math.sin(0.047 * x + 0.9) * Math.sin(0.041 * z + 0.2) + 4.6 * Math.sin(0.0031 * (x + 0.6 * z));
-const GARD_H = kullar(GARD.x, GARD.z);
+const PLAN_H = PLANER.map(p => kullar(p.x, p.z));
+// Hur mycket marken är grävd: 0 = orörd, 1 = botten av en krater eller ett dike.
+function gravt(x, z) {
+  let h = 0, k = 0;
+  for (const [cx, cz, r, dj] of KRATRAR) { const dx = x - cx, dz = z - cz; if (Math.abs(dx) > r * 1.6 || Math.abs(dz) > r * 1.6) continue; const d = Math.hypot(dx, dz) / r, g = mjuk(1, 0.15, d); h -= dj * g; h += dj * 0.28 * mjuk(0.7, 1, d) * mjuk(1.55, 1, d); k = Math.max(k, mjuk(1.35, 0.8, d)); }
+  for (const dk of DIKEN) { const p = dk.punkter; if (x < p[0][0] - 6 || x > p[p.length - 1][0] + 6) continue; const d = avstandTillLinje(x, z, p).d; h -= dk.djup * mjuk(2.7, 1.1, d); h += 0.3 * mjuk(2.3, 3, d) * mjuk(4.4, 3, d); k = Math.max(k, mjuk(4, 2.6, d)); }
+  return { h, k };
+}
 // Höjd rakt ur formeln (används för att fylla näten och utanför dem).
 export function raHojd(x, z) {
   if (x > 240) { const d = Math.hypot(x - KULLE.x, z - KULLE.z); return KULLE.hojd * mjuk(KULLE.radie, 3, d) + 0.05 * Math.sin(x * 0.4) * Math.sin(z * 0.37); }
   let h = kullar(x, z);
-  const dg = Math.hypot(x - GARD.x, z - GARD.z), w = mjuk(GARD.radie + 38, GARD.radie + 15, dg);
-  h = h * (1 - w) + GARD_H * w;
+  let w = 0; for (let i = 0; i < PLANER.length; i++) { const p = PLANER[i], v = mjuk(p.radie + 38, p.radie + 15, Math.hypot(x - p.x, z - p.z)); h = h * (1 - v) + PLAN_H[i] * v; w = Math.max(w, v); }
   const v = avstandTillVag(x, z);
   h -= 0.36 * mjuk(3.4, -0.7, v.d) * (1 - w * 0.8);            // hålvägen ligger lite nedsänkt
+  h += gravt(x, z).h;
   h += 0.05 * Math.sin(x * 0.9 + z * 0.3) * Math.sin(z * 0.8 - x * 0.2);   // små ojämnheter
   return h;
 }
@@ -46,7 +53,7 @@ export function normal(x, z, ut = { x: 0, y: 1, z: 0 }) {
 // Underlag för ljud, steg och träffeffekter.
 export function underlag(x, z) {
   if (x > 240) return (Math.abs(x - TESTBANA.x) < 3.2) ? 'grus' : 'jord';
-  if (Math.hypot(x - GARD.x, z - GARD.z) < GARD.radie) return 'grus';
+  for (const p of PLANER) if (Math.hypot(x - p.x, z - p.z) < p.radie) return 'grus';
   return avstandTillVag(x, z).d < 0 ? 'grus' : 'jord';
 }
 // Avstånd till närmaste häck (utan hänsyn till gluggar) – för förna under häckarna.
@@ -63,9 +70,9 @@ export function kontrollkarta(n, px) {
     if (test) { grus = mjuk(3.6, 2.2, Math.abs(x - TESTBANA.x) + (f - 0.5) * 1.6) * (z < 24 ? 1 : 0); torr = Math.max(torr, 0.35); }
     else {
       const v = avstandTillVag(x, z);
-      grus = Math.max(mjuk(0.5, -0.5, v.d + (f - 0.5) * 1.3), mjuk(GARD.radie + 1.5, GARD.radie - 2.5, Math.hypot(x - GARD.x, z - GARD.z) + (f - 0.5) * 4));
+      grus = Math.max(mjuk(0.5, -0.5, v.d + (f - 0.5) * 1.3), ...PLANER.map(p => mjuk(p.radie + 1.5, p.radie - 2.5, Math.hypot(x - p.x, z - p.z) + (f - 0.5) * 4)));
       torr = Math.max(torr, mjuk(2.6, 0.2, v.d) * 0.9);        // slitet intill vägen
-      forna = mjuk(3.3, 1.1, tillHack(x, z) + (f - 0.5) * 1.5);
+      forna = mjuk(3.3, 1.1, tillHack(x, z) + (f - 0.5) * 1.5); const gr = gravt(x, z).k; forna = Math.max(forna, gr); grus *= 1 - gr;
     }
     ut[o] = grus * 255; ut[o + 1] = forna * 255; ut[o + 2] = torr * 255; ut[o + 3] = 255;
   }

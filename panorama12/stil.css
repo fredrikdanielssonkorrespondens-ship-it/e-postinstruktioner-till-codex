@@ -31,8 +31,11 @@ button { font: inherit; color: inherit; touch-action: none; cursor: pointer; }
 #status [hidden] { display: none; }
 #knapparH { position: absolute; right: calc(var(--sh) + 12px); bottom: calc(var(--sb) + 14px); display: grid; grid-template-columns: var(--k) var(--k) auto; grid-template-areas: "andas sikta eld" "ladda granat eld"; gap: 9px; align-items: end; justify-items: end; }
 #eld { grid-area: eld; align-self: center; } #sikta { grid-area: sikta; } #ladda { grid-area: ladda; } #granat { grid-area: granat; } #andas { grid-area: andas; }
-#knapparV { position: absolute; left: calc(var(--sv) + 12px); bottom: calc(var(--sb) + 14px); display: grid; grid-template-columns: var(--k) var(--k); grid-template-areas: "upp ." "ner stopp"; gap: 9px; }
-#upp { grid-area: upp; } #ner { grid-area: ner; } #stopp { grid-area: stopp; border-color: rgba(255, 190, 170, 0.6); } #stopp svg { fill: currentColor; stroke: none; }
+#knapparV { position: absolute; left: calc(var(--sv) + 12px); bottom: calc(var(--sb) + 14px); display: grid; grid-template-columns: var(--k) var(--k); grid-template-areas: "sta ." "kna ." "ligg stopp"; gap: 8px; }
+.rund.figur svg { width: 62%; height: 62%; stroke-width: 2.7; } .rund.figur circle { fill: currentColor; stroke: none; } .rund.figur.pa { background: var(--gul); color: var(--mork); }
+/* Uppe till vänster finns bara Nollställ. Gyrolådans mätare är dold; känsligheten nås i menyn under Gyrokontroll. */
+.gyrobox-rot .gyrobox-chip { display: none; } .gyrobox-rot .gyrobox-noll { position: static; min-height: 32px; padding: 5px 13px; font-size: 13px; }
+#sta { grid-area: sta; } #kna { grid-area: kna; } #ligg { grid-area: ligg; } #stopp { grid-area: stopp; border-color: rgba(255, 190, 170, 0.6); } #stopp svg { fill: currentColor; stroke: none; }
 /* kantzoner för sidsteg: en liten markering vid varje kant. Zonen lyser när fingret hålls där, och visas en stund när spelet börjar. */
 .kant { position: absolute; top: 24%; bottom: 20%; left: 0; width: var(--kz, 20%); } .kant.hoger { left: auto; right: 0; }
 .kant::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(224, 241, 164, 0.46), rgba(224, 241, 164, 0.1) 70%, rgba(224, 241, 164, 0)); opacity: 0; transition: opacity 0.16s; }

@@ -1,0 +1,7 @@
+{ "steg": [
+  { "gor": "G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; const o = G.ljud.S.salva; window.n = 0; G.ljud.S.salva = p => { if (p) window.n++; return o(p); }; G.stall(-3, -16, 0, 0);" },
+  { "namn": "kulsprutan skjuter skurar", "gor": "G.stega(480); return { skurar: window.n };", "kor": 1, "bild": "1_nast" },
+  { "namn": "uppdrag 1", "gor": "const fore = G.uppdrag.kvar().length; for (const s of G.soldater.lista) if (s.def.ksp) G.soldater.explosion(new G.THREE.Vector3(s.x, s.y + 0.3, s.z - 0.5), 9, { x: s.x, z: s.z - 3 }); G.stega(10); return { fore, kvar: G.uppdrag.kvar().map(u => u.id), bas: G.spelare.P.bas };" },
+  { "namn": "uppdrag 2, fyra skott", "gor": "G.stall(79.5, -96, 0, -0.08); G.stega(30); for (let i = 0; i < 6; i++) { G.handling('eld'); G.stega(30); } return { kvar: G.uppdrag.kvar().map(u => u.id), synlig: G.varld.forrad.form.ga };", "kor": 14, "bild": "2_small" },
+  { "namn": "uppdrag 3", "gor": "for (const s of G.soldater.lista) if (s.lever && s.def.grupp === 'gard') G.soldater.explosion(new G.THREE.Vector3(s.x, s.y + 0.3, s.z - 0.4), 9, { x: s.x, z: s.z - 3 }); G.stega(20); return { kvar: G.uppdrag.kvar().length, text: G.uppdrag.text(0, 0) };", "kor": 1, "bild": "3_klart" }
+] }

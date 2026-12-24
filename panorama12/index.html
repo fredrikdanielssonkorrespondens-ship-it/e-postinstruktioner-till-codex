@@ -35,8 +35,9 @@
   <canvas id="kikare" width="264" height="264" hidden></canvas>
   <div id="rattZoom" class="ratt" aria-label="Zoomratt: dra uppåt eller neråt" hidden></div>
   <div id="knapparV">
-    <button id="upp" class="rund" type="button" aria-label="Res dig"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg><small>Upp</small></button>
-    <button id="ner" class="rund" type="button" aria-label="Gå ner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><small>Ner</small></button>
+    <button id="sta" class="rund figur" type="button" aria-label="Stå upp"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="5" r="3.1"/><path d="M16 10v9M16 19l-3.4 10M16 19l3.4 10M16 11.5l-4.6 6.5M16 11.5l4.6 6.5"/></svg></button>
+    <button id="kna" class="rund figur" type="button" aria-label="Gå ner på knä"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="14.5" cy="7.5" r="3.1"/><path d="M14 12.5l-1 8M13 20.5l8 .5v7.5M13 20.5l-1 8H5M14 13.5l5.5 3.5 5-2.5"/></svg></button>
+    <button id="ligg" class="rund figur" type="button" aria-label="Lägg dig ner"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="23.5" cy="14" r="3.1"/><path d="M20 18.5L11 21l-8 1.5M20 18.5l3 4.5h6M11 21l-6-2.5"/></svg></button>
     <button id="stopp" class="rund" type="button" aria-label="Stanna"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg><small>Stopp</small></button>
   </div>
   <div id="knapparH">
@@ -112,7 +113,7 @@
     <div id="menyGyro" hidden>
       <div class="menytopp"><button data-g="tillbaka" type="button">‹ Tillbaka</button><h2>Gyrokontroll</h2></div>
       <p id="gyrosvar"></p>
-      <div class="knapprad"><button class="primar" data-g="tillsafari" id="gyrosafari" type="button" hidden>Kopiera länken till Safari</button><button class="primar" data-g="gyroprova" id="gyroprova" type="button">Prova gyro igen</button><button data-g="gyrotillstand" id="gyrotillstand" type="button" hidden>Öppna tillstånd</button></div>
+      <div class="knapprad"><button class="primar" data-g="tillsafari" id="gyrosafari" type="button" hidden>Kopiera länken till Safari</button><button class="primar" data-g="gyroprova" id="gyroprova" type="button">Prova gyro igen</button><button data-g="gyrokansla" type="button">Gyrots känslighet</button><button data-g="gyrotillstand" id="gyrotillstand" type="button" hidden>Öppna tillstånd</button></div>
       <p id="safarilank" class="lank" hidden></p>
       <ol id="safaristeg" hidden><li>Tryck på knappen. Länken kopieras.</li><li>Öppna Safari, tryck på adressfältet och klistra in.</li><li>Tryck Starta och svara Tillåt.</li></ol>
       <dl id="gyrolista"></dl>

@@ -24,7 +24,7 @@ De här delarna väntar tills rätten att sprida dem är utredd:
 
 - `panorama12/modeller/` – natur, soldat, gevär och sandsäckar
 - `panorama12/texturer/natur/`, `panorama12/texturer/mark/` och `panorama12/texturer/fx/`
-- åtta ljud i `panorama12/ljud/` – skott, mantelrörelse och fyra ljud utan känd källa
+- tio ljud i `panorama12/ljud/` – skott, mantelrörelse och fyra ljud utan känd källa
 - `panorama12/bilder/titel.webp`
 - `panorama12/adress.json` – den egna länken med nyckeln. Utan den visas inte knappen "Kopiera länken till Safari".
 
@@ -68,7 +68,10 @@ Delar som är tänkta att användas i fler spel:
 | Sikte med zoomratt | `js/sikte.js` |
 | Kikarsikte | `js/kikarsikte.js` |
 | Zoombild som bara syns i siktet | `js/siktbild.js` |
-| Valbara gevär | `js/vapenlista.js` |
+| Valbara vapen | `js/vapenlista.js` |
+| Uppdrag | `js/uppdrag.js` |
+| Rökpelare och eld | `js/rok.js` |
+| Ruiner, kyrka, vrak och annat till en by | `js/bybygge.js` |
 | Överblickskarta | `js/oversikt.js` |
 | Granatkast med telefonen | `js/kastsving.js` |
 | Inställningar | `js/installningar.js` |

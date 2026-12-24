@@ -1,7 +1,29 @@
-# Rapport – Normandie Panorama 12, provversion 6
+# Rapport – Normandie Panorama 12, provversion 7
 
 Byggd av Claude på Fredriks uppdrag, 24 december 2026, efter instruktionen "del 3" och tillägget.
-Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 är inte provad på en telefon än.
+Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 är inte provad på en telefon än.
+
+## Version 7 – ny bana, sex vapen och figurer på knapparna
+
+### FUNGERAR (provat här)
+- **Ny bana: byn Saint-Aubin** (påhittat namn). Torg, kyrka med torn, sju hus, fyra ruiner att gå in i, två utbrända stridsvagnar, skyttevärn, 21 kratrar, höstackar, telegrafledning, rök och eld. Gården ligger kvar i nordost.
+- **Tre uppdrag i valfri ordning:** slå ut kulsprutan vid kyrkan, spräng ammunitionen på gården (en granat eller fyra skott) och rensa gården. De syns som gula rutor på kartan, och avståndet till det närmaste står uppe till höger. Alla tre är spelade till slut i provet.
+- **Man börjar om vid byn**, inte längst bort, när man väl har kommit dit.
+- **Femton fiender som turas om att skjuta.** Utan turordning föll man på 2,5 sekunder mitt på gatan. Nu tar det 5–8 sekunder om man står still utan skydd.
+- **Sex vapen:** Springfield (zoom 3–9), Enfield (zoom 4–12) och kulsprutan MG 42 är nya. Alla träffar tavlan på 100 m. MG 42 skjuter så länge man håller in knappen, ungefär 16 skott i sekunden, och sprider mer.
+- **Knapparna för stå, knä och ligg** är tre figurer. Den som gäller är gul.
+- **Mätaren för vridning är borta.** Nollställ ligger uppe till vänster. Känsligheten finns i Meny → Gyrokontroll.
+- **Hinder:** 1 500 slumpade vandringar i den nya banan. Ingen gick igenom något. Ingen fiende står inne i ett hinder.
+
+### BRA ATT VETA
+- **Springfield och Enfield har samma kropp som Kar 98k**, i annan färg och med eget sikte. Riktiga modeller av dem finns inte i biblioteket.
+- Stridsvagnarna är byggda i kod. Bibliotekets lätta Sherman hade trasiga larvband.
+- Banan är 7–14 % tyngre att rita än version 6 på vägen.
+
+### INTE TESTAT
+- **Hur mjukt spelet flyter på telefonen**, och hur ljudet från kulsprutan låter.
+- **Om svårigheten är lagom.** Två värden styr: "Hur bra fienden skjuter" och "Tid mellan fiendernas skott".
+- **Platsen för Nollställ.** Bilden med den röda rektangeln kom inte fram.
 
 ## Version 6 – snabb vridning, tre gevär och zoom bara i siktet
 
@@ -14,7 +36,7 @@ Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik h
 - Alla tre träffar mitt i på 100 m. Varje gevär minns sin egen ammunition. Slutstycket på Kar 98k dras för hand efter varje skott.
 
 ### BRA ATT VETA
-- Kikarsiktet är byggt i kod. Springfield med 6× är inte med: modellen finns inte i spelets filer.
+- Kikarsiktet är byggt i kod.
 - Ringsiktet och kornet är gjorda större än i verkligheten, annars syns de inte på en telefon.
 
 ### INTE TESTAT
@@ -202,6 +224,8 @@ Alla tre hade sett rätt ut i en rapport som bara byggde på automatiska prov. D
 
 ## Alla värden du kan ändra (Meny → Inställningar)
 
+59 värden. Startvärden:
+
 **Rörelse**
 - Springfart (maxfart): 3,6 m/s
 - Gå: 1,6 m/s
@@ -210,7 +234,7 @@ Alla tre hade sett rätt ut i en rapport som bara byggde på automatiska prov. D
 - På knä: andel av gångfarten: 0,55 ×
 - Backa: 0,6 m/s
 - Sidsteg, andel av maxfart: 5 %
-- Snabbt sidsteg (två tryck), andel av maxfart: 25 % (ny i version 5)
+- Snabbt sidsteg (två tryck), andel av maxfart: 25 %
 - Hur snabbt farten ökar: 3,2 m/s²
 - Hur snabbt man bromsar: 4,5 m/s²
 
@@ -223,10 +247,10 @@ Alla tre hade sett rätt ut i en rapport som bara byggde på automatiska prov. D
 - Hur långt man måste dra: 26 px
 - Håll in så här länge för att stanna (kortare = kort tryck): 0,5 s
 - Kantzon för sidsteg: så stor del av skärmens bredd på varje sida: 17 %
-- Två tryck vid kanten: längsta tid emellan: 0,35 s (ny i version 5)
-- Vrid kroppen: ett drag över hela skärmen: 90° (ny i version 5)
-- Extra vridning när man drar snabbt: 360° (ny i version 6)
-- Titta upp och ner: ett drag över hela skärmen: 35° (ny i version 6)
+- Två tryck vid kanten: längsta tid emellan: 0,35 s
+- Vrid kroppen: ett drag över hela skärmen: 90 °
+- Extra vridning när man drar snabbt (0 = ingen): 360 °
+- Titta upp och ner: ett drag över hela skärmen: 35 °
 - Sikta med fingret (till höger om mitten) när gyro saknas: på
 - Känslighet när man siktar med fingret: 1 ×
 
@@ -236,19 +260,21 @@ Alla tre hade sett rätt ut i en rapport som bara byggde på automatiska prov. D
 - Provläge: visa osynliga hinder: av
 
 **Sikte**
-- Gevär: M1 Garand, rödpunkt (ny i version 6)
+- Gevär: M1 Garand, rödpunkt (ny eller ändrad i version 7)
 - Röda prickens storlek: 3 px
 - Röda prickens ljusstyrka: 1 ×
 - Siktet är inskjutet på: 100 m
 - Förstoring i rödpunktsiktet (ratten): 1,5 ×
-- Förstoring i kikarsiktet (ratten): 4 × (ny i version 6)
+- Förstoring i Kar 98k-siktet (ratten): 4 ×
+- Förstoring i Springfield-siktet (ratten): 6 × (ny eller ändrad i version 7)
+- Förstoring i Enfield-siktet (ratten): 10 × (ny eller ändrad i version 7)
 - Kulan faller med avståndet: på
 
 **Handgranat**
 - Kastfart utan gyro: 15 m/s
-- Hårdaste kastet med telefonen: 20 m/s (ny i version 5)
-- Så långt bakåt för full kraft: 60° (ny i version 5)
-- Så snabbt framåt för full kraft: 450°/s (ny i version 5)
+- Hårdaste kastet med telefonen: 20 m/s
+- Så långt bakåt för full kraft: 60 °
+- Så snabbt framåt för full kraft: 450 °/s
 - Tid till explosion: 3,5 s
 - Farlig radie: 9 m
 - Extra tid innan handen greppar geväret igen: 0,6 s
@@ -267,13 +293,12 @@ Alla tre hade sett rätt ut i en rapport som bara byggde på automatiska prov. D
 
 **Spel**
 - Hur bra fienden skjuter: 1 ×
+- Tid mellan fiendernas skott (de turas om): 1,6 s (ny eller ändrad i version 7)
 - Provläge: du kan inte bli träffad: av
 
 **Bild och ljud**
-- Bildkvalitet: mellan
+- Bildkvalitet: Mellan
 - Gräs nära spelaren: på
 - Skuggor: på
 - Ljudvolym: 0,8 ×
 - Visa bilder per sekund: av
-
-Antal värden: 56

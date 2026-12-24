@@ -1,9 +1,33 @@
-{ "steg": [
-  { "gor": "G.bana('t'); G.I.andningPa = false; G.spelare.P.utanSvaj = true; G.I.rekylPa = false; G.stall(360, 10, 0, 0); G.handling('sikta');", "kor": 50 },
-  { "namn": "100 m", "gor": "const logg = []; const gammal = G.hud.malTraff; G.hud.malTraff = p => { logg.push({ avst: p.mal.avstand, dx: +p.dx.toFixed(3), dy: +p.dy.toFixed(3), traff: p.traff }); gammal(p); }; window.logg = logg; const sikta = (avst) => { const m = G.varld.mal.find(a => a.typ === 'tavla' && a.avstand === avst), k = G.kamera; G.kor(2); const dx = m.x - k.position.x, dy = m.y - k.position.y, dz = m.z - k.position.z; G.blick.sattRiktning(Math.atan2(dx, -dz), Math.atan2(dy, Math.hypot(dx, dz))); G.kor(40); }; window.sikta = sikta; sikta(100); G.handling('eld'); G.kor(20); return logg.slice();", "bild": "01_100m" },
-  { "namn": "25, 50, 150, 200, 300 m utan rattar", "gor": "window.logg.length = 0; for (const a of [25, 50, 150, 200, 300]) { window.sikta(a); G.handling('eld'); G.kor(20); } return window.logg.slice();" },
-  { "namn": "omladdning", "gor": "G.handling('ladda'); G.kor(200); return G.vapen.T.skott;" },
-  { "namn": "100 m med alla tre gevären", "gor": "const ut = []; for (const v of ['garand', 'kar98k', 'garandjarn']) { G.valjVapen(v); G.kor(60); if (!G.vapen.T.sikta) G.handling('sikta'); window.logg.length = 0; window.sikta(100); G.kor(40); G.handling('eld'); G.kor(80); ut.push([v, G.kamera.fov.toFixed(1), G.vapen.T.skott, window.logg.slice()]); } G.valjVapen('garand'); G.kor(60); G.handling('sikta'); G.kor(40); window.logg.length = 0; return ut;" },
-  { "namn": "100 m vid zoom 1, 2, 3 och 4", "gor": "window.logg.length = 0; const ut = []; for (const z of [1, 2, 3, 4]) { G.I.siktZoom = z; window.sikta(100); G.kor(30); G.handling('eld'); G.kor(20); ut.push([z, +G.kamera.fov.toFixed(1)]); } G.I.siktZoom = 1.5; G.kor(30); return [ut, window.logg.slice()];" },
-  { "namn": "utan kulfall 300", "gor": "window.logg.length = 0; G.handling('ladda'); G.kor(200); G.I.kulfall = false; window.sikta(300); G.handling('eld'); G.kor(20); G.I.kulfall = true; return window.logg.slice();" }
-] }
+{
+ "steg": [
+  {
+   "gor": "G.bana('t'); G.I.andningPa = false; G.spelare.P.utanSvaj = true; G.I.rekylPa = false; G.stall(360, 10, 0, 0); G.handling('sikta');",
+   "kor": 50
+  },
+  {
+   "namn": "100 m",
+   "gor": "const logg = []; const gammal = G.hud.malTraff; G.hud.malTraff = p => { logg.push({ avst: p.mal.avstand, dx: +p.dx.toFixed(3), dy: +p.dy.toFixed(3), traff: p.traff }); gammal(p); }; window.logg = logg; const sikta = (avst) => { const m = G.varld.mal.find(a => a.typ === 'tavla' && a.avstand === avst), k = G.kamera; G.kor(2); const dx = m.x - k.position.x, dy = m.y - k.position.y, dz = m.z - k.position.z; G.blick.sattRiktning(Math.atan2(dx, -dz), Math.atan2(dy, Math.hypot(dx, dz))); G.kor(40); }; window.sikta = sikta; sikta(100); G.handling('eld'); G.kor(20); return logg.slice();",
+   "bild": "01_100m"
+  },
+  {
+   "namn": "25, 50, 150, 200, 300 m utan rattar",
+   "gor": "window.logg.length = 0; for (const a of [25, 50, 150, 200, 300]) { window.sikta(a); G.handling('eld'); G.kor(20); } return window.logg.slice();"
+  },
+  {
+   "namn": "omladdning",
+   "gor": "G.handling('ladda'); G.kor(200); return G.vapen.T.skott;"
+  },
+  {
+   "namn": "100 m med alla sex vapnen",
+   "gor": "const ut = []; for (const v of ['garand', 'kar98k', 'garandjarn', 'springfield', 'enfield', 'mg42']) { G.valjVapen(v); G.kor(60); if (!G.vapen.T.sikta) G.handling('sikta'); window.logg.length = 0; window.sikta(100); G.kor(40); G.handling('eld'); G.kor(80); ut.push([v, G.kamera.fov.toFixed(1), G.vapen.T.skott, window.logg.slice()]); } G.valjVapen('garand'); G.kor(60); G.handling('sikta'); G.kor(40); window.logg.length = 0; return ut;"
+  },
+  {
+   "namn": "100 m vid zoom 1, 2, 3 och 4",
+   "gor": "window.logg.length = 0; const ut = []; for (const z of [1, 2, 3, 4]) { G.I.siktZoom = z; window.sikta(100); G.kor(30); G.handling('eld'); G.kor(20); ut.push([z, +G.kamera.fov.toFixed(1)]); } G.I.siktZoom = 1.5; G.kor(30); return [ut, window.logg.slice()];"
+  },
+  {
+   "namn": "utan kulfall 300",
+   "gor": "window.logg.length = 0; G.handling('ladda'); G.kor(200); G.I.kulfall = false; window.sikta(300); G.handling('eld'); G.kor(20); G.I.kulfall = true; return window.logg.slice();"
+  }
+ ]
+}

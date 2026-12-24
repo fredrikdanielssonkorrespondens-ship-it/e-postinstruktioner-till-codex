@@ -1,6 +1,6 @@
 // Panorama 12 – världen: sätter ihop himmel, mark, häckar, murar, gård, träd, rekvisita, gräs och testbanan,
 // och lägger samtidigt ut alla osynliga kollisionsformer. Två områden: 'a' = Normandie, 't' = testbanan.
-import { GARD, HUS, HACKAR, MURAR, GRINDAR, STAKET, SANDSACKAR, TRAD, BUSKAR, REKVISITA, TESTBANA, TESTMAL, TESTSAKER, fruktgard, slump } from './karta.js';
+import { GARD, HUS, HACKAR, MURAR, GRINDAR, STAKET, SANDSACKAR, TRAD, BUSKAR, REKVISITA, KYRKA, RUINER, STOLPAR, BRANDER, UPPDRAG, TESTBANA, TESTMAL, TESTSAKER, fruktgard, slump } from './karta.js';
 import { hojd, NAT } from './mark.js';
 import { skapaKollision } from './kollision.js';
 import { skapaHimmel, skapaLjus, skapaOmgivning } from './himmel.js';
@@ -10,6 +10,8 @@ import { skapaGras } from './gras.js';
 import { skapaByggare } from './byggklossar.js';
 import { byggHus, skapaHusmaterial } from './hus.js';
 import * as R from './rekvisita.js';
+import * as BY from './bybygge.js';
+import { skapaRok } from './rok.js';
 
 export function skapaVarld(THREE, renderer, res, kval) {
   const scen = new THREE.Scene(), himmel = skapaHimmel(THREE); scen.add(himmel.kupol);
@@ -105,8 +107,8 @@ export function skapaVarld(THREE, renderer, res, kval) {
   }
   // sandsäckar (egen modell)
   const sack = res.sandsackar ? (() => { const g = res.sandsackar.scene; g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g); return { g, b, st: b.getSize(new THREE.Vector3()), mitt: b.getCenter(new THREE.Vector3()) }; })() : null;
-  function sandsackar(x, z, rot, omrade = 'a') {
-    const y = hojd(x, z), bx = sack ? sack.st.x / 2 : 1.6, bz = sack ? sack.st.z / 2 : 0.39, h = sack ? sack.st.y : 1.2;
+  function sandsackar(x, z, rot, omrade = 'a', ner = 0) {        // ner = hur djupt muren står i marken, så att en man på knä ser över den
+    const y = hojd(x, z) - ner, bx = sack ? sack.st.x / 2 : 1.6, bz = sack ? sack.st.z / 2 : 0.39, h = sack ? sack.st.y : 1.2;
     if (sack) { const h2 = new THREE.Group(), k = sack.g.clone(true); k.position.set(-sack.mitt.x, -sack.b.min.y - 0.04, -sack.mitt.z); h2.add(k); h2.position.set(x, y, z); h2.rotation.y = rot; h2.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; m.material.roughness = 0.96; m.material.envMapIntensity = 0.25; } }); h2.name = 'sandsäckar'; omr[omrade].add(h2); }
     K.laggLada({ x, z, bx, bz, rot, y0: y - 0.5, y1: y + h - 0.06, material: 'sack', namn: 'sandsäckar' });
   }
@@ -116,7 +118,7 @@ export function skapaVarld(THREE, renderer, res, kval) {
   for (const m of MURAR) mur(m.punkter, m);
   for (const g of GRINDAR) grind(g);
   for (const s of STAKET) staket(s.punkter);
-  for (const s of SANDSACKAR) sandsackar(s.x, s.z, s.rot);
+  for (const s of SANDSACKAR) sandsackar(s.x, s.z, s.rot, 'a', 0.34);
   for (const t of [...TRAD, ...fruktgard()]) trad(...t);
   for (const b of BUSKAR) buske(...b);
   // långt bort: häckrader och träd som platta skivor
@@ -130,10 +132,15 @@ export function skapaVarld(THREE, renderer, res, kval) {
   }
   // gården
   const B = skapaByggare(THREE), husMat = skapaHusmaterial(THREE, res.laddaTextur, renderer);
-  function rekvisita(lista) { for (const [typ, x, z, v] of lista) { const y = hojd(x, z); if (typ === 'brunn') R.brunn(B, K, x, y, z); else if (typ === 'karra') R.karra(B, K, x, y, z, v); else if (typ === 'lador') R.lador(B, K, x, y, z, v); else if (typ === 'sten') R.stenblock(B, K, x, y, z, v, fro++); else if (typ === 'skarmtak') R.skarmtak(B, K, x, y, z, v); } }
+  function rekvisita(lista) { for (const [typ, x, z, v] of lista) { const y = hojd(x, z); if (typ === 'brunn') R.brunn(B, K, x, y, z); else if (typ === 'karra') R.karra(B, K, x, y, z, v); else if (typ === 'lador') R.lador(B, K, x, y, z, v); else if (typ === 'sten') R.stenblock(B, K, x, y, z, v, fro++); else if (typ === 'skarmtak') R.skarmtak(B, K, x, y, z, v); else if (typ === 'skylt') BY.skylt(THREE, B, K, omr.a, x, y, z); else BY[typ](B, K, x, y, z, v); } }
   for (const h of HUS) byggHus(THREE, B, h, hojd(h.x, h.z), K);
+  byggHus(THREE, B, { ...KYRKA, namn: 'kyrka', kyrka: true, vagg: 'gul-sten', tak: 'skiffer', vaningar: 1, dorr: 's' }, hojd(KYRKA.x, KYRKA.z), K); BY.kyrktorn(B, K, KYRKA, hojd(KYRKA.x, KYRKA.z));
+  for (const r of RUINER) BY.ruin(B, K, r, hojd(r.x, r.z));
+  BY.stolpar(THREE, B, K, omr.a, STOLPAR, hojd);
   rekvisita(REKVISITA);
-  B.bygg(omr.a, husMat, { namn: 'gard' });
+  B.bygg(omr.a, husMat, { namn: 'by' });
+  const fo = UPPDRAG.find(u => u.id === 'forrad'), forrad = BY.forrad(THREE, B, K, omr.a, fo.x, hojd(fo.x, fo.z), fo.z, husMat);
+  const rok = skapaRok(THREE, BRANDER.map(([x, z, h, styrka]) => ({ x, y: hojd(x, z) + h, z, styrka }))); omr.a.add(rok.grupp);
 
   // ---------- testbanan ----------
   const mal = [], T = TESTSAKER, t0 = TESTBANA;
@@ -171,6 +178,6 @@ export function skapaVarld(THREE, renderer, res, kval) {
   let aktivt = '';
   function bytOmrade(namn) { if (namn === aktivt) return; aktivt = namn; omr.a.visible = namn === 'a'; omr.t.visible = namn === 't'; if (gras) gras.omrade(namn === 't' ? NAT.test : NAT.inre, markMat[namn]); }
   bytOmrade('a');
-  function uppdatera(kamPos, t) { himmel.uppdatera(t, { position: kamPos }); ljus.folj(kamPos); N.uppdatera(kamPos.x, kamPos.z, t); if (gras) gras.uppdatera(kamPos, t); }
-  return { scen, K, himmel, ljus, natur: N, gras, omr, mal, uppdatera, bytOmrade, visaFormer, get omrade() { return aktivt; }, info: { natur: naturInfo, former: K.former.length } };
+  function uppdatera(kamPos, t, kamera) { if (kamera && aktivt === 'a') rok.uppdatera(kamera, t); himmel.uppdatera(t, { position: kamPos }); ljus.folj(kamPos); N.uppdatera(kamPos.x, kamPos.z, t); if (gras) gras.uppdatera(kamPos, t); }
+  return { scen, K, forrad, himmel, ljus, natur: N, gras, omr, mal, uppdatera, bytOmrade, visaFormer, get omrade() { return aktivt; }, info: { natur: naturInfo, former: K.former.length } };
 }

@@ -122,7 +122,7 @@ const LAGEN = {
     T('touchStart', [[800, 190]]); await vanta(40); T('touchEnd', []); await vanta(60); await T('touchStart', [[800, 190]]); await vanta(1500); const sn = await spel(); console.log('två tryck vid kanten:', JSON.stringify({ sida: sn.sida, vs: sn.vs, lage: sn.lage })); await T('touchEnd', []); await vanta(600);
     await p.tap('#karta'); await vanta(500); await bild('5b_karta_allt'); await p.tap('#karta');
     // knapparna får inte ligga i vägen för varandra
-    console.log('knappar:', await p.evaluate(() => Object.fromEntries(['upp', 'ner', 'stopp', 'eld', 'sikta', 'granat', 'ladda', 'menyknapp', 'kantV', 'kantH'].map(i => { const r = document.getElementById(i).getBoundingClientRect(); return [i, [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]]; }))));
+    console.log('knappar:', await p.evaluate(() => Object.fromEntries(['sta', 'kna', 'ligg', 'stopp', 'eld', 'sikta', 'granat', 'ladda', 'menyknapp', 'kantV', 'kantH'].map(i => { const r = document.getElementById(i).getBoundingClientRect(); return [i, [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]]; }))));
     await bild('6_spel');
     }
     if (namn !== 'kant' && namn !== 'kast') {

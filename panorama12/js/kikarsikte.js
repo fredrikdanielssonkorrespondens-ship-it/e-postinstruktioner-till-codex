@@ -5,25 +5,35 @@ import { skapaZoomratt } from './sikte.js';
 
 export const KIKARLAGE = { x: -0.0134, y: 0.223, z: 0 };       // siktets axel i gevärets mått
 
-function harkors(THREE) {
+function harkors(THREE, typ) {
   const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), v = g.createRadialGradient(256, 256, 205, 256, 256, 256); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(0.55, 'rgba(0,0,0,0.35)'); v.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = v; g.fillRect(0, 0, 512, 512);
+  if (typ === 'zf39') {
   g.strokeStyle = g.fillStyle = '#080807'; g.lineWidth = 7; for (const [a, b, d, e] of [[0, 256, 176, 256], [336, 256, 512, 256]]) { g.beginPath(); g.moveTo(a, b); g.lineTo(d, e); g.stroke(); }
   g.fillRect(252, 300, 8, 212); g.beginPath(); g.moveTo(256, 256); g.lineTo(260, 302); g.lineTo(252, 302); g.fill();          // spetsen på den nedre stolpen är siktpunkten
   g.lineWidth = 1.6; g.beginPath(); g.moveTo(176, 256); g.lineTo(244, 256); g.moveTo(268, 256); g.lineTo(336, 256); g.stroke();
+  } else {        // tunna hårkors: 'm1903' har korta streck utåt, 'mil' har tätare streck på båda axlarna
+    const linje = (x0, y0, x1, y1) => { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }, mil = typ === 'mil', steg = mil ? 22 : 40;
+    for (const [bredd, farg] of [[mil ? 5.5 : 6.5, 'rgba(235,235,225,0.3)'], [mil ? 3 : 3.8, '#070706']]) {
+      g.strokeStyle = farg; g.lineWidth = bredd; linje(20, 256, 492, 256); linje(256, 20, 256, 492);
+      for (let i = 1; i * steg < 200; i++) { const l = (mil ? i % 2 === 0 : i % 2 === 0) ? 11 : 6; for (const s of [-1, 1]) { linje(256 + s * i * steg, 256 - l, 256 + s * i * steg, 256 + (mil ? l : 0)); linje(256 - (mil ? l : 0), 256 + s * i * steg, 256 + l, 256 + s * i * steg); } }
+    }
+    g.fillStyle = '#070706'; g.beginPath(); g.arc(256, 256, mil ? 4 : 5, 0, 7); g.fill();
+  }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
-export function skapaKikarsikte(THREE, bildTextur) {
+// val: typ = hårkors, zoomId = vilken inställning ratten ändrar, front = objektivets radie, langd = hur långt fram röret når.
+export function skapaKikarsikte(THREE, bildTextur, { typ = 'zf39', zoomId = 'kikarZoom', front = 0.0185, langd = 0 } = {}) {
   const g = new THREE.Group(); g.name = 'kikarsikte'; g.position.set(KIKARLAGE.x, KIKARLAGE.y, KIKARLAGE.z);
   const svart = new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: 0.5, metalness: 0.75, envMapIntensity: 0.9, side: THREE.DoubleSide }), blank = new THREE.MeshStandardMaterial({ color: 0x34363a, roughness: 0.42, metalness: 0.85, side: THREE.DoubleSide });
   const lagg = (geo, mat, x = 0, y = 0, z = 0, rx = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.x = rx; m.frustumCulled = false; g.add(m); return m; };
   const ror = (r0, r1, z0, z1, mat = svart) => lagg(new THREE.CylinderGeometry(r1, r0, z1 - z0, 32, 1, true), mat, 0, 0, (z0 + z1) / 2, Math.PI / 2);      // r0 vid z0 (fram), r1 vid z1 (bak)
-  ror(0.0185, 0.0185, -0.13, -0.085); ror(0.0185, 0.0125, -0.085, -0.065); ror(0.0125, 0.0125, -0.065, 0.125); ror(0.0125, 0.0175, 0.125, 0.15); ror(0.0175, 0.0175, 0.15, 0.2);
-  lagg(new THREE.RingGeometry(0.0145, 0.0175, 40), svart, 0, 0, 0.2); lagg(new THREE.CircleGeometry(0.0185, 28), svart, 0, 0, -0.128);
+  ror(front, front, -0.13 - langd, -0.085); ror(front, 0.0125, -0.085, -0.065); ror(0.0125, 0.0125, -0.065, 0.125); ror(0.0125, 0.0175, 0.125, 0.15); ror(0.0175, 0.0175, 0.15, 0.2);
+  lagg(new THREE.RingGeometry(0.0145, 0.0175, 40), svart, 0, 0, 0.2); lagg(new THREE.CircleGeometry(front, 28), svart, 0, 0, -0.128 - langd);
   for (const z of [-0.035, 0.085]) { ror(0.015, 0.015, z - 0.008, z + 0.008, blank); lagg(new THREE.BoxGeometry(0.012, 0.032, 0.014), blank, 0, -0.027, z); }
   lagg(new THREE.CylinderGeometry(0.008, 0.009, 0.014, 18), blank, 0, 0.018, 0.03);
   const { grupp: ratt, stall } = skapaZoomratt(THREE, blank); ratt.position.set(0.0255, 0, 0.165); ratt.rotation.z = -Math.PI / 2; g.add(ratt);
   // linsen: bilden, och hårkorset ovanpå
-  const lins = lagg(new THREE.CircleGeometry(0.0147, 48), new THREE.MeshBasicMaterial({ map: bildTextur, fog: false }), 0, 0, 0.195), kors = lagg(new THREE.CircleGeometry(0.0147, 48), new THREE.MeshBasicMaterial({ map: harkors(THREE), transparent: true, depthWrite: false, fog: false, toneMapped: false }), 0, 0, 0.1953); kors.renderOrder = 22;
+  const lins = lagg(new THREE.CircleGeometry(0.0147, 48), new THREE.MeshBasicMaterial({ map: bildTextur, fog: false }), 0, 0, 0.195), kors = lagg(new THREE.CircleGeometry(0.0147, 48), new THREE.MeshBasicMaterial({ map: harkors(THREE, typ), transparent: true, depthWrite: false, fog: false, toneMapped: false }), 0, 0, 0.1953); kors.renderOrder = 22;
   const mork = new THREE.Color(0x0a0d10), ljus = new THREE.Color(0xffffff);
-  return { grupp: g, rattZoom: ratt, zoomId: 'kikarZoom', uppdatera(dt, _px, ads) { stall(I.kikarZoom, dt); lins.material.color.copy(mork).lerp(ljus, Math.max(0, ads * 4 - 3)); kors.material.opacity = 1; } };      // linsen är mörk tills ögat är bakom den
+  return { grupp: g, rattZoom: ratt, zoomId, uppdatera(dt, _px, ads) { stall(I[zoomId], dt); lins.material.color.copy(mork).lerp(ljus, Math.max(0, ads * 4 - 3)); kors.material.opacity = 1; } };      // linsen är mörk tills ögat är bakom den
 }

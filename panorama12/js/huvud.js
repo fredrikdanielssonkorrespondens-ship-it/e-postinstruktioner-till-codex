@@ -20,15 +20,16 @@ import { skapaHud } from './hud.js';
 import { skapaKastsving } from './kastsving.js';
 import { skapaOversikt } from './oversikt.js';
 import { VAGAR, KANT, TESTBANA, GARD } from './karta.js';
+import { skapaUppdrag } from './uppdrag.js';
 import { monteraGyrobox } from './delat/gyrobox.js';
 import { knack } from './delat/haptik.js';
 
-const VERSION = 'Panorama 12 · provversion 6', PROV = new URLSearchParams(location.search).has('prov');
+const VERSION = 'Panorama 12 · provversion 7', PROV = new URLSearchParams(location.search).has('prov');
 const $ = id => document.getElementById(id);
 lasInstallningar();
 const kval = KVALITET[I.kvalitet] || KVALITET.mellan;
 let lage = 'start', redo = false, villStarta = false, t = 0, forraMs = 0, skalning = 1, lada = null, wake = null;
-let varld, spelare, vapen, granater, fx, soldater, scen, P, oversikt, siktbild, vridTot = 0, sving = skapaKastsving(), kastLas = 0, kastTips = 0, svingStor = false, aktivAxel = 'sida', axelT = 0, forraRa = [0, 0], vann = false, dodT = -1;
+let varld, spelare, vapen, granater, fx, soldater, scen, P, oversikt, siktbild, vridTot = 0, sving = skapaKastsving(), kastLas = 0, kastTips = 0, svingStor = false, aktivAxel = 'sida', axelT = 0, forraRa = [0, 0], dodT = -1;
 
 const hud = skapaHud({ vid: handling });
 let renderer;
@@ -47,11 +48,22 @@ const intro = skapaIntro({ blick, ljud, harGyro: () => blick.B.gyro, vidStang: (
 function framsteg(text) { const a = redo ? 1 : Math.min(0.97, laddare.andel * 0.92); visadAndel = Math.max(visadAndel, a); $('laddfyll').style.width = Math.round(visadAndel * 100) + '%'; $('laddtext').textContent = redo ? 'Klart' : (text || 'Laddar ' + Math.round(visadAndel * 100) + ' %'); intro.framsteg(visadAndel, redo, text); }
 ljud.hamta();
 const resurser = Promise.all([laddare.glb('modeller/natur.glb'), laddare.json('modeller/natur.json'), laddare.glb('modeller/sandsackar.glb'), laddare.glb('modeller/garand.glb'), laddare.glb('modeller/soldat_tysk.glb'), laddare.glb('modeller/kar98k.glb'),
-  laddare.textur('texturer/mark/ang.webp'), laddare.textur('texturer/mark/grus.webp'), laddare.textur('texturer/mark/forna.webp'), laddare.textur('texturer/fx/fx_atlas.webp'), laddare.glb('modeller/garand.glb'), laddare.glb('modeller/kar98k.glb')]);      // de två sista: egna exemplar till spelaren
+  laddare.textur('texturer/mark/ang.webp'), laddare.textur('texturer/mark/grus.webp'), laddare.textur('texturer/mark/forna.webp'), laddare.textur('texturer/fx/fx_atlas.webp'), laddare.glb('modeller/garand.glb'), laddare.glb('modeller/kar98k.glb'), laddare.glb('modeller/kar98k.glb'), laddare.glb('modeller/kar98k.glb'), laddare.glb('modeller/mg42.glb'), laddare.glb('modeller/mg42.glb')]);      // de sex sista: egna exemplar till spelaren, och kulsprutan i nästet
 const tva = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
+// ---------- uppdragen ----------
+let forsenat = [], fjarrT = 9;                        // smällar som kommer lite efter varandra, och tid till nästa ljud från fronten långt bort
+const uppdrag = skapaUppdrag({ kvarIGrupp: g => soldater.kvar(g), sprang() { for (const [vant, dx, dz] of [[0, 0, 0], [0.22, 1.6, -1], [0.5, -1.8, 0.8], [0.95, 0.5, 1.6]]) forsenat.push({ t: vant, x: varld.forrad.x + dx, z: varld.forrad.z + dz }); varld.forrad.satt(false); },
+  besked(text, id, allt) { hud.besked(text, allt ? 8 : 5); ljud.S.ratt(); if (id === 'kulspruta') P.bas = { x: -2.6, z: -6, riktning: 0 }; } });
+function smallar(dt) {
+  for (const s of forsenat) { s.t -= dt; if (s.t > 0) continue; const pos = new THREE.Vector3(s.x, varld.forrad.y + 0.5, s.z), d = Math.hypot(P.x - s.x, P.z - s.z); fx.granat(pos, 'grus'); ljud.S.explosion(pos, d); spelare.skaka(Math.min(2.4, 14 / (d + 3))); soldater.explosion(pos, 11, { x: P.x, z: P.z }); if (d < 9) spelare.skada(70 * (1 - d / 9), pos); }
+  forsenat = forsenat.filter(s => s.t > 0);
+  if (P.omrade === 'a' && (fjarrT -= dt) <= 0) { fjarrT = 7 + Math.random() * 16; const a = Math.random() * 6.283; ljud.S.fjarran({ x: P.x + Math.sin(a) * 420, y: 0, z: P.z + Math.cos(a) * 420 }); }
+  if (P.omrade === 'a' && !P.bas && P.z < 24) P.bas = { x: -4.2, z: 32, riktning: 0 };        // framme vid byn: börja om härifrån om man blir träffad
+}
+
 async function bygg() {
-  const [natur, naturIndex, sandsackar, garand, soldat, kar98k, ang, grus, forna, atlas, garandjarn, egenKar] = await resurser;
+  const [natur, naturIndex, sandsackar, garand, soldat, kar98k, ang, grus, forna, atlas, garandjarn, egenKar, springfield, enfield, mg42, nastet] = await resurser;
   if (!natur || !naturIndex) { hud.fel('Banans modeller kunde inte hämtas. Kontrollera nätet och ladda om sidan.'); return; }
   framsteg('Bygger banan …'); await tva();
   varld = skapaVarld(THREE, renderer, { natur, naturIndex, sandsackar, tex: { ang, grus, forna }, laddaTextur: laddare.laddaTextur }, kval); scen = varld.scen; scen.add(kamera);
@@ -59,10 +71,10 @@ async function bygg() {
   spelare = skapaSpelare(THREE, varld.K, R, blick, kamera, spelarHandelse); P = spelare.P;
   fx = skapaEffekter(THREE, scen, kamera, renderer, atlas, kval.namn);
   siktbild = skapaSiktbild(THREE, { renderer, scen, kamera });
-  vapen = skapaVapen(THREE, { siktbild, kamera, K: varld.K, spelare, R, blick, modeller: { garand, garandjarn, kar98k: egenKar }, fx, ljud, vid: vapenHandelse });
+  vapen = skapaVapen(THREE, { siktbild, kamera, K: varld.K, spelare, R, blick, modeller: { garand, garandjarn, kar98k: egenKar, springfield, enfield, mg42 }, fx, ljud, vid: vapenHandelse });
   granater = skapaGranater(THREE, { scen, kamera, K: varld.K, spelare, R, vapen, fx, ljud, vid: granatHandelse });
-  soldater = skapaSoldater(THREE, { scen, K: varld.K, spelare, gltf: soldat, gevar: kar98k, fx, ljud, vid: soldatHandelse }); granater.kopplaSoldater(soldater);
-  oversikt = skapaOversikt($('karta'), { former: varld.K.former, vagar: VAGAR, platser: [{ namn: 'Gården', x: GARD.x, z: GARD.z, omrade: 'a' }], omraden: { a: { x0: -KANT, x1: KANT, z0: -KANT, z1: KANT + 4 }, t: TESTBANA } });
+  soldater = skapaSoldater(THREE, { scen, K: varld.K, spelare, gltf: soldat, gevar: kar98k, kulspruta: nastet, fx, ljud, vid: soldatHandelse }); granater.kopplaSoldater(soldater);
+  oversikt = skapaOversikt($('karta'), { former: varld.K.former, vagar: VAGAR, platser: [{ namn: 'Gården', x: GARD.x, z: GARD.z - 14, omrade: 'a' }, { namn: 'Byn', x: 26, z: -4, omrade: 'a' }], mal: () => uppdrag.kvar(), omraden: { a: { x0: -KANT, x1: KANT, z0: -KANT, z1: KANT + 4 }, t: TESTBANA } });
   if (!I.grasPa && varld.gras) varld.gras.mesh.visible = false;
   spelare.tillOmrade('a'); spelare.uppdatera(0.016, 0); vapen.uppdatera(0.016, 0); varld.uppdatera(kamera.position, 0);
   await tva();
@@ -124,10 +136,12 @@ function visaGyro() {
 setInterval(() => { if (hud.gyroOppen) visaGyro(); }, 500);
 // "Gyro av" i spelet: fråga igen. Går det inte öppnas gyrokontrollen, där orsaken står.
 function provaGyro() { hud.besked('Provar gyrot …', 2); blick.fragaOmGyro().then(kod => { if (kod === 'ja') { hud.besked(blick.lov.text('ja'), 3); return; } if (lage === 'spel') { oppnaMeny('gyro'); visaGyro(); } }); }
+let harVisat = false;
 function startaSpel() {
   $('start').hidden = true; intro.stang(); hud.visa(true); lage = 'spel'; forraMs = performance.now(); villStarta = false;
   if (!lada) { lada = monteraGyrobox({ spel: 'panorama12', axlar: [{ id: 'sida', funktion: 'Sikta i sidled', axel: 'vridning' }, { id: 'hojd', funktion: 'Sikta i höjdled', axel: 'lutning' }], standard: { sida: { spann: 90 }, hojd: { spann: 60 } },
       funktion: id => blick.B.gyro ? (id === 'sida' ? 'Sikta i sidled' : 'Sikta i höjdled') : 'Gyro av', aktiv: () => aktivAxel, kalibrera: () => { blick.nolla(); hud.besked('Nollställt: så här håller du rakt fram.', 2); }, las: id => id === 'sida' ? blick.raSida() : blick.raHojd(), tillampa: () => {} }); blick.kopplaLada(lada); }
+  if (!harVisat) { harVisat = true; hud.besked('Tre uppdrag: kulsprutan, ammunitionen och gården. Gula rutor på kartan visar vägen.', 7); }
   gyroBesked(); hud.visaKanter(); ljud.paus(false);
 }
 
@@ -138,14 +152,15 @@ function handling(vad, data) {
   if (vad === 'installning') return tillampaInstallningar(data);
   if (lage !== 'spel' || !redo) return;
   switch (vad) {
-    case 'eld-ner': if (vapen.granatVald()) return granatHall(); return handling('eld');
-    case 'eld-upp': if (vapen.T.hallerIn) granatSlapp(!!data); break;
-    case 'eld-avbrot': vapen.T.hallerIn = false; sving.avbryt(); break;
+    case 'eld-ner': if (vapen.granatVald()) return granatHall(); vapen.T.eldNere = true; return handling('eld');
+    case 'eld-upp': vapen.T.eldNere = false; if (vapen.T.hallerIn) granatSlapp(!!data); break;
+    case 'eld-avbrot': vapen.T.eldNere = false; vapen.T.hallerIn = false; sving.avbryt(); break;
     case 'eld': if (vapen.skjut(soldater, varld.mal)) knack(14); else if (vapen.T.varfor === 'springer') hud.besked('Sakta ner för att skjuta.', 1.6); else if (vapen.T.varfor === 'tomt' && vapen.T.klamrar <= 0) hud.besked('Slut på ammunition.', 2); break;
     case 'stopp': R.stanna(); break;
     case 'gyro-prova': provaGyro(); break;
     case 'sikta': vapen.siktaPa(); break;
     case 'ladda': if (!vapen.ladda() && vapen.T.skott >= vapen.D.magasin) hud.besked('Geväret är redan laddat.', 1.4); break;
+    case 'sta': case 'kna': case 'ligg': spelare.stallning(vad); break;
     case 'upp': spelare.upp(); break;
     case 'ner': spelare.ner(); break;
     case 'granat': if (vapen.granatVald()) { granatAngra(); break; } if (!valjGranat()) break; if (kastTips++ < 3) hud.besked(blick.B.gyro ? 'Håll in granaten. Sving telefonen bakåt, sedan framåt, och släpp.' : 'Håll in granaten och sikta. Släpp för att kasta.', 4.5); break;
@@ -191,32 +206,33 @@ function vapenHandelse(typ, d) {
   if (typ === 'sparrad') hud.besked('Vapnet tar i ' + (d || 'ett hinder') + '. Backa lite.', 1.8);
   else if (typ === 'mal') hud.malTraff(d);
   else if (typ === 'plat') hud.besked('Träff på stålplattan, ' + d.avstand + ' m.', 2);
-  else if (typ === 'skott') soldater.hordSkott(P.x, P.z);
+  else if (typ === 'skott') { soldater.hordSkott(P.x, P.z); if (d.traff && d.traff.form) uppdrag.traff(d.traff.form.namn); }
 }
 function granatHandelse(typ, d) {
-  if (typ !== 'explosion') return; if (d.avstand < 14) hud.blixt(Math.min(0.75, 5 / (d.avstand + 3)));
+  if (typ !== 'explosion') return; if (P.omrade === 'a') uppdrag.explosion(d.pos.x, d.pos.z); if (d.avstand < 14) hud.blixt(Math.min(0.75, 5 / (d.avstand + 3)));
   if (d.skyddad) hud.besked('Skyddet höll: du klarade dig.', 2.4); if (d.fallna) hud.besked(d.fallna === 1 ? 'Granaten slog ut en fiende.' : `Granaten slog ut ${d.fallna} fiender.`, 2.6);
 }
 function soldatHandelse(typ, d) {
-  if (typ === 'fallen') { const kvar = soldater.kvar(); if (kvar === 0 && !vann) { vann = true; hud.besked('Gården är rensad! Öppna menyn för att börja om eller gå till testbanan.', 7); ljud.S.ratt(); } }
+  if (typ === 'fallen') uppdrag.fallen(d.def.grupp);
   else if (typ === 'nara') ljud.S.vissla(d);
 }
-function oppnaMeny(del) { if (lage !== 'spel') return; lage = 'meny'; vapen.T.hallerIn = false; sving.avbryt(); R.stanna(); hud.oppnaMeny({ del: typeof del === 'string' ? del : 'huvud', omrade: P.omrade, fot: VERSION + (laddare.fel.length ? ' · ' + laddare.fel.length + ' filer saknas' : '') }); ljud.paus(true); }
+function oppnaMeny(del) { if (lage !== 'spel') return; lage = 'meny'; vapen.T.hallerIn = vapen.T.eldNere = false; sving.avbryt(); R.stanna(); hud.oppnaMeny({ del: typeof del === 'string' ? del : 'huvud', omrade: P.omrade, fot: VERSION + (laddare.fel.length ? ' · ' + laddare.fel.length + ' filer saknas' : '') }); ljud.paus(true); }
 function stangMeny() { hud.stangMeny(); lage = 'spel'; forraMs = performance.now(); ljud.paus(false); }
 function menyval(g) {
   if (g === 'fortsatt') return stangMeny();
   if (g === 'gyro') return visaGyro();
+  if (g === 'gyrokansla') { stangMeny(); const c = document.querySelector('.gyrobox-chip'); if (c && c.getAttribute('aria-expanded') !== 'true') c.click(); return; }
   if (g === 'gyroprova') { const l = blick.fragaOmGyro(); visaGyro(); l.then(visaGyro); return; }                 // anropas i själva trycket
   if (g === 'tillsafari') { safari.kopiera().then(visaGyro); return; }                                                  // anropas i själva trycket
   if (g === 'gyrotillstand') { blick.lov.oppnaTillstand().then(() => blick.lov.lasVard()).then(visaGyro); return; }
   if (g.startsWith('vapen:')) { valjVapen(g.slice(6)); stangMeny(); return; }
-  if (g === 'bana') { const ny = P.omrade === 't' ? 'a' : 't'; bytBana(ny); stangMeny(); hud.besked(ny === 't' ? 'Testbanan: mur, hus, backe, träd och mål på 25–300 m.' : 'Normandie: ta dig till gården och rensa den.', 4); return; }
+  if (g === 'bana') { const ny = P.omrade === 't' ? 'a' : 't'; bytBana(ny); stangMeny(); hud.besked(ny === 't' ? 'Testbanan: mur, hus, backe, träd och mål på 25–300 m.' : 'Saint-Aubin: tre uppdrag. De gula rutorna på kartan visar vägen.', 4); return; }
   if (g === 'om') { borjaOm(); stangMeny(); return; }
   if (g === 'ovning') { hud.stangMeny(); lage = 'ovning'; ljud.paus(false); intro.oppna({ ovning: true }); intro.framsteg(1, true); }
 }
 function valjVapen(id) { if (vapen.valj(id)) { hud.besked(VAPEN[id].namn, 1.5); hud.valtVapen(id); } }
-function bytBana(namn) { varld.bytOmrade(namn); spelare.tillOmrade(namn); vapen.nollstall(); kastLas = 0; sving.avbryt(); blick.las(false, false); granater.rensa(); hud.rensaKikare(); }
-function borjaOm() { soldater.nollstall(); vann = false; bytBana(P.omrade); hud.besked('Börjar om.', 1.6); }
+function bytBana(namn) { soldater.lugna(); varld.bytOmrade(namn); spelare.tillOmrade(namn); vapen.nollstall(); kastLas = 0; sving.avbryt(); blick.las(false, false); granater.rensa(); hud.rensaKikare(); }
+function borjaOm() { soldater.nollstall(); uppdrag.nollstall(); varld.forrad.satt(true); forsenat = []; P.bas = null; bytBana(P.omrade); hud.besked('Börjar om.', 1.6); }
 function tillampaInstallningar(id) {
   sattKantzon();
   ljud.volym(I.volym); renderer.shadowMap.enabled = !!I.skuggorPa; if (varld) { varld.visaFormer(!!I.visaFormer); if (varld.gras) varld.gras.mesh.visible = !!I.grasPa; if (varld.ljus && varld.ljus.sol) varld.ljus.sol.castShadow = !!I.skuggorPa; }
@@ -256,7 +272,7 @@ addEventListener('keydown', e => {
   switch (e.code) {
     case 'KeyW': case 'ArrowUp': R.framat(); break; case 'KeyS': case 'ArrowDown': if (R.S.vaxel > 0 && !R.S.back) R.sakta(); else R.bakat(); break; case 'Space': R.stanna(); e.preventDefault(); break;
     case 'KeyA': case 'ArrowLeft': case 'KeyD': case 'ArrowRight': R.sida(tangentSida()); break; case 'KeyC': handling('ner'); break; case 'KeyX': handling('upp'); break; case 'KeyF': handling('sikta'); break;
-    case 'Digit1': valjVapen('garand'); break; case 'Digit2': valjVapen('kar98k'); break; case 'Digit3': valjVapen('garandjarn'); break;
+    case 'Digit1': valjVapen('garand'); break; case 'Digit2': valjVapen('kar98k'); break; case 'Digit3': valjVapen('garandjarn'); break; case 'Digit4': valjVapen('springfield'); break; case 'Digit5': valjVapen('enfield'); break; case 'Digit6': valjVapen('mg42'); break;
     case 'KeyR': handling('ladda'); break; case 'KeyG': handling('granat-ner'); break; case 'ShiftLeft': handling('andas', true); break; case 'Enter': handling('eld'); break; case 'Escape': oppnaMeny(); break;
   }
 });
@@ -267,7 +283,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { if 
 let provStyrd = false, fpsJamn = 60, trogT = 0, snabbT = 0, fpsText = '', fpsT = 0;
 function steg(dt) {
   t += dt;
-  spelare.uppdatera(dt, t); granatSteg(dt); vapen.uppdatera(dt, t); granater.uppdatera(dt); soldater.uppdatera(dt, t); fx.uppdatera(dt); varld.uppdatera(kamera.position, t);
+  spelare.uppdatera(dt, t); granatSteg(dt); vapen.uppdatera(dt, t); if (vapen.D.auto && vapen.T.eldNere && vapen.T.kanSkjuta) { vapen.skjut(soldater, varld.mal); knack(6); } granater.uppdatera(dt); soldater.uppdatera(dt, t); fx.uppdatera(dt); varld.uppdatera(kamera.position, t, kamera); smallar(dt);
   for (const m of varld.mal) if (m.typ === 'plat' && (m.fart || m.sving)) { m.fart += (-m.sving * 38 - m.fart * 1.5) * dt; m.sving += m.fart * dt; m.arm.rotation.x = m.sving; if (Math.abs(m.sving) < 0.002 && Math.abs(m.fart) < 0.01) m.sving = m.fart = 0; }
   ljud.lyssnare(kamera.position.x, kamera.position.y, kamera.position.z, blick.B.yaw); oversikt.uppdatera(P.x, P.z, blick.B.yaw, P.omrade);
   if (dodT > 0) { dodT -= dt; if (dodT <= 0) { dodT = -1; bytBana(P.omrade); hud.besked('Försök igen. Använd skydd och kryp nära.', 3); } }
@@ -276,7 +292,7 @@ function steg(dt) {
   const w = innerWidth, h = innerHeight; hud.ratt(vapen.rattPaSkarm(w, h));
   const T = vapen.T;
   hud.uppdatera(dt, { stallning: R.S.stallning, fartnamn: R.S.sida ? ((R.S.sidaSnabb ? 'Snabbt sidsteg ' : 'Sidsteg ') + (R.S.sida < 0 ? 'vänster' : 'höger')) : R.namn(), sida: R.S.sida, gyroAv: !blick.B.gyro, stod: P.stod && T.ads > 0.5, halsa: P.halsa, luft: P.luft, hallerAndan: P.hallerAndan, skott: T.skott, klamrar: T.klamrar, mag: vapen.D.magasin, granater: T.granater, ads: T.ads, sikta: T.sikta, kanSkjuta: T.kanSkjuta, varfor: T.varfor, lever: P.lever,
-    uppdrag: P.omrade === 't' ? 'Testbana' : (vann ? 'Gården är rensad' : 'Fiender kvar: ' + soldater.kvar()), granatVald: vapen.granatVald(), zoomtext: vapen.zoomtext(), fpstext: fpsText });
+    uppdrag: P.omrade === 't' ? 'Testbana' : uppdrag.text(P.x, P.z), granatVald: vapen.granatVald(), zoomtext: vapen.zoomtext(), fpstext: fpsText });
 }
 function bild(ms) {
   requestAnimationFrame(bild); const dtR = (ms - forraMs) / 1000; forraMs = ms; if (lage !== 'spel' || !redo || !(dtR > 0) || provStyrd) return;
@@ -290,7 +306,7 @@ requestAnimationFrame(ms => { forraMs = ms; requestAnimationFrame(bild); });
 
 // ---------- provkrokar (bara med ?prov i adressen): används för automatiska prov och bilder ----------
 function provkrokar() {
-  window.__p12 = { THREE, siktbild, valjVapen, renderer, kamera, R, blick, ljud, laddare, I, hud, handling, sving, get varld() { return varld; }, get spelare() { return spelare; }, get vapen() { return vapen; }, get granater() { return granater; }, get soldater() { return soldater; }, get fx() { return fx; }, get t() { return t; },
+  window.__p12 = { THREE, siktbild, valjVapen, renderer, kamera, R, blick, ljud, laddare, I, hud, handling, sving, get varld() { return varld; }, get spelare() { return spelare; }, get vapen() { return vapen; }, get granater() { return granater; }, uppdrag, get soldater() { return soldater; }, get fx() { return fx; }, get t() { return t; },
     starta() { harBorjat = true; provStyrd = true; startaSpel(); }, kor(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) steg(dt); vapen.ritaSiktbild(); renderer.render(scen, kamera); return renderer.info.render; }, stega(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) steg(dt); },
     stall(x, z, yaw = 0, pitch = 0) { P.x = x; P.z = z; blick.sattRiktning(yaw, pitch); }, bana(n) { bytBana(n); } };
 }

@@ -1,8 +1,8 @@
 // Panorama 12 – överblickskartan uppe till vänster: var man är och åt vilket håll kroppen pekar. Norr är alltid uppåt.
 // Ritas av samma osynliga former som kollisionen använder, så att kartan alltid stämmer med banan. Tryck på kartan för att se allt.
-const PXM = 4, FARG = { 'häckvall': '#3f7a35', mur: '#d9d2bf', 'murände': '#d9d2bf', grindstolpe: '#d9d2bf', grind: '#b98a56', staket: '#b98a56', 'sandsäckar': '#d8bd7c', bostadshus: '#c46a4c', lada: '#c46a4c', stall: '#c46a4c', provhus: '#c46a4c', 'träd': '#5fa04c', 'häckträd': '#5fa04c', buske: '#5fa04c', brunn: '#d9d2bf', 'kärra': '#b98a56', 'lådor': '#b98a56', 'skärmtak': '#b98a56', stenblock: '#a9a9a0' };
+const PXM = 4, FARG = { 'häckvall': '#3f7a35', mur: '#d9d2bf', 'murände': '#d9d2bf', grindstolpe: '#d9d2bf', grind: '#b98a56', staket: '#b98a56', 'sandsäckar': '#d8bd7c', bostadshus: '#c46a4c', lada: '#c46a4c', stall: '#c46a4c', provhus: '#c46a4c', 'träd': '#5fa04c', 'häckträd': '#5fa04c', buske: '#5fa04c', brunn: '#d9d2bf', 'kärra': '#b98a56', 'lådor': '#b98a56', 'skärmtak': '#b98a56', hus: '#c46a4c', kyrka: '#d8785a', kyrktorn: '#e89a7c', ruin: '#9a7a68', vrak: '#2c2a28', 'höstack': '#cbb25c', hinder: '#8a6a52', tunna: '#7d8558',  stenblock: '#a9a9a0' };
 
-export function skapaOversikt(duk, { former, vagar, omraden, platser = [] }) {
+export function skapaOversikt(duk, { former, vagar, omraden, platser = [], mal = () => [] }) {
   const g = duk.getContext('2d'), lager = {}; let allt = false, forra = '';
   function rita(namn) {                      // hela området en gång, som en färdig bild
     const o = omraden[namn], c = document.createElement('canvas'); c.width = Math.ceil((o.x1 - o.x0) * PXM); c.height = Math.ceil((o.z1 - o.z0) * PXM); const k = c.getContext('2d'); k.scale(PXM, PXM); k.translate(-o.x0, -o.z0);
@@ -16,13 +16,15 @@ export function skapaOversikt(duk, { former, vagar, omraden, platser = [] }) {
   // x, z = var man är. riktning = blickens riktning (0 = norr, medurs).
   function uppdatera(x, z, riktning, namn) {
     const dpr = Math.min(2, globalThis.devicePixelRatio || 1), W = Math.round(duk.clientWidth * dpr), H = Math.round(duk.clientHeight * dpr); if (!W || !H) return;
-    const ny = [Math.round(x * 5), Math.round(z * 5), Math.round(riktning * 60), namn, allt, W, H].join(); if (ny === forra) return; forra = ny;
+    const ny = [Math.round(x * 5), Math.round(z * 5), Math.round(riktning * 60), namn, allt, W, H, mal().length].join(); if (ny === forra) return; forra = ny;
     if (duk.width !== W || duk.height !== H) { duk.width = W; duk.height = H; }
     const o = omraden[namn], bild = lager[namn] || rita(namn), bredd = o.x1 - o.x0, djup = o.z1 - o.z0, s = allt ? Math.min(W / bredd, H / djup) : W / 90;       // s = bildpunkter per meter. Nära visar kartan 90 m på bredden.
     const klam = (v, a, b, halv) => b - a <= halv * 2 ? (a + b) / 2 : Math.max(a + halv, Math.min(b - halv, v)), cx = klam(x, o.x0, o.x1, W / 2 / s), cz = klam(z, o.z0, o.z1, H / 2 / s), X = v => W / 2 + (v - cx) * s, Y = v => H / 2 + (v - cz) * s;
     g.fillStyle = '#18211c'; g.fillRect(0, 0, W, H); g.drawImage(bild, X(o.x0), Y(o.z0), bredd * s, djup * s);
     g.font = `600 ${10 * dpr}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3 * dpr; g.strokeStyle = 'rgba(10,14,12,0.8)'; g.fillStyle = '#f3f0e4';
     for (const p of platser) if (p.omrade === namn) { const px = X(p.x), py = Y(p.z); if (px > 0 && px < W && py > 0 && py < H) { g.strokeText(p.namn, px, py); g.fillText(p.namn, px, py); } }
+    // uppdragen: gula rutor. Ligger målet utanför bilden visas rutan vid kanten.
+    if (namn === 'a') for (const p of mal()) { const m = 9 * dpr, px = Math.max(m, Math.min(W - m, X(p.x))), py = Math.max(m, Math.min(H - m, Y(p.z))), r = 5.5 * dpr; g.beginPath(); g.moveTo(px, py - r); g.lineTo(px + r, py); g.lineTo(px, py + r); g.lineTo(px - r, py); g.closePath(); g.lineWidth = 2 * dpr; g.strokeStyle = '#1a120c'; g.stroke(); g.fillStyle = '#ffd23f'; g.fill(); }
     // man själv: ljuskägla åt det håll kroppen pekar, och en pil
     g.save(); g.translate(X(x), Y(z)); g.rotate(riktning); const L = 34 * dpr, kg = g.createRadialGradient(0, 0, 0, 0, 0, L); kg.addColorStop(0, 'rgba(255,240,150,0.6)'); kg.addColorStop(1, 'rgba(255,240,150,0)'); g.fillStyle = kg; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, L, -Math.PI / 2 - 0.42, -Math.PI / 2 + 0.42); g.fill();
     g.beginPath(); g.moveTo(0, -8 * dpr); g.lineTo(5.5 * dpr, 6 * dpr); g.lineTo(0, 3 * dpr); g.lineTo(-5.5 * dpr, 6 * dpr); g.closePath(); g.lineWidth = 2 * dpr; g.strokeStyle = '#1a120c'; g.stroke(); g.fillStyle = '#ff5a3c'; g.fill(); g.restore();

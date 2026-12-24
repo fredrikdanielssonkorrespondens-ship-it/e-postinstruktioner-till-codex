@@ -1,0 +1,10 @@
+{ "steg": [
+  { "gor": "G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; G.I.fiendeTraff = 0;", "kor": 5, "bild": "00_start" },
+  { "gor": "G.stall(4, 96, 0, 0); G.stega(5);", "kor": 1, "bild": "01_vrak" },
+  { "gor": "G.stall(-4, 30, 0, 0.05); G.stega(5);", "kor": 1, "bild": "02_in_i_byn" },
+  { "gor": "G.stall(-2, -6, -0.2, 0.08); G.stega(5);", "kor": 1, "bild": "03_torget" },
+  { "gor": "G.stall(-2, -18, -0.6, 0.15); G.stega(5);", "kor": 1, "bild": "04_kyrkan" },
+  { "gor": "G.stall(20, -24, 1.0, 0.03); G.stega(5);", "kor": 1, "bild": "05_ruin" },
+  { "gor": "G.stall(26, 52, 0.2, -0.1); G.stega(5);", "kor": 1, "bild": "06_dike" },
+  { "gor": "G.stall(61, -82, 0.3, 0); G.stega(5);", "kor": 1, "bild": "07_garden" }
+] }

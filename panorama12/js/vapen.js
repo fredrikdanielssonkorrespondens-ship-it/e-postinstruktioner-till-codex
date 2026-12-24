@@ -21,11 +21,11 @@ export function skapaVapen(THREE, o) {
   const rigg = new THREE.Group(), vm = new THREE.Group(); rigg.name = 'vapenrigg'; vm.name = 'vapen'; kamera.add(rigg); rigg.add(vm);       // riggen håller vapen och händer lika stora i bilden när siktet zoomar
   // --- gevären: en färdig grupp per val, och bara den valda syns ---
   const tra = tratextur(THREE), kropp = {};
-  function laddaKropp(gltf, tomNamn) {
+  function laddaKropp(gltf, tomNamn, ton = 0xffffff) {
     const g = gltf ? gltf.scene : new THREE.Group(), ben = {}; g.name = tomNamn;
     if (!gltf) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.06, 1.08), new THREE.MeshStandardMaterial({ color: 0x4a2e1a })); m.position.set(-0.0125, 0.12, 0); g.add(m); }
     g.traverse(n => { if (n.isBone) ben[n.name] = n; if (!n.isMesh) return; n.frustumCulled = false; n.castShadow = false; n.receiveShadow = false; const m = n.material, namn = m.name;
-      if (namn === 'tra') { m.map = tra; m.color.set(0xffffff); m.roughness = 0.52; m.metalness = 0; m.envMapIntensity = 0.5; } else if (namn === 'massing') { m.roughness = 0.35; m.metalness = 1; } else { m.color.set(namn === 'stal_ljus' ? 0x4a4c4f : 0x242628); m.roughness = 0.42; m.metalness = 0.85; m.envMapIntensity = 0.9; } m.needsUpdate = true; });
+      if (namn === 'tra') { m.map = tra; m.color.set(ton); m.roughness = 0.52; m.metalness = 0; m.envMapIntensity = 0.5; } else if (namn === 'massing') { m.roughness = 0.35; m.metalness = 1; } else { m.color.set(namn === 'stal_ljus' ? 0x4a4c4f : 0x242628); m.roughness = 0.42; m.metalness = 0.85; m.envMapIntensity = 0.9; } m.needsUpdate = true; });
     g.updateMatrixWorld(true);
     // ben som kan flyttas och vridas i gevärets egna mått (slutstycket går bakåt, handtaget fälls upp)
     const ror = b => { if (!b) return () => {}; const bas = b.position.clone(), bq = b.quaternion.clone(), qp = b.parent.getWorldQuaternion(new Q()), inv = qp.clone().invert(), sp = b.parent.getWorldScale(new V()), v = new V(), z = new V(0, 0, 1), r = new Q(); return (dz, vinkel = 0) => { v.set(0, 0, dz).applyQuaternion(inv); b.position.set(bas.x + v.x / sp.x, bas.y + v.y / sp.y, bas.z + v.z / sp.z); r.setFromAxisAngle(z, vinkel); b.quaternion.copy(inv).multiply(r).multiply(qp).multiply(bq); }; };
@@ -39,9 +39,10 @@ export function skapaVapen(THREE, o) {
       for (let a = 0; a < l.length; a++) { const i = l[a], r = Math.hypot(varld[a][0] + 0.0127, varld[a][1] - 0.1868), s = kytter && r > 0.0035 ? kytter : null; p.setXYZ(i, m[0] + (p.getX(i) - m[0]) * (s || kx), m[1] + (p.getY(i) - m[1]) * (s || ky), m[2] + (p.getZ(i) - m[2]) * (s || kx)); } p.needsUpdate = true; };
     vidga(ring, 3, 3, 1.9); vidga(korn, 2, 1); }); }
   kropp.garand = laddaKropp(modeller.garand, 'garand'); kropp.kar98k = laddaKropp(modeller.kar98k, 'kar98k'); if (modeller.garandjarn) { kropp.garandjarn = laddaKropp(modeller.garandjarn, 'garandjarn'); vidgaRiktmedel(kropp.garandjarn.g); }
-  const sikten = { rodpunkt: skapaSikte(THREE, siktbild.textur), kikare: skapaKikarsikte(THREE, siktbild.textur), jarn: { grupp: new THREE.Group(), rattZoom: null, zoomId: null, uppdatera() {} } }; for (const k in sikten) vm.add(sikten[k].grupp);
+  for (const k of ['springfield', 'enfield', 'mg42']) if (modeller[k]) { kropp[k] = laddaKropp(modeller[k], k, VAPEN[k].ton); if (VAPEN[k].lada) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.062, 0.092), new THREE.MeshStandardMaterial({ color: 0x242628, roughness: 0.42, metalness: 0.85 })); m.position.set(-0.0134, 0.083, 0.105); m.rotation.x = -0.1; m.frustumCulled = false; kropp[k].g.add(m); } }
+  const sikten = { rodpunkt: skapaSikte(THREE, siktbild.textur), kikare: skapaKikarsikte(THREE, siktbild.textur), kikare6: skapaKikarsikte(THREE, siktbild.textur, { typ: 'm1903', zoomId: 'springfieldZoom', front: 0.0155, langd: 0.05 }), kikare10: skapaKikarsikte(THREE, siktbild.textur, { typ: 'mil', zoomId: 'enfieldZoom', front: 0.0215, langd: 0.02 }), mgjarn: { grupp: new THREE.Group(), rattZoom: null, zoomId: null, uppdatera() {} }, jarn: { grupp: new THREE.Group(), rattZoom: null, zoomId: null, uppdatera() {} } }; for (const k in sikten) vm.add(sikten[k].grupp);
   // kornet: en tydlig stolpe med ljus topp, så att det går att se mot en mörk häck
-  { const l = (h, y, farg) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.0034, h, 0.004), new THREE.MeshBasicMaterial({ color: farg })); m.position.set(-0.0127, y, -0.5065); m.frustumCulled = false; sikten.jarn.grupp.add(m); }; l(0.0065, 0.1833, 0x0b0b0b); l(0.0014, 0.1872, 0xe9dfb8); }
+  { const l = (vilket, x, z, h, y, farg) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.0034, h, 0.004), new THREE.MeshBasicMaterial({ color: farg })); m.position.set(x, y, z); m.frustumCulled = false; sikten[vilket].grupp.add(m); }; l('jarn', -0.0127, -0.5065, 0.0065, 0.1833, 0x0b0b0b); l('jarn', -0.0127, -0.5065, 0.0014, 0.1872, 0xe9dfb8); l('mgjarn', 0.0325, -0.4395, 0.0016, 0.2285, 0xe9dfb8); }
   let id = VAPEN[I.vapen] ? I.vapen : 'garand', D = VAPEN[id], sikte = sikten[D.sikte];            // D = det valda gevärets mått
   // --- händer och underarmar ---
   const mat = handmaterial(THREE);
@@ -103,16 +104,17 @@ export function skapaVapen(THREE, o) {
   const siktRiktning = ut => ut.set(0, Math.tan(D.lut), -1).applyQuaternion(vm.quaternion).multiply(rigg.scale).normalize();      // siktlinjen i kamerans mått
   const oga = new V(), rikt = new V(), fart = new V(), slut = new V(), sr = new V(), tn = new V(), uppK = new V();
   function kastaHylsa() { kamera.getWorldQuaternion(qK); hoger.set(1, 0, 0).applyQuaternion(qK); uppK.set(0, 1, 0).applyQuaternion(qK); v2.set(0, 0, -1).applyQuaternion(qK); tillVarld(D.hylsport, v3); fx.hylsa(v3, hoger, uppK, v2); ljud.S.hylsa(); }
+  function stoppaSalva() { if (T.salva && T.salva.stopp) T.salva.stopp(); T.salva = null; }
   function skjut(soldater, malLista) {
     if (!T.kanSkjuta) { if (T.tom && T.laddar < 0 && T.sedanSkott > 0.25) { ljud.S.torrklick(); T.sedanSkott = 0; if (T.klamrar > 0) ladda(); } else if (T.hindrad && T.sedanSkott > 0.4) { T.sedanSkott = 0; vid('sparrad', T.hindTyp); } return false; }
-    T.skott--; T.sedanSkott = 0; T.kick = 1; T.bultT = 0; spelare.rekyl(1); P.hallerAndan && (P.luft = Math.max(0, P.luft - 0.08));
+    T.skott--; T.sedanSkott = 0; T.kick = D.auto ? 0.45 : 1; T.bultT = 0; spelare.rekyl(D.rekyl ? D.rekyl * (P.stod ? 0.45 : 1) : 1); P.hallerAndan && (P.luft = Math.max(0, P.luft - 0.08));
     kamera.getWorldPosition(oga); kamera.getWorldQuaternion(qK);
     // riktning: genom siktet när man siktar, annars rakt fram med spridning
-    const a = T.ads; siktRiktning(v1); v2.set((Math.random() - 0.5) * 0.045, (Math.random() - 0.5) * 0.045, -1).normalize(); rikt.copy(v2).lerp(v1, a * a).normalize().applyQuaternion(qK);
+    const a = T.ads; siktRiktning(v1); v2.set((Math.random() - 0.5) * 0.045, (Math.random() - 0.5) * 0.045, -1).normalize(); rikt.copy(v2).lerp(v1, a * a).normalize(); if (D.spridning) { const s = D.spridning * (P.stod ? 0.4 : 1); rikt.x += (Math.random() - 0.5) * 2 * s; rikt.y += (Math.random() - 0.5) * 2 * s; } rikt.applyQuaternion(qK);
     hoger.set(1, 0, 0).applyQuaternion(qK); uppK.set(0, 1, 0).applyQuaternion(qK);
     rikt.addScaledVector(uppK, traffvinkel(D.v0) * (0.3 + 0.7 * a)).normalize();
     // mynningsflamma, ljud och hylsa
-    tillVarld(D.mynning, M); fx.mynning(M, rikt); ljud.S.skott(D.ljud); if (D.repeter) { T.cykel = T.skott > 0 ? 0 : -1; T.utkast = false; } else kastaHylsa();
+    tillVarld(D.mynning, M); fx.mynning(M, rikt); if (D.auto) { if (!T.salva || T.salvaT > 1.05) { stoppaSalva(); T.salva = ljud.S.salva(); T.salvaT = 0; } } else ljud.S.skott(D.ljud); if (D.repeter) { T.cykel = T.skott > 0 ? 0 : -1; T.utkast = false; } else kastaHylsa();
     // kulbanan i korta raka bitar (kulan faller)
     const g = I.kulfall ? 9.81 : 0, dtS = 22 / D.v0; fart.copy(rikt).multiplyScalar(D.v0); pv.copy(oga); let langd = 0, traff = null; const passerat = [];
     for (let i = 0; i < 60 && !traff; i++) {
@@ -131,7 +133,7 @@ export function skapaVapen(THREE, o) {
     }
     if (passerat.length) vid('mal', passerat.find(p => p.traff) || passerat.reduce((a, b) => Math.hypot(b.dx, b.dy) / b.mal.avstand < Math.hypot(a.dx, a.dy) / a.mal.avstand ? b : a));     // bara tavlan man siktade på
     vid('skott', { traff, langd: traff ? traff.t : langd });
-    if (T.skott <= 0) { T.tom = true; if (!D.repeter) ljud.S.ping(); T.laddaSnart = 0.55; }
+    if (T.skott <= 0) { T.tom = true; if (!D.repeter && !D.auto) ljud.S.ping(); T.laddaSnart = 0.55; }
     return true;
   }
   function ladda() { if (T.laddar >= 0 || T.kast >= 0 || T.cykel >= 0 || T.klamrar <= 0 || T.skott >= D.magasin) return false; T.laddar = 0; T.laddaSnart = -1; ljud.S.tyg(); vid('laddar'); return true; }
@@ -144,13 +146,14 @@ export function skapaVapen(THREE, o) {
 
   // ---- uppdatering varje bildruta ----
   function uppdatera(dt, t) {
+    T.salvaT = (T.salvaT || 0) + dt; if (T.salva && T.sedanSkott > 0.12) stoppaSalva();
     T.sedanSkott += dt; const st = R.S.stallning, ligg = st === 'ligg';
     if (T.laddaSnart >= 0) { T.laddaSnart -= dt; if (T.laddaSnart < 0 && T.tom) ladda(); }
     // omladdning
     let lad = 0, ladHand = 0, klamT = 0;
     if (T.laddar >= 0) {
-      T.laddar += dt; const a = T.laddar; lad = del(a, 0, 0.3) * (1 - del(a, 2.25, 2.7)); ladHand = del(a, 0.05, 0.35) * (1 - del(a, 1.95, 2.45)); klamT = a;
-      if (a > 1.62 && !T.laddKlick) { T.laddKlick = true; ljud.S.mekanik(); } if (a > 1.86 && !T.laddBult) { T.laddBult = true; ljud.S.bult(); T.skott = D.magasin; T.klamrar--; T.tom = false; }
+      T.laddar += dt; const a = T.laddar; lad = del(a, 0, 0.3) * (1 - del(a, D.laddTid - 0.45, D.laddTid)); ladHand = del(a, 0.05, 0.35) * (1 - del(a, 1.95, 2.45)); klamT = a;
+      if (a > 1.62 && !T.laddKlick) { T.laddKlick = true; ljud.S.mekanik(); } if (a > (D.auto ? 2.6 : 1.86) && !T.laddBult) { T.laddBult = true; ljud.S.bult(); T.skott = D.magasin; T.klamrar--; T.tom = false; }
       if (a >= D.laddTid) { T.laddar = -1; T.laddKlick = T.laddBult = false; vid('laddat'); }
     }
     // slutstycket på Kar 98k: handen till handtaget, upp, bak (hylsan ut), fram, ner, tillbaka till greppet
@@ -197,7 +200,7 @@ export function skapaVapen(THREE, o) {
     vm.position.applyQuaternion(qSvaj); vm.quaternion.copy(qSvaj).multiply(qPose);
     // slutstycket: far bak vid skott, står kvar bak när klammern är slut
     T.bultT += dt; let bult = T.bultT < 0.045 ? T.bultT / 0.045 : T.bultT < 0.11 ? 1 - (T.bultT - 0.045) / 0.065 : 0; if (T.tom) bult = Math.max(bult, T.bultT < 0.045 ? 0 : 1); if (T.laddar > 1.86) bult = 0;
-    if (D.repeter) kropp[id].bult(bakat * 0.1, uppat * 1.2); else (kropp[id] || kropp[D.modell]).bult(bult * 0.078);
+    if (D.repeter) kropp[id].bult(bakat * 0.1, uppat * 1.2); else (kropp[id] || kropp[D.modell]).bult(D.auto ? del(T.laddar, 0.3, 0.6) * (1 - del(T.laddar, 0.7, 1)) * 0.1 : bult * 0.078);
     sikte.uppdatera(dt, 2 * Math.tan(kamera.fov * Math.PI / 360) / P.vapenSkala / Math.max(1, globalThis.innerHeight || 400), T.ads);
     // --- händer: sitter i greppen, höger hand lämnar vid omladdning och kast ---
     const hogerLos = Math.max(ladHand, kastHand, cyk); T.losH = hogerLos;
@@ -208,7 +211,7 @@ export function skapaVapen(THREE, o) {
         const upp = del(klamT, 0.85, 1.3), tryck = del(klamT, 1.4, 1.62);
         v2.set(0.36, -0.5, -0.12); v3.set(0.065 - tryck * 0.045, 0.205 - tryck * 0.028, 0.085).applyQuaternion(vm.quaternion).add(vm.position); friP.copy(v2).lerp(v3, upp);
         friQ.copy(vm.quaternion).multiply(q2.setFromEuler(eul.set(0.5, 0.2, 1.15 - tryck * 0.25, 'YXZ')));
-        if (klamT > 0.7 && klamT < 1.6) { klammer.visible = true; klammer.position.copy(friP).add(v2.set(-0.045, -0.012, 0).applyQuaternion(friQ)); klammer.quaternion.copy(vm.quaternion); }
+        if (klamT > 0.7 && klamT < 1.6) { klammer.visible = !D.auto; klammer.position.copy(friP).add(v2.set(-0.045, -0.012, 0).applyQuaternion(friQ)); klammer.quaternion.copy(vm.quaternion); }
       } else if (cyk > 0) {    // handen följer slutstyckets handtag
         const v = uppat * 1.2; v3.set(-0.0134 + Math.cos(v - 0.5) * 0.055, 0.158 + Math.sin(v - 0.5) * 0.055, 0.2 + bakat * 0.1).applyQuaternion(vm.quaternion).add(vm.position); friP.copy(v3); friQ.copy(vm.quaternion).multiply(q2.setFromEuler(eul.set(0.25, 0.1, 0.35 + v * 0.4, 'YXZ')));
       } else {                 // kast: armen bakåt och upp, sedan framåt
@@ -227,7 +230,7 @@ export function skapaVapen(THREE, o) {
       if (sida === 'h' && hogerLos > 0) { ab.lerp(v2.copy(hl).add(v3.set(0.1, -0.3, 0.22)), hogerLos); }
       arm.userData.stall(ab, hl);
     }
-    handH.visible = armH.visible = !(D.sikte === 'jarn' && a > 0.6 && hogerLos === 0);        // kinden ligger mot kolven: den högra handen är under synfältet
+    handH.visible = armH.visible = !(!D.lins && a > 0.6 && hogerLos === 0);        // kinden ligger mot kolven: den högra handen är under synfältet
     // får man skjuta?
     T.varfor = !P.lever ? 'död' : T.laddar >= 0 ? 'laddar' : T.kast >= 0 || T.vantarGrepp > 0 ? 'greppar' : T.tom ? 'tomt' : T.hindrad ? 'hinder' : T.cykel >= 0 || T.byter > 0 ? 'väntar' : T.spring > 0.5 ? 'springer' : T.sedanSkott < D.skottTid ? 'väntar' : '';
     T.kanSkjuta = T.varfor === '';
@@ -235,7 +238,7 @@ export function skapaVapen(THREE, o) {
   // Bilden i siktet: ritas bara när man siktar genom ett sikte med lins.
   const sikV = new V();
   function ritaSiktbild() { if (!D.lins || T.ads < 0.75) return false; const z = I[sikte.zoomId], avst = D.oga[2] - D.lins[0]; siktbild.rita(siktRiktning(sikV), D.lins[1] * P.vapenSkala / avst / (1 + (z - 1) * T.ads), rigg); return true; }
-  function zooma(klick) { if (!sikte.zoomId) return false; const fore = I[sikte.zoomId]; satt(sikte.zoomId, Math.round((fore + klick * (D.sikte === 'kikare' ? 0.2 : 0.1)) * 10) / 10); return I[sikte.zoomId] !== fore; }
+  function zooma(klick) { if (!sikte.zoomId) return false; const fore = I[sikte.zoomId]; satt(sikte.zoomId, Math.round((fore + klick * (D.sikte.startsWith('kikare') ? 0.2 : 0.1)) * 10) / 10); return I[sikte.zoomId] !== fore; }
   const zoomtext = () => sikte.zoomId ? `Zoom ${I[sikte.zoomId].toFixed(1).replace('.', ',')}×` : '';
   // var zoomratten syns på skärmen (för tryckytan)
   const rp = new V();

@@ -30,6 +30,7 @@ async function gevar(infil, utfil) {
 }
 await gevar(repo + '/form/verkstad/data/enheter/m1_garand/m1_garand_mobil.glb', ut + '/modeller/garand.glb');
 await gevar(repo + '/assets/vapen/kar98k.glb', ut + '/modeller/kar98k.glb');
+await gevar(repo + '/assets/vapen/mg42.glb', ut + '/modeller/mg42.glb');
 // Soldat: behåll bara de rörelser spelet använder
 { const BEHALL = ['Idle', 'Idle_Rifle', 'Walk', 'Jog_Rifle', 'Sprint', 'Crouch_Idle', 'Crouch_Walk', 'Launcher_Fire_Kneel', 'Prone_Idle', 'Prone_Fire', 'Prone_Down', 'Prone_Up', 'Hit', 'Death', 'Q_Death', 'Throw_Grenade'];
   const doc = await io.read(repo + '/form/verkstad/data/enheter/tysk_infanterist/tysk_infanterist_mobil.glb'); const rot = doc.getRoot();
