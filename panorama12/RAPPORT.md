@@ -10,6 +10,7 @@ Vägen via Claude-sidan krävde kopiering, inloggning och två frågor. Fredrik 
 ### FUNGERAR (provat här)
 - **Ett tryck på en länk öppnar spelet.** Ingen inloggning och ingen kopiering. Telefonen ställer en enda fråga om rörelse. Sidan ligger hos GitHub, från grenen `gh-pages`.
 - **Provat i WebKit 2.52, samma webbläsarmotor som Safari använder**, liggande och stående: frågan ställs direkt i trycket, 20° vridning ger 20,00° på siktet, alla 16 ljud laddas och inga fel visas på sidan. Rörelserna är påhittade i provet.
+- **Den riktiga adressen är provad härifrån** efter att den lades ut: alla filer kommer fram, spelet startar, frågan ställs en gång och siktet följer den låtsade telefonen.
 - **Snabbare laddning:** fyra hämtningar i stället för över hundra, tillsammans 7 MB.
 - **Filerna utan licensbevis är låsta** i ett krypterat paket. Nyckeln finns bara i länken. Utan den visar sidan "Länken är inte hel". 21 automatiska prov godkända.
 - **Telefonen minns nyckeln** till nästa besök.
