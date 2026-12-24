@@ -28,7 +28,7 @@ const TEXTER = {
 };
 // En rad till startsidan, innan något har frågats: vad som väntar när man trycker Starta.
 const FORHAND = {
-  app: 'Här går gyro inte: sidan visas inne i Claude-appen. Öppna länken i Safari för att sikta med telefonen. Du kan spela ändå och sikta med fingret.',
+  app: 'Gyro går inte här inne i Claude-appen. Kopiera länken och öppna den i Safari för att sikta med telefonen.',
   stangt: 'Gyro släpps inte fram här. Visas sidan i Claude-appen? Öppna då länken i Safari. Du kan spela ändå och sikta med fingret.',
   dator: 'På datorn siktar du med musen. Gyro finns på telefonen: öppna länken i Safari där.',
   prompt: 'Första gången får du två frågor om rörelse. Svara Tillåt på båda. Sidan laddas om mellan frågorna.',
@@ -55,6 +55,8 @@ export function skapaGyrolov(o = {}) {
   const klar = kod => { L.kod = kod; return kod; };
   // Claude-sidan släpper inte fram rörelser. Vad det beror på avgörs av var sidan visas: i en app, i en webbläsare på telefonen eller på en dator.
   const stangd = () => L.visare === 'inbyggd visare i en app' ? 'app' : L.visare === 'dator eller annan enhet' ? 'dator' : 'stangt';
+  // Sant när sidan visas inne i en app som inte släpper fram rörelser. Då hjälper det inte att fråga igen, bara att öppna sidan i Safari.
+  const iApp = () => L.kod === 'app' || (L.vard === 'unavailable' && stangd() === 'app');
   const forhand = () => !L.saker ? FORHAND.osaker : L.vard === 'unavailable' ? FORHAND[stangd()] : FORHAND[L.vard] || '';
   const flodar = (inom = 1000) => L.handelser > 2 && nu() - L.senast < inom;
   function handelse(p) { L.handelser++; L.senast = nu(); if (p) L.varden = p; if (L.handelser > 2 && L.kod !== 'ja' && L.kod !== 'vantar') L.kod = 'ja'; }      // rörelser som kommer = gyrot fungerar, vad en tidigare fråga än kom fram till
@@ -134,5 +136,5 @@ export function skapaGyrolov(o = {}) {
     ut.push(['Antal försök', String(L.forsok), '']);
     return ut;
   }
-  return { L, forbered, fraga, lasVard, handelse, flodar, kanOppnaTillstand, oppnaTillstand, forhand, text, rad, rader };
+  return { L, forbered, fraga, lasVard, handelse, flodar, kanOppnaTillstand, oppnaTillstand, iApp, forhand, text, rad, rader };
 }

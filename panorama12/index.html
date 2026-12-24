@@ -53,6 +53,7 @@
     <h1>Normandie <span>Panorama 12</span></h1>
     <p class="ingress">Luta telefonen för att sikta. Dra med fingret för att gå.</p>
     <div class="laddrad"><div class="laddstapel"><i id="laddfyll"></i></div><span id="laddtext">Laddar 0 %</span></div>
+    <button id="startsafari" class="primar" type="button" hidden>Kopiera länken till Safari</button>
     <button id="starta" class="primar" type="button">Starta</button>
     <p class="fot" id="startfot">Bäst i Safari med telefonen på bredden och ljudet på.</p>
   </div>
@@ -102,7 +103,9 @@
     <div id="menyGyro" hidden>
       <div class="menytopp"><button data-g="tillbaka" type="button">‹ Tillbaka</button><h2>Gyrokontroll</h2></div>
       <p id="gyrosvar"></p>
-      <div class="knapprad"><button class="primar" data-g="gyroprova" type="button">Prova gyro igen</button><button data-g="gyrotillstand" id="gyrotillstand" type="button" hidden>Öppna tillstånd</button></div>
+      <div class="knapprad"><button class="primar" data-g="tillsafari" id="gyrosafari" type="button" hidden>Kopiera länken till Safari</button><button class="primar" data-g="gyroprova" id="gyroprova" type="button">Prova gyro igen</button><button data-g="gyrotillstand" id="gyrotillstand" type="button" hidden>Öppna tillstånd</button></div>
+      <p id="safarilank" class="lank" hidden></p>
+      <ol id="safaristeg" hidden><li>Tryck på knappen. Länken kopieras.</li><li>Öppna Safari, tryck på adressfältet och klistra in.</li><li>Logga in på samma sätt som i Claude-appen.</li><li>Tryck Starta och svara Tillåt. Det kan bli två frågor.</li></ol>
       <dl id="gyrolista"></dl>
     </div>
   </div>

@@ -97,6 +97,8 @@ export function skapaHud(o) {
     const sv = $('gyrosvar'); sv.textContent = d.rad; sv.className = d.pa ? 'ok' : ''; const l = $('gyrolista'); l.textContent = '';
     for (const [namn, varde, lage] of d.rader) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = namn; dd.textContent = varde; if (lage) dd.className = lage; l.append(dt, dd); }
     $('gyrotillstand').hidden = !d.kanTillstand;
+    // i appen: vägen till Safari i stället för "Prova gyro igen", som aldrig kan hjälpa där
+    const sf = d.safari || null, sl = $('safarilank'); $('gyrosafari').hidden = !sf; $('gyroprova').hidden = !!sf; $('safaristeg').hidden = !sf; sl.hidden = !(sf && sf.visaLank); if (sf && sl.textContent !== sf.lank) sl.textContent = sf.lank;
   }
   // visa kantzonerna en stund (när spelet börjar)
   function visaKanter() { hud.classList.remove('kantvisa'); void hud.offsetWidth; hud.classList.add('kantvisa'); }

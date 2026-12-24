@@ -6,6 +6,7 @@ import { I, las as lasInstallningar } from './installningar.js';
 import { skapaVarld } from './varld.js';
 import { skapaRorelse, kantzon } from './styrning.js';
 import { skapaBlick } from './blick.js';
+import { skapaTillSafari } from './tillsafari.js';
 import { skapaSpelare } from './spelare.js';
 import { skapaVapen } from './vapen.js';
 import { skapaGranater } from './granat.js';
@@ -17,7 +18,7 @@ import { skapaHud } from './hud.js';
 import { monteraGyrobox } from './delat/gyrobox.js';
 import { knack } from './delat/haptik.js';
 
-const VERSION = 'Panorama 12 · provversion 1', PROV = new URLSearchParams(location.search).has('prov');
+const VERSION = 'Panorama 12 · provversion 3', PROV = new URLSearchParams(location.search).has('prov');
 const $ = id => document.getElementById(id);
 lasInstallningar();
 const kval = KVALITET[I.kvalitet] || KVALITET.mellan;
@@ -36,7 +37,7 @@ storlek(); addEventListener('resize', storlek); addEventListener('orientationcha
 // ---------- laddning ----------
 let visadAndel = 0;
 const laddare = skapaLaddare(THREE, GLTFLoader, () => framsteg());
-const ljud = skapaLjud(laddare), R = skapaRorelse(rorelseHandelse), blick = skapaBlick(THREE);
+const ljud = skapaLjud(laddare), R = skapaRorelse(rorelseHandelse), blick = skapaBlick(THREE), safari = skapaTillSafari();
 const intro = skapaIntro({ blick, ljud, harGyro: () => blick.B.gyro, vidStang: (spela) => { if (lage === 'ovning') { lage = 'spel'; forraMs = performance.now(); return; } if (redo) startaSpel(); else { villStarta = true; lage = 'start'; $('start').hidden = false; $('starta').disabled = true; $('starta').textContent = 'Laddar …'; } } });
 function framsteg(text) { const a = redo ? 1 : Math.min(0.97, laddare.andel * 0.92); visadAndel = Math.max(visadAndel, a); $('laddfyll').style.width = Math.round(visadAndel * 100) + '%'; $('laddtext').textContent = redo ? 'Klart' : (text || 'Laddar ' + Math.round(visadAndel * 100) + ' %'); intro.framsteg(visadAndel, redo, text); }
 ljud.hamta();
@@ -60,7 +61,7 @@ async function bygg() {
   await tva();
   for (let i = 0; i < 60 && laddare.klara < laddare.totalt; i++) await new Promise(r => setTimeout(r, 100));      // texturer som hämtas under bygget
   try { renderer.compile(scen, kamera); renderer.render(scen, kamera); } catch (e) { console.warn(e); }
-  redo = true; framsteg(); $('starta').disabled = false; $('starta').textContent = harBorjat ? 'Spela' : 'Starta';
+  redo = true; framsteg(); $('starta').disabled = false; $('starta').textContent = harBorjat ? 'Spela' : startNamn;
   if (laddare.fel.length) console.warn('Saknade filer:', laddare.fel);
   if (villStarta && lage === 'start') startaSpel();
   if (PROV) provkrokar();
@@ -68,10 +69,16 @@ async function bygg() {
 bygg().catch(e => { console.error(e); hud.fel('Något gick fel när spelet byggdes: ' + (e && e.message ? e.message : e)); });
 
 // ---------- start: första trycket låser upp ljud och frågar om gyro ----------
-let harBorjat = false, gyroSvar = '', vantarVard = false;
+let harBorjat = false, gyroSvar = '', vantarVard = false, startNamn = 'Starta';
 const sattKantzon = () => document.documentElement.style.setProperty('--kz', I.kantZon + '%'); sattKantzon();
 // Texten under startknappen beror på var sidan visas. Det tas reda på direkt, innan man trycker.
-blick.lov.forbered().then(() => { const rad = blick.lov.forhand(); if (!harBorjat && rad) $('startfot').textContent = rad; });
+blick.lov.forbered().then(async () => {
+  const rad = blick.lov.forhand(); if (!harBorjat && rad) $('startfot').textContent = rad;
+  // Inne i Claude-appen: visa vägen till Safari först. Det går att spela ändå, utan gyro.
+  if (!blick.lov.iApp() || !await safari.hamta() || harBorjat) return;
+  startNamn = 'Spela här utan gyro'; $('starta').textContent = startNamn; $('starta').className = 'andra'; $('startsafari').hidden = false;
+});
+$('startsafari').addEventListener('click', () => { safari.kopiera().then(lage => { $('startfot').textContent = safari.text() + (lage === 'visa' ? ' ' + safari.T.lank : ' Logga in på samma sätt som här.'); }); });      // kopieringen görs direkt i trycket
 // På en Claude-sida väntar Starta en kort stund tills läget är känt. Då ställs rätt fråga redan i första trycket. Efter 2,5 s släpps knappen ändå.
 if (globalThis.claude) { const knapp = $('starta'), slapp = () => { if (!harBorjat) knapp.disabled = false; }; knapp.disabled = true; blick.lov.forbered().then(slapp, slapp); setTimeout(slapp, 2500); }
 function gaVidare() {
@@ -102,7 +109,10 @@ $('starta').addEventListener('click', () => {
 });
 function gyroBesked() { if (!gyroSvar) return; if (blick.lov.flodar(1500)) gyroSvar = 'ja'; hud.besked(blick.lov.text(gyroSvar), gyroSvar === 'ja' ? 3 : 6); gyroSvar = ''; }
 // ---------- gyrokontroll: visar steg för steg varför gyrot fungerar eller inte ----------
-function visaGyro() { const lov = blick.lov, pa = lov.flodar(1500), kod = pa ? 'ja' : lov.L.kod === 'ja' ? 'tyst' : lov.L.kod; hud.gyro({ rad: lov.rad(kod), rader: lov.rader(), kanTillstand: lov.kanOppnaTillstand(), pa }); }
+function visaGyro() {
+  const lov = blick.lov, pa = lov.flodar(1500), kod = pa ? 'ja' : lov.L.kod === 'ja' ? 'tyst' : lov.L.kod, viaSafari = !pa && lov.iApp() && safari.T.lank;
+  hud.gyro({ rad: viaSafari ? safari.text() : lov.rad(kod), rader: lov.rader(), kanTillstand: lov.kanOppnaTillstand(), pa, safari: viaSafari ? { lank: safari.T.lank, visaLank: safari.T.lage !== 'vilar' } : null });
+}
 setInterval(() => { if (hud.gyroOppen) visaGyro(); }, 500);
 // "Gyro av" i spelet: fråga igen. Går det inte öppnas gyrokontrollen, där orsaken står.
 function provaGyro() { blick.fragaOmGyro().then(kod => { if (kod === 'ja') { hud.besked(blick.lov.text('ja'), 3); return; } if (lage === 'spel') { oppnaMeny('gyro'); visaGyro(); } }); }
@@ -167,6 +177,7 @@ function menyval(g) {
   if (g === 'fortsatt') return stangMeny();
   if (g === 'gyro') return visaGyro();
   if (g === 'gyroprova') { const l = blick.fragaOmGyro(); visaGyro(); l.then(visaGyro); return; }                 // anropas i själva trycket
+  if (g === 'tillsafari') { safari.kopiera().then(visaGyro); return; }                                                  // anropas i själva trycket
   if (g === 'gyrotillstand') { blick.lov.oppnaTillstand().then(() => blick.lov.lasVard()).then(visaGyro); return; }
   if (g === 'bana') { const ny = P.omrade === 't' ? 'a' : 't'; bytBana(ny); stangMeny(); hud.besked(ny === 't' ? 'Testbanan: mur, hus, backe, träd och mål på 25–300 m.' : 'Normandie: ta dig till gården och rensa den.', 4); return; }
   if (g === 'om') { borjaOm(); stangMeny(); return; }

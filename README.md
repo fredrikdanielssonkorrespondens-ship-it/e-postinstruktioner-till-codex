@@ -6,7 +6,7 @@ Spelet har gyrosikte, fingerstyrning, krypning i tre farter, rödpunktsikte med 
 Det byggdes den 24 december 2026 för att lära, och för att få delar som går att använda i fler spel.
 Arkivet heter som det gör eftersom arbetet började som instruktioner per e-post.
 
-**Version 1 har provats på en riktig iPhone. Då fungerade inte gyrot. Version 2 (ny fråga om gyro, sidsteg vid kanten, stoppknapp) är inte provad på telefonen än.**
+**Provat på en riktig iPhone inne i Claude-appen. Där släpps gyrot aldrig fram. Gyrot är inte provat i Safari än.**
 
 ## Läs först
 
@@ -26,6 +26,7 @@ De här delarna väntar tills rätten att sprida dem är utredd:
 - `panorama12/texturer/natur/`, `panorama12/texturer/mark/` och `panorama12/texturer/fx/`
 - åtta ljud i `panorama12/ljud/` – skott, mantelrörelse och fyra ljud utan känd källa
 - `panorama12/bilder/titel.webp`
+- `panorama12/adress.json` – adressen till den privata sidan. Utan den visas inte knappen "Kopiera länken till Safari".
 
 **Spelet startar därför inte från det här arkivet ensamt.**
 En fullständig kopia finns i ZIP-filen `Normandie_Panorama12_kallkod.zip` och på den privata sidan hos Claude.
@@ -46,6 +47,7 @@ Delar som är tänkta att användas i fler spel:
 | Del | Fil |
 |---|---|
 | Frågan om gyro, och besked om varför det inte går | `js/gyrolov.js` |
+| Vägen från en app till Safari (kopierar länken) | `js/tillsafari.js` |
 | Kollision | `js/kollision.js` |
 | Fingerstyrning | `js/styrning.js` |
 | Introduktion medan spelet laddar | `js/intro.js` |
@@ -73,6 +75,7 @@ Automatiska prov:
 node panorama12/tester/styrning.test.mjs
 node panorama12/tester/kollision.test.mjs
 node panorama12/tester/gyro.test.mjs
+node panorama12/tester/tillsafari.test.mjs
 ```
 
 Prov i en riktig webbläsare beskrivs i [panorama12/tester/prov/LAS_MIG.md](panorama12/tester/prov/LAS_MIG.md).

@@ -44,7 +44,7 @@ button { font: inherit; color: inherit; touch-action: none; cursor: pointer; }
 #luft { bottom: calc(var(--sb) + 49px); } #luft i { display: block; height: 100%; width: 100%; background: #9fd0e6; }
 #ammo { position: absolute; right: calc(var(--sh) + 16px); bottom: calc(var(--sb) + 2 * var(--k) + 34px); font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px #000; text-align: right; }
 #ammo b { font-size: 22px; font-weight: 650; } #ammo span { font-size: 13px; color: var(--dov); margin-left: 5px; } #ammo span::before { content: "+ "; } #ammo.tomt b { color: var(--rod); }
-#besked { position: absolute; top: calc(var(--st) + 56px); left: 50%; transform: translateX(-50%); max-width: min(86vw, 460px); padding: 7px 13px; border-radius: 12px; background: rgba(10, 14, 12, 0.72); font-size: 14px; text-align: center; opacity: 0; transition: opacity 0.25s; }
+#besked { position: absolute; top: calc(var(--st) + 56px); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(86vw, 460px); padding: 7px 13px; border-radius: 12px; background: rgba(10, 14, 12, 0.72); font-size: 14px; text-align: center; opacity: 0; transition: opacity 0.25s; }
 #besked.syns { opacity: 1; }
 #uppdrag { position: absolute; top: calc(var(--st) + 12px); left: 50%; transform: translateX(-50%); font-size: 12px; color: var(--ljus); text-shadow: 0 1px 3px #000; white-space: nowrap; opacity: 0.9; }
 #fps { position: absolute; top: calc(var(--st) + 30px); left: 50%; transform: translateX(-50%); font: 11px/1.2 ui-monospace, Menlo, monospace; background: rgba(0, 0, 0, 0.5); padding: 2px 6px; border-radius: 6px; white-space: pre; }
@@ -74,7 +74,7 @@ button { font: inherit; color: inherit; touch-action: none; cursor: pointer; }
 .startruta { align-self: end; padding-bottom: 4vh; } .over { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gul); }
 h1 { margin: 0; font-size: clamp(30px, 8vmin, 46px); line-height: 1.05; font-weight: 700; text-wrap: balance; } h1 span { display: block; font-weight: 400; color: var(--dov); font-size: 0.6em; margin-top: 4px; }
 h2 { margin: 0; font-size: 21px; text-wrap: balance; } .ingress { margin: 0; color: var(--ljus); font-size: 16px; } .fot { margin: 0; color: var(--dov); font-size: 12.5px; }
-.primar, .menyruta button { min-height: 48px; border-radius: 14px; border: 1px solid var(--kant); background: #24302b; padding: 10px 16px; font-size: 16px; text-align: center; touch-action: manipulation; }
+.primar, .andra, .menyruta button { min-height: 48px; border-radius: 14px; border: 1px solid var(--kant); background: #24302b; padding: 10px 16px; font-size: 16px; text-align: center; touch-action: manipulation; }
 .primar, .menyruta button.primar { background: var(--gul); color: #16210f; border-color: var(--gul); font-weight: 650; } .primar:disabled { opacity: 0.5; }
 .laddrad { display: flex; gap: 10px; align-items: center; font-size: 12.5px; color: var(--dov); } .laddstapel { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.16); overflow: hidden; } .laddstapel i { display: block; height: 100%; width: 0; background: var(--gul); transition: width 0.25s; }
 .laddrad span { min-width: 92px; text-align: right; font-variant-numeric: tabular-nums; }
@@ -115,9 +115,17 @@ h2 { margin: 0; font-size: 21px; text-wrap: balance; } .ingress { margin: 0; col
 .inst input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--gul); } .inst select { font: inherit; color: var(--ljus); background: #24302b; border: 1px solid var(--kant); border-radius: 8px; padding: 6px 8px; }
 #hjalplista { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 14px; max-height: 50vh; overflow: auto; touch-action: pan-y; } #hjalplista dt { color: var(--gul); white-space: nowrap; } #hjalplista dd { margin: 0; color: var(--ljus); }
 #gyrosvar { margin: 0; font-size: 15px; } #gyrosvar.ok { color: var(--gul); } .knapprad { display: flex; gap: 9px; } .knapprad button { flex: 1; }
+.lank { margin: 0; font-size: 14px; color: var(--gul); overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; -webkit-touch-callout: default; } #safaristeg { margin: 0; padding-left: 22px; display: grid; gap: 4px; font-size: 14px; } #safaristeg li::marker { color: var(--gul); }
 #gyrolista { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13.5px; } #gyrolista dt { color: var(--dov); white-space: nowrap; } #gyrolista dd { margin: 0; } #gyrolista dd.ok { color: var(--gul); } #gyrolista dd.fel { color: #ffab99; }
 #fel { position: fixed; left: 12px; right: 12px; bottom: calc(var(--sb) + 12px); padding: 10px 14px; border-radius: 12px; background: #5a1d14; font-size: 13px; z-index: 99; }
+/* Upprätt: gyrorutan och menyknappen fyller överkanten. Uppdrag, sikte, besked och målkikare får egna rader under den. */
+@media (orientation: portrait) {
+  #uppdrag, #hud:has(#siktinfo:not([hidden])) #uppdrag { top: calc(var(--st) + 54px); left: auto; right: calc(var(--sh) + 10px); transform: none; }
+  #siktinfo { top: calc(var(--st) + 84px); } #besked { top: calc(var(--st) + 86px); } #hud:has(#siktinfo:not([hidden])) #besked { top: calc(var(--st) + 128px); }
+  .introkant .hand { top: 88%; }
+  #kikare { top: calc(var(--st) + 130px); } #hud:has(#kikare:not([hidden])) #besked, #hud:has(#kikare:not([hidden])):has(#siktinfo:not([hidden])) #besked { top: calc(var(--st) + 272px); }
+}
 @media (orientation: portrait) { #knapparH { grid-template-columns: var(--k) auto; grid-template-areas: "andas sikta" "ladda granat" "eld eld"; justify-items: center; } #lage { bottom: calc(var(--sb) + 2 * var(--k) + 120px); } #halsa { bottom: calc(var(--sb) + 2 * var(--k) + 150px); } #luft { bottom: calc(var(--sb) + 2 * var(--k) + 159px); } #ammo { bottom: calc(var(--sb) + 2 * var(--k) + 130px + clamp(72px, 20vmin, 96px)); } }
-@media (max-height: 420px) { .startruta { gap: 6px; padding-bottom: 0; } h1 { font-size: 30px; } #introscen { height: 34vh; } .introruta { gap: 5px; } #introtext { font-size: 19px; } .menyruta { gap: 6px; } .primar, .menyruta button { min-height: 42px; padding: 7px 14px; }
+@media (max-height: 420px) { .startruta { gap: 6px; padding-bottom: 0; } h1 { font-size: 30px; } #introscen { height: 34vh; } .introruta { gap: 5px; } #introtext { font-size: 19px; } .menyruta { gap: 6px; } .primar, .andra, .menyruta button { min-height: 42px; padding: 7px 14px; }
   #start, #intro, #meny { place-items: start center; } .menyruta > #menyHuvud { grid-template-columns: 1fr 1fr; } #menyHuvud h2, #menyHuvud .fot, #menyHuvud .primar { grid-column: 1 / -1; } }
 @media (prefers-reduced-motion: reduce) { .hand, .hand .finger, .hand .ring, #introtelefon i { animation-duration: 4s; } }
