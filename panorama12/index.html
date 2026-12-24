@@ -21,7 +21,7 @@
   <button id="menyknapp" class="rund liten" type="button" aria-label="Meny"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <div id="fps" hidden></div>
   <div id="mitt" aria-hidden="true"></div>
-  <div id="ammo"><b id="ammoSkott">8</b><span id="ammoKlamrar">11</span></div>
+  <div id="ammo" role="button" aria-label="Ammunition. Tryck för att byta gevär."><b id="ammoSkott">8</b><span id="ammoKlamrar">11</span></div>
   <canvas id="karta" role="img" aria-label="Överblickskarta. Tryck för att se hela banan."></canvas>
   <div id="status">
     <div id="lage"><b id="lageStallning">Står</b><span id="lageFart">Står still</span><i id="stod" hidden>Stöd</i></div>
@@ -87,6 +87,7 @@
     <div id="menyHuvud">
       <h2>Paus</h2>
       <button class="primar" data-g="fortsatt" type="button">Fortsätt</button>
+      <button data-g="vapen" type="button">Välj gevär</button>
       <button data-g="hjalp" type="button">Så spelar du</button>
       <button data-g="bana" type="button" id="menyBana">Till testbanan</button>
       <button data-g="installningar" type="button">Inställningar</button>
@@ -98,6 +99,10 @@
       <div class="menytopp"><button data-g="tillbaka" type="button">‹ Tillbaka</button><h2>Inställningar</h2></div>
       <div id="instLista"></div>
       <button data-g="aterstall" type="button">Återställ alla värden</button>
+    </div>
+    <div id="menyVapen" hidden>
+      <div class="menytopp"><button data-g="tillbaka" type="button">‹ Tillbaka</button><h2>Välj gevär</h2></div>
+      <div id="vapenlista"></div>
     </div>
     <div id="menyHjalp" hidden>
       <div class="menytopp"><button data-g="tillbaka" type="button">‹ Tillbaka</button><h2>Så spelar du</h2></div>

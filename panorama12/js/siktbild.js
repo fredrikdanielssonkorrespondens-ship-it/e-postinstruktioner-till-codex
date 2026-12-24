@@ -1,0 +1,16 @@
+// Panorama 12 – bilden inne i ett sikte. Världen ritas en gång till med smalare synfält och visas bara på siktets lins.
+// Då förstoras det man ser genom siktet, medan allt runtomkring är som vanligt. Kan användas till vilket sikte som helst.
+export function skapaSiktbild(THREE, { renderer, scen, kamera }) {
+  const rt = new THREE.WebGLRenderTarget(256, 256, { type: THREE.HalfFloatType, samples: 2, stencilBuffer: false }), kam = new THREE.PerspectiveCamera(20, 1, 0.3, kamera.far), fram = new THREE.Vector3(0, 0, -1), q = new THREE.Quaternion();
+  rt.texture.generateMipmaps = false; let anrop = 0, trianglar = 0;
+  return {
+    textur: rt.texture, storlek(px) { if (rt.width !== px) rt.setSize(px, px); }, get anrop() { return anrop; }, get trianglar() { return trianglar; }, get fov() { return kam.fov; },
+    // rikt = siktets riktning i kamerans mått (längd 1). tanHalv = linsens halva synvinkel (tangens) delad med förstoringen. dolj = det som inte ska synas (vapnet).
+    rita(rikt, tanHalv, dolj) {
+      kamera.updateMatrixWorld(); kamera.matrixWorld.decompose(kam.position, kam.quaternion, kam.scale); kam.scale.set(1, 1, 1); kam.quaternion.multiply(q.setFromUnitVectors(fram, rikt));
+      const fov = Math.max(0.5, 2 * Math.atan(tanHalv) * 180 / Math.PI); if (Math.abs(kam.fov - fov) > 0.001) { kam.fov = fov; kam.updateProjectionMatrix(); } kam.updateMatrixWorld();
+      const syntes = dolj.visible, skugga = renderer.shadowMap.autoUpdate; dolj.visible = false; renderer.shadowMap.autoUpdate = false;       // skuggorna är redan ritade för den stora bilden
+      renderer.setRenderTarget(rt); renderer.render(scen, kam); anrop = renderer.info.render.calls; trianglar = renderer.info.render.triangles; renderer.setRenderTarget(null); dolj.visible = syntes; renderer.shadowMap.autoUpdate = skugga;
+    }
+  };
+}

@@ -61,7 +61,7 @@ export function skapaLjud(laddare) {
     g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(volym, t0 + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t0 + langd); os.connect(g); g.connect(ut); if (o.eko) { const e = ctx.createGain(); e.gain.value = o.eko; g.connect(e); e.connect(eko); } try { os.start(t0); os.stop(t0 + langd + 0.05); } catch (e) { /* tyst */ }
   }
   const S = {
-    skott(egen, pos) { const namn = egen ? 'springfield_skott' : 'kar98k_skott'; spela(namn, { volym: egen ? 0.95 : 1.5, pos: egen ? null : pos, ref: 60, eko: egen ? 0.5 : 0.7, slump: 0.05, reserv: () => { puff({ frekvens: 1800, frekvens2: 200, langd: 0.3, volym: 1, typ: 'lowpass', pos, ref: 60, eko: 0.5 }); } }); if (egen) puff({ frekvens: 140, frekvens2: 50, langd: 0.22, volym: 0.5, typ: 'lowpass' }); },
+    skott(egen, pos) { const namn = egen ? (typeof egen === 'string' ? egen : 'springfield_skott') : 'kar98k_skott'; spela(namn, { volym: egen ? 0.95 : 1.5, pos: egen ? null : pos, ref: 60, eko: egen ? 0.5 : 0.7, slump: 0.05, reserv: () => { puff({ frekvens: 1800, frekvens2: 200, langd: 0.3, volym: 1, typ: 'lowpass', pos, ref: 60, eko: 0.5 }); } }); if (egen) puff({ frekvens: 140, frekvens2: 50, langd: 0.22, volym: 0.5, typ: 'lowpass' }); },
     ping() { ton(2640, 0.55, 0.16, { eko: 0.2 }); ton(4170, 0.4, 0.09); ton(6240, 0.22, 0.045); puff({ frekvens: 5200, langd: 0.05, volym: 0.2, q: 3 }); },
     torrklick() { spela('klick_brytare', { volym: 0.6, reserv: () => puff({ frekvens: 2600, langd: 0.03, volym: 0.4, q: 4 }) }); },
     rattklick() { puff({ frekvens: 3400, langd: 0.022, volym: 0.34, q: 6, anslag: 0.001 }); ton(1900, 0.02, 0.05); },

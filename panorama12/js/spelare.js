@@ -12,7 +12,7 @@ const SVAJ = { sta: 2.3, kna: 1.35, ligg: 0.42 };                 // tusendelar 
 
 export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}) {
   const P = { x: START.x, z: START.z, y: hojd(START.x, START.z), oga: OGA.sta, stod: false, stodNamn: '', halsa: 100, lever: true, fas: 0, fartNu: 0, omrade: 'a', luft: 1, hallerAndan: false, andfadd: 0, svajX: 0, svajY: 0, svajFaktor: 1,
-    rekylP: 0, rekylY: 0, skak: 0, trott: 0, senastTraff: -99, fram: new THREE.Vector3(), tid: 0, kanResa: true, zoom: I.siktZoom, vapenSkala: 1, sikt: 0 };
+    rekylP: 0, rekylY: 0, skak: 0, trott: 0, senastTraff: -99, fram: new THREE.Vector3(), tid: 0, kanResa: true, vapenSkala: 1, sikt: 0 };
   const rk = { p: 0, y: 0, vp: 0, vy: 0 }, tmp = new THREE.Vector3();
   let fovBas = 60;
   function synfalt() { const a = kamera.aspect, v = 2 * Math.atan(Math.tan(47.5 * Math.PI / 180) / a) * 180 / Math.PI; fovBas = Math.max(46, Math.min(68, v)); return fovBas; }
@@ -78,9 +78,8 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}) {
     // aldrig under marken: titta också en bit framför ögat (viktigt i sluttningar och liggande)
     ky = Math.max(ky, hojd(kx, kz) + 0.16, hojd(kx + sy * 0.3, kz - cy * 0.3) + 0.13, hojd(kx + sy * 0.6, kz - cy * 0.6) + 0.07);
     kamera.position.set(kx, ky, kz); kamera.rotation.set(b.pitch + rk.p + sky - dod * 0.5, -(b.yaw + rk.y + skx), roll + dod * 0.9, 'YXZ');
-    // Zoomen förstorar världen men inte vapnet: vapnets skala räknas så att siktet ser lika stort ut i alla förstoringar (som vid 1,5×).
-    P.zoom += (I.siktZoom - P.zoom) * (1 - Math.exp(-dt / 0.07)); const z = 1 + (P.zoom - 1) * P.sikt; P.vapenSkala = (1 + 0.5 * P.sikt) / z;
-    const fov = 2 * Math.atan(Math.tan(synfalt() * Math.PI / 360) / z) * 180 / Math.PI; if (Math.abs(kamera.fov - fov) > 0.01) { kamera.fov = fov; kamera.updateProjectionMatrix(); }
+    // Omgivningen zoomar aldrig: förstoringen syns bara inne i siktet (siktbild.js). Vapnet kommer lite närmare när man siktar.
+    P.vapenSkala = 1 + 0.5 * P.sikt; const fov = synfalt(); if (Math.abs(kamera.fov - fov) > 0.01) { kamera.fov = fov; kamera.updateProjectionMatrix(); }
     P.fram.set(sy * Math.cos(b.pitch), Math.sin(b.pitch), -cy * Math.cos(b.pitch));
     return P;
   }

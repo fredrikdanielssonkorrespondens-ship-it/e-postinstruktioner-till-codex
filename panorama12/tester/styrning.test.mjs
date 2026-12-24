@@ -1,5 +1,5 @@
 // Prov av fingerstyrningen (ren logik). Körs med: node tester/styrning.test.mjs
-import { skapaRorelse, farter, backFart, sidFart, kantzon } from '../js/styrning.js';
+import { skapaRorelse, farter, backFart, sidFart, kantzon, vridning, VRID_MAX } from '../js/styrning.js';
 import { I, fart } from '../js/installningar.js';
 let fel = 0, antal = 0; const ok = (v, text) => { antal++; if (!v) { fel++; console.log('FEL:', text); } };
 const nara = (a, b, e = 1e-6) => Math.abs(a - b) < e;
@@ -33,6 +33,10 @@ const kor = (R, s) => { for (let i = 0; i < s * 100; i++) R.uppdatera(0.01); };
   // ett drag åt sidan i mitten vrider kroppen lika långt som fingret går, och rör varken fart eller sidsteg
   { let start = 0, dx = 0; const R2 = skapaRorelse((typ, S2) => { if (typ === 'vrid-start') start++; if (typ === 'vrid') dx += S2.vridDx; }); R2.ner(1, 400, 200, 0); R2.flytt(1, 430, 204); R2.flytt(1, 500, 260); R2.flytt(1, 450, 190); R2.tick(0.2); R2.tick(3); R2.upp(1, 3.1); ok(R2.S.sida === 0 && R2.S.vaxel === 0 && !R2.S.back && start === 1 && dx === 36, 'drag åt sidan vrider: ' + start + ', ' + dx); }
   { let dx = 0; const R2 = skapaRorelse((typ, S2) => { if (typ === 'vrid') dx += S2.vridDx; }); R2.ner(1, 400, 200, 0); R2.flytt(1, 300, 200); R2.upp(1, 0.05); ok(dx === -86, 'ett snabbt svep i ett enda steg vrider också: ' + dx); }
+  // snabbt drag vrider mer. Mest stillastående, nästan inget extra i språng. Samma finger uppåt och neråt tittar, mjukt.
+  for (const [W, H] of [[393, 739], [852, 393]]) { const drag = (ms, v) => { let s = 0; const Q = skapaRorelse((typ, S2) => { if (typ === 'vrid') s += vridning(S2.vridDx, S2.vridFart, W, H, v); }), n = Math.round(ms / 16); Q.ner(1, 100, 200, 0); for (let i = 1; i <= n; i++) Q.flytt(1, 100 + 150 * i / n, 200, i * ms / n / 1000); return s; };
+    const sakta = drag(900, 0), st = drag(110, 0), ga = drag(110, 1.6), spring = drag(110, 3.6); ok(st > 130 && st <= VRID_MAX && sakta < 40, `snabbt drag vänder nästan om: ${st.toFixed(0)}, sakta ${sakta.toFixed(0)}`); ok(st > ga + 30 && ga > spring + 30 && spring < sakta + 20, `mindre extra ju fortare man går: ${ga.toFixed(0)}, ${spring.toFixed(0)}`); }
+  { let u = 0; const Q = skapaRorelse((typ, S2) => { if (typ === 'vrid') u += S2.vridDy; }); Q.ner(1, 100, 300, 0); Q.flytt(1, 140, 310, 0.1); ok(u === 0, 'lite snett drag flyttar inte blicken i höjdled'); Q.flytt(1, 150, 200, 0.2); ok(u === -74 && Q.S.vaxel === 0, 'uppåt under ett sidodrag tittar uppåt: ' + u); }
   // två tryck vid samma kant = snabbare sidsteg så länge det andra hålls
   { const R3 = skapaRorelse(), S3 = R3.S; R3.ner(1, 20, 200, 0, -1); ok(!S3.sidaSnabb, 'första trycket är vanligt'); R3.upp(1, 0.1); R3.ner(1, 20, 200, 0.3, -1); ok(S3.sida === -1 && S3.sidaSnabb, 'andra trycket är snabbt'); kor(R3, 2); ok(nara(S3.vs, -sidFart('sta', true)) && sidFart('sta', true) > 3 * sidFart('sta'), 'snabb sidfart ' + S3.vs); R3.upp(1, 3);
     R3.ner(1, 20, 200, 3.1, -1); ok(!S3.sidaSnabb, 'ett långt håll räknas inte som första tryck'); R3.upp(1, 3.2); R3.ner(1, 830, 200, 3.3, 1); ok(!S3.sidaSnabb, 'andra kanten ger inte snabbt'); R3.upp(1, 3.35); R3.ner(1, 830, 200, 4.2, 1); ok(!S3.sidaSnabb, 'för sent andra tryck'); ok(sidFart('ligg', true) <= I.maxFart * 0.05 + 1e-9, 'liggande aldrig över 5 %'); }

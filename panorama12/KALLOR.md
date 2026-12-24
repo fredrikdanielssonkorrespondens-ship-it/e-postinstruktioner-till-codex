@@ -14,7 +14,7 @@ Spelet ligger därför bara som en privat sida. Red ut "vet inte"-raderna innan 
 | Effektmodulen | `js/delat/effekter_v2d.js`, `effekter_v2d_defs.js` | Studions egen kod, **oförändrad kopia** | Din |
 | Gyrorutan, sensor, vibration | `js/delat/gyrobox.js`, `gyrobox.css`, `sensor.js`, `haptik.js` | Studions egen kod i `gyro-range/shared`, **oförändrad kopia** | Din |
 | M1 Garand (spelarens gevär) | `modeller/garand.glb` | `gyro-range/form/verkstad/data/enheter/m1_garand`. Texturnamnet antyder paketet "Ultimate Low Poly Guns". | Vet inte |
-| Kar98k (fiendens gevär) | `modeller/kar98k.glb` | `gyro-range/assets/vapen/kar98k.glb`. Samma paket som ovan, enligt texturnamnet. | Vet inte |
+| Kar98k (fiendens gevär, och valbart för spelaren) | `modeller/kar98k.glb` | `gyro-range/assets/vapen/kar98k.glb`. Samma paket som ovan, enligt texturnamnet. | Vet inte |
 | Tysk soldat med 16 rörelser | `modeller/soldat_tysk.glb` | `gyro-range/form/verkstad/data/enheter/tysk_infanterist` | Vet inte |
 | Sandsäckar | `modeller/sandsackar.glb` | `gyro-range/panorama/modeller/sack_trench.glb` | Vet inte |
 | Skott och mantelrörelse | `ljud/kar98k_skott.mp3`, `kar98k_bult.mp3`, `springfield_skott.mp3`, `bult_cykel.mp3` | `gyro-range/panorama/ljud` (Panorama från 16 november) | Vet inte |
@@ -22,7 +22,7 @@ Spelet ligger därför bara som en privat sida. Red ut "vet inte"-raderna innan 
 | Explosion och mekanik | `ljud/uppladdad_*.mp3`, `ww2_explosion_mark.mp3` | `gyro-range/vagn-test/ljud` | Vet inte |
 | Titelbilden | `bilder/titel.webp` | Duell-projektets `normandie.webp` | Vet inte |
 | Ikonen för hemskärmen | `bilder/ikon.png` | Ritad i kod för det här spelet | Egen, fri att använda |
-| Händer, rödpunktsikte med zoomratt, kärra, skjutmål, skyltar, brunn, lådor, himmel, gräs, markens form | `js/hander.js`, `js/sikte.js`, `js/rekvisita.js`, `js/himmel.js`, `js/gras.js`, `js/mark.js` | Gjorda i kod för det här spelet | Din |
+| Händer, rödpunktsikte med zoomratt, kikarsikte, kärra, skjutmål, skyltar, brunn, lådor, himmel, gräs, markens form | `js/hander.js`, `js/sikte.js`, `js/kikarsikte.js`, `js/rekvisita.js`, `js/himmel.js`, `js/gras.js`, `js/mark.js` | Gjorda i kod för det här spelet | Din |
 | Three.js r160 med GLTFLoader och BufferGeometryUtils | `js/vendor/` | three.js | MIT |
 
 ## Delar med licensbevis i studions egna anteckningar

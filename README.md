@@ -1,7 +1,7 @@
 # Normandie Panorama 12
 
 Ett provspel för iPhone som körs i webbläsaren. Du är en amerikansk soldat i Normandie 1944.
-Spelet har gyrosikte, fingerstyrning, krypning i tre farter, rödpunktsikte med zoomratt, överblickskarta, handgranat som kastas med telefonen, tolv fiender och en testbana.
+Spelet har gyrosikte, fingerstyrning, krypning i tre farter, tre valbara gevär (rödpunkt, kikarsikte och vanligt sikte), överblickskarta, handgranat som kastas med telefonen, tolv fiender och en testbana.
 
 Det byggdes den 24 december 2026 för att lära, och för att få delar som går att använda i fler spel.
 Arkivet heter som det gör eftersom arbetet började som instruktioner per e-post.
@@ -66,6 +66,9 @@ Delar som är tänkta att användas i fler spel:
 | Fingerstyrning | `js/styrning.js` |
 | Introduktion medan spelet laddar | `js/intro.js` |
 | Sikte med zoomratt | `js/sikte.js` |
+| Kikarsikte | `js/kikarsikte.js` |
+| Zoombild som bara syns i siktet | `js/siktbild.js` |
+| Valbara gevär | `js/vapenlista.js` |
 | Överblickskarta | `js/oversikt.js` |
 | Granatkast med telefonen | `js/kastsving.js` |
 | Inställningar | `js/installningar.js` |

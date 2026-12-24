@@ -22,6 +22,8 @@ export const SCHEMA = [
   { id: 'kantZon', grupp: 'Fingerstyrning', namn: 'Kantzon för sidsteg: så stor del av skärmens bredd på varje sida', varde: 17, min: 8, max: 30, steg: 1, enhet: '%' },
   { id: 'dubbelTid', grupp: 'Fingerstyrning', namn: 'Två tryck vid kanten: längsta tid emellan', varde: 0.35, min: 0.15, max: 0.8, steg: 0.05, enhet: 's' },
   { id: 'vridGrader', grupp: 'Fingerstyrning', namn: 'Vrid kroppen: ett drag över hela skärmen', varde: 90, min: 30, max: 240, steg: 5, enhet: '°' },
+  { id: 'snabbVrid', grupp: 'Fingerstyrning', namn: 'Extra vridning när man drar snabbt (0 = ingen)', varde: 360, min: 0, max: 700, steg: 20, enhet: '°' },
+  { id: 'lutGrader', grupp: 'Fingerstyrning', namn: 'Titta upp och ner: ett drag över hela skärmen', varde: 35, min: 0, max: 90, steg: 5, enhet: '°' },
   { id: 'fingerTitt', grupp: 'Fingerstyrning', namn: 'Sikta med fingret (till höger om mitten) när gyro saknas', varde: true, typ: 'bool' },
   { id: 'tittKanslighet', grupp: 'Fingerstyrning', namn: 'Känslighet när man siktar med fingret', varde: 1, min: 0.3, max: 3, steg: 0.1, enhet: '×' },
   // --- Kollision (steg 1)
@@ -29,10 +31,12 @@ export const SCHEMA = [
   { id: 'vapenTillbaka', grupp: 'Kollision', namn: 'Hur långt geväret dras tillbaka vid hinder', varde: 0.3, min: 0.05, max: 0.5, steg: 0.01, enhet: 'm' },
   { id: 'visaFormer', grupp: 'Kollision', namn: 'Provläge: visa osynliga hinder', varde: false, typ: 'bool' },
   // --- Sikte (steg 3)
+  { id: 'vapen', grupp: 'Sikte', namn: 'Gevär', varde: 'garand', typ: 'val', val: [['garand', 'M1 Garand, rödpunkt'], ['kar98k', 'Kar 98k, kikarsikte'], ['garandjarn', 'M1 Garand, vanligt sikte']] },
   { id: 'prickStorlek', grupp: 'Sikte', namn: 'Röda prickens storlek', varde: 3, min: 1.5, max: 8, steg: 0.5, enhet: 'px' },
   { id: 'prickLjus', grupp: 'Sikte', namn: 'Röda prickens ljusstyrka', varde: 1, min: 0.4, max: 2, steg: 0.1, enhet: '×' },
   { id: 'nollAvstand', grupp: 'Sikte', namn: 'Siktet är inskjutet på', varde: 100, min: 25, max: 300, steg: 25, enhet: 'm' },
-  { id: 'siktZoom', grupp: 'Sikte', namn: 'Förstoring när man siktar (ratten)', varde: 1.5, min: 1, max: 4, steg: 0.1, enhet: '×' },
+  { id: 'siktZoom', grupp: 'Sikte', namn: 'Förstoring i rödpunktsiktet (ratten)', varde: 1.5, min: 1, max: 4, steg: 0.1, enhet: '×' },
+  { id: 'kikarZoom', grupp: 'Sikte', namn: 'Förstoring i kikarsiktet (ratten)', varde: 4, min: 2, max: 8, steg: 0.1, enhet: '×' },
   { id: 'kulfall', grupp: 'Sikte', namn: 'Kulan faller med avståndet', varde: true, typ: 'bool' },
   // --- Handgranat (steg 4)
   { id: 'granatKastFart', grupp: 'Handgranat', namn: 'Kastfart utan gyro', varde: 15, min: 8, max: 22, steg: 0.5, enhet: 'm/s' },

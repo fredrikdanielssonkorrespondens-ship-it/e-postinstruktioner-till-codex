@@ -1,7 +1,25 @@
-# Rapport – Normandie Panorama 12, provversion 5
+# Rapport – Normandie Panorama 12, provversion 6
 
 Byggd av Claude på Fredriks uppdrag, 24 december 2026, efter instruktionen "del 3" och tillägget.
-Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 är inte provad på en telefon än.
+Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 är inte provad på en telefon än.
+
+## Version 6 – snabb vridning, tre gevär och zoom bara i siktet
+
+### FUNGERAR (provat här)
+- **Snabbt drag åt sidan vrider mer.** Samma korta svep (150 punkter, telefonen upprätt): långsamt 31°. Snabbt 156° stillastående, 106° när man går och 44° när man springer. Ett drag vrider aldrig mer än 175°.
+- **Titta upp och ner med fingret:** börja dra åt sidan och för samma finger uppåt eller neråt. Rörelsen är liten och mjuk. Snabba drag ger inget extra. Drag som börjar rakt uppåt eller neråt betyder fortfarande gå och backa.
+- **Drag tolkas rätt även när bilden hackar.** Förut kunde ett sidodrag då bli "gå framåt".
+- **Zoomen förstorar bara bilden i siktet.** Omgivningens synfält är lika stort före och efter zoom (68° upprätt, 53° liggande).
+- **Tre gevär att välja mellan:** M1 Garand med rödpunkt (zoom 1–4), Kar 98k med kikarsikte (zoom 2–8, fanns i Panorama från november) och M1 Garand med vanligt sikte. Tryck på ammunitionen uppe till höger, eller Meny → Välj gevär.
+- Alla tre träffar mitt i på 100 m. Varje gevär minns sin egen ammunition. Slutstycket på Kar 98k dras för hand efter varje skott.
+
+### BRA ATT VETA
+- Kikarsiktet är byggt i kod. Springfield med 6× är inte med: modellen finns inte i spelets filer.
+- Ringsiktet och kornet är gjorda större än i verkligheten, annars syns de inte på en telefon.
+
+### INTE TESTAT
+- **Hur mjukt spelet flyter när man siktar.** Världen ritas två gånger då, så det blir ungefär 80 % mer att rita. Det syns bara på en riktig telefon.
+- **Om den snabba vridningen känns lagom.** Värdet går att ändra.
 
 ## Version 5 – vrida kroppen, karta, zoomratt och riktigt granatkast
 
@@ -179,7 +197,7 @@ Alla tre hade sett rätt ut i en rapport som bara byggde på automatiska prov. D
 
 ## Återbruk – vad provet visade
 - **Återanvänt oförändrat:** studions effektmodul och gyroruta. De fungerade, men effektmodulen kräver att bilden läses in på ett visst sätt. Det stod ingenstans. Skriv in det i modulens beskrivning.
-- **Nya delar som kan användas igen:** frågan om gyro (`js/gyrolov.js`, ny i version 2), vägen från en app till Safari (`js/tillsafari.js`, ny i version 3), överblickskarta (`js/oversikt.js`) och kast med telefonen (`js/kastsving.js`), nya i version 5, egen länk med låst paket (`js/paket.js`, `js/egenlank.js` och `verktyg/bygg_lank.mjs`, nya i version 4), kollision (`js/kollision.js`), fingerstyrning (`js/styrning.js`), introduktion (`js/intro.js`), sikte med rattar (`js/sikte.js`), inställningar (`js/installningar.js`), soldatens rörelselista (`js/klippkarta.js`) och testbanan.
+- **Nya delar som kan användas igen:** frågan om gyro (`js/gyrolov.js`, ny i version 2), vägen från en app till Safari (`js/tillsafari.js`, ny i version 3), zoombild i sikten (`js/siktbild.js`) och vapenlista (`js/vapenlista.js`), nya i version 6, överblickskarta (`js/oversikt.js`) och kast med telefonen (`js/kastsving.js`), nya i version 5, egen länk med låst paket (`js/paket.js`, `js/egenlank.js` och `verktyg/bygg_lank.mjs`, nya i version 4), kollision (`js/kollision.js`), fingerstyrning (`js/styrning.js`), introduktion (`js/intro.js`), sikte med rattar (`js/sikte.js`), inställningar (`js/installningar.js`), soldatens rörelselista (`js/klippkarta.js`) och testbanan.
 - De räknas som återanvändbara först när de har fungerat i ett spel till.
 
 ## Alla värden du kan ändra (Meny → Inställningar)
@@ -207,6 +225,8 @@ Alla tre hade sett rätt ut i en rapport som bara byggde på automatiska prov. D
 - Kantzon för sidsteg: så stor del av skärmens bredd på varje sida: 17 %
 - Två tryck vid kanten: längsta tid emellan: 0,35 s (ny i version 5)
 - Vrid kroppen: ett drag över hela skärmen: 90° (ny i version 5)
+- Extra vridning när man drar snabbt: 360° (ny i version 6)
+- Titta upp och ner: ett drag över hela skärmen: 35° (ny i version 6)
 - Sikta med fingret (till höger om mitten) när gyro saknas: på
 - Känslighet när man siktar med fingret: 1 ×
 
@@ -216,10 +236,12 @@ Alla tre hade sett rätt ut i en rapport som bara byggde på automatiska prov. D
 - Provläge: visa osynliga hinder: av
 
 **Sikte**
+- Gevär: M1 Garand, rödpunkt (ny i version 6)
 - Röda prickens storlek: 3 px
 - Röda prickens ljusstyrka: 1 ×
 - Siktet är inskjutet på: 100 m
-- Förstoring när man siktar (ratten): 1,5 ×
+- Förstoring i rödpunktsiktet (ratten): 1,5 ×
+- Förstoring i kikarsiktet (ratten): 4 × (ny i version 6)
 - Kulan faller med avståndet: på
 
 **Handgranat**
@@ -254,4 +276,4 @@ Alla tre hade sett rätt ut i en rapport som bara byggde på automatiska prov. D
 - Ljudvolym: 0,8 ×
 - Visa bilder per sekund: av
 
-Antal värden: 52
+Antal värden: 56

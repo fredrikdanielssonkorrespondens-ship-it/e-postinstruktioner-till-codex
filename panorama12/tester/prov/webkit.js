@@ -30,6 +30,7 @@ const vanta = ms => new Promise(r => setTimeout(r, ms));
     for (let i = 1; i <= 10; i++) { await kor('__m.vinklar.alpha -= 2'); await vanta(60); } await vanta(1500); const c = await lage(); console.log('vred telefonen 20° åt höger → siktet', (c[0] - a[0]).toFixed(2) + '°', '| höjd', (c[1] - a[1]).toFixed(2) + '°'); await bild('3_vridit');
     await kor("__p12.handling ? __p12.handling('sikta') : 0"); await vanta(1500); await bild('4_sikta'); await kor("__p12.handling('eld')"); await vanta(500);
     console.log('ljud:', JSON.stringify(await kor("const l = __p12.ljud; return l ? { igang: l.igang, laddade: l.laddade } : 'ej åtkomligt'")), '| skott kvar:', await kor("return document.getElementById('ammoSkott').textContent"));
+    await kor("__p12.valjVapen('kar98k')"); await vanta(2500); await kor("if (!__p12.vapen.T.sikta) __p12.handling('sikta')"); await vanta(2500); await bild('5_kikare'); console.log('kikarsikte:', JSON.stringify(await kor('return [__p12.vapen.id, __p12.vapen.T.ads, __p12.siktbild.fov, __p12.siktbild.trianglar]')));
     console.log('bilder per sekund här (mjukvarugrafik):', await kor("return __p12.fps || null")); const fel = await kor('return __fel'); console.log(fel.length ? 'SIDANS FEL:\n' + [...new Set(fel)].slice(0, 12).join('\n') : 'inga fel på sidan'); await api('DELETE', s); slut(0);
   } catch (e) { console.log('AVBRÖTS:', e.message); slut(1); }
 })();
