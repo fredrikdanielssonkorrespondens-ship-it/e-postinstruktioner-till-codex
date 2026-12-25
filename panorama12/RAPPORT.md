@@ -46,6 +46,13 @@ murar, en ruin på en kulle och två små byar, 120 × 200 meter. Byn är kvar o
 Miljöchattens leverans var 107 MB. Ompackad väger banan 21 MB: modellerna har bara sin form, och varje bild ligger en gång.
 Mätt i datorn från åtta platser: 64–121 ritanrop och 86 000–137 000 trianglar per bild (gränserna att börja med är 150 och 300 000).
 
+### Bilder från kontrollen
+- `dokument/falt_telefon.jpg`: sex platser på Fältet i telefonens storlek (liggande).
+- `dokument/falt_sikte_155m.jpg`: motspelaren på 155 meters håll genom kikarsiktet.
+- `dokument/falt_banval.jpg`: startsidan med knapparna för banval, liggande och stående.
+
+Bilderna är ritade i en dator utan grafikkort. De visar ljus, färg och innehåll, men säger ingenting om bildflytet på en telefon.
+
 ### Inställningar för Fältet
 - Mjukt himmelsljus (Fältet): **på** (Meny → Inställningar → Bild och ljud)
 - Bildkvalitet Låg halverar banans ytkartor. Mellan och Hög visar dem hela.
