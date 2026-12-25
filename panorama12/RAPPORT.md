@@ -1,7 +1,76 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3c)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3d)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 3d – fåglar som blir skrämda
+
+Byggt och utlagt 25 december 2026 (kod: `main` a69813c och e867189, sidan: `gh-pages` 6e55873, bara mappen `panorama12/prov/`). Ligger på samma provlänk som förut. **Version 7 och Duell 1 är orörda** (kontrollsummorna på den levande sidan är desamma som före).
+Här ligger svaret på kommentar 43: fåglar som blir skrämda.
+
+### FUNGERAR (provat här, i dator)
+- **Det finns fåglar på Fältet:** två höns och en tupp på bygatan i var by, och tre flockar med tre kråkor: på landsvägens grus norr om södra byn,
+  i hjulspåren upp mot ruinen på kullen, och på landsvägen söder om norra byn. Femton fåglar i allt.
+- **Hönsen** står, går och pickar. Av ett skott inom 25 meter springer de undan en bit, bort från skytten, och går sedan hem igen. Kliver man nära går de åt sidan.
+  De går inte genom murar och hus (provat med en mur tvärs över gatan).
+- **Kråkorna** sitter på marken och småhoppar. De lyfter av ett skott inom 25 meter, en kula som slår ner inom 6 meter, en granat inom 40 meter,
+  och när någon går närmare än 7 meter. De lyfter efter varandra inom en knapp sekund, stiger och flyger bort från det som skrämde dem.
+  Efter 50–90 sekunder kommer de tillbaka och landar på samma plats, men inte medan någon står inom 18 meter från den.
+- **Soldater skrämmer fåglarna på samma sätt som du gör.** Det gäller datorstyrda soldater och motspelaren i tvåspelarläget.
+  En flock som lyfter visar alltså var någon rör sig. Provat: en datorstyrd soldat som ställdes vid flocken på kullen fick den att lyfta,
+  och flocken kom inte tillbaka så länge soldaten stod kvar. Döda och dolda soldater skrämmer inte. Också andras skott skrämmer.
+- **Kråkor i luften ritas på upp till 170 meters håll** (på marken 70 meter). På bild: två kråkor i luften syns tydligt i kikaren i 10 gånger på 82–88 meter.
+- **Kråkorna syns nu.** I första utkastet stod de i ett dike bland tuvor och gick inte att se. Nu sitter de på grus och i hjulspår, valt på bild i spelet.
+  De var också blågrå i stället för svarta, för att fjädrarna speglade himlen för mycket. Det är rättat.
+- **Fåglarna står på marken:** störst avstånd till marken 5 millimeter, och ingen stod i något hinder (provat i webbläsaren på alla femton).
+- **Kostnad i datorn:** 10 ritanrop och 5 700 trianglar till med sex fåglar i bild (128 mot 118 ritanrop, 107 098 mot 101 429 trianglar på bygatan).
+  Som mest ritas tolv fåglar samtidigt, ungefär 15 ritanrop och 9 000 trianglar. Avstängda kostar de ingenting.
+- **Går att stänga av i menyn** medan man spelar. Ny omgång ställer tillbaka alla fåglar på sina platser.
+- **Namnet på utgåvan** är "Spela ensam · provversion 3d". Står det något annat har telefonen kvar den gamla sidan: ladda om.
+- **Prov:** alla 22 enhetsprov gröna. Hela provrundan på utvecklingssidan utan fel: byns 19 delar, 17 delar till (banbyte, banval, dueller mellan två fönster, spela ensam, sikten), skottmärken, ork, vind, kikarsiktet och de två fågelscenerna.
+- **Den byggda sidan, med nyckeln:** 21 delar utan fel: start stående och liggande, minnesvakten, dueller mellan två fönster på Byn och Fältet, spela ensam (anfall, uppvärmning, regel, bilder), Fältets bilder och sikte, helskärmssiktet, ork, vind, kikarsiktet i 10 gånger, byn på långt håll, skottmärken och de två fågelscenerna. Nio av delarna skrev en felrad om mötesplatsen, som inte går att nå härifrån (känt sedan förut, inget fel i spelet).
+- **Den levande länken, öppnad som en telefon:** startsidan visar "Spela ensam · provversion 3d", spelet startar på Fältet och visar "Uppvärmning: 3 kvar av 3", inga fel i konsolen. Filerna på sidan är samma som de som provades (kontrollsummor).
+
+### FUNGERAR INTE eller är svagt
+- **Fåglarna hörs inte.** Inget kraxande, inga vingar och inget kackel i den här versionen. Ljuden finns hos ljudchatten och kommer med samordnarens ljudpaket.
+- **Utan kikare syns en kråka på 80 meter knappt:** den är någon bildpunkt stor i datorns bild. På telefonens skarpare skärm blir den större, men det har jag inte sett.
+- **Bakom trädkronor syns de inte.** Från vägen i söder mot flocken i norr (120 meter) var kråkorna skymda av löv, också i kikaren.
+- **Varje telefon räknar sina egna fåglar.** I tvåspelarläget skräms de av samma händelser hos båda, men de lyfter inte i exakt samma ögonblick och flyger inte exakt samma väg.
+- **Fåglarna går inte att skjuta.** En kula går rakt igenom dem. De skräms bara.
+- **Kråkorna har två rörelser:** sitta och flyga. De pickar inte och går inte, de hoppar korta bitar. Hönsen har fler rörelser.
+- **Kråkorna sitter på vägen där man går.** Den som går landsvägen skrämmer upp alla tre flockarna i tur och ordning. Det är tänkt så, men det kan bli för mycket.
+- **Fåglarna finns bara på Fältet.** Den gamla byn har inga. Nya banor får fåglar när platser har valts för dem (`FAGELPLATSER` i `js/fagelregler.js`).
+- **Det som stod under provversion 3, 3b och 3c gäller fortfarande.**
+
+### INTE TESTAT
+- **Ingenting av det nya på en riktig telefon:** hur fåglarna ser ut i rörelse, om de syns lagom, och bildflytet med dem.
+- **Rörelserna har jag bara sett som stillbilder.** Om vingslagen och hönsens gång ser naturliga ut går inte att bedöma härifrån.
+- **Två riktiga telefoner mot varandra.** Att motspelaren skrämmer fåglarna är provat med en soldat som flyttades i provet, inte i en riktig match.
+- Den öppna mötesplatsen och reservvägen för förbindelsen går inte att nå härifrån (som förut).
+
+### Väntar på Fredriks ja, används i provversionen
+- **Fåglarna i spelet.** Samordningschatten har meddelat att Fredrik har godkänt kråkan, hönan och tuppen på bild (jag har inte själv sett svaret).
+  Var de står, hur de beter sig och hur de ser ut i spelets ljus har Fredrik inte sett.
+- **Att soldater skrämmer fåglarna och att flockar syns på långt håll** är mina tillägg. De stod inte i kommentaren.
+
+### Inställningar som är nya
+| Inställning (i menyn) | Värde nu | Går att ställa |
+|---|---|---|
+| Bild och ljud → Fåglar som blir skrämda (Fältet) | På | På eller Av |
+
+I koden, inte i menyn (`FAGLAR` i `js/fagelregler.js`): skott skrämmer inom 25 m, kula inom 6 m, granat inom 40 m, steg inom 7 m (kråkor) och 1,6 m (höns),
+kråkorna är borta 50–90 s och landar inte medan någon står inom 18 m, de ritas inom 70 m på marken och 170 m i luften, högst 12 åt gången,
+kråkorna håller sig inom 1,8 m från sin plats och hönsen inom 3,2 m, och fjädrarnas spegling är 0,3 (kråka) och 0,4 (höns). Platserna står i `FAGELPLATSER`.
+
+### Storlek
+| | Provversion 3c | Provversion 3d |
+|---|---|---|
+| Spelets kod | 1,24 MB | 1,25 MB |
+| Modeller, bilder och ljud | 12,3 MB | 13,0 MB |
+| Banan Fältet (hämtas bara när den spelas) | 25,2 MB | 25,2 MB (oförändrad) |
+
+### Källor
+Kråkan: "Raven" av Teh_Bucket. Hönan och tuppen: "Chicken (animated)" och "Rooster (Animated)" av Čestmír Dammer (CDmir). Alla tre är CC0 från OpenGameArt, ur studions bibliotek. Se `KALLOR.md`.
 
 ## Provversion 3c – vind på Fältet och skarpare kikarsikte
 
