@@ -73,11 +73,16 @@ export function skapaEffekter(THREE, scen, kamera, renderer, atlas, kvalitet) {
   const hylsGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.062, 8), hylsMat = new THREE.MeshStandardMaterial({ color: 0xc9a24e, roughness: 0.35, metalness: 1, envMapIntensity: 1.2 });
   const hylsor = []; for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(hylsGeo, hylsMat); m.visible = false; m.frustumCulled = false; scen.add(m); hylsor.push({ m, v: new THREE.Vector3(), t: 9, s: new THREE.Vector3() }); }
   function hylsa(pos, hoger, uppat, fram) { const h = hylsor.reduce((a, b) => b.t > a.t ? b : a); h.t = 0; h.m.position.copy(pos); h.v.copy(hoger).multiplyScalar(2.3 + Math.random() * 0.8).addScaledVector(uppat, 1.9 + Math.random() * 0.6).addScaledVector(fram, -0.5 + Math.random()); h.s.set(Math.random() * 22, Math.random() * 22, Math.random() * 22); h.m.visible = true; }
+  // ytan: spelet kopplar in en funktion som letar upp den riktiga ytan där kulan träffar och lägger ett skottmärke där (js/skottmarken.js).
+  // Den svarar var dammet ska komma och vilken sorts damm det blir, eller null: då blir allt som kollisionen säger.
+  let ytan = null;
   function traff(material, pos, normalV, anflyg) {
+    let n = normalV || upp, p = pos;
+    if (ytan && I.skottmarkenPa) { const y = ytan(material, pos, n, anflyg); if (y) { p = y.pos; n = y.normal; if (y.fx) material = y.fx; } }
     if (!I.traffEffektPa) material = 'jord';
     const m = material === 'lov' ? null : material; if (!m) return;
-    tr.copy(normalV || upp); if (anflyg) { const d = anflyg.dot(tr); tr.multiplyScalar(1.4).addScaledVector(anflyg, 0.5).addScaledVector(normalV || upp, -d * 0.5).normalize(); }      // lite åt det håll kulan studsar
-    fx.spela('p12_traff', { material: m, pos: tp.copy(pos).addScaledVector(normalV || upp, 0.03), riktning: tr, storlek: I.traffStorlek });
+    tr.copy(n); if (anflyg) { const d = anflyg.dot(tr); tr.multiplyScalar(1.4).addScaledVector(anflyg, 0.5).addScaledVector(n, -d * 0.5).normalize(); }      // lite åt det håll kulan studsar
+    fx.spela('p12_traff', { material: m, pos: tp.copy(p).addScaledVector(n, 0.03), riktning: tr, storlek: I.traffStorlek });
   }
   function mynning(pos, riktning) { fx.spela('mynningsflamma', { pos, riktning, kaliber_mm: 7.62 }); }
   function granat(pos, underlag) { FX_V2.effekter.p12_granat.budget.max_partiklar = I.granatMaxPartiklar; fx.spela('p12_granat', { pos, underlag, tak: I.granatMaxPartiklar, storlek: I.granatStorlek }); tryckvag(pos); }
@@ -86,5 +91,5 @@ export function skapaEffekter(THREE, scen, kamera, renderer, atlas, kvalitet) {
     for (const v of vagor) { if (v.t > 1) continue; v.t += dt; const a = v.t / 0.42; if (a >= 1) { v.ring.visible = v.skal.visible = false; v.t = 9; continue; } const r = 0.6 + 15 * (1 - Math.pow(1 - a, 2.2)); v.ring.scale.set(r, 1, r); v.ring.material.opacity = 0.5 * (1 - a) * (1 - a); const sa = v.t / 0.14; v.skal.visible = sa < 1; if (sa < 1) { const sr = 0.5 + 7 * sa; v.skal.scale.set(sr, sr * 0.75, sr); v.skal.material.opacity = 0.1 * (1 - sa); } }
     for (const h of hylsor) { if (h.t > 2) continue; h.t += dt; if (h.t > 1.2) { h.m.visible = false; h.t = 9; continue; } h.v.y -= 9.81 * dt; h.m.position.addScaledVector(h.v, dt); const g = hojd(h.m.position.x, h.m.position.z) + 0.01; if (h.m.position.y < g) { h.m.position.y = g; if (!h.landat) { h.landat = true; h.v.multiplyScalar(0.25); h.v.y = Math.abs(h.v.y) * 0.3; } else { h.v.set(0, 0, 0); h.s.set(0, 0, 0); } } else h.landat = h.landat && h.t > 0.05; h.m.rotation.x += h.s.x * dt; h.m.rotation.y += h.s.y * dt; h.m.rotation.z += h.s.z * dt; if (h.t < dt * 1.5) h.landat = false; }
   }
-  return { fx, traff, mynning, granat, tryckvag, hylsa, uppdatera, statistik: () => fx.statistik ? fx.statistik() : null };
+  return { fx, traff, mynning, granat, tryckvag, hylsa, uppdatera, statistik: () => fx.statistik ? fx.statistik() : null, set ytan(f) { ytan = f; }, get ytan() { return ytan; } };
 }

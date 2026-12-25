@@ -17,6 +17,7 @@ import { skapaSiktbild } from './siktbild.js';
 import { VAPEN } from './vapenlista.js';
 import { skapaGranater } from './granat.js';
 import { skapaEffekter } from './effekter.js';
+import { skapaSkottmarken } from './skottmarken.js';
 import { skapaLjud, VIN } from './ljud.js';
 import { skapaSoldater } from './soldat.js';
 import { skapaIntro, harSettIntro } from './intro.js';
@@ -47,7 +48,7 @@ if (vakt) vakt.framme();                          // tas bort igen när sidan g�
 const kval = { ...(KVALITET[I.kvalitet] || KVALITET.mellan) };
 if (vakt && vakt.steg >= 1) kval.banbilder = 0.5; if (vakt && vakt.steg >= 2) kval.banfarg = 0.5;
 let lage = 'start', redo = false, villStarta = false, t = 0, forraMs = 0, skalning = 1, lada = null, wake = null;
-let varld, spelare, vapen, granater, fx, soldater, scen, P, oversikt, siktbild, vridTot = 0, sving = skapaKastsving(), kastLas = 0, kastTips = 0, svingStor = false, aktivAxel = 'sida', axelT = 0, forraRa = [0, 0], dodT = -1, natspel = null;
+let varld, spelare, vapen, granater, fx, marken = null, soldater, scen, P, oversikt, siktbild, vridTot = 0, sving = skapaKastsving(), kastLas = 0, kastTips = 0, svingStor = false, aktivAxel = 'sida', axelT = 0, forraRa = [0, 0], dodT = -1, natspel = null;
 
 const hud = skapaHud({ vid: handling });
 let renderer;
@@ -69,7 +70,7 @@ function framsteg(text) { const a = redo ? 1 : Math.min(0.97, laddare.andel * 0.
 ljud.hamta();
 const iByn = (sort, fil) => BY ? laddare[sort](fil) : Promise.resolve(null);       // byns egna filer hämtas inte på andra banor
 const resurser = Promise.all([iByn('glb', 'modeller/natur.glb'), iByn('json', 'modeller/natur.json'), iByn('glb', 'modeller/sandsackar.glb'), laddare.glb('modeller/garand.glb'), laddare.glb('modeller/soldater_tyska.glb'), laddare.glb('modeller/kar98k.glb'),
-  iByn('textur', 'texturer/mark/ang.webp'), iByn('textur', 'texturer/mark/grus.webp'), iByn('textur', 'texturer/mark/forna.webp'), laddare.textur('texturer/fx/fx_atlas.webp'), laddare.glb('modeller/garand.glb'), laddare.glb('modeller/kar98k.glb'), laddare.glb('modeller/kar98k.glb'), laddare.glb('modeller/kar98k.glb'), laddare.glb('modeller/mg42.glb'), laddare.glb('modeller/mg42.glb')]);      // de sex sista: egna exemplar till spelaren, och kulsprutan i nästet
+  iByn('textur', 'texturer/mark/ang.webp'), iByn('textur', 'texturer/mark/grus.webp'), iByn('textur', 'texturer/mark/forna.webp'), laddare.textur('texturer/fx/fx_atlas.webp'), laddare.glb('modeller/garand.glb'), laddare.glb('modeller/kar98k.glb'), laddare.glb('modeller/kar98k.glb'), laddare.glb('modeller/kar98k.glb'), laddare.glb('modeller/mg42.glb'), laddare.glb('modeller/mg42.glb'), laddare.textur('texturer/marken/skotthal_a_1024.webp'), laddare.json('texturer/marken/skotthal_a.json')]);      // de sex före skottmärkena: egna exemplar till spelaren, och kulsprutan i nästet. Sist: arket med skottmärken och dess mått
 const banfiler = BY ? Promise.resolve(null) : laddaBandata(laddare, BANINFO); banfiler.catch(() => {});      // felet tas om hand i bygg()
 const tva = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
@@ -86,13 +87,19 @@ function smallar(dt) {
 }
 
 async function bygg() {
-  const [natur, naturIndex, sandsackar, garand, soldat, kar98k, ang, grus, forna, atlas, garandjarn, egenKar, springfield, enfield, mg42, nastet] = await resurser, bandata = await banfiler;
+  const [natur, naturIndex, sandsackar, garand, soldat, kar98k, ang, grus, forna, atlas, garandjarn, egenKar, springfield, enfield, mg42, nastet, markbild, markdata] = await resurser, bandata = await banfiler;
   if (BY ? !natur || !naturIndex : !bandata) { hud.fel('Banans modeller kunde inte hämtas. Kontrollera nätet och ladda om sidan.'); return; }
   framsteg('Bygger banan …'); await tva();
   varld = BY ? skapaVarld(THREE, renderer, { natur, naturIndex, sandsackar, tex: { ang, grus, forna }, laddaTextur: laddare.laddaTextur }, kval) : await skapaBanvarld(THREE, renderer, { data: bandata, laddare, info: BANINFO, himmel: !HIMMEL_AV }, kval); scen = varld.scen; scen.add(kamera);
   await tva();
   spelare = skapaSpelare(THREE, varld.K, R, blick, kamera, spelarHandelse, varld.plats || null); P = spelare.P;
   fx = skapaEffekter(THREE, scen, kamera, renderer, atlas, kval.namn);
+  // Skottmärken: sitter på den riktiga ytan, inte på kollisionens låda. På Fältet läses husens och murarnas finaste nivå, i byn allt som är byggt.
+  if (markdata && markdata.grupper && markbild.image && markbild.image.width > 8) {
+    marken = skapaSkottmarken(THREE, { scen, bild: markbild, data: markdata, max: I.skottmarkenMax, storlek: () => I.skottmarkeStorlek });
+    if (varld.falt && varld.falt.fasta) varld.falt.fasta((m, M) => marken.laggTillMesh(m, M)); else for (const g of Object.values(varld.omr)) marken.samla(g);
+    fx.ytan = marken.traff;
+  }
   siktbild = skapaSiktbild(THREE, { renderer, scen, kamera });
   vapen = skapaVapen(THREE, { siktbild, kamera, K: varld.K, spelare, R, blick, modeller: { garand, garandjarn, kar98k: egenKar, springfield, enfield, mg42 }, fx, ljud, vid: vapenHandelse });
   granater = skapaGranater(THREE, { scen, kamera, K: varld.K, spelare, R, vapen, fx, ljud, vid: granatHandelse });
@@ -486,7 +493,7 @@ requestAnimationFrame(ms => { forraMs = ms; requestAnimationFrame(bild); });
 
 // ---------- provkrokar (bara med ?prov i adressen): används för automatiska prov och bilder ----------
 function provkrokar() {
-  window.__p12 = { THREE, siktbild, valjVapen, renderer, kamera, R, blick, ljud, laddare, I, hud, handling, sving, get varld() { return varld; }, get spelare() { return spelare; }, get vapen() { return vapen; }, get granater() { return granater; }, uppdrag, get soldater() { return soldater; }, get fx() { return fx; }, get t() { return t; },
+  window.__p12 = { THREE, siktbild, valjVapen, renderer, kamera, R, blick, ljud, laddare, I, hud, handling, sving, get varld() { return varld; }, get spelare() { return spelare; }, get vapen() { return vapen; }, get granater() { return granater; }, uppdrag, get soldater() { return soldater; }, get fx() { return fx; }, get marken() { return marken; }, get t() { return t; },
     starta() { harBorjat = true; provStyrd = true; startaSpel(); }, kor(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) steg(dt); rita(); return renderer.info.render; }, stega(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) steg(dt); },
     stall(x, z, yaw = 0, pitch = 0) { P.x = x; P.z = z; blick.sattRiktning(yaw, pitch); }, bana(n) { bytBana(n); }, NAT, BANA, vakt, kval, get natspel() { return natspel; }, get ensam() { return ensam; }, get ENSAM() { return ENSAM; }, valjEnsam, valjDuell, nyOmgang, fri(pa = true) { provStyrd = !pa; } };
 }

@@ -62,6 +62,9 @@ export const SCHEMA = [
   { id: 'kastbanaPa', grupp: 'Förbättringar', namn: '4. Svag båge som visar var granaten landar', varde: true, typ: 'bool' },
   { id: 'rekylPa', grupp: 'Förbättringar', namn: '5. Rekyl i bilden', varde: true, typ: 'bool' },
   { id: 'rekylStyrka', grupp: 'Förbättringar', namn: '5. Rekylens styrka', varde: 1, min: 0, max: 2, steg: 0.05, enhet: '×' },
+  { id: 'skottmarkenPa', grupp: 'Förbättringar', namn: '6. Skottmärken i väggar, murar, trä och plåt', varde: true, typ: 'bool' },
+  { id: 'skottmarkeStorlek', grupp: 'Förbättringar', namn: '6. Skottmärkenas storlek', varde: 1, min: 0.5, max: 1.6, steg: 0.1, enhet: '×' },
+  { id: 'skottmarkenMax', grupp: 'Förbättringar', namn: '6. Högsta antal skottmärken (gäller nästa gång spelet startas)', varde: 96, min: 24, max: 192, steg: 24, enhet: 'st' },
   // --- Spel
   { id: 'fiendeTraff', grupp: 'Spel', namn: 'Hur bra fienden skjuter', varde: 1, min: 0, max: 2, steg: 0.1, enhet: '×' },
   { id: 'fiendeTakt', grupp: 'Spel', namn: 'Tid mellan fiendernas skott (de turas om)', varde: 1.6, min: 0.2, max: 4, steg: 0.1, enhet: 's' },

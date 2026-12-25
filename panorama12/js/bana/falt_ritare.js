@@ -84,7 +84,7 @@ export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45
         m.userData.kastar = m.castShadow = i < 2 && kastar(namn) && !(i && /byggdelar/.test(o.material.name)); m.receiveShadow = true; m.userData.roll = 'fast'; m.userData.himmelTathet = /buske|ormbunke|nassla|bjornbar/.test(namn) ? 0.4 : namn.startsWith('trad/') ? bana.lovTathet || 0.5 : 1; grupp.add(m); meshar.push(m);
       });
       if (!meshar.length) throw Error(`falt_ritare: ${namn}_lod${i}.glb gav inget att rita`);
-      q.niva[i] = { attr, ton, meshar, n: 0 }; const r = new THREE.Box3().setFromObject(rot).getBoundingSphere(new THREE.Sphere()); if (r.radius > q.sfar.radius) q.sfar.copy(r);
+      q.niva[i] = { attr, ton, meshar, n: 0, rot }; const r = new THREE.Box3().setFromObject(rot).getBoundingSphere(new THREE.Sphere()); if (r.radius > q.sfar.radius) q.sfar.copy(r);
     }
   }
   for (const s of saker) { s.q = sorter.get(s.sort); s.mitt = s.q.sfar.center.clone().applyMatrix4(s.M); s.r = s.q.sfar.radius * s.s; }
@@ -112,6 +112,12 @@ export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45
     valj.avstand = s => Math.hypot(s.x - kx, s.z - kz); fyll(valj);      // en modell som bara står långt bort ritas inte i skuggan
   }
   return { grupp, uppdatera, antal: saker.length,
+    // Spelchattens tillägg, till skottmärkena (js/skottmarken.js): varje fast modell i sin finaste nivå och var den står. cb(mesh, matris).
+    // Instanserna ritas med platsens matris rakt på geometrin, så den matrisen gäller också här.
+    fasta(cb) {
+      for (const s of saker) { if (s.min > 1) continue; const n = s.q.niva[s.min]; if (n && n.rot) n.rot.traverse(o => { if (o.isMesh) cb(o, s.M); }); }      // bakgrunden hoppas över
+      grupp.updateMatrixWorld(true); for (const l of lodar) { const o = l.levels[0] && l.levels[0].object; if (o) o.traverse(m => { if (m.isMesh) cb(m, m.matrixWorld); }); }
+    },
     // alla fasta saker på banan i nivå 1, till bakningen av himmelsljuset. Kör uppdatera(kamera, true) efteråt.
     tillBakning() { fyll(s => s.min ? -1 : Math.min(1, s.avstand.length - 1)); },
     allaINiva(n) { fyll(s => Math.max(s.min, Math.min(n, s.avstand.length - 1))); } };
