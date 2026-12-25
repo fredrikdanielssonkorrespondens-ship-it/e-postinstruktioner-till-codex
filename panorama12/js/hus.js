@@ -89,7 +89,7 @@ export function byggHus(THREE, B, def, markY, kollision) {
 }
 // Material till hus och rekvisita.
 export function skapaHusmaterial(THREE, laddaTextur, renderer) {
-  const an = Math.min(4, renderer.capabilities.getMaxAnisotropy()), cache = new Map();
+  const an = Math.min(8, renderer.capabilities.getMaxAnisotropy()), cache = new Map();        // väggar ses ofta snett och på långt håll (kikarsiktet)
   const tex = (namn, farg = true) => { const t = laddaTextur('texturer/hus/' + namn + '.webp'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = an; if (farg) t.colorSpace = THREE.SRGBColorSpace; return t; };
   const foto = (namn, o = {}) => new THREE.MeshStandardMaterial({ map: tex(namn + '_farg'), normalMap: o.utanNormal ? null : tex(namn + '_normal', false), roughness: o.grovhet ?? 0.92, metalness: 0, envMapIntensity: 0.3, color: o.farg ?? 0xffffff, side: o.dubbel ? THREE.DoubleSide : THREE.FrontSide });
   const slat = (farg, grovhet = 0.85, metall = 0, env = 0.35) => new THREE.MeshStandardMaterial({ color: farg, roughness: grovhet, metalness: metall, envMapIntensity: env });

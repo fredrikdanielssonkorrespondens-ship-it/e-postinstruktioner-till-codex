@@ -7,7 +7,7 @@ import { skapaKikarsikte } from './kikarsikte.js';
 import { VAPEN } from './vapenlista.js';
 
 // Helskärmssikte: ett tryck på kikarsiktet när man siktar gör att siktbilden fyller skärmen. andel = linsens radie som del av skärmens kortaste sida.
-export const HELSIKTE = { andel: 0.485, bild: 896 };              // bild = siktbildens största skärpa i helskärm (bildpunkter). Världen runt om ritas inte då, så det ryms
+export const HELSIKTE = { andel: 0.485, bild: 1280 };              // bild = siktbildens största skärpa i helskärm (bildpunkter). Världen runt om ritas inte då, så det ryms
 const POSE = {     // gevärets läge i kamerans mått: [x, y, z, lutning upp, vridning vänster, rollning]
   hoft: [0.105, -0.238, -0.62, 0.03, 0.07, -0.05], ligg: [0.078, -0.226, -0.6, 0.02, 0.05, -0.15], sikta: [0, 0, 0, 0, 0, 0],            // sikta räknas ut från vapnets riktlinje
   spring: [0.05, -0.3, -0.5, 0.36, 0.5, -0.22], ladda: [0.02, -0.255, -0.5, 0.2, 0.26, -0.36], kast: [-0.03, -0.31, -0.55, -0.1, 0.22, -0.5]
@@ -249,7 +249,7 @@ export function skapaVapen(THREE, o) {
   // helskärmssikte: bara för kikarsikten, och bara medan man siktar
   const harKikare = () => !!(D.lins && D.sikte && D.sikte.startsWith('kikare'));
   function vaxlaHel() { T.helVill = harKikare() && T.ads > 0.9 ? !T.helVill : false; T.hel = T.helVill; return T.hel; }
-  const helBild = () => Math.max(D.bild || 256, Math.min(HELSIKTE.bild, Math.ceil(2 * HELSIKTE.andel * Math.min(globalThis.innerWidth || 400, globalThis.innerHeight || 400) * (globalThis.devicePixelRatio || 1) / 64) * 64));
+  const helBild = () => Math.max(D.bild || 256, Math.min(HELSIKTE.bild, Math.ceil(2 * HELSIKTE.andel * Math.min(globalThis.innerWidth || 400, globalThis.innerHeight || 400) * (siktbild.pixelkvot || globalThis.devicePixelRatio || 1) / 64) * 64));      // skärmens egna punkter, så att siktets bild inte förstoras
   // var linsen syns på skärmen: mitt i bilden när man siktar. r = radie i bildpunkter
   function linsPaSkarm(bredd, hojd) { if (!harKikare()) return { r: 0, syns: false, hel: false }; return { r: D.lins[1] * P.vapenSkala / (D.oga[2] - D.lins[0]) * (hojd / 2) / Math.tan(kamera.fov * Math.PI / 360), syns: T.ads > 0.9, hel: !!T.hel, rHel: HELSIKTE.andel * Math.min(bredd, hojd), bredd, hojd }; }
   // var zoomratten syns på skärmen (för tryckytan)

@@ -1,0 +1,102 @@
+{
+ "forklaring": "Vinden på Fältet: bilder med 1,7 sekunders mellanrum i vetet, bland tuvorna, vid ett träd på nära och medellångt håll och vid en häck. Vapnet är dolt i bilderna, så att bara växterna kan röra sig. Rittid per bild på varje plats.",
+ "fraga": "&bana=falt",
+ "w": 844,
+ "h": 390,
+ "steg": [
+  {
+   "namn": "start",
+   "gor": "G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; window.rittid = (n = 5) => { const gl = G.renderer.getContext(), px = new Uint8Array(4), las = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); G.kor(1); las(); const t = performance.now(); let r = null; for (let i = 0; i < n; i++) { r = G.kor(1); las(); } return { msPerBild: +((performance.now() - t) / n).toFixed(0), ritanrop: r.calls, trianglar: r.triangles }; }; window.plats = { vete: [-36, 52, 0, -0.1], tuvor: [0, 5, 0, -0.2], trad_nara: [-24, -8, 0, 0.3], trad_mellan: [-24, 14, 0, 0.12], hack: [-48, -22, -Math.PI / 2, 0] }; window.ga = n => { const p = window.plats[n]; G.R.stanna(); G.R.sattStallning('sta'); G.stall(p[0], p[1], p[2], p[3]); G.stega(20); G.vapen.rigg.visible = false; }; const v = G.varld.vind; return { vind: v ? v.antal : 'ingen vind inlagd', styrka: v ? v.U.value.y : null, riktning: v ? v.riktning.map(x => +x.toFixed(2)) : null, installning: [G.I.vindPa, G.I.vindStyrka] };"
+  },
+  {
+   "namn": "vete_a",
+   "gor": "window.ga('vete'); const r = window.rittid(); G.vapen.rigg.visible = false; return r;",
+   "bild": "vete_a"
+  },
+  {
+   "namn": "vete_b",
+   "gor": "G.stega(100); G.vapen.rigg.visible = false; return { tid: +G.t.toFixed(1) };",
+   "bild": "vete_b"
+  },
+  {
+   "namn": "tuvor_a",
+   "gor": "window.ga('tuvor'); const r = window.rittid(); G.vapen.rigg.visible = false; return r;",
+   "bild": "tuvor_a"
+  },
+  {
+   "namn": "tuvor_b",
+   "gor": "G.stega(100); G.vapen.rigg.visible = false; return { tid: +G.t.toFixed(1) };",
+   "bild": "tuvor_b"
+  },
+  {
+   "namn": "trad_nara_a",
+   "gor": "window.ga('trad_nara'); const r = window.rittid(); G.vapen.rigg.visible = false; return r;",
+   "bild": "trad_nara_a"
+  },
+  {
+   "namn": "trad_nara_b",
+   "gor": "G.stega(100); G.vapen.rigg.visible = false; return { tid: +G.t.toFixed(1) };",
+   "bild": "trad_nara_b"
+  },
+  {
+   "namn": "trad_mellan_a",
+   "gor": "window.ga('trad_mellan'); const r = window.rittid(); G.vapen.rigg.visible = false; return r;",
+   "bild": "trad_mellan_a"
+  },
+  {
+   "namn": "trad_mellan_b",
+   "gor": "G.stega(100); G.vapen.rigg.visible = false; return { tid: +G.t.toFixed(1) };",
+   "bild": "trad_mellan_b"
+  },
+  {
+   "namn": "hack_a",
+   "gor": "window.ga('hack'); const r = window.rittid(); G.vapen.rigg.visible = false; return r;",
+   "bild": "hack_a"
+  },
+  {
+   "namn": "hack_b",
+   "gor": "G.stega(100); G.vapen.rigg.visible = false; return { tid: +G.t.toFixed(1) };",
+   "bild": "hack_b"
+  },
+  {
+   "namn": "vete_stilla_a",
+   "gor": "G.varld.vind.styrka(0); window.ga('vete'); return { styrka: G.varld.vind.U.value.y };",
+   "bild": "vete_stilla_a"
+  },
+  {
+   "namn": "vete_stilla_b",
+   "gor": "G.stega(100); G.vapen.rigg.visible = false; return { tid: +G.t.toFixed(1) };",
+   "bild": "vete_stilla_b"
+  },
+  {
+   "namn": "trad_nara_stilla_a",
+   "gor": "G.varld.vind.styrka(0); window.ga('trad_nara'); return { styrka: G.varld.vind.U.value.y };",
+   "bild": "trad_nara_stilla_a"
+  },
+  {
+   "namn": "trad_nara_stilla_b",
+   "gor": "G.stega(100); G.vapen.rigg.visible = false; return { tid: +G.t.toFixed(1) };",
+   "bild": "trad_nara_stilla_b"
+  },
+  {
+   "namn": "stark",
+   "gor": "G.varld.vind.styrka(2); window.ga('vete'); const r = window.rittid(3); G.vapen.rigg.visible = false; return r;",
+   "bild": "vete_stark_a"
+  },
+  {
+   "namn": "stark_b",
+   "gor": "G.stega(100); G.vapen.rigg.visible = false; return { tid: +G.t.toFixed(1) };",
+   "bild": "vete_stark_b"
+  },
+  {
+   "namn": "sikte",
+   "gor": "G.varld.vind.styrka(1); window.ga('trad_mellan'); G.vapen.rigg.visible = true; G.valjVapen('enfield'); G.stega(90, 1 / 60); G.vapen.siktaPa(true); G.stega(60, 1 / 60); G.vapen.T.helVill = true; G.stega(30, 1 / 60); return { hel: !!G.vapen.T.hel, ...window.rittid(3) };",
+   "bild": "sikte_a"
+  },
+  {
+   "namn": "sikte_b",
+   "gor": "G.stega(100, 1 / 60); return { tid: +G.t.toFixed(1) };",
+   "bild": "sikte_b"
+  }
+ ]
+}

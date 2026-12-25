@@ -7,6 +7,8 @@ const NYCKEL = process.env.P12_NYCKEL || '', skriv = console.log; console.log = 
   const spec = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), ut = process.argv[3] || 'ut'; fs.mkdirSync(ut, { recursive: true });
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const p = await b.newPage({ viewport: { width: spec.w || 844, height: spec.h || 390 }, deviceScaleFactor: spec.dpr || 1, hasTouch: !!spec.touch });
+  // installningar i scenfilen: sparade inställningar som ska gälla redan när sidan laddas (till exempel { "vindPa": false })
+  if (spec.installningar) await p.addInitScript(v => { try { localStorage.setItem('panorama12:installningar:v1', JSON.stringify(v)); } catch (e) { /* ingen lagring */ } }, spec.installningar);
   const logg = []; p.on('console', m => { const t = m.text(); if (!/GPU stall|GL Driver|WebGL: INVALID|Automatic fallback/.test(t)) logg.push(m.type() + ': ' + t.slice(0, 300)); }); p.on('pageerror', e => logg.push('SIDFEL: ' + (e.stack || e.message).slice(0, 600)));
   p.on('requestfailed', r => logg.push('MISSLYCKAD: ' + r.url()));
   // Den byggda sidan öppnar "Spela ensam" på Fältet om inget annat står i adressen. Scenerna är skrivna för duellsidans värd (byn, fri rörelse),

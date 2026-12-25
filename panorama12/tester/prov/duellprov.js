@@ -40,7 +40,8 @@ const vanta = ms => new Promise(r => setTimeout(r, ms)), SLO = FEL ? 700 : 350; 
     const B = await ny('B', gammal), forst = await B.evaluate(() => window.__p12.BANA).catch(() => 'byter redan');      // genom mötesplatsen går bytet så fort att sidan redan kan vara på väg
     ok(forst === 'by' || forst === 'byter redan', 'gästen öppnar en gammal inbjudan och hamnar först i byn', forst);
     await B.evaluate(() => window.__p12.starta()).catch(() => {}); await A.evaluate(() => window.__p12.starta());
-    const stega = p => p.evaluate(() => { const G = window.__p12; if (window.__takt) return; window.__takt = setInterval(() => G.stega(2, 1 / 60), 16); }).catch(() => {});
+    // Takten läser kroken varje gång: gästens sida kan vara mitt i en omladdning när takten startas, och då finns kroken inte än.
+    const stega = p => p.evaluate(() => { if (window.__takt) return; window.__takt = setInterval(() => { const G = window.__p12; if (G) G.stega(2, 1 / 60); }, 16); }).catch(() => {});
     await stega(A); await stega(B); let bytt = false, rad = '';
     for (let i = 0; i < 300 && !bytt; i++) { await vanta(200); const l = await B.evaluate(() => window.__p12 ? { bana: window.__p12.BANA, rad: document.getElementById('natinfo').textContent } : null).catch(() => null); if (l && l.bana === 'by' && /byter bana/.test(l.rad)) rad = l.rad; bytt = !!l && l.bana === BANA; }
     ok(bytt, 'gästens sida byter av sig själv till värdens bana', rad || 'inget besked hann läsas');

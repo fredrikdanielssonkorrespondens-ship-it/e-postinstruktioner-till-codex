@@ -33,8 +33,10 @@ import { hojd as markhojd } from './mark.js';
 import { DUELLVAL } from './nat/duell.js';
 import { monteraGyrobox } from './delat/gyrobox.js';
 import { knack } from './delat/haptik.js';
+import { siktZoom, siktAndel } from './sikteniva.js';
 
 const NAT = lasNatval(), VERSION = 'Panorama 12 · ' + (NAT.pa ? NATVERSION : 'provversion 8'), PROV = new URLSearchParams(location.search).has('prov');
+const VIND_AV = new URLSearchParams(location.search).get('vind') === 'av';           // bara för jämförelse i prov: då läggs vinden inte in alls (i spelet stängs den av i menyn)
 const HIMMEL_AV = new URLSearchParams(location.search).get('himmel') === 'av';       // bara när himmelsljuset ska räknas om (verktyg/baka_himmel.sh)
 // Den som öppnar sidan själv får "Spela ensam" förvalt (forvalEnsam i js/ensam.js). På sidan med egen länk har js/egenlank.js redan ställt om adressen.
 if (NAT.pa && NAT.vard) { const till = forvalEnsam(); if (till) { try { history.replaceState(null, '', till); } catch (e) { /* då blir det duellen, som förut */ } } }
@@ -90,7 +92,7 @@ async function bygg() {
   const [natur, naturIndex, sandsackar, garand, soldat, kar98k, ang, grus, forna, atlas, garandjarn, egenKar, springfield, enfield, mg42, nastet, markbild, markdata] = await resurser, bandata = await banfiler;
   if (BY ? !natur || !naturIndex : !bandata) { hud.fel('Banans modeller kunde inte hämtas. Kontrollera nätet och ladda om sidan.'); return; }
   framsteg('Bygger banan …'); await tva();
-  varld = BY ? skapaVarld(THREE, renderer, { natur, naturIndex, sandsackar, tex: { ang, grus, forna }, laddaTextur: laddare.laddaTextur }, kval) : await skapaBanvarld(THREE, renderer, { data: bandata, laddare, info: BANINFO, himmel: !HIMMEL_AV }, kval); scen = varld.scen; scen.add(kamera);
+  varld = BY ? skapaVarld(THREE, renderer, { natur, naturIndex, sandsackar, tex: { ang, grus, forna }, laddaTextur: laddare.laddaTextur }, kval) : await skapaBanvarld(THREE, renderer, { data: bandata, laddare, info: BANINFO, himmel: !HIMMEL_AV, vind: !VIND_AV, vindStyrka: I.vindPa ? I.vindStyrka : 0 }, kval); scen = varld.scen; scen.add(kamera);
   await tva();
   spelare = skapaSpelare(THREE, varld.K, R, blick, kamera, spelarHandelse, varld.plats || null); P = spelare.P;
   fx = skapaEffekter(THREE, scen, kamera, renderer, atlas, kval.namn);
@@ -403,7 +405,7 @@ function bytBana(namn) { soldater.lugna(); varld.bytOmrade(namn); spelare.tillOm
 function borjaOm() { soldater.nollstall(); uppdrag.nollstall(); varld.forrad.satt(true); forsenat = []; P.bas = NAT.pa ? natStart() : null; bytBana(P.omrade); hud.besked('Börjar om.', 1.6); }
 function tillampaInstallningar(id) {
   sattKantzon();
-  ljud.volym(I.volym); ljud.bakgrund(); renderer.shadowMap.enabled = !!I.skuggorPa; if (varld) { varld.visaFormer(!!I.visaFormer); if (varld.gras) varld.gras.mesh.visible = !!I.grasPa; if (varld.ljus && varld.ljus.sol) varld.ljus.sol.castShadow = !!I.skuggorPa; if (varld.anslutHimmelsljus) varld.anslutHimmelsljus(!!I.himmelsljusPa); }
+  ljud.volym(I.volym); ljud.bakgrund(); renderer.shadowMap.enabled = !!I.skuggorPa; if (varld) { varld.visaFormer(!!I.visaFormer); if (varld.gras) varld.gras.mesh.visible = !!I.grasPa; if (varld.ljus && varld.ljus.sol) varld.ljus.sol.castShadow = !!I.skuggorPa; if (varld.anslutHimmelsljus) varld.anslutHimmelsljus(!!I.himmelsljusPa); if (varld.vind) varld.vind.styrka(I.vindPa ? I.vindStyrka : 0); }
   if (vapen && I.vapen !== vapen.id) { vapen.valj(I.vapen); hud.valtVapen(I.vapen); }
   if (id === 'kvalitet') { if (vakt) vakt.nollstall(); hud.besked('Bildkvaliteten ändras helt när du laddar om sidan.', 3.5); }
 }
@@ -464,7 +466,7 @@ function rita() {
 }
 function ritaSikte() {
   const medNiva = !!varld.forSikte && I.siktDetalj > 0;
-  const fore = (k, f) => { if (medNiva) varld.forSikte(k, f, I.siktDetalj); if (soldater) { k.getWorldPosition(nivaPlats); soldater.valjNivaer(nivaPlats.x, nivaPlats.y, nivaPlats.z, Math.max(1, Math.min(12, f)), 1); } };
+  const fore = (k, f) => { if (medNiva) varld.forSikte(k, f, siktAndel(I.siktDetalj, vapen.T.hel)); if (soldater) { k.getWorldPosition(nivaPlats); soldater.valjNivaer(nivaPlats.x, nivaPlats.y, nivaPlats.z, siktZoom(f), 1); } };
   if (vapen.ritaSiktbild(fore) && medNiva) varld.efterSikte(kamera);
 }
 function steg(dt) {

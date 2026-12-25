@@ -10,7 +10,9 @@ import { skapaBanmark } from './banmark.js';
 import { sattMark } from './mark.js';
 import { skapaFormlinjer } from './formlinjer.js';
 import { skapaFalt } from './bana/falt_ritare.js';
+import { skapaVind } from './bana/vind.js';
 import { skapaHimmelsljus, samlaFasta } from './bana/ljus.js';
+import { siktZoom } from './sikteniva.js';
 
 // Ljuset som banorna är byggda och godkända i: byggmetodens "eftermiddag". Samma sol och solriktning som i byn, men starkare
 // sol, svagare ljus från himlen (mer skillnad mellan sol och skugga) och dis som börjar på 60 m och är tät på 420 m.
@@ -74,6 +76,11 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
     g.scene.traverse(o => { if (!o.isMesh) return; const m = yta(o.material.name, o.geometry); if (m) { o.material.dispose(); o.material = m; } }); return g;
   }
   const falt = await skapaFalt(THREE, { bana, ladda, skugga: ljus.R + 5 });       // bara det som står inom solskuggans ruta kastar skugga
+  // Vind i gräs, vete och löv (js/bana/vind.js). Läggs på ytorna här, innan himmelsljuset ansluts: det bygger vidare på samma shader.
+  // res.vind === false: ingen vind läggs in alls, och då kostar den ingenting. bana.vindMot = dit vinden blåser, i grader (0 = norr).
+  const vind = res.vind === false ? null : skapaVind(THREE, { motGrader: bana.vindMot, styrka: res.vindStyrka ?? 1 }); if (vind) vind.anslut(falt.grupp);
+  // Murar, väggar, tak och stenras ses ofta snett och på långt håll (kikarsiktet): sned filtrering 8, som marken redan har. Sätts här, före första bilden.
+  { const an = Math.min(8, renderer.capabilities.getMaxAnisotropy()), klara = new Set(); falt.grupp.traverse(o => { const m = o.isMesh && o.material; if (!m || klara.has(m) || !/stenmur|byggdelar|tak|rassten/.test(m.name || '')) return; klara.add(m); for (const b of ['map', 'normalMap', 'roughnessMap']) if (m[b] && m[b].anisotropy < an) m[b].anisotropy = an; }); }
   const omr = { a: new THREE.Group() }; omr.a.name = 'bana-' + bana.namn; omr.a.add(falt.grupp); scen.add(omr.a);
 
   // ---------- platser: start, omstart i duellen och kartan ----------
@@ -93,20 +100,20 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   function bakning() { falt.tillBakning(); scen.updateMatrixWorld(true); return { himmel: himmelsljus, fasta: samlaFasta(scen), bakval: { ...(bana.bakning || { mitt: [0, 5, 0], storlek: [G.x1 - G.x0 + 4, 14, G.z1 - G.z0 + 4] }), cell: BAKRUTA } }; }
 
   const visaFormer = skapaFormlinjer(THREE, scen, K);
-  function uppdatera(kamPos, t, kamera) { himmel.uppdatera(t, { position: kamPos }); ljus.folj(kamPos); if (kamera) falt.uppdatera(kamera); }
+  function uppdatera(kamPos, t, kamera) { if (vind) vind.tid(t); himmel.uppdatera(t, { position: kamPos }); ljus.folj(kamPos); if (kamera) falt.uppdatera(kamera); }
   // Kikarsiktet ritar världen en gång till, förstorad. Då väljs detaljnivåerna som om allt stod närmare: träd långt bort blir runda i siktet och gräset syns längre.
   // andel = hur mycket av förstoringen som räknas (inställningen siktDetalj): 1 är lika fint som på nära håll, lägre är lättare för telefonen.
   // Gräs och annat som tar slut på ett visst avstånd för blotta ögat tar slut på samma avstånd i siktet. Annars skymmer högt gräs
   // långt bort den man siktar på, fast gräset inte finns där utan sikte: då vore siktet sämre än ögat, och de två spelarna såg olika saker.
   const medSlut = falt.grupp.children.filter(o => o.isLOD && o.levels.length > 1 && (q => !q.isMesh && !q.children.length)(o.levels[o.levels.length - 1].object));
   function forSikte(siktkamera, forstoring, andel = 1) {
-    falt.uppdatera(siktkamera, false, Math.max(1, Math.min(12, forstoring * andel))); const e = siktkamera.matrixWorld.elements;
+    falt.uppdatera(siktkamera, false, siktZoom(forstoring, andel)); const e = siktkamera.matrixWorld.elements;
     for (const l of medSlut) { const sist = l.levels[l.levels.length - 1]; if (Math.hypot(l.position.x - e[12], l.position.y - e[13], l.position.z - e[14]) >= sist.distance) for (const q of l.levels) q.object.visible = q === sist; }
   }
   function efterSikte(kamera) { falt.uppdatera(kamera); }
   // Före första bilden: alla modeller visas en gång och alla bilder lämnas till grafikkortet. Annars hackar det första gången man vänder sig om.
   function forvarm(kamera) { falt.allaINiva(0); try { for (const t of bilder.values()) renderer.initTexture(t); renderer.compile(scen, kamera); } catch (e) { console.warn(e); } falt.uppdatera(kamera, true); }
-  return { scen, K, forrad: { x: 0, y: 0, z: 0, satt() {} }, himmel, ljus, natur: null, gras: null, omr, mal: [], falt, mark, bana, himmelsljus, anslutHimmelsljus, bakning, uppdatera, forSikte, efterSikte, forvarm, bytOmrade() {}, visaFormer, get omrade() { return 'a'; },
+  return { scen, K, forrad: { x: 0, y: 0, z: 0, satt() {} }, himmel, ljus, natur: null, gras: null, omr, mal: [], falt, vind, mark, bana, himmelsljus, anslutHimmelsljus, bakning, uppdatera, forSikte, efterSikte, forvarm, bytOmrade() {}, visaFormer, get omrade() { return 'a'; },
     plats: { start: hitta(A), grans: { x0: G.x0 + 0.6, x1: G.x1 - 0.6, z0: G.z0 + 0.6, z1: G.z1 - 0.6 } },
     duell: { platser, start: { vard: hitta(A), gast: hitta(B) } },
     karta: { vagar: ytor.vagar || [], platser: (info.karttext || []).map(([n, x, z]) => ({ namn: n, x, z, omrade: 'a' })), omraden: { a: { x0: G.x0 - 4, x1: G.x1 + 4, z0: G.z0 - 4, z1: G.z1 + 4 } } },

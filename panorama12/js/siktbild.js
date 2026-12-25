@@ -4,7 +4,7 @@ export function skapaSiktbild(THREE, { renderer, scen, kamera }) {
   const rt = new THREE.WebGLRenderTarget(256, 256, { type: THREE.HalfFloatType, samples: 2, stencilBuffer: false }), kam = new THREE.PerspectiveCamera(20, 1, 0.3, kamera.far), fram = new THREE.Vector3(0, 0, -1), q = new THREE.Quaternion();
   rt.texture.generateMipmaps = false; let anrop = 0, trianglar = 0;
   return {
-    textur: rt.texture, storlek(px) { if (rt.width !== px) rt.setSize(px, px); }, get anrop() { return anrop; }, get trianglar() { return trianglar; }, get fov() { return kam.fov; },
+    textur: rt.texture, storlek(px) { if (rt.width !== px) rt.setSize(px, px); }, get anrop() { return anrop; }, get trianglar() { return trianglar; }, get fov() { return kam.fov; }, get pixelkvot() { return renderer.getPixelRatio(); }, get bildstorlek() { return rt.width; },
     // rikt = siktets riktning i kamerans mått (längd 1). tanHalv = linsens halva synvinkel (tangens) delad med förstoringen. dolj = det som inte ska synas (vapnet).
     // fore(siktkamera) körs precis innan bilden ritas: där kan banan välja detaljnivå efter siktets kamera och förstoring.
     rita(rikt, tanHalv, dolj, fore = null) {

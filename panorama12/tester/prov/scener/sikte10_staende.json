@@ -1,0 +1,91 @@
+{
+ "forklaring": "Kikarsiktet i 10 gångers förstoring över hela Fältet: rittid per bild, ritanrop och trianglar i världen och i siktets bild, siktbildens storlek mot linsens storlek på skärmen. Telefonens skärm i staende läge.",
+ "fraga": "&bana=falt",
+ "w": 393,
+ "h": 852,
+ "dpr": 3,
+ "touch": true,
+ "steg": [
+  {
+   "namn": "start",
+   "gor": "window.vadRitas = () => { const T = G.THREE, fr = new T.Frustum(), pm = new T.Matrix4(), sum = {}, f0 = G.varld.forSikte; let tot = 0, utanfor = 0; const samla = k => { k.updateMatrixWorld(); pm.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse); fr.setFromProjectionMatrix(pm); const ga = o => { if (!o.visible) return; if (o.isMesh && o.geometry && o.geometry.attributes.position) { const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); let inne = true; try { if (o.frustumCulled) inne = fr.intersectsObject(o); } catch (e) { inne = true; } if (inne && n > 0) { const namn = (o.name || (o.material && o.material.name) || '?').replace(/_lod\\d+$/, m => m).slice(0, 34); sum[namn] = (sum[namn] || 0) + n; tot += n; } } for (const c of o.children) ga(c); }; ga(G.varld.scen); }; G.varld.forSikte = (k, f, a) => { f0(k, f, a); samla(k); }; try { G.kor(1); } finally { G.varld.forSikte = f0; } return { raknat: Math.round(tot), matt: G.siktbild.trianglar, storst: Object.entries(sum).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([n, v]) => n + ' ' + Math.round(v)) }; }; G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; G.valjVapen('enfield'); G.stega(90, 1 / 60); window.rittid = (n = 3) => { const gl = G.renderer.getContext(), px = new Uint8Array(4), las = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); G.kor(1); las(); const t = performance.now(); let r = null; for (let i = 0; i < n; i++) { r = G.kor(1); las(); } return { ms: +((performance.now() - t) / n).toFixed(0), anrop: r.calls, tri: r.triangles }; }; window.matt = (x, z, mx, mz, hel, zoom) => { G.R.stanna(); G.R.sattStallning('sta'); G.I.enfieldZoom = zoom || 10; G.stall(x, z, Math.atan2(mx - x, -(mz - z)), 0); G.vapen.siktaPa(true); G.stega(60, 1 / 60); G.vapen.T.helVill = !!hel; G.stega(30, 1 / 60); const b = window.rittid(), bild = G.siktbild.textur.image, l = G.vapen.linsPaSkarm(innerWidth, innerHeight), k = G.renderer.getPixelRatio(); return { hel: !!G.vapen.T.hel, ads: +G.vapen.T.ads.toFixed(2), zoom: G.I.enfieldZoom, msPerBild: b.ms, varlden: [b.anrop, b.tri], siktet: [G.siktbild.anrop, G.siktbild.trianglar], tillsammans: b.tri + G.siktbild.trianglar, siktbild: bild.width, linsPaSkarm: Math.round(2 * (G.vapen.T.hel ? l.rHel : l.r) * k), pixelkvot: +k.toFixed(2) }; }; const an = {}; G.varld.falt.grupp.traverse(o => { const m = o.isMesh && o.material; if (m && m.map && !(m.name in an)) an[m.name] = m.map.anisotropy; }); return { bana: G.BANA, detalj: G.I.siktDetalj, storstaSnedFiltrering: G.renderer.capabilities.getMaxAnisotropy(), snedFiltrering: an };"
+  },
+  {
+   "namn": "langs_faltet_pa_vapnet",
+   "gor": "return window.matt(-17, 72, -3, -82, false, 10);",
+   "bild": "langs_faltet_pa_vapnet"
+  },
+  {
+   "namn": "langs_faltet_helskarm",
+   "gor": "return window.matt(-17, 72, -3, -82, true, 10);",
+   "bild": "langs_faltet_helskarm"
+  },
+  {
+   "namn": "vad_ritas_langs_faltet",
+   "gor": "return window.vadRitas();"
+  },
+  {
+   "namn": "over_vetet_pa_vapnet",
+   "gor": "return window.matt(-40, 20, 30, -40, false, 10);"
+  },
+  {
+   "namn": "over_vetet_helskarm",
+   "gor": "return window.matt(-40, 20, 30, -40, true, 10);",
+   "bild": "over_vetet_helskarm"
+  },
+  {
+   "namn": "mot_byn_i_norr_pa_vapnet",
+   "gor": "return window.matt(-15, -30, 10, -88, false, 10);",
+   "bild": "mot_byn_i_norr_pa_vapnet"
+  },
+  {
+   "namn": "mot_byn_i_norr_helskarm",
+   "gor": "return window.matt(-15, -30, 10, -88, true, 10);",
+   "bild": "mot_byn_i_norr_helskarm"
+  },
+  {
+   "namn": "vad_ritas_mot_byn",
+   "gor": "return window.vadRitas();"
+  },
+  {
+   "namn": "soderut_pa_vapnet",
+   "gor": "return window.matt(-15, -30, -17, 72, false, 10);"
+  },
+  {
+   "namn": "soderut_helskarm",
+   "gor": "return window.matt(-15, -30, -17, 72, true, 10);",
+   "bild": "soderut_helskarm"
+  },
+  {
+   "namn": "tvars_pa_vapnet",
+   "gor": "return window.matt(55, 0, -55, -10, false, 10);"
+  },
+  {
+   "namn": "tvars_helskarm",
+   "gor": "return window.matt(55, 0, -55, -10, true, 10);",
+   "bild": "tvars_helskarm"
+  },
+  {
+   "namn": "mot_traden_pa_vapnet",
+   "gor": "return window.matt(0, 0, -55, 40, false, 10);"
+  },
+  {
+   "namn": "mot_traden_helskarm",
+   "gor": "return window.matt(0, 0, -55, 40, true, 10);",
+   "bild": "mot_traden_helskarm"
+  },
+  {
+   "namn": "langs_faltet_helskarm_4x",
+   "gor": "return window.matt(-17, 72, -3, -82, true, 4);",
+   "bild": "langs_faltet_helskarm_4x"
+  },
+  {
+   "namn": "langs_faltet_helskarm_12x",
+   "gor": "return window.matt(-17, 72, -3, -82, true, 12);"
+  },
+  {
+   "namn": "utan_sikte",
+   "gor": "G.vapen.siktaPa(false); G.stall(-17, 72, Math.atan2(-3 + 17, 82 + 72), 0); G.stega(60, 1 / 60); const b = window.rittid(); return { msPerBild: b.ms, varlden: [b.anrop, b.tri] };"
+  }
+ ]
+}

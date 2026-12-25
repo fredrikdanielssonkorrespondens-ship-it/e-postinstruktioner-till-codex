@@ -73,7 +73,8 @@ Siffrorna gäller version 2 av fältet (fyra sorters hus, nya träd, nytt gräs)
 |---|---|---|
 | Mjukt himmelsljus (Fältet) | Meny → Inställningar → Bild och ljud → Mjukt himmelsljus. Slår av det i bilden direkt. Kostnaden försvinner först när sidan laddas om med inställningen av | Inte mätt på telefon |
 | Solskuggor | Meny → Inställningar → Bild och ljud → Skuggor | Inte mätt på telefon |
-| Detaljer långt bort i kikarsiktet (Fältet) | Meny → Inställningar → Bild och ljud → Detaljer långt bort i kikarsiktet. 0,6 är förvalt. 0 ritar siktets bild med samma nivåer som den vanliga bilden (platta träd bortom 40 m) | I datorn: 10 000–90 000 trianglar mer i siktets bild än med 0. Inte mätt på telefon |
+| Detaljer långt bort i kikarsiktet (båda banorna) | Meny → Inställningar → Bild och ljud → Detaljer långt bort i kikarsiktet. 1 är förvalt (förut 0,6). 0 ritar siktets bild med samma nivåer som den vanliga bilden (platta träd långt bort). På vapnet räknas 55 % av värdet, i helskärm hela | I datorn, helskärm i 10 gånger: 2–20 % fler trianglar i siktets bild än med 0,6 på Fältet, 7–22 % fler än med 0 i byn (tabell i RAPPORT.md). På vapnet: Fältet som förut (högst 0,9 % mer, under 290 000 trianglar tillsammans), byn 3–9 % mer (482 000–775 000 tillsammans). Inte mätt på telefon |
+| Vind i gräs, vete och löv (Fältet och de nya banorna) | Meny → Inställningar → Bild och ljud → Vind i gräs, vete och löv. Slår av rörelsen direkt. Styrkan står på raden under. Med `vind=av` i adressen läggs vinden inte in alls (för jämförelser i prov) | I datorn: inga extra ritanrop eller trianglar, ingen mätbar skillnad i rittid. Inte mätt på telefon |
 | Skottmärken (båda banorna) | Meny → Inställningar → Förbättringar → Skottmärken i väggar, murar, trä och plåt. Storlek och högsta antal står på raderna under | I datorn: ett ritanrop till, hur många märken som än ligger kvar (högst 96). Inte mätt på telefon |
 | Dovare färger (båda banorna) | Meny → Inställningar → Bild och ljud → Dovare färger: Av, Lite, Mellan (förvalt i provversionen), Mycket. Gäller nästa gång spelet startas | I datorn: ingen mätbar skillnad i rittid, samma antal ritanrop. Inte mätt på telefon |
 | Ytkartor i full upplösning (Fältet) | Bildkvalitet Låg halverar normal- och blankhetskartorna (en fjärdedel av minnet) och skuggkartan | Inte mätt på telefon |
@@ -93,6 +94,23 @@ tills bildkvaliteten ändras i menyn. Provat med en låtsad krasch i `tester/pro
 - Sten och puts på Fältets stenras är ljusa, och ett ljust märke syntes inte där. Därför blandas putsens mörkare rutor in på sten, och märkena ritas lite ljusare på sten, puts och tegel (`LJUS`).
 - Känd brist: ett skott strax över en takås träffar husets osynliga form men ingen riktig yta. Då blir det damm i luften och inget märke.
 - Provat i datorn: 62 ritanrop med märken mot 61 utan, från samma plats. Inte mätt på telefon.
+
+## Vinden (25 december)
+
+- All vind ligger i `js/bana/vind.js`. Den flyttar hörnen i grafikkortet, så den kostar inga ritanrop och inga trianglar. Inga bilder och inga modeller är ändrade.
+- Vinden kopplas på efter materialets namn (`vindSort`): **kort** för vete och grästuvor (toppen rör sig, roten står still), **lov** för lövverk på träd, buskar och häckar
+  (kronan svajar efter höjden över marken och löven fladdrar), **platt** för de platta träden långt bort (svajar utan fladder),
+  **stam** för bark (böjer sig lika mycket som lövverket, så att löven sitter kvar på grenarna, och står still vid marken).
+  Mark, hus, murar och sten får ingen vind.
+- Vinden kommer i byar: en långsam våg över hela fältet (`vindVag`) avgör hur hårt det blåser på varje plats, och två snabbare vågor ger rörelsen.
+  Samma räkning finns i vanlig kod, så att proven kan räkna efter (`tester/vind.test.mjs`).
+- Den läggs in i `js/banvarld.js` på allt som miljöchattens ritare har ritat, **före** himmelsljuset. Alla banor som ritas på det sättet får vinden utan extra arbete.
+  Den gamla byn (`js/varld.js`, `js/natur.js`) har ingen vind.
+- Riktning och storlek står i `VIND`: blåser mot 70 grader (från väst-sydväst), vete och tuvor 7,5 cm per meter höjd (ett meterhögt strå rör sig högst 7,5 cm i toppen), löv 1,4 cm fladder, träd efter höjden i kvadrat (ungefär 6 cm på 10 meters höjd).
+  Styrkan i menyn (0,2–2) gångrar alltihop. Värdena är mina startvärden: Fredrik har inte sett vinden i rörelse.
+- Känt: skuggorna räknas på den stilla formen och rör sig inte. Vinden syns också i kikarsiktet.
+- Provat i datorn med bilder med 1,7 sekunders mellanrum (`tester/prov/scener/vind.json` och `vind_av.json`): 6–53 % av bildens mitt ändras med vind, 0 % utan.
+  Samma ritanrop, trianglar och rittid med och utan. Inte mätt på telefon.
 
 ## Färgtonen
 
@@ -123,13 +141,23 @@ Den gemensamma provscenen följer med: `fovMaxUppratt` i `provscen/standard.js`.
 ## Kikarsiktet i helskärm
 
 Ett tryck på kikarsiktet medan man siktar: vapnet förstoras så att linsen fyller skärmen, och då ritas bara siktet (18 ritanrop, under 1 000 trianglar för skärmbilden).
-Siktets egen bild blir större i det läget (upp till 896 punkter, `HELSIKTE` i `js/vapen.js`), så att den inte blir suddig.
+Siktets egen bild ritas då i skärmens egna punkter: linsens bredd på skärmen, avrundad uppåt till närmaste 64 och högst 1 280 (`helBild` och `HELSIKTE` i `js/vapen.js`).
+På en iPhone i vanlig storlek med bildkvalitet Mellan är linsen 932 punkter bred och bilden 960. Förut var bilden 896 och drogs ut.
 
-## Kikarsiktet på Fältet
+## Kikarsiktets detaljnivåer (båda banorna)
 
-Siktets bild är världen ritad en gång till, förstorad. Banan väljer då detaljnivå som om allt stod närmare (`forSikte` i `js/banvarld.js`,
-som använder miljöchattens `uppdatera(kamera, tvinga, zoom)`), och går tillbaka till den vanliga kamerans nivåer före den vanliga bilden.
-Två saker att känna till:
+Siktets bild är världen ritad en gång till, förstorad. Allt som syns där väljs efter avståndet delat med förstoringen, med 10 % marginal:
+ett träd på 200 meter i 10 gånger ritas som ett träd på 18 meter utan sikte. Räkningen ligger i `js/sikteniva.js` och används av alla:
+
+- **Fältet och de nya banorna:** `forSikte` i `js/banvarld.js`, som använder miljöchattens `uppdatera(kamera, tvinga, zoom)`.
+- **Byn:** `forSikte` i `js/varld.js` och `js/natur.js`. Naturen ligger i rutor om 80 meter med en fin och en grov nivå. Rutor som ligger i siktets synfält
+  lånas till den fina nivån medan siktets bild ritas, och `efterSikte` lämnar tillbaka dem före den vanliga bilden. Husen har bara en nivå.
+- **Soldaterna:** `valjNivaer` i `js/soldat.js` får samma förstoring.
+- **På vapnet** (innan man trycker för helskärm) är linsen ungefär hälften så stor på skärmen, och både världen och siktets bild ritas.
+  Där räknas 55 % av förstoringen (`SIKTNIVA.paVapnet`, `siktAndel`). I helskärm räknas hela.
+- **Skärpa på långt håll:** mark, vägar, murar, husväggar, tak, stenras, bark och trä har sned filtrering 8 (löv och andra genomskinliga bilder 4).
+
+Två saker att känna till på Fältet:
 
 - **Gräset slutar på samma avstånd i siktet som för ögat** (44 m). Annars ritas högt gräs långt bort bara i siktet och döljer den man siktar på.
   Det hände i första försöket: på 155 m syntes motspelaren utan sikte men inte i siktet. Matchprovet mäter därför sikten med siktets nivåer.

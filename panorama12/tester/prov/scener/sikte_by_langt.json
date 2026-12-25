@@ -1,0 +1,62 @@
+{
+ "forklaring": "Kikarsiktet i byn mot träd som står 125–185 meter bort med fri sikt: först letas fria siktlinjer upp, sedan tas samma bild med inställningen 0 (som förut, platta trädskivor) och 1 (nytt, riktiga träd).",
+ "w": 393,
+ "h": 852,
+ "dpr": 3,
+ "touch": true,
+ "steg": [
+  {
+   "namn": "start",
+   "gor": "G.I.ododlig = true; G.I.fiendeTraff = 0; G.I.andningPa = false; G.spelare.P.utanSvaj = true; G.valjVapen('enfield'); G.stega(90, 1 / 60); window.rittid = (n = 3) => { const gl = G.renderer.getContext(), px = new Uint8Array(4), las = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); G.kor(1); las(); const t = performance.now(); let r = null; for (let i = 0; i < n; i++) { r = G.kor(1); las(); } return { ms: +((performance.now() - t) / n).toFixed(0), anrop: r.calls, tri: r.triangles }; }; window.matt = (x, z, mx, mz, hel, detalj, lutning = 0) => { G.R.stanna(); G.R.sattStallning('sta'); G.I.enfieldZoom = 10; G.I.siktDetalj = detalj; G.stall(x, z, Math.atan2(mx - x, -(mz - z)), lutning); G.vapen.siktaPa(true); G.stega(60, 1 / 60); G.vapen.T.helVill = !!hel; G.stega(30, 1 / 60); const b = window.rittid(), bild = G.siktbild.textur.image, k = G.renderer.getPixelRatio(); return { hel: !!G.vapen.T.hel, detalj, msPerBild: b.ms, varlden: [b.anrop, b.tri], siktet: [G.siktbild.anrop, G.siktbild.trianglar], bytta_rutor: G.varld.siktRutor, siktbild: bild.width, pixelkvot: +k.toFixed(2) }; }; const an = {}; G.varld.scen.traverse(o => { const m = o.isMesh && o.material; if (m && m.map && m.name && !(m.name in an) && Object.keys(an).length < 40) an[m.name] = m.map.anisotropy; }); return { bana: G.BANA, storstaSnedFiltrering: G.renderer.capabilities.getMaxAnisotropy(), snedFiltrering: an };"
+  },
+  {
+   "namn": "sok",
+   "gor": "const T = G.THREE, mal = [], s = new T.Sphere(); G.varld.scen.traverse(o => { const m = o.isMesh && o.material; if (!m || !/^skiva_/.test(m.name || '')) return; o.geometry.computeBoundingSphere(); s.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); mal.push({ x: s.center.x, y: s.center.y, z: s.center.z, r: s.radius, n: m.name }); }); const K = G.varld.K, fynd = []; for (let x = -63; x <= 63; x += 9) for (let z = -95; z <= 95; z += 9) { G.stall(x, z, 0, 0); G.stega(1); const p = G.kamera.position, ox = p.x, oy = p.y, oz = p.z; if (Math.hypot(ox - x, oz - z) > 3) continue; for (const m of mal) { const dx = m.x - ox, dy = Math.max(1.5, m.y) - oy, dz = m.z - oz, l = Math.hypot(dx, dy, dz); if (l < 125 || l > 185) continue; const h = K.strale(ox, oy, oz, dx / l, dy / l, dz / l, l - 45, 'kula'); if (!h || h.t >= l - 45.5) fynd.push({ x: +ox.toFixed(1), z: +oz.toFixed(1), mx: +m.x.toFixed(1), my: +Math.max(1.5, m.y).toFixed(1), mz: +m.z.toFixed(1), avstand: +l.toFixed(0), lutning: +Math.atan2(dy, Math.hypot(dx, dz)).toFixed(3), mal: m.n }); } } fynd.sort((a, b) => a.avstand - b.avstand); const olika = [], sedda = new Set(); for (const f of fynd) { const k = Math.round(f.mx / 20) + ':' + Math.round(f.mz / 20); if (sedda.has(k)) continue; sedda.add(k); olika.push(f); } window.fynd = olika; return { skivor: mal.length, friaSiktlinjer: fynd.length, olikaMal: olika.length, forsta: olika.slice(0, 4) };"
+  },
+  {
+   "namn": "langt_0_som_forut",
+   "gor": "const f = window.fynd[0]; if (!f) return 'ingen fri siktlinje nummer 0'; return { avstand: f.avstand, mal: f.mal, ...window.matt(f.x, f.z, f.mx, f.mz, true, 0, f.lutning) };",
+   "bild": "langt_0_som_forut"
+  },
+  {
+   "namn": "langt_0_nytt",
+   "gor": "const f = window.fynd[0]; if (!f) return 'ingen fri siktlinje nummer 0'; return { avstand: f.avstand, mal: f.mal, ...window.matt(f.x, f.z, f.mx, f.mz, true, 1, f.lutning) };",
+   "bild": "langt_0_nytt"
+  },
+  {
+   "namn": "langt_0_nytt_pa_vapnet",
+   "gor": "const f = window.fynd[0]; if (!f) return 'ingen fri siktlinje nummer 0'; return { avstand: f.avstand, mal: f.mal, ...window.matt(f.x, f.z, f.mx, f.mz, false, 1, f.lutning) };",
+   "bild": "langt_0_nytt_pa_vapnet"
+  },
+  {
+   "namn": "langt_1_som_forut",
+   "gor": "const f = window.fynd[1]; if (!f) return 'ingen fri siktlinje nummer 1'; return { avstand: f.avstand, mal: f.mal, ...window.matt(f.x, f.z, f.mx, f.mz, true, 0, f.lutning) };",
+   "bild": "langt_1_som_forut"
+  },
+  {
+   "namn": "langt_1_nytt",
+   "gor": "const f = window.fynd[1]; if (!f) return 'ingen fri siktlinje nummer 1'; return { avstand: f.avstand, mal: f.mal, ...window.matt(f.x, f.z, f.mx, f.mz, true, 1, f.lutning) };",
+   "bild": "langt_1_nytt"
+  },
+  {
+   "namn": "langt_1_nytt_pa_vapnet",
+   "gor": "const f = window.fynd[1]; if (!f) return 'ingen fri siktlinje nummer 1'; return { avstand: f.avstand, mal: f.mal, ...window.matt(f.x, f.z, f.mx, f.mz, false, 1, f.lutning) };",
+   "bild": "langt_1_nytt_pa_vapnet"
+  },
+  {
+   "namn": "langt_2_som_forut",
+   "gor": "const f = window.fynd[2]; if (!f) return 'ingen fri siktlinje nummer 2'; return { avstand: f.avstand, mal: f.mal, ...window.matt(f.x, f.z, f.mx, f.mz, true, 0, f.lutning) };",
+   "bild": "langt_2_som_forut"
+  },
+  {
+   "namn": "langt_2_nytt",
+   "gor": "const f = window.fynd[2]; if (!f) return 'ingen fri siktlinje nummer 2'; return { avstand: f.avstand, mal: f.mal, ...window.matt(f.x, f.z, f.mx, f.mz, true, 1, f.lutning) };",
+   "bild": "langt_2_nytt"
+  },
+  {
+   "namn": "langt_2_nytt_pa_vapnet",
+   "gor": "const f = window.fynd[2]; if (!f) return 'ingen fri siktlinje nummer 2'; return { avstand: f.avstand, mal: f.mal, ...window.matt(f.x, f.z, f.mx, f.mz, false, 1, f.lutning) };",
+   "bild": "langt_2_nytt_pa_vapnet"
+  }
+ ]
+}

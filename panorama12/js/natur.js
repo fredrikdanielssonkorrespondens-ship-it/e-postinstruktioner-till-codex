@@ -2,6 +2,7 @@
 // Alla modeller ligger i EN fil (modeller/natur.glb) utan egna texturer. Här ställs de ut, slås ihop till få stora
 // ytor per material och ruta (snabbt att rita) och får delade texturer. Varje ruta finns i två detaljnivåer:
 // den fina nära spelaren och en lätt längre bort. Riktigt avlägsna saker ("fjärr") ritas som platta skivor.
+import { rutaISikte, rutniva } from './sikteniva.js';
 const RUT = 80, RUT_FJARR = 4000, NARA = 50;         // meter. NARA = allt inom så här långt från kameran är alltid fint
 
 export function skapaNatur(THREE, gltf, index, laddaTextur, renderer) {
@@ -52,12 +53,12 @@ export function skapaNatur(THREE, gltf, index, laddaTextur, renderer) {
     lagg(0, l0, rk, skala); lagg(1, l1, rk, skala);
   }
   // 3. Material (delade texturer)
-  const tid = { value: 0 }, material = new Map(), an = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  const tid = { value: 0 }, material = new Map(), an = Math.min(4, renderer.capabilities.getMaxAnisotropy()), anFast = Math.min(8, renderer.capabilities.getMaxAnisotropy());       // sten, murar och bankar ses ofta snett och på långt håll: skarpare där
   const GROVHET = { bank: 1, lov: 0.82, bark: 0.95, sten: 0.93, kvader: 0.9, tra: 0.86, skiva: 0.9 };
   function mat(namn) {
     let m = material.get(namn); if (m) return m; const info = index.material[namn] || {}, bas = namn.split('_')[0];
     m = new THREE.MeshStandardMaterial({ roughness: GROVHET[bas] ?? 0.9, metalness: 0, envMapIntensity: 0.3, name: namn });
-    if (info.farg) { m.map = laddaTextur(info.farg); m.map.colorSpace = THREE.SRGBColorSpace; m.map.flipY = false; m.map.anisotropy = an; m.map.wrapS = m.map.wrapT = THREE.RepeatWrapping; }
+    if (info.farg) { m.map = laddaTextur(info.farg); m.map.colorSpace = THREE.SRGBColorSpace; m.map.flipY = false; m.map.anisotropy = info.alfa ? an : anFast; m.map.wrapS = m.map.wrapT = THREE.RepeatWrapping; }
     if (info.normal && bas !== 'skiva') { m.normalMap = laddaTextur(info.normal); m.normalMap.flipY = false; m.normalMap.wrapS = m.normalMap.wrapT = THREE.RepeatWrapping; }
     if (bas === 'bank') m.color.setRGB(0.9, 0.88, 0.8);
     if (info.alfa) {
@@ -96,5 +97,15 @@ export function skapaNatur(THREE, gltf, index, laddaTextur, renderer) {
     tid.value = t;
     for (const r of rutor) { const d = Math.hypot(r.x - kx, r.z - kz), vill = r.visar === 0 ? (d > GRANS + 8 ? 1 : 0) : (d < GRANS ? 0 : 1); if (vill !== r.visar) { r.visar = vill; for (const m of r.nivaer[0]) m.visible = vill === 0; for (const m of r.nivaer[1]) m.visible = vill === 1; } }
   }
-  return { placera, bygg, uppdatera, finns, matt, mat, tid };
+  // Kikarsiktet ritar världen en gång till, förstorad. Rutorna inom siktets synfält väljs då som om de stod så många gånger närmare
+  // (zoom kommer från siktZoom i sikteniva.js). efterSikte ställer tillbaka det som den vanliga bilden ska ha. Ger antalet rutor som byttes.
+  // fx, fz = siktets riktning i planet (längd 1). tanHalv = tangens för halva synvinkeln.
+  const lanade = [], visa = (r, niva) => { for (const m of r.nivaer[0]) m.visible = niva === 0; for (const m of r.nivaer[1]) m.visible = niva === 1; };
+  function efterSikte() { for (const r of lanade) visa(r, r.visar); lanade.length = 0; }
+  function forSikte(kx, kz, fx, fz, tanHalv, zoom) {
+    efterSikte(); const R = RUT * 0.7072;
+    for (const r of rutor) { const dx = r.x - kx, dz = r.z - kz; if (!rutaISikte(dx, dz, fx, fz, tanHalv, R)) continue; const vill = rutniva(Math.hypot(dx, dz), zoom, GRANS); if (vill !== r.visar) { visa(r, vill); lanade.push(r); } }
+    return lanade.length;
+  }
+  return { placera, bygg, uppdatera, forSikte, efterSikte, finns, matt, mat, tid };
 }

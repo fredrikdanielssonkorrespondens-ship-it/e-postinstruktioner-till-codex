@@ -13,6 +13,7 @@ import * as R from './rekvisita.js';
 import * as BY from './bybygge.js';
 import { skapaRok } from './rok.js';
 import { skapaFormlinjer } from './formlinjer.js';
+import { siktZoom } from './sikteniva.js';
 
 export function skapaVarld(THREE, renderer, res, kval) {
   const scen = new THREE.Scene(), himmel = skapaHimmel(THREE); scen.add(himmel.kupol);
@@ -169,5 +170,9 @@ export function skapaVarld(THREE, renderer, res, kval) {
   function bytOmrade(namn) { if (namn === aktivt) return; aktivt = namn; omr.a.visible = namn === 'a'; omr.t.visible = namn === 't'; if (gras) gras.omrade(namn === 't' ? NAT.test : NAT.inre, markMat[namn]); }
   bytOmrade('a');
   function uppdatera(kamPos, t, kamera) { if (kamera && aktivt === 'a') rok.uppdatera(kamera, t); himmel.uppdatera(t, { position: kamPos }); ljus.folj(kamPos); N.uppdatera(kamPos.x, kamPos.z, t); if (gras) gras.uppdatera(kamPos, t); }
-  return { scen, K, forrad, himmel, ljus, natur: N, gras, omr, mal, uppdatera, bytOmrade, visaFormer, get omrade() { return aktivt; }, info: { natur: naturInfo, former: K.former.length } };
+  // Kikarsiktet: byns träd och häckar väljs efter avståndet delat med förstoringen, som på Fältet (se natur.js och sikteniva.js). andel = inställningen siktDetalj.
+  let siktRutor = 0;
+  function forSikte(siktkamera, forstoring, andel = 1) { const e = siktkamera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; siktRutor = N.forSikte(e[12], e[14], -e[8] / l, -e[10] / l, Math.tan(siktkamera.fov * Math.PI / 360) * Math.max(1, siktkamera.aspect), siktZoom(forstoring, andel)); }
+  function efterSikte() { N.efterSikte(); }
+  return { scen, K, forrad, himmel, ljus, natur: N, gras, omr, mal, uppdatera, forSikte, efterSikte, get siktRutor() { return siktRutor; }, bytOmrade, visaFormer, get omrade() { return aktivt; }, info: { natur: naturInfo, former: K.former.length } };
 }
