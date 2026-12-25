@@ -11,7 +11,9 @@ panorama12/provscen/ut*/
 
 # Filer utan licensbevis (se panorama12/KALLOR.md). Arkivet är publikt, så de får inte sparas här.
 # De finns på den privata sidan hos Claude och i ZIP-filen. Ta bort raderna först när arkivet är privat.
-panorama12/modeller/
+panorama12/modeller/*
+# Undantag: fåglarna är CC0 och källorna är lästa (se Fåglarna i panorama12/KALLOR.md), så de får sparas här.
+!panorama12/modeller/faglar/
 panorama12/texturer/natur/
 panorama12/texturer/mark/
 panorama12/texturer/fx/

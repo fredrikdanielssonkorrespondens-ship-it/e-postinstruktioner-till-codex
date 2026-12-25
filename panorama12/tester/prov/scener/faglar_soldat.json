@@ -1,0 +1,38 @@
+{
+ "forklaring": "Fåglarna och soldaterna: en datorstyrd soldat som går fram till kråkorna skrämmer upp dem, flocken ritas på långt håll, och den landar inte medan soldaten står kvar.",
+ "fraga": "&bana=falt&ensam=uppvarmning",
+ "w": 844,
+ "h": 390,
+ "steg": [
+  {
+   "namn": "start",
+   "gor": "G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; G.valjVapen('enfield'); G.I.enfieldZoom = 10; G.vapen.rigg.visible = false; window.idx = G.faglar.tillstand().map((f, i) => [f, i]).filter(([f]) => f.art === 'kraka' && Math.hypot(f.x + 3, f.z + 3) < 6).map(([, i]) => i); window.norr = () => { const T = G.faglar.tillstand(); return window.idx.map(i => T[i]).filter(f => f.lage !== 'borta'); }; window.lagen = arter => { const ut = {}; for (const f of G.faglar.tillstand()) { if (arter && !arter.includes(f.art)) continue; const k = f.art + ':' + f.lage; ut[k] = (ut[k] || 0) + 1; } return ut; }; const L = G.soldater.lista.filter(s => s.lever && s.synlig !== false && !s.styrd); G.stall(-4, 79, 0, 0); G.stega(20); await new Promise(r => setTimeout(r, 6000)); G.stega(400, 1 / 60); return { soldater: L.length, narmastKrakflock: L.map(s => +Math.min(Math.hypot(s.x + 9.5, s.z - 50), Math.hypot(s.x + 3, s.z + 3), Math.hypot(s.x + 5.8, s.z + 52)).toFixed(0)), krakor: window.lagen(['kraka']), avstandTillFlockenPaKullen: +Math.hypot(-4 + 3, 79 + 3).toFixed(0), ritasPaMarkenDarifran: window.norr().filter(f => f.syns).length };"
+  },
+  {
+   "namn": "soldat_gar_fram",
+   "gor": "const s = G.soldater.lista.find(s => s.lever && s.synlig !== false && !s.styrd); if (!s) return 'ingen soldat'; const fore = window.norr().map(f => f.lage); for (let i = 0; i < 24; i++) { s.x = -3 + 2.5; s.z = -3 + 1.5; G.stega(2); } const efter = window.norr().map(f => f.lage); for (let i = 0; i < 15; i++) { s.x = -3 + 2.5; s.z = -3 + 1.5; G.stega(2); } const K = window.norr(); return { fore, efter, efterEnHalvSekundTill: K.map(f => f.lage), ritasPa82m: K.filter(f => f.syns).length, hojdOverMark: K.map(f => +(f.y - G.markhojd(f.x, f.z)).toFixed(1)), andraFlockar: window.lagen(['kraka']) };"
+  },
+  {
+   "namn": "langt_bort_utan_kikare",
+   "gor": "const K = window.norr().filter(f => f.lage === 'flyger'); if (!K.length) return 'ingen flyger'; const k = K[0]; const vag = [[-4, 79], [-5.2, 70], [-6.4, 65]]; let b = null; for (const [x, z] of vag) { const y = G.markhojd(x, z) + 1.6, d = Math.hypot(k.x - x, k.y - y, k.z - z); if (!G.varld.K.strale(x, y, z, (k.x - x) / d, (k.y - y) / d, (k.z - z) / d, d - 1, 'sikt')) { b = [x, z]; break; } } if (!b) return { fel: 'ingen fri sikt från vägen' }; window.utsikt = b; window.siktaPaKraka = () => { const K = window.norr().filter(f => f.lage === 'flyger'); if (!K.length) return null; const k = K[0], y = G.markhojd(b[0], b[1]) + 1.6; G.stall(b[0], b[1], Math.atan2(k.x - b[0], -(k.z - b[1])), Math.atan2(k.y - y, Math.hypot(k.x - b[0], k.z - b[1]))); return K; }; window.siktaPaKraka(); G.kor(1); const V = new G.THREE.Vector3(); return { fran: b, flyger: K.length, ritas: K.filter(f => f.syns).length, avstand: K.map(f => +Math.hypot(f.x - b[0], f.z - b[1]).toFixed(0)), hojdOverMark: K.map(f => +(f.y - G.markhojd(f.x, f.z)).toFixed(1)), paSkarmen: K.map(f => { V.set(f.x, f.y + 0.15, f.z).project(G.kamera); return [Math.round((V.x + 1) / 2 * innerWidth), Math.round((1 - V.y) / 2 * innerHeight)]; }) };",
+   "bild": "krakor_fran_kullen_utan_kikare"
+  },
+  {
+   "namn": "langt_bort_i_kikaren",
+   "gor": "G.vapen.rigg.visible = true; G.vapen.siktaPa(true); G.stega(40, 1 / 60); G.vapen.T.helVill = true; G.stega(24, 1 / 60); const K = window.siktaPaKraka(); if (!K) return 'ingen flyger längre'; G.kor(1); const b = window.utsikt; return { flyger: K.length, ritas: K.filter(f => f.syns).length, avstand: K.map(f => +Math.hypot(f.x - b[0], f.z - b[1]).toFixed(0)), hojdOverMark: K.map(f => +(f.y - G.markhojd(f.x, f.z)).toFixed(1)), zoom: G.I.enfieldZoom };",
+   "bild": "krakor_fran_kullen_i_kikaren"
+  },
+  {
+   "namn": "kikaren_av",
+   "gor": "G.vapen.T.helVill = false; G.vapen.siktaPa(false); G.vapen.rigg.visible = false; G.stega(10, 1 / 60); return 1;"
+  },
+  {
+   "namn": "landar_inte_vid_soldaten",
+   "gor": "const s = G.soldater.lista.find(s => s.lever && s.synlig !== false && !s.styrd); for (let i = 0; i < 1500; i++) { s.x = -3 + 2.5; s.z = -3 + 1.5; G.stega(4, 1 / 30); } const T = G.faglar.tillstand(); return { flockenPaKullenEfter200s: window.idx.map(i => T[i].lage), andraKrakor: T.filter((f, i) => f.art === 'kraka' && !window.idx.includes(i)).map(f => f.lage) };"
+  },
+  {
+   "namn": "en_annans_skott",
+   "gor": "const syd = () => G.faglar.tillstand().filter(f => f.art === 'kraka' && f.lage !== 'borta' && Math.hypot(f.x + 9.5, f.z - 50) < 40 && f.z > 25).map(f => f.lage); const fore = syd(); G.ljud.S.skott('skott_kar98k', new G.THREE.Vector3(2.5, G.markhojd(2.5, 50) + 1.4, 50), true); G.stega(70); return { fore, efterEttSkott12mBort: syd(), spelarenStar: [+G.spelare.P.x.toFixed(0), +G.spelare.P.z.toFixed(0)] };"
+  }
+ ]
+}

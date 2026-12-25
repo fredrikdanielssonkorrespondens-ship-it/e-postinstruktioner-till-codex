@@ -75,6 +75,7 @@ Siffrorna gäller version 2 av fältet (fyra sorters hus, nya träd, nytt gräs)
 | Solskuggor | Meny → Inställningar → Bild och ljud → Skuggor | Inte mätt på telefon |
 | Detaljer långt bort i kikarsiktet (båda banorna) | Meny → Inställningar → Bild och ljud → Detaljer långt bort i kikarsiktet. 1 är förvalt (förut 0,6). 0 ritar siktets bild med samma nivåer som den vanliga bilden (platta träd långt bort). På vapnet räknas 55 % av värdet, i helskärm hela | I datorn, helskärm i 10 gånger: 2–20 % fler trianglar i siktets bild än med 0,6 på Fältet, 7–22 % fler än med 0 i byn (tabell i RAPPORT.md). På vapnet: Fältet som förut (högst 0,9 % mer, under 290 000 trianglar tillsammans), byn 3–9 % mer (482 000–775 000 tillsammans). Inte mätt på telefon |
 | Vind i gräs, vete och löv (Fältet och de nya banorna) | Meny → Inställningar → Bild och ljud → Vind i gräs, vete och löv. Slår av rörelsen direkt. Styrkan står på raden under. Med `vind=av` i adressen läggs vinden inte in alls (för jämförelser i prov) | I datorn: inga extra ritanrop eller trianglar, ingen mätbar skillnad i rittid. Inte mätt på telefon |
+| Fåglar som blir skrämda (Fältet) | Meny → Inställningar → Bild och ljud → Fåglar som blir skrämda. Slår av dem direkt: de ritas inte och räknas inte | I datorn: 10 ritanrop och 5 700 trianglar till med sex fåglar i bild (128 mot 118 ritanrop, 107 098 mot 101 429 trianglar). Som mest tolv fåglar åt gången: ungefär 15 ritanrop och 9 000 trianglar. Inte mätt på telefon |
 | Skottmärken (båda banorna) | Meny → Inställningar → Förbättringar → Skottmärken i väggar, murar, trä och plåt. Storlek och högsta antal står på raderna under | I datorn: ett ritanrop till, hur många märken som än ligger kvar (högst 96). Inte mätt på telefon |
 | Dovare färger (båda banorna) | Meny → Inställningar → Bild och ljud → Dovare färger: Av, Lite, Mellan (förvalt i provversionen), Mycket. Gäller nästa gång spelet startas | I datorn: ingen mätbar skillnad i rittid, samma antal ritanrop. Inte mätt på telefon |
 | Ytkartor i full upplösning (Fältet) | Bildkvalitet Låg halverar normal- och blankhetskartorna (en fjärdedel av minnet) och skuggkartan | Inte mätt på telefon |
@@ -162,6 +163,25 @@ Två saker att känna till på Fältet:
 - **Gräset slutar på samma avstånd i siktet som för ögat** (44 m). Annars ritas högt gräs långt bort bara i siktet och döljer den man siktar på.
   Det hände i första försöket: på 155 m syntes motspelaren utan sikte men inte i siktet. Matchprovet mäter därför sikten med siktets nivåer.
 - **Stenras** ritas inte bortom 80 m för ögat, men syns i siktet. De är hinder för kulor på alla avstånd.
+
+## Fåglarna (25 december)
+
+- **Filer:** `modeller/faglar/kraka_a.glb` (132 kB), `hona_a.glb` (340 kB) och `tupp_a.glb` (213 kB), ur studions bibliotek. Alla tre är CC0 och ligger öppet i arkivet. Duvan är inte godkänd och används inte.
+- **Kod:** reglerna (ren räkning) i `js/fagelregler.js`, det som ritar och rör dem i `js/faglar.js`. Alla inställningar står i `FAGLAR` och platserna i `FAGELPLATSER`.
+- **Var de står (Fältet):** höns och tupp på bygatan i båda byarna. Tre kråkor på landsvägens grus norr om södra byn, tre i hjulspåren upp mot ruinen på kullen och tre på landsvägen söder om norra byn.
+  Platserna är valda på bild i spelet. Kråkorna stod först i ett dike bland tuvor och syntes inte: markens sort i data räcker inte, för tuvorna är färdiga nät.
+  Kråkorna håller sig inom 1,8 m från sin plats, så att de blir kvar på gruset (`radie` på platsen).
+- **Ljus:** filernas material speglar himlen med styrkan 1. Resten av spelet ligger på 0,2–0,45, och då blev den svarta kråkan blågrå. Nu 0,3 för kråkan och 0,4 för hönsen (`FAGLAR.spegling`).
+  Fåglarna har rollen `rorlig`, kastar ingen solskugga och har en mjuk skuggfläck under sig när de står på marken.
+- **Vad som skrämmer dem:** ett skott inom 25 m, en kula som slår ner inom 6 m, en granat inom 40 m, och någon som går närmare än 7 m (kråkor) eller 1,6 m (höns).
+  "Någon" är spelaren och alla soldater i `soldater.lista` som lever och syns, alltså även datorstyrda soldater och motspelaren. En flock som lyfter visar var någon rör sig.
+  Kråkorna lyfter efter varandra, flyger bort, och kommer tillbaka efter 50–90 sekunder om ingen står inom 18 m från platsen. Hönsen springer en bit och går sedan hem.
+- **Hur långt de syns:** på marken ritas de inom 70 m, i luften inom 170 m. Högst tolv åt gången, de närmaste. Tolv är så många som kan vara inom synhåll samtidigt på Fältet.
+- **Sett på bild:** svarta kråkor på grusvägen på 13 m, två kråkor i luften i kikaren (10 gånger) på 82–88 m. Utan kikare är en kråka på 80 m bara någon bildpunkt i datorns bild.
+  Bakom trädkronor syns de inte (provat på 120 m från vägen i söder mot flocken i norr).
+- **Varje telefon räknar sina egna fåglar.** I tvåspelarläget skräms de av samma händelser hos båda, men lyfter inte i exakt samma ögonblick och flyger inte exakt samma väg.
+- **Ljud:** fåglarna har inget eget ljud i den här versionen. Finns `ljud.S.faglarLyfter` (kommer med ljudpaketet) anropas den när en flock lyfter.
+- **Prov:** `tester/faglar.test.mjs` (reglerna), `tester/fagelflock.test.mjs` (hela förlopp i snabbspolning, också med soldater), och i webbläsare `tester/prov/scener/faglar.json` och `faglar_soldat.json`.
 
 ## Soldaterna (25 december)
 

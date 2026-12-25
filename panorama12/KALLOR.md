@@ -95,6 +95,17 @@ Enligt leveransen får allt i fältet ligga öppet. Mappen `skogsbryn` i leveran
 | Koden som ställer ut banan | `js/bana/falt_ritare.js`, `js/bana/falt_hojd.js` | Miljöchattens kod, **oförändrad kopia** | Din |
 | Mjukt himmelsljus | `js/bana/ljus.js`, `banor/falt/falt_himmel.bin` | Studions byggmetod (`bygg-krigsbana`), **oförändrad kopia**. Filen är uträknad med `verktyg/baka_himmel.sh` | Din |
 
+## Fåglarna (`modeller/faglar/`)
+Tre modeller ur studions bibliotek (`modeller/faglar`), med rörelser. Samordningschatten har meddelat att Fredrik godkände kråkan, hönan och tuppen på bild 25 december (jag har inte själv sett svaret). Duvan i biblioteket är inte godkänd och används inte. Alla tre är CC0: källsidorna på OpenGameArt lästes 25 december 2026.
+
+| Modell | Används till | Källa | Av | Licens |
+|---|---|---|---|---|
+| `kraka_a.glb` | Kråkor som sitter på marken och lyfter när det smäller | "Raven", opengameart.org/content/raven-0 | Teh_Bucket | CC0 |
+| `hona_a.glb` | Höns på bygatan | "Chicken (animated)", opengameart.org/content/chicken-animated | Čestmír Dammer (CDmir) | CC0 |
+| `tupp_a.glb` | Tupp på bygatan | "Rooster (Animated)", opengameart.org/content/rooster-animated | Čestmír Dammer (CDmir) | CC0 |
+
+Fåglarna har inget ljud i den här versionen.
+
 ## Vad som inte kom med
 - **Frontlinje-soldaten (Elias)** och de detaljerade soldaterna: filerna var för stora för mig att hämta. Fienden är därför den enklare tyska soldaten.
 - **Detaljerade gevär och bypaket** ur biblioteket: gick inte att nå härifrån.

@@ -1,0 +1,80 @@
+{
+ "forklaring": "Fåglarna på Fältet (kommentar 43): höns och tupp på bygatan, kråkor på fältet. De ska stå på marken, röra sig, bli skrämda av skott och komma tillbaka. Ritkostnaden mäts med och utan.",
+ "fraga": "&bana=falt",
+ "w": 844,
+ "h": 390,
+ "steg": [
+  {
+   "namn": "start",
+   "gor": "G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; window.mot = (x, z, mx, mz, lut = 0) => G.stall(x, z, Math.atan2(mx - x, -(mz - z)), lut); window.lagen = arter => { const ut = {}; for (const f of G.faglar.tillstand()) { if (arter && !arter.includes(f.art)) continue; const k = f.art + ':' + f.lage; ut[k] = (ut[k] || 0) + 1; } return ut; }; window.flock = (x, z, r = 8) => G.faglar.tillstand().filter(f => Math.hypot(f.x - x, f.z - z) < r || Math.hypot(f.x - x, f.z - z) > 1e9); const F = G.faglar; if (!F) return { fel: 'inga fåglar i spelet' }; const T = F.tillstand(), per = {}; let svavar = 0, instangd = 0; for (const f of T) { per[f.art] = (per[f.art] || 0) + 1; const y = G.markhojd(f.x, f.z); svavar = Math.max(svavar, Math.abs(f.y - y)); if (G.varld.K.blockerad(f.x, f.z, 0.15, y + 0.05, y + 0.5)) instangd++; } return { antal: F.antal, per, storstaAvstandTillMarken: +svavar.toFixed(3), stariNagot: instangd };"
+  },
+  {
+   "namn": "hons",
+   "gor": "G.vapen.rigg.visible = false; window.mot(-9.4, 87.2, -7, 84.6, -0.28); G.stega(40); return { lagen: window.lagen(['hona', 'tupp']), syns: G.faglar.tillstand().filter(f => f.syns).length };",
+   "bild": "hons_1"
+  },
+  {
+   "namn": "hons_ror_sig",
+   "gor": "const fore = G.faglar.tillstand().filter(f => f.art !== 'kraka').map(f => [f.x, f.z]); const sedda = new Set(); for (let i = 0; i < 40; i++) { G.stega(30); for (const f of G.faglar.tillstand()) if (f.art !== 'kraka') sedda.add(f.art + ':' + f.lage + ':' + f.rorelse); } const efter = G.faglar.tillstand().filter(f => f.art !== 'kraka').map(f => [f.x, f.z]); G.vapen.rigg.visible = false; return { flyttat: fore.map((p, i) => +Math.hypot(efter[i][0] - p[0], efter[i][1] - p[1]).toFixed(2)), sedda: [...sedda].sort() };",
+   "bild": "hons_2"
+  },
+  {
+   "namn": "hons_skott",
+   "gor": "const fore = G.faglar.tillstand().filter(f => f.art !== 'kraka' && Math.hypot(f.x + 7, f.z - 84.6) < 12).map(f => [f.x, f.z]); G.vapen.rigg.visible = true; G.handling('eld'); G.stega(2); const direkt = window.lagen(['hona', 'tupp']); G.stega(70); const efter = G.faglar.tillstand().filter(f => f.art !== 'kraka' && Math.hypot(f.x + 7, f.z - 84.6) < 22).map(f => [f.x, f.z]); G.vapen.rigg.visible = false; return { direkt, sprungit: fore.map((p, i) => efter[i] ? +Math.hypot(efter[i][0] - p[0], efter[i][1] - p[1]).toFixed(2) : null), krakorOrorda: window.lagen(['kraka']) };",
+   "bild": "hons_3_springer"
+  },
+  {
+   "namn": "hons_lugnar_sig",
+   "gor": "G.stall(-9.4, 70, 0, 0); G.stega(900, 1 / 30); const T = G.faglar.tillstand().filter(f => f.art !== 'kraka' && f.z > 0); return { lagen: window.lagen(['hona', 'tupp']), langstHemifran: +Math.max(...T.map(f => Math.hypot(f.x + 7, f.z - 84.6))).toFixed(2) };"
+  },
+  {
+   "namn": "krakor_sitter",
+   "gor": "G.vapen.rigg.visible = false; window.mot(-7.2, 62.5, -9.5, 50, -0.12); G.stega(40); const K = G.faglar.tillstand().filter(f => f.art === 'kraka' && Math.hypot(f.x + 9.5, f.z - 50) < 8); return { antal: K.length, lagen: K.map(f => f.lage), syns: K.filter(f => f.syns).length };",
+   "bild": "krakor_1_sitter"
+  },
+  {
+   "namn": "krakor_hoppar",
+   "gor": "const K0 = G.faglar.tillstand().filter(f => f.art === 'kraka' && Math.hypot(f.x + 9.5, f.z - 50) < 8).map(f => [f.x, f.z]); G.stega(1500, 1 / 30); const K1 = G.faglar.tillstand().filter(f => f.art === 'kraka' && Math.hypot(f.x + 9.5, f.z - 50) < 8); return { flyttatPa50s: K1.map((f, i) => +Math.hypot(f.x - K0[i][0], f.z - K0[i][1]).toFixed(2)), lagen: K1.map(f => f.lage) };"
+  },
+  {
+   "namn": "krakor_lyfter",
+   "gor": "G.vapen.rigg.visible = true; G.handling('eld'); G.stega(1); const direkt = window.lagen(['kraka']); G.stega(45); G.vapen.rigg.visible = false; const K = G.faglar.tillstand().filter(f => f.art === 'kraka' && f.lage === 'flyger'); return { direkt, efter: window.lagen(['kraka']), hojdOverMark: K.map(f => +(f.y - G.markhojd(f.x, f.z)).toFixed(2)), avstandFranSkytten: K.map(f => +Math.hypot(f.x + 7.2, f.z - 62.5).toFixed(1)) };",
+   "bild": "krakor_2_lyfter"
+  },
+  {
+   "namn": "krakor_i_luften",
+   "gor": "G.stega(50); const K = G.faglar.tillstand().filter(f => f.art === 'kraka' && f.lage === 'flyger'); return { hojdOverMark: K.map(f => +(f.y - G.markhojd(f.x, f.z)).toFixed(1)), avstand: K.map(f => +Math.hypot(f.x + 9.5, f.z - 50).toFixed(1)) };",
+   "bild": "krakor_3_i_luften"
+  },
+  {
+   "namn": "krakor_borta",
+   "gor": "G.stega(520, 1 / 30); return { lagen: window.lagen(['kraka']) };"
+  },
+  {
+   "namn": "krakor_ater",
+   "gor": "G.stall(40, 20, 0, 0); let landar = 0; for (let i = 0; i < 60; i++) { G.stega(60, 1 / 30); if (G.faglar.tillstand().some(f => f.lage === 'landar')) landar++; } const K = G.faglar.tillstand().filter(f => f.art === 'kraka' && Math.hypot(f.x + 9.5, f.z - 50) < 8); return { efter120s: window.lagen(['kraka']), sagsLanda: landar > 0, tillbakaVidPlatsen: K.length, paMarken: K.every(f => Math.abs(f.y - G.markhojd(f.x, f.z)) < 0.01) };"
+  },
+  {
+   "namn": "krakor_nara",
+   "gor": "G.stall(-7.2, 63, 0, 0); G.stega(30); const fore = window.lagen(['kraka']); const K = G.faglar.tillstand().filter(f => f.art === 'kraka' && Math.hypot(f.x + 9.5, f.z - 50) < 8)[0]; G.stall(K.x + 4, K.z + 4, 0, 0); G.stega(40); return { fore, narSpelarenKommerNara: window.lagen(['kraka']) };"
+  },
+  {
+   "namn": "granat",
+   "gor": "G.stall(40, 20, 0, 0); G.faglar.nollstall(); G.stega(5); G.faglar.small(-3, 27, 'granat'); G.stega(40); const a = window.lagen(['kraka']); G.faglar.nollstall(); G.stega(5); return { granat30mFranKullenOch23mFranSodraFlocken: a, efterNollstallning: window.lagen() };"
+  },
+  {
+   "namn": "ritkostnad",
+   "gor": "G.faglar.nollstall(); G.vapen.rigg.visible = true; window.mot(-9.4, 87.2, -7, 84.6, -0.2); G.stega(40); const tal = () => { const r = G.kor(1); return { anrop: r.calls, tri: r.triangles }; }; const med = tal(); G.faglar.satt(false); const utan = tal(); G.faglar.satt(true); const igen = tal(); return { med, utan, igen, fler: { anrop: med.anrop - utan.anrop, tri: med.tri - utan.tri }, synliga: G.faglar.tillstand().filter(f => f.syns).length, avstangdSyns: (G.faglar.satt(false), G.faglar.grupp.visible), paIgen: (G.faglar.satt(true), G.faglar.grupp.visible) };"
+  },
+  {
+   "namn": "narbild_hons",
+   "gor": "G.faglar.nollstall(); G.vapen.rigg.visible = false; const H = G.faglar.tillstand().filter(f => f.art !== 'kraka' && f.z > 0); const c = H.reduce((a, f) => [a[0] + f.x / H.length, a[1] + f.z / H.length], [0, 0]); G.R.sattStallning('kna'); G.stega(40); window.mot(c[0] - 2.2, c[1] + 2.4, c[0], c[1], -0.3); G.stega(3); return { plats: c.map(v => +v.toFixed(1)) };",
+   "bild": "hons_4_nara"
+  },
+  {
+   "namn": "narbild_krakor",
+   "gor": "G.R.sattStallning('sta'); const K = G.faglar.tillstand().filter(f => f.art === 'kraka' && Math.hypot(f.x + 9.5, f.z - 50) < 8); const c = K.reduce((a, f) => [a[0] + f.x / K.length, a[1] + f.z / K.length], [0, 0]); let b = null; for (let v = 0; v < 16 && !b; v++) { const a = v * Math.PI / 8, x = c[0] + Math.sin(a) * 16, z = c[1] + Math.cos(a) * 16, y = G.markhojd(x, z) + 1.6, ty = G.markhojd(c[0], c[1]) + 0.2, d = Math.hypot(c[0] - x, ty - y, c[1] - z); if (!G.varld.K.strale(x, y, z, (c[0] - x) / d, (ty - y) / d, (c[1] - z) / d, d - 0.5, 'sikt')) b = { x, z, lut: Math.atan2(ty - y, Math.hypot(c[0] - x, c[1] - z)) }; } if (!b) return 'ingen fri sikt mot kråkorna'; G.vapen.rigg.visible = true; G.valjVapen('enfield'); G.I.enfieldZoom = 6; G.stall(b.x, b.z, Math.atan2(c[0] - b.x, -(c[1] - b.z)), b.lut); G.vapen.siktaPa(true); G.stega(60, 1 / 60); G.vapen.T.helVill = true; G.stega(30, 1 / 60); return { lagen: G.faglar.tillstand().filter(f => f.art === 'kraka' && Math.hypot(f.x + 9.5, f.z - 50) < 8).map(f => f.lage), fran: [+b.x.toFixed(1), +b.z.toFixed(1)], zoom: 6 };",
+   "bild": "krakor_4_i_kikaren"
+  }
+ ]
+}
