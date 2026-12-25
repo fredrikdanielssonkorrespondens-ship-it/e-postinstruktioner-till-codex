@@ -1,0 +1,23 @@
+# "Nya ljud": kopplar in js/nyaljud.js i ljud.js, inställningen i installningar.js och avtryckarens läge i huvud.js.
+import sys; sys.path.insert(0, sys.argv[1])
+from lapp import Fil
+P = sys.argv[2]
+f = Fil(P + '/js/ljud.js')
+f.efter_rad("import { GRUPPER, SVANS, SLINGOR, MIX, KARTFILER", "import { skapaNyaLjud, NYA_FILER } from './nyaljud.js';")
+f.byt_rad("// Tre ljud ligger utanför ljudkartan", "// Två ljud ligger utanför ljudkartan: ett klick och spelarens egen skada. Resten står i ljudkarta.js. Sist kommer \"Nya ljud\" (nyaljud.js), som är avstängda från början.")
+f.byt_rad("export const LJUDFILER = ", "export const LJUDFILER = ['klick_brytare', 'skada_egen', ...KARTFILER, ...NYA_FILER];")
+f.byt("  const S = {\n", "  // \"Nya ljud\" (av från början): kulsprutans skur som en slinga, hylsor efter underlaget och kråkor som lyfter. Se nyaljud.js.\n  const nya = skapaNyaLjud({ tid, ctx: () => ctx, buf, plats, kedja, spela, lyss, igang: () => !!ctx && upplast });\n  const S = {\n")
+f.efter_rad("      const g = GRUPPER[namn] ? namn : 'skott_kar98k', ksp = g === 'skott_mg42';", "      if (ksp && nya.skott(pos, forst)) { if (!pos || avstand(pos) < MIX.faglarInom) tystaFaglar(); return; }")
+f.byt("    skurSlut(pos) { spela(SVANS,", "    skurSlut(pos) { if (nya.slut(pos)) return; spela(SVANS,")
+f.byt("    mekanik() { spela('uppladdad_mekanik_kort', { volym: 0.6, slump: 0.08,", "    mekanik() { spela('slutstycke_stang_b', { volym: 0.4, slump: 0.08,")
+f.byt("    hylsa() { grupp('hylsa', { fordrojning: 0.35 }); },", "    hylsa() { if (!nya.hylsa()) grupp('hylsa', { fordrojning: 0.35 }); },\n    // Kråkor lyfter från pos. Utan \"Nya ljud\" hörs bara några mjuka vingslag.\n    faglarLyfter(pos, antal = 3) { if (!nya.faglarLyfter(pos)) for (let i = 0; i < Math.min(9, antal * 3); i++) puff({ frekvens: 700, frekvens2: 300, langd: 0.07, volym: 0.16, typ: 'lowpass', pos, ref: 14, fordrojning: i * 0.11 + Math.random() * 0.05 }); },")
+f.byt("  function lyssnare(x, y, z, yaw) { lyss.x = x; lyss.y = y; lyss.z = z; lyss.yaw = yaw; }", "  function lyssnare(x, y, z, yaw) { lyss.x = x; lyss.y = y; lyss.z = z; lyss.yaw = yaw; nya.vakta(); }")
+f.byt("  return { hamta, lasUpp, spela, puff, ton, grupp, S, lyssnare, volym, bakgrund, paus, matt,", "  return { hamta, lasUpp, spela, puff, ton, grupp, S, nya, lyssnare, volym, bakgrund, paus, matt,")
+f.spara()
+f = Fil(P + '/js/installningar.js')
+f.efter_rad("  { id: 'vindStyrka', grupp: 'Bild och ljud',", "  { id: 'nyaLjud', grupp: 'Bild och ljud', namn: 'Nya ljud på prov: kulsprutans skur, hylsor och kråkor', varde: false, typ: 'bool' },")
+f.spara()
+f = Fil(P + '/js/huvud.js')
+f.byt("  ljud.volym(I.volym); ljud.bakgrund(); renderer.shadowMap.enabled", "  ljud.volym(I.volym); ljud.bakgrund(); ljud.nya.satt(!!I.nyaLjud, () => !!vapen && vapen.D.auto && vapen.T.eldNere && (vapen.T.kanSkjuta || vapen.T.varfor === 'väntar')); renderer.shadowMap.enabled")
+f.spara()
+print('klart')

@@ -22,7 +22,6 @@ Spelet ligger därför bara som en privat sida. Red ut "vet inte"-raderna innan 
 | Sandsäckar | `modeller/sandsackar.glb` | `gyro-range/panorama/modeller/sack_trench.glb` | Vet inte |
 | Skott, slutstycke, hylsor, steg, krypning, träffar, explosioner, vind, fåglar och strid långt borta (71 ljud) | Filerna som räknas upp i `js/ljudkarta.js` | Ljudchattens leverans 25 december 2026 (ljudkarta version 6). Alla är godkända av Fredrik. | Fria att använda: CC0, allmän egendom eller egna. Källa för varje ljud står i listan nedan. Källsidorna är kontrollerade av ljudchatten 25 december 2026, inte av mig. |
 | Klick och egen skada | `ljud/klick_brytare.mp3`, `skada_egen.mp3` | `gyro-range/rotor/ljud` (Rotor Strike). Filerna är exakt desamma. | CC0 enligt studions förteckning, med källa för varje ljud (se listan nedan). Inte kontrollerat av mig mot källsidorna. |
-| Kort mekaniskt ljud (vapenbyte, omladdning, grepp) | `ljud/uppladdad_mekanik_kort.mp3` | `gyro-range/vagn-test/ljud` | Vet inte |
 | Titelbilden | `bilder/titel.webp` | Duell-projektets `normandie.webp` | Vet inte |
 | Ikonen för hemskärmen | `bilder/ikon.png` | Ritad i kod för det här spelet | Egen, fri att använda |
 | Figurerna på knapparna för stå, knä och ligg, och figuren vid orken | `bilder/symboler/` (fyra bilder, vita på genomskinligt) | Figurchattens egna bilder av studions amerikanska soldat (`soldat_usa_a`), godkända av Fredrik 25 december 2026. Soldaten bygger på två modeller av Tactical_Gamer: "WW2 US Army Ranger" och "WW2 German Wehrmacht Soldier" | CC BY 4.0 enligt tre av varandra oberoende källor, men licensen är inte sedd på originalsidan. Därför ligger bilderna bara i det låsta startpaketet, inte i det publika arkivet. Namnet anges i `LICENSER_SPEL.txt` |
@@ -74,6 +73,15 @@ Flera ljud är hopsatta av mer än en källa.
 | `bakgrund_vind_a`, `bakgrund_strid_a` | Vind och strid långt borta | Eget | Studion | Egen |
 | `bakgrund_faglar_b` | Fåglar | "Ambient Bird Sounds", opengameart.org/content/ambient-bird-sounds, och "Bird chirping sounds", opengameart.org/content/bird-chirping-sounds | isaiah658 och syncopika | CC0 |
 
+**"Nya ljud" på prov** (`ljud/`, tolv filer som räknas upp i `js/nyaljud.js`). De hörs bara när inställningen "Nya ljud på prov" är påslagen, och den är avstängd från början. Filerna kommer från ljudchattens omgång 8, 10 och 12 (25 december 2026). Alla källor är CC0: källsidorna på OpenGameArt lästes 25 december 2026. Hur de låter VÄNTAR PÅ FREDRIKS JA, och de används bara i provversionen. Om kulsprutan har ljudchatten antecknat att Fredrik valde den 25 december. Det svaret har jag inte sett själv, så också den ligger bakom inställningen.
+
+| Ljud (filnamnets början) | Används till | Källa | Av | Licens |
+|---|---|---|---|---|
+| `kulspruta_mg42_fri_skur_b`, `kulspruta_mg42_fri_slut_b` | Kulsprutans skur som en slinga, och dess slut med sista skottet och ekot | The Free Firearm Sound Library, opengameart.org/content/the-free-firearm-sound-library, bearbetat av ljudchatten | Ben Jaszczak, Brian Nelson, Kevin Heras och Matthew Nanney | CC0 |
+| `hylsa_jord_a` | Tomhylsa mot jord och gräs | "100 CC0 metal and wood SFX", opengameart.org/content/100-cc0-metal-and-wood-sfx, och Impact Sounds 1.0 | rubberduck och Kenney | CC0 |
+| `hylsregn_sten_a`, `hylsregn_sten_slut_a`, `hylsregn_jord_a`, `hylsregn_jord_slut_a` | Hylsor som regnar från kulsprutan, och de sista hylsorna | "100 CC0 metal and wood SFX", opengameart.org/content/100-cc0-metal-and-wood-sfx, och Impact Sounds 1.0 | rubberduck och Kenney | CC0 |
+| `flock_lyfter_a` | Kråkor som skräms upp | "Large Wings Flap", opengameart.org/content/large-wings-flap, "Crows singing", opengameart.org/content/crows-singing, "20 Rustles of dry leaves", opengameart.org/content/20-rustles-dry-leaves, och eget | AntumDeluge, IgnasD, qubodup och studion | CC0 och egen |
+
 ## Banan Fältet (`banor/falt`)
 Banan är byggd av miljöchatten. Fredrik godkände den första versionen och sedan version 2 (fyra sorters hus, nya träd och nytt gräs) den 25 december. Spelet har version 2. Uppgifterna om källor och licenser nedan kommer från
 miljöchattens leverans (`LAS_MIG.md` i varje mapp där). **Jag har inte själv kontrollerat dem mot utgivarnas sidor.**
@@ -95,7 +103,17 @@ Enligt leveransen får allt i fältet ligga öppet. Mappen `skogsbryn` i leveran
 | Koden som ställer ut banan | `js/bana/falt_ritare.js`, `js/bana/falt_hojd.js` | Miljöchattens kod, **oförändrad kopia** | Din |
 | Mjukt himmelsljus | `js/bana/ljus.js`, `banor/falt/falt_himmel.bin` | Studions byggmetod (`bygg-krigsbana`), **oförändrad kopia**. Filen är uträknad med `verktyg/baka_himmel.sh` | Din |
 
+## Fåglarna (`modeller/faglar/`)
+Tre modeller ur studions bibliotek (`modeller/faglar`), med rörelser. Fredrik godkände kråkan, hönan och tuppen på bild 25 december. Duvan i biblioteket är inte godkänd och används inte. Alla tre är CC0: källsidorna på OpenGameArt lästes 25 december 2026.
+
+| Modell | Används till | Källa | Av | Licens |
+|---|---|---|---|---|
+| `kraka_a.glb` | Kråkor som sitter på marken och lyfter när det smäller | "Raven", opengameart.org/content/raven-0 | Teh_Bucket | CC0 |
+| `hona_a.glb` | Höns på bygatan | "Chicken (animated)", opengameart.org/content/chicken-animated | Čestmír Dammer (CDmir) | CC0 |
+| `tupp_a.glb` | Tupp på bygatan | "Rooster (Animated)", opengameart.org/content/rooster-animated | Čestmír Dammer (CDmir) | CC0 |
+
 ## Vad som inte kom med
+- **Det korta mekaniska ljudet** (`uppladdad_mekanik_kort.mp3`, licens: vet inte) används inte längre. Vapenbyte, omladdning och grepp låter nu med slutstyckets ljud (`slutstycke_stang_b`, som redan är godkänt). Filen är undanlagd, inte raderad.
 - **Frontlinje-soldaten (Elias)** och de detaljerade soldaterna: filerna var för stora för mig att hämta. Fienden är därför den enklare tyska soldaten.
 - **Detaljerade gevär och bypaket** ur biblioteket: gick inte att nå härifrån.
 - **Stridsvagnen** i biblioteket var för förenklad. En kärra står i dess ställe.

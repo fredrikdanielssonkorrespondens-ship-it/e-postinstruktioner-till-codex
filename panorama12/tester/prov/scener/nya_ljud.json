@@ -1,0 +1,35 @@
+{
+ "forklaring": "\"Nya ljud\" påslaget: kulsprutans skur som en slinga med eget slut, hylsor efter underlaget och kråkljudet. Webbläsaren hör inget, så provet läser räknarna i ljudet och ser att inget kraschar.",
+ "fraga": "&bana=falt",
+ "w": 844,
+ "h": 390,
+ "installningar": {
+  "nyaLjud": true
+ },
+ "steg": [
+  {
+   "namn": "start",
+   "gor": "G.I.ododlig = true; G.spelare.P.utanSvaj = true; G.ljud.lasUpp(); for (let i = 0; i < 400 && G.ljud.laddade < 85; i++) await new Promise(r => setTimeout(r, 50)); window.takt = async sek => { for (let i = 0, n = Math.round(sek * 60); i < n; i += 3) { G.stega(3); await new Promise(r => setTimeout(r, 50)); } }; G.stega(30); return { nyaLjudPa: G.ljud.nya.pa, ljudetIgang: G.ljud.igang, laddadeLjud: G.ljud.laddade, underlag: G.marken.stegunderlag(G.spelare.P.x, G.spelare.P.z) };"
+  },
+  {
+   "namn": "kulspruta_skur",
+   "gor": "G.valjVapen('mg42'); G.stega(150); const m0 = { ...G.ljud.nya.matt }, s0 = G.vapen.T.skott; G.vapen.T.eldNere = true; await window.takt(1.2); const mitt = { aktiva: G.ljud.nya.aktiva, skott: s0 - G.vapen.T.skott }; G.vapen.T.eldNere = false; await window.takt(0.1); const strax = G.ljud.nya.aktiva; await window.takt(0.8); const m1 = { ...G.ljud.nya.matt }; return { avfyrade: mitt.skott, skurarUnderEld: mitt.aktiva, aktivaStraxEfterSlapp: strax, aktivaEfterSlapp: G.ljud.nya.aktiva, nyaSkurar: m1.skurar - m0.skurar, slut: m1.slut - m0.slut, regn: m1.regn - m0.regn, hylsorPaJord: m1.hylsor - m0.hylsor };"
+  },
+  {
+   "namn": "ett_skott",
+   "gor": "await window.takt(1); const m0 = { ...G.ljud.nya.matt }, s0 = G.vapen.T.skott; G.vapen.T.eldNere = true; G.stega(2); G.vapen.T.eldNere = false; await window.takt(0.8); const m1 = { ...G.ljud.nya.matt }; return { avfyrade: s0 - G.vapen.T.skott, nyaSkurar: m1.skurar - m0.skurar, slut: m1.slut - m0.slut, regn: m1.regn - m0.regn, aktiva: G.ljud.nya.aktiva };"
+  },
+  {
+   "namn": "pa_grus",
+   "gor": "G.stall(-7, 84.6, 0, 0); G.stega(30); const u = G.marken.stegunderlag(G.spelare.P.x, G.spelare.P.z), m0 = { ...G.ljud.nya.matt }; G.vapen.T.eldNere = true; await window.takt(1); G.vapen.T.eldNere = false; await window.takt(0.8); const m1 = { ...G.ljud.nya.matt }; return { underlag: u, nyaSkurar: m1.skurar - m0.skurar, regn: m1.regn - m0.regn, hylsorPaJord: m1.hylsor - m0.hylsor };"
+  },
+  {
+   "namn": "andras_kulspruta",
+   "gor": "const m0 = { ...G.ljud.nya.matt }, p = { x: 20, y: 1.5, z: 40 }; for (let i = 0; i < 12; i++) { G.ljud.S.skott('skott_mg42', p, i === 0); await window.takt(0.08); } const under = G.ljud.nya.aktiva; G.ljud.S.skurSlut(p); const m1 = { ...G.ljud.nya.matt }; G.ljud.S.skott('skott_mg42', { x: -30, y: 1.5, z: -60 }, true); await window.takt(0.8); return { underSkuren: under, nyaSkurar: m1.skurar - m0.skurar, slut: m1.slut - m0.slut, tystnadeAvSigSjalv: G.ljud.nya.matt.vaktade, aktivaTillSist: G.ljud.nya.aktiva };"
+  },
+  {
+   "namn": "krakor_och_avstangt",
+   "gor": "const f0 = G.ljud.nya.matt.faglar; G.ljud.S.faglarLyfter({ x: 0, y: 1, z: 60 }, 3); const medFil = G.ljud.nya.matt.faglar - f0; G.ljud.nya.satt(false); const m0 = { ...G.ljud.nya.matt }; G.vapen.T.eldNere = true; await window.takt(0.6); G.vapen.T.eldNere = false; await window.takt(0.5); G.ljud.S.faglarLyfter({ x: 0, y: 1, z: 60 }, 3); const m1 = { ...G.ljud.nya.matt }; return { krakljudMedFil: medFil, avstangt: { nyaSkurar: m1.skurar - m0.skurar, faglar: m1.faglar - m0.faglar, pa: G.ljud.nya.pa } };"
+  }
+ ]
+}

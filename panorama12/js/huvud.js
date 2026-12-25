@@ -20,6 +20,7 @@ import { skapaEffekter } from './effekter.js';
 import { skapaSkottmarken } from './skottmarken.js';
 import { skapaLjud, VIN } from './ljud.js';
 import { skapaSoldater } from './soldat.js';
+import { skapaFaglar } from './faglar.js';
 import { skapaIntro, harSettIntro } from './intro.js';
 import { skapaHud } from './hud.js';
 import { skapaKastsving } from './kastsving.js';
@@ -74,6 +75,9 @@ const iByn = (sort, fil) => BY ? laddare[sort](fil) : Promise.resolve(null);    
 const resurser = Promise.all([iByn('glb', 'modeller/natur.glb'), iByn('json', 'modeller/natur.json'), iByn('glb', 'modeller/sandsackar.glb'), laddare.glb('modeller/garand.glb'), laddare.glb('modeller/soldater_tyska.glb'), laddare.glb('modeller/kar98k.glb'),
   iByn('textur', 'texturer/mark/ang.webp'), iByn('textur', 'texturer/mark/grus.webp'), iByn('textur', 'texturer/mark/forna.webp'), laddare.textur('texturer/fx/fx_atlas.webp'), laddare.glb('modeller/garand.glb'), laddare.glb('modeller/kar98k.glb'), laddare.glb('modeller/kar98k.glb'), laddare.glb('modeller/kar98k.glb'), laddare.glb('modeller/mg42.glb'), laddare.glb('modeller/mg42.glb'), laddare.textur('texturer/marken/skotthal_a_1024.webp'), laddare.json('texturer/marken/skotthal_a.json')]);      // de sex före skottmärkena: egna exemplar till spelaren, och kulsprutan i nästet. Sist: arket med skottmärken och dess mått
 const banfiler = BY ? Promise.resolve(null) : laddaBandata(laddare, BANINFO); banfiler.catch(() => {});      // felet tas om hand i bygg()
+// Fåglarna på Fältet (kråka, höna, tupp). Saknas en fil blir det inga fåglar, och spelet går som vanligt.
+const fagelfiler = BANA === 'falt' ? Promise.all(['kraka_a', 'hona_a', 'tupp_a'].map(n => laddare.glb('modeller/faglar/' + n + '.glb').catch(() => null))) : Promise.resolve(null);
+let faglar = null;
 const tva = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
 // ---------- uppdragen ----------
@@ -106,6 +110,8 @@ async function bygg() {
   vapen = skapaVapen(THREE, { siktbild, kamera, K: varld.K, spelare, R, blick, modeller: { garand, garandjarn, kar98k: egenKar, springfield, enfield, mg42 }, fx, ljud, vid: vapenHandelse });
   granater = skapaGranater(THREE, { scen, kamera, K: varld.K, spelare, R, vapen, fx, ljud, vid: granatHandelse });
   soldater = skapaSoldater(THREE, { scen, K: varld.K, spelare, gltf: soldat, gevar: kar98k, kulspruta: nastet, fx, ljud, vid: soldatHandelse, fiender: !NAT.pa && BY }); granater.kopplaSoldater(soldater);
+  { const fm = await fagelfiler; if (fm && fm.every(Boolean)) faglar = skapaFaglar(THREE, { scen, K: varld.K, modeller: { kraka: fm[0], hona: fm[1], tupp: fm[2] }, bana: BANA, pa: !!I.faglarPa, vid: fagelHandelse });
+    if (faglar && faglar.antal) { const skott = ljud.S.skott; ljud.S.skott = function (namn, pos, forst) { if (pos) faglar.small(pos.x, pos.z, 'skott'); return skott.call(this, namn, pos, forst); }; } }      // andras skott skrämmer också
   if (NAT.pa && !ENSAM) oppnaNat();       // duell: inga datorstyrda fiender, motspelaren är en soldat som styrs över nätet
   const kart = varld.karta || { vagar: VAGAR, platser: [{ namn: 'Gården', x: GARD.x, z: GARD.z - 14, omrade: 'a' }, { namn: 'Byn', x: 26, z: -4, omrade: 'a' }], omraden: { a: { x0: -KANT, x1: KANT, z0: -KANT, z1: KANT + 4 }, t: TESTBANA } };
   oversikt = skapaOversikt($('karta'), { former: varld.K.former, vagar: kart.vagar, platser: kart.platser, mal: () => uppdrag.kvar(), omraden: kart.omraden });
@@ -270,13 +276,15 @@ function vapenHandelse(typ, d) {
   if (typ === 'sparrad') hud.besked('Vapnet tar i ' + (d || 'ett hinder') + '. Backa lite.', 1.8);
   else if (typ === 'mal') hud.malTraff(d);
   else if (typ === 'plat') hud.besked('Träff på stålplattan, ' + d.avstand + ' m.', 2);
-  else if (typ === 'skott') { soldater.hordSkott(P.x, P.z); if (ensamIgang()) ensam.hordSkott(); if (d.traff && d.traff.form) uppdrag.traff(d.traff.form.namn); if (natspel) natspel.skott(d); }
+  else if (typ === 'skott') { if (faglar) { faglar.small(P.x, P.z, 'skott'); if (d.traff && d.slut) faglar.small(d.slut.x, d.slut.z, 'traff'); } soldater.hordSkott(P.x, P.z); if (ensamIgang()) ensam.hordSkott(); if (d.traff && d.traff.form) uppdrag.traff(d.traff.form.namn); if (natspel) natspel.skott(d); }
 }
 function granatHandelse(typ, d) {
   if (typ === 'kastad') { if (natspel) natspel.granatKastad(d, I.granatStubin); return; }
-  if (typ !== 'explosion') return; if (natspel && !d.frammande) natspel.granatSmall(d.id, d.pos); if (P.omrade === 'a') uppdrag.explosion(d.pos.x, d.pos.z); if (d.avstand < 14) hud.blixt(Math.min(0.75, 5 / (d.avstand + 3)));
+  if (typ !== 'explosion') return; if (faglar) faglar.small(d.pos.x, d.pos.z, 'granat'); if (natspel && !d.frammande) natspel.granatSmall(d.id, d.pos); if (P.omrade === 'a') uppdrag.explosion(d.pos.x, d.pos.z); if (d.avstand < 14) hud.blixt(Math.min(0.75, 5 / (d.avstand + 3)));
   if (d.skyddad) hud.besked('Skyddet höll: du klarade dig.', 2.4); if (d.fallna) hud.besked(d.fallna === 1 ? 'Granaten slog ut en fiende.' : `Granaten slog ut ${d.fallna} fiender.`, 2.6);
 }
+// Fåglarna hörs: en flock kråkor som lyfter. (Hönsen har inget ljud än.)
+function fagelHandelse(typ, d) { if (typ === 'lyfter') ljud.S.faglarLyfter(d, d.antal); }
 function soldatHandelse(typ, d) {
   if (typ === 'fallen') uppdrag.fallen(d.def.grupp);
   else if (typ === 'nara') ljud.S.vissla(d, d.avst);
@@ -401,11 +409,11 @@ function valjDuell() {
 }
 if (!BY) $('menyBana').hidden = true;           // testbanan hör till byn
 function valjVapen(id) { if (vapen.valj(id)) { hud.besked(VAPEN[id].namn, 1.5); hud.valtVapen(id); } }
-function bytBana(namn) { soldater.lugna(); varld.bytOmrade(namn); spelare.tillOmrade(namn); vapen.nollstall(); kastLas = 0; sving.avbryt(); blick.las(false, false); granater.rensa(); hud.rensaKikare(); }
+function bytBana(namn) { if (faglar) faglar.nollstall(); soldater.lugna(); varld.bytOmrade(namn); spelare.tillOmrade(namn); vapen.nollstall(); kastLas = 0; sving.avbryt(); blick.las(false, false); granater.rensa(); hud.rensaKikare(); }
 function borjaOm() { soldater.nollstall(); uppdrag.nollstall(); varld.forrad.satt(true); forsenat = []; P.bas = NAT.pa ? natStart() : null; bytBana(P.omrade); hud.besked('Börjar om.', 1.6); }
 function tillampaInstallningar(id) {
   sattKantzon();
-  ljud.volym(I.volym); ljud.bakgrund(); renderer.shadowMap.enabled = !!I.skuggorPa; if (varld) { varld.visaFormer(!!I.visaFormer); if (varld.gras) varld.gras.mesh.visible = !!I.grasPa; if (varld.ljus && varld.ljus.sol) varld.ljus.sol.castShadow = !!I.skuggorPa; if (varld.anslutHimmelsljus) varld.anslutHimmelsljus(!!I.himmelsljusPa); if (varld.vind) varld.vind.styrka(I.vindPa ? I.vindStyrka : 0); }
+  ljud.volym(I.volym); ljud.bakgrund(); if (faglar) faglar.satt(!!I.faglarPa); ljud.nya.satt(!!I.nyaLjud, () => !!vapen && vapen.D.auto && vapen.T.eldNere && (vapen.T.kanSkjuta || vapen.T.varfor === 'väntar')); renderer.shadowMap.enabled = !!I.skuggorPa; if (varld) { varld.visaFormer(!!I.visaFormer); if (varld.gras) varld.gras.mesh.visible = !!I.grasPa; if (varld.ljus && varld.ljus.sol) varld.ljus.sol.castShadow = !!I.skuggorPa; if (varld.anslutHimmelsljus) varld.anslutHimmelsljus(!!I.himmelsljusPa); if (varld.vind) varld.vind.styrka(I.vindPa ? I.vindStyrka : 0); }
   if (vapen && I.vapen !== vapen.id) { vapen.valj(I.vapen); hud.valtVapen(I.vapen); }
   if (id === 'kvalitet') { if (vakt) vakt.nollstall(); hud.besked('Bildkvaliteten ändras helt när du laddar om sidan.', 3.5); }
 }
@@ -471,7 +479,7 @@ function ritaSikte() {
 }
 function steg(dt) {
   t += dt;
-  spelare.uppdatera(dt, t); granatSteg(dt); vapen.uppdatera(dt, t); if (vapen.D.auto && vapen.T.eldNere && vapen.T.kanSkjuta) { vapen.skjut(soldater, varld.mal); knack(6); } granater.uppdatera(dt); if (natspel) { natspel.uppdatera(dt, true); if (motSkur && t - motSenast > 0.2) { ljud.S.skurSlut(motSkur); motSkur = null; } } if (ensamIgang()) ensam.uppdatera(dt); soldater.uppdatera(dt, t); fx.uppdatera(dt); varld.uppdatera(kamera.position, t, kamera); smallar(dt);
+  spelare.uppdatera(dt, t); granatSteg(dt); vapen.uppdatera(dt, t); if (vapen.D.auto && vapen.T.eldNere && vapen.T.kanSkjuta) { vapen.skjut(soldater, varld.mal); knack(6); } granater.uppdatera(dt); if (natspel) { natspel.uppdatera(dt, true); if (motSkur && t - motSenast > 0.2) { ljud.S.skurSlut(motSkur); motSkur = null; } } if (ensamIgang()) ensam.uppdatera(dt); soldater.uppdatera(dt, t); if (faglar) faglar.uppdatera(dt, P.x, P.z); fx.uppdatera(dt); varld.uppdatera(kamera.position, t, kamera); smallar(dt);
   for (const m of varld.mal) if (m.typ === 'plat' && (m.fart || m.sving)) { m.fart += (-m.sving * 38 - m.fart * 1.5) * dt; m.sving += m.fart * dt; m.arm.rotation.x = m.sving; if (Math.abs(m.sving) < 0.002 && Math.abs(m.fart) < 0.01) m.sving = m.fart = 0; }
   ljud.lyssnare(kamera.position.x, kamera.position.y, kamera.position.z, blick.B.yaw); if (P.omrade !== ljudOmrade) { ljudOmrade = P.omrade; ljud.bakgrund({ strid: P.omrade !== 't' }); } oversikt.uppdatera(P.x, P.z, blick.B.yaw, P.omrade);
   if (dodT > 0) { dodT -= dt; if (dodT <= 0) { dodT = -1; bytBana(P.omrade); hud.besked('Försök igen. Använd skydd och kryp nära.', 3); } }
@@ -495,7 +503,7 @@ requestAnimationFrame(ms => { forraMs = ms; requestAnimationFrame(bild); });
 
 // ---------- provkrokar (bara med ?prov i adressen): används för automatiska prov och bilder ----------
 function provkrokar() {
-  window.__p12 = { THREE, siktbild, valjVapen, renderer, kamera, R, blick, ljud, laddare, I, hud, handling, sving, get varld() { return varld; }, get spelare() { return spelare; }, get vapen() { return vapen; }, get granater() { return granater; }, uppdrag, get soldater() { return soldater; }, get fx() { return fx; }, get marken() { return marken; }, get t() { return t; },
+  window.__p12 = { THREE, siktbild, valjVapen, renderer, kamera, R, blick, ljud, laddare, I, hud, handling, sving, get varld() { return varld; }, get spelare() { return spelare; }, get vapen() { return vapen; }, get granater() { return granater; }, uppdrag, get soldater() { return soldater; }, get fx() { return fx; }, get marken() { return marken; }, get faglar() { return faglar; }, get t() { return t; },
     starta() { harBorjat = true; provStyrd = true; startaSpel(); }, kor(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) steg(dt); rita(); return renderer.info.render; }, stega(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) steg(dt); },
     stall(x, z, yaw = 0, pitch = 0) { P.x = x; P.z = z; blick.sattRiktning(yaw, pitch); }, bana(n) { bytBana(n); }, NAT, BANA, vakt, kval, get natspel() { return natspel; }, get ensam() { return ensam; }, get ENSAM() { return ENSAM; }, valjEnsam, valjDuell, nyOmgang, fri(pa = true) { provStyrd = !pa; } };
 }

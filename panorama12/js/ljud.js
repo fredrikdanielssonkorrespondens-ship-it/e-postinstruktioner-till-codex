@@ -3,9 +3,10 @@
 // Ljud i världen blir svagare, dovare och fördröjda med avståndet (ljudets fart 343 m/s) och hörs åt rätt håll.
 import { I } from './installningar.js';
 import { GRUPPER, SVANS, SLINGOR, MIX, KARTFILER, valj, dbTillStyrka, avstandsvikt, explosionsvikter, steggrupp, krypgrupp, traffgrupp } from './ljudkarta.js';
+import { skapaNyaLjud, NYA_FILER } from './nyaljud.js';
 
-// Tre ljud ligger utanför ljudkartan: ett klick, spelarens egen skada och ett kort mekaniskt ljud. Resten står i ljudkarta.js.
-export const LJUDFILER = ['klick_brytare', 'skada_egen', 'uppladdad_mekanik_kort', ...KARTFILER];
+// Två ljud ligger utanför ljudkartan: ett klick och spelarens egen skada. Resten står i ljudkarta.js. Sist kommer "Nya ljud" (nyaljud.js), som är avstängda från början.
+export const LJUDFILER = ['klick_brytare', 'skada_egen', ...KARTFILER, ...NYA_FILER];
 
 // Kulor som viner förbi: tre band efter hur nära huvudet kulan går. Längre bort än det sista bandet hörs ingenting.
 export const VIN = { granser: [0.8, 2.5, 8], volym: [1.25, 1, 0.5], takt: [1.06, 1, 0.94] };
@@ -97,27 +98,32 @@ export function skapaLjud(laddare) {
     if (!ctx || !upplast) return; const t0 = tid() + (o.fordrojning || 0), os = ctx.createOscillator(), g = ctx.createGain(); os.type = o.form || 'sine'; os.frequency.setValueAtTime(frekvens, t0); if (o.till) os.frequency.exponentialRampToValueAtTime(o.till, t0 + langd);
     g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(volym, t0 + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t0 + langd); os.connect(g); g.connect(ut); if (o.eko) { const e = ctx.createGain(); e.gain.value = o.eko; g.connect(e); e.connect(eko); } try { os.start(t0); os.stop(t0 + langd + 0.05); } catch (e) { /* tyst */ }
   }
+  // "Nya ljud" (av från början): kulsprutans skur som en slinga, hylsor efter underlaget och kråkor som lyfter. Se nyaljud.js.
+  const nya = skapaNyaLjud({ tid, ctx: () => ctx, buf, plats, kedja, spela, lyss, igang: () => !!ctx && upplast });
   const S = {
     // Ett skott ur vapnets ljudgrupp. Utan plats är det spelarens eget. Med plats hörs det därifrån, och mellan 60 och 150 m
     // tonas det över mot ett fjärran skott. forst = första skottet i en skur från en kulspruta: då läggs den fjärran skuren under.
     skott(namn, pos, forst) {
       const g = GRUPPER[namn] ? namn : 'skott_kar98k', ksp = g === 'skott_mg42';
+      if (ksp && nya.skott(pos, forst)) { if (!pos || avstand(pos) < MIX.faglarInom) tystaFaglar(); return; }
       if (!pos) { tystaFaglar(); grupp(g, { reserv: () => puff({ frekvens: 1800, frekvens2: 200, langd: 0.3, volym: 1, typ: 'lowpass', eko: 0.5 }) }); if (!ksp) puff({ frekvens: 140, frekvens2: 50, langd: 0.22, volym: 0.5, typ: 'lowpass' }); return; }
       const d = avstand(pos), v = avstandsvikt(d); if (d < MIX.faglarInom) tystaFaglar();
       if (v.nara > 0.02) grupp(g, { pos, volym: MIX.andras * v.nara, reserv: () => puff({ frekvens: 1800, frekvens2: 200, langd: 0.3, volym: v.nara, typ: 'lowpass', pos, ref: 60, eko: 0.5 }) });
       if (v.fjarran > 0.02 && (!ksp || forst)) grupp(ksp ? 'ksp_fjarran' : 'gevar_fjarran', { pos, volym: v.fjarran });
     },
     // När en skur från en kulspruta tar slut rullar ekot ut en gång.
-    skurSlut(pos) { spela(SVANS, { pos: pos || null, ref: 70, volym: pos ? 1 : 0.6 }); },
+    skurSlut(pos) { if (nya.slut(pos)) return; spela(SVANS, { pos: pos || null, ref: 70, volym: pos ? 1 : 0.6 }); },
     fjarran(pos) { grupp('explosion_fjarran', { pos, volym: MIX.langtBorta, reserv: () => puff({ frekvens: 300, frekvens2: 50, langd: 1.4, volym: 0.4, typ: 'lowpass', pos, ref: 160 }) }); },
     ping() { ton(2640, 0.55, 0.16, { eko: 0.2 }); ton(4170, 0.4, 0.09); ton(6240, 0.22, 0.045); puff({ frekvens: 5200, langd: 0.05, volym: 0.2, q: 3 }); },
     torrklick() { spela('klick_brytare', { volym: 0.6, reserv: () => puff({ frekvens: 2600, langd: 0.03, volym: 0.4, q: 4 }) }); },
     rattklick() { puff({ frekvens: 3400, langd: 0.022, volym: 0.34, q: 6, anslag: 0.001 }); ton(1900, 0.02, 0.05); },
     // Slutstycket öppnas och stängs strax efter. del = 'stang' ger bara stängningen, som efter en omladdning.
     bult(del) { const reserv = o => puff({ frekvens: 2200, langd: 0.05, volym: 0.5, q: 3, fordrojning: o.fordrojning }); if (del !== 'stang') grupp('bult_oppna', { reserv }); grupp('bult_stang', { fordrojning: del === 'stang' ? 0 : MIX.bultStang, reserv }); },
-    mekanik() { spela('uppladdad_mekanik_kort', { volym: 0.6, slump: 0.08, reserv: () => puff({ frekvens: 1900, langd: 0.06, volym: 0.4, q: 3 }) }); },
+    mekanik() { spela('slutstycke_stang_b', { volym: 0.4, slump: 0.08, reserv: () => puff({ frekvens: 1900, langd: 0.06, volym: 0.4, q: 3 }) }); },
     fiendeBult(pos) { grupp('bult_oppna', { pos, volym: 1.5 }); grupp('bult_stang', { pos, volym: 1.5, fordrojning: MIX.bultStang }); },
-    hylsa() { grupp('hylsa', { fordrojning: 0.35 }); },
+    hylsa() { if (!nya.hylsa()) grupp('hylsa', { fordrojning: 0.35 }); },
+    // Kråkor lyfter från pos. Utan "Nya ljud" hörs bara några mjuka vingslag.
+    faglarLyfter(pos, antal = 3) { if (!nya.faglarLyfter(pos)) for (let i = 0; i < Math.min(9, antal * 3); i++) puff({ frekvens: 700, frekvens2: 300, langd: 0.07, volym: 0.16, typ: 'lowpass', pos, ref: 14, fordrojning: i * 0.11 + Math.random() * 0.05 }); },
     utrustning(styrka = 1) { grupp('utrustning', { volym: styrka }); },
     steg(underlag, styrka = 1) { grupp(steggrupp(underlag), { volym: styrka, reserv: () => { if (underlag === 'grus') { puff({ frekvens: 2300, frekvens2: 900, langd: 0.11, volym: 0.2 * styrka, q: 0.6 }); puff({ frekvens: 260, langd: 0.07, volym: 0.16 * styrka, typ: 'lowpass' }); } else { puff({ frekvens: 330, frekvens2: 120, langd: 0.1, volym: 0.3 * styrka, typ: 'lowpass' }); puff({ frekvens: 3600, langd: 0.06, volym: 0.035 * styrka, q: 0.5 }); } } }); },
     kryp(underlag, styrka = 1) { grupp(krypgrupp(underlag), { volym: Math.min(1.7, styrka), reserv: () => { puff({ frekvens: underlag === 'grus' ? 1900 : 1100, frekvens2: 500, langd: 0.5, volym: 0.11 * styrka, q: 0.4, anslag: 0.14 }); } }); },
@@ -142,10 +148,10 @@ export function skapaLjud(laddare) {
     ratt() { ton(880, 0.09, 0.09); ton(1320, 0.16, 0.08, { fordrojning: 0.08 }); },
     knapp() { puff({ frekvens: 2000, langd: 0.02, volym: 0.16, q: 3 }); }
   };
-  function lyssnare(x, y, z, yaw) { lyss.x = x; lyss.y = y; lyss.z = z; lyss.yaw = yaw; }
+  function lyssnare(x, y, z, yaw) { lyss.x = x; lyss.y = y; lyss.z = z; lyss.yaw = yaw; nya.vakta(); }
   function volym(v) { if (ut) ut.gain.value = v; }
   // Bakgrunden: strid = false stänger av striden långt borta (övningsbanan). Utan värde läses bara inställningen om.
   function bakgrund(o = {}) { if (o.strid !== undefined) strid = !!o.strid; stallSlingor(); }
   function paus(pa) { if (!ctx) return; try { const p = pa ? ctx.suspend() : upplast ? ctx.resume() : null; if (p && p.catch) p.catch(() => {}); } catch (e) { /* inget */ } }
-  return { hamta, lasUpp, spela, puff, ton, grupp, S, lyssnare, volym, bakgrund, paus, matt, get igang() { return !!ctx && upplast && ctx.state === 'running'; }, get finns() { return !!AC; }, get laddade() { return Object.keys(buf).length; } };
+  return { hamta, lasUpp, spela, puff, ton, grupp, S, nya, lyssnare, volym, bakgrund, paus, matt, get igang() { return !!ctx && upplast && ctx.state === 'running'; }, get finns() { return !!AC; }, get laddade() { return Object.keys(buf).length; } };
 }
