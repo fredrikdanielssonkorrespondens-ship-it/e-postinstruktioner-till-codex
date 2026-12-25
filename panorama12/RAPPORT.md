@@ -5,7 +5,7 @@ Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik h
 
 ## Provversion 3b – skottmärken, snällare ork och ett rättat besked
 
-**Inte utlagd än.** Koden är sparad i `main` 25 december 2026. Den läggs på provlänken när den byggda sidan är provad, och då skrivs det in här.
+Byggt och utlagt 25 december 2026 (kod: `main` 628a2b3, sidan: `gh-pages` 03609b5, bara mappen `panorama12/prov/`). Ligger på samma provlänk som förut. **Version 7 och Duell 1 är orörda** (kontrollsummorna på den levande sidan är desamma som före).
 Här ligger svaret på kommentar 42 (skottmärken) och två små ändringar efter provversion 3. Vinden (41) och skärpan i kikarsiktet kommer i nästa provversion.
 
 ### FUNGERAR (provat här, i dator)
@@ -25,7 +25,9 @@ Här ligger svaret på kommentar 42 (skottmärken) och två små ändringar efte
 - **Namnet på utgåvan** är "Spela ensam · provversion 3b". Står det något annat har telefonen kvar den gamla sidan: ladda om.
 - **Hela provrundan på utvecklingssidan är grön:** 19 scener i byn, 10 scener på Fältet och i Spela ensam, startsidan stående och liggande (27 av 27 var),
   fem dueller och banbyten mellan två fönster, skottmärkena på båda banorna, orken och avbrottsprovet (31 av 31). Inga fel i konsolen. 18 provsviter i koden, 0 fel.
-- Den byggda sidan är inte provad än.
+- **Den byggda sidan, med nyckeln:** 10 scener, startsidan stående och liggande (27 av 27 var), två dueller mellan två fönster och minnesvakten.
+  Inga fel utöver raden om den öppna mötesplatsen, som inte går att nå härifrån. De sju filerna på den levande sidan är exakt de provade.
+- **Den levande länken, öppnad som en telefon:** startsidan visar "Spela ensam · provversion 3b", och spelet startar med uppdraget, orken och figurerna på plats.
 
 ### FUNGERAR INTE eller är svagt
 - **Märkena är små på håll,** som i verkligheten (5–9 cm). På åtta meter syns de som små prickar. Storleken går att ändra i menyn.
@@ -56,6 +58,13 @@ Här ligger svaret på kommentar 42 (skottmärken) och två små ändringar efte
 I koden, inte i menyn: orken kommer tillbaka 1,6 gånger så fort stående still och 2 gånger så fort på knä eller liggande still (`VILA_STILLA`, `VILA_LAGT` i `js/spelare.js`).
 Märkenas sorter och vilken yta som får vilket märke står i `js/skottmarken.js` (`MARKREGLER`, `BYGGDELAR`, `GRUPP`).
 
+
+### Storlek
+| | Provversion 3 | Provversion 3b |
+|---|---|---|
+| Spelets kod | 1,22 MB | 1,23 MB |
+| Modeller, bilder och ljud | 12,1 MB | 12,3 MB (bilden med skottmärkena är ny) |
+| Banan Fältet (hämtas bara när den spelas) | 25,2 MB | 25,2 MB (oförändrad) |
 
 ## Provversion 3 – nya soldater och små ändringar efter telefonprovet
 
