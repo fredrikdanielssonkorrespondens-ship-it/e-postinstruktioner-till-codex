@@ -25,7 +25,7 @@ try { scen.environment = skapaOmgivning(THREE, renderer, himmel); } catch (e) { 
 const kamera = new THREE.PerspectiveCamera(60, 1, SPEL.nara, SPEL.synvidd); scen.add(kamera);
 const rigg = new THREE.Group(), vm = new THREE.Group(), hallare = new THREE.Group(); kamera.add(rigg); rigg.add(vm); scen.add(hallare);      // hallare bär modellerna
 function storlek() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.max(0.5, Math.min(devicePixelRatio || 1, Math.sqrt(SPEL.pixlar / Math.max(1, w * h))))); renderer.setSize(w, h, false); kamera.aspect = w / h; }
-const spelFov = () => Math.max(SPEL.fovMin, Math.min(SPEL.fovMax, 2 * Math.atan(Math.tan(SPEL.halvBredd * Math.PI / 180) / kamera.aspect) * 180 / Math.PI));
+const spelFov = () => Math.max(SPEL.fovMin, Math.min(kamera.aspect < 1 ? SPEL.fovMaxUppratt : SPEL.fovMax, 2 * Math.atan(Math.tan(SPEL.halvBredd * Math.PI / 180) / kamera.aspect) * 180 / Math.PI));
 const kikare = ggr => 2 * Math.atan(Math.tan(spelFov() * Math.PI / 360) / ggr) * 180 / Math.PI;
 function titta(p, m, fov, upp) { kamera.position.set(p[0], p[1], p[2]); kamera.up.set(...(upp || [0, 1, 0])); kamera.lookAt(m[0], m[1], m[2]); kamera.fov = typeof fov === 'string' ? kikare(+fov.replace('kikare', '')) : fov || spelFov(); kamera.updateProjectionMatrix(); }
 

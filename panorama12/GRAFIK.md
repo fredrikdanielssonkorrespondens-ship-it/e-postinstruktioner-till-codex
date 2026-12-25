@@ -11,7 +11,7 @@ inte behöver gissa. Skriv kort. Stryk det som inte längre gäller.
 | Three.js | r160, kopian ligger i `js/vendor/` |
 | Tid på dagen | Eftermiddag. Solen kommer från sydväst: riktning (−0,56, 0,5, 0,66) |
 | Var koden för ljuset ligger | Sol, solskugga och himmel: `js/himmel.js` (båda banorna). Fältets värden: `BANLJUS` i `js/banvarld.js`. Fältets mjuka himmelsljus: `js/bana/ljus.js` (byggmetodens fil, oförändrad) |
-| Senast ändrat | 25 december 2026: Fältet inlagt som andra bana, med förräknat himmelsljus |
+| Senast ändrat | 25 december 2026: gemensam dovare färgton, bredare synfält med telefonen upprätt, kikarsikte i helskärm. Tidigare samma dag: Fältet inlagt som andra bana, med förräknat himmelsljus |
 
 Byn har kvar sitt äldre ljus (svagare sol, starkare ljus från himlen, inget himmelsljus). Det är inte ändrat, för att byn ska se ut som förut.
 
@@ -74,12 +74,44 @@ Siffrorna gäller version 2 av fältet (fyra sorters hus, nya träd, nytt gräs)
 | Mjukt himmelsljus (Fältet) | Meny → Inställningar → Bild och ljud → Mjukt himmelsljus. Slår av det i bilden direkt. Kostnaden försvinner först när sidan laddas om med inställningen av | Inte mätt på telefon |
 | Solskuggor | Meny → Inställningar → Bild och ljud → Skuggor | Inte mätt på telefon |
 | Detaljer långt bort i kikarsiktet (Fältet) | Meny → Inställningar → Bild och ljud → Detaljer långt bort i kikarsiktet. 0,6 är förvalt. 0 ritar siktets bild med samma nivåer som den vanliga bilden (platta träd bortom 40 m) | I datorn: 10 000–90 000 trianglar mer i siktets bild än med 0. Inte mätt på telefon |
+| Dovare färger (båda banorna) | Meny → Inställningar → Bild och ljud → Dovare färger: Av, Lite, Mellan (förvalt i provversionen), Mycket. Gäller nästa gång spelet startas | I datorn: ingen mätbar skillnad i rittid, samma antal ritanrop. Inte mätt på telefon |
 | Ytkartor i full upplösning (Fältet) | Bildkvalitet Låg halverar normal- och blankhetskartorna (en fjärdedel av minnet) och skuggkartan | Inte mätt på telefon |
 
 **Minnesvakten** (`minnesvakt` i `js/bana.js`) sänker själv, utan att någon behöver göra något. Dör sidan medan Fältet är framme
 (till exempel för att telefonens minne tar slut) laddas banan lättare nästa gång: steg 1 halverar ytkartorna (bildminnet går från
 ungefär 164 till 92 MB), steg 2 halverar också färgbilderna (ungefär 67 MB, de genomskinliga bilderna rörs inte). Spelaren får ett besked på skärmen. Steget ligger kvar
 tills bildkvaliteten ändras i menyn. Provat med en låtsad krasch i `tester/prov/minnesvakt.js`, inte på en telefon.
+
+## Färgtonen
+
+Fredrik bad om mindre klara färger, mer som förebilden. Lösningen är **en enda tonkurva sist i varje materials program** (`js/fargton.js`),
+inte en extra helskärmspass och inga ändrade bilder. Tonen läggs efter tonmappningen, i den gemensamma delen `tonemapping_fragment`.
+
+- **Vad den gör:** sänker mättnaden (mest i grönt och gult), ger en lätt varmgrå ton och mjukar upp kontrasten. Svart förblir svart, så eld och rök som läggs på med ljus påverkas inte.
+- **Tre styrkor:** lite 0,35 · mellan 0,6 · mycket 0,85 (`FARGTON`). Receptet står i `TONRECEPT`: `matt` 0,3 · `gron` 0,45 · `varm` (1,035, 1,0, 0,93) · `kontrast` 0,16.
+- **Himlen och diset** får samma ton, eftersom deras program har samma slutdel. **Kikarsiktets bild** tonas en gång: den ritas först till en egen bild utan tonmappning och tonas när siktet ritas på skärmen.
+- **Tonas inte:** rödpunkten, siktets ringar och rökpartiklarna (de går förbi tonmappningen).
+- **Styrkan skrivs in i programmen vid start.** Därför gäller en ändring först nästa gång spelet startas. Valet gjordes för att slippa en inställning per material: många material har egna tillägg i sina program.
+- **Jämförelsebild:** `dokument/fargton_jamforelse.jpg` (original och tre styrkor på tre platser, stående telefon). Fredrik väljer en gång. Tills dess är Mellan förvald i provversionen.
+- **Prov:** `tester/fargton.test.mjs` (19 kontroller av uträkningen och av var i programmet tonen hamnar).
+
+## Synfält och bildyta med telefonen upprätt
+
+Fredrik spelar med telefonen upprätt. Synfältet på höjden var låst till högst 68 grader, vilket gav bara 35 grader åt varje sida.
+Nu får det gå upp till **84 grader med telefonen upprätt** (45 grader åt varje sida), inställningen `synfaltUppratt` (68–96). Liggande är det som förut.
+Kartan är mindre där (150 × 81 punkter) och beskedet mitt på skärmen läggs alltid under både kartan och rutorna till höger.
+Den gemensamma provscenen följer med: `fovMaxUppratt` i `provscen/standard.js`.
+
+## Ljus på det som rör sig (läget, för den som ska bygga vidare)
+
+- Soldaterna kastar riktig solskugga nära spelaren. De har ingen mjuk skuggfläck: `skapaBlobbskuggor` finns i `js/bana/ljus.js` men är inte inkopplad.
+- Vapnet i handen kastar ingen skugga och tar inte emot någon. På Fältet får vapen och soldater det förräknade himmelsljuset. Byn har inget sådant.
+- Metall och glas speglar en liten omgivningsbild som görs en gång vid start ur spelets egen himmel (`skapaOmgivning` i `js/himmel.js`).
+
+## Kikarsiktet i helskärm
+
+Ett tryck på kikarsiktet medan man siktar: vapnet förstoras så att linsen fyller skärmen, och då ritas bara siktet (18 ritanrop, under 1 000 trianglar för skärmbilden).
+Siktets egen bild blir större i det läget (upp till 896 punkter, `HELSIKTE` i `js/vapen.js`), så att den inte blir suddig.
 
 ## Kikarsiktet på Fältet
 

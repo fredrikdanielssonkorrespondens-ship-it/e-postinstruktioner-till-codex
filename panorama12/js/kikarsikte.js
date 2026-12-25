@@ -4,6 +4,7 @@ import { I } from './installningar.js';
 import { skapaZoomratt } from './sikte.js';
 
 export const KIKARLAGE = { x: -0.0134, y: 0.223, z: 0 };       // siktets axel i gevärets mått
+const RATT_SKALA = 0.62;                                          // zoomvredets storlek (1 = som det var från början)
 
 function harkors(THREE, typ) {
   const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), v = g.createRadialGradient(256, 256, 205, 256, 256, 256); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(0.55, 'rgba(0,0,0,0.35)'); v.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = v; g.fillRect(0, 0, 512, 512);
@@ -31,7 +32,7 @@ export function skapaKikarsikte(THREE, bildTextur, { typ = 'zf39', zoomId = 'kik
   lagg(new THREE.RingGeometry(0.0145, 0.0175, 40), svart, 0, 0, 0.2); lagg(new THREE.CircleGeometry(front, 28), svart, 0, 0, -0.128 - langd);
   for (const z of [-0.035, 0.085]) { ror(0.015, 0.015, z - 0.008, z + 0.008, blank); lagg(new THREE.BoxGeometry(0.012, 0.032, 0.014), blank, 0, -0.027, z); }
   lagg(new THREE.CylinderGeometry(0.008, 0.009, 0.014, 18), blank, 0, 0.018, 0.03);
-  const { grupp: ratt, stall } = skapaZoomratt(THREE, blank); ratt.position.set(0.0255, 0, 0.165); ratt.rotation.z = -Math.PI / 2; g.add(ratt);
+  const { grupp: ratt, stall } = skapaZoomratt(THREE, blank); ratt.scale.setScalar(RATT_SKALA); ratt.position.set(0.0255 - 0.0055 * (1 - RATT_SKALA), 0, 0.165); ratt.rotation.z = -Math.PI / 2; g.add(ratt);
   // linsen: bilden, och hårkorset ovanpå
   const lins = lagg(new THREE.CircleGeometry(0.0147, 48), new THREE.MeshBasicMaterial({ map: bildTextur, fog: false }), 0, 0, 0.195), kors = lagg(new THREE.CircleGeometry(0.0147, 48), new THREE.MeshBasicMaterial({ map: harkors(THREE, typ), transparent: true, depthWrite: false, fog: false, toneMapped: false }), 0, 0, 0.1953); kors.renderOrder = 22;
   const mork = new THREE.Color(0x0a0d10), ljus = new THREE.Color(0xffffff);

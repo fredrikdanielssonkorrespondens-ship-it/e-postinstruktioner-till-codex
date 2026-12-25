@@ -21,18 +21,18 @@ export const GRUPPER = {
   bult_oppna: { filer: ['slutstycke_oppna_b'], volym: 0.6, ton: 0.04, db: 1.5, ref: 9 },
   bult_stang: { filer: ['slutstycke_stang_b'], volym: 0.6, ton: 0.04, db: 1.5, ref: 9 },
   hylsa: { filer: serie('hylsa_grus_b', 3), volym: 0.3, ton: 0.1, db: 3, ref: 5 },
-  utrustning: { filer: serie('utrustning', 3), volym: 0.35, ton: 0.08, db: 3, ref: 5 },
+  utrustning: { filer: serie('utrustning', 3), volym: 0.20, ton: 0.08, db: 3, ref: 5 },
   // Handgranat och andra explosioner
   explosion_nara: { filer: ['explosion_granat_nara_b'], volym: 2.4, ton: 0.06, db: 1, ref: 40, eko: 0.3 },
   explosion_mellan: { filer: ['explosion_granat_mellan_a'], volym: 2.0, ton: 0.06, db: 1, ref: 60 },
   explosion_fjarran: { filer: ['explosion_granat_fjarran_b'], volym: 1.8, ton: 0.1, db: 2, ref: 160 },
   jordregn: { filer: ['jordregn_b'], volym: 0.55, ton: 0.08, db: 2, ref: 20 },
-  // Steg och krypning
-  steg_grus: { filer: serie('steg_grus', 6), volym: 0.38, ton: 0.06, db: 2, ref: 8 },
-  steg_jord: { filer: serie('steg_jord', 5), volym: 0.38, ton: 0.06, db: 2, ref: 8 },
-  steg_gras: { filer: serie('steg_gras', 5), volym: 0.38, ton: 0.06, db: 2, ref: 8 },
-  kryp_gras: { filer: serie('kryp_gras', 3), volym: 0.22, ton: 0.08, db: 2, ref: 6 },               // också på jord
-  kryp_grus: { filer: serie('kryp_grus', 3), volym: 0.22, ton: 0.08, db: 2, ref: 6 },
+  // Steg och krypning. Egna steg ligger lågt, ungefär i nivå med bakgrundsljudet: de var 9 till 11 dB för starka (volym 0,38) när spelet provades på telefon.
+  steg_grus: { filer: serie('steg_grus', 6), volym: 0.11, ton: 0.06, db: 2, ref: 8 },
+  steg_jord: { filer: serie('steg_jord', 5), volym: 0.13, ton: 0.06, db: 2, ref: 8 },
+  steg_gras: { filer: serie('steg_gras', 5), volym: 0.13, ton: 0.06, db: 2, ref: 8 },
+  kryp_gras: { filer: serie('kryp_gras', 3), volym: 0.16, ton: 0.08, db: 2, ref: 6 },               // också på jord
+  kryp_grus: { filer: serie('kryp_grus', 3), volym: 0.16, ton: 0.08, db: 2, ref: 6 },
   // Kulor som träffar och viner förbi
   traff_sten: { filer: serie('traff_sten', 3), volym: 1.1, ton: 0.12, db: 3, ref: 22 },
   traff_tra: { filer: serie('traff_tra', 3), volym: 0.9, ton: 0.12, db: 3, ref: 22 },

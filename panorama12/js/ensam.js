@@ -1,0 +1,200 @@
+// Panorama 12 – ensam: ensamspelet. Datorstyrda motståndare som tar skydd, skjuter från skyddet och rycker fram i tur.
+// Egen del som kan användas i andra spel. Ren räkning: filen rör varken bild, ljud eller sida.
+//
+// Den här filen bestämmer VAD soldaterna gör: vart de går, när de reser sig och skjuter, och när de trycker.
+//   HUR de ser, siktar, missar och faller sköter js/soldat.js (som också används i byn och i duellen).
+//   VAR det går att gå, och var det finns skydd och eldplatser, räknar js/gangnat.js ut.
+//
+// Så tänker en soldat:
+//   vakt      står på sin post och spanar. Hör han skott eller ser han spelaren tar han skydd.
+//   gar       springer till ett skydd (en plats där han är dold för spelaren när han sitter på knä eller ligger).
+//   nere      sitter i skydd. Efter en stund reser han sig för att skjuta.
+//   tillEld   går de sista stegen till eldplatsen, om den ligger runt murens ände eller bredvid trädstammen.
+//   uppe      står vid eldplatsen. Ser han spelaren skjuter han ett eller två skott. Sedan ner igen.
+//   tillbaka  går tillbaka in i skyddet.
+// Går en kula nära trycker han (ner i skydd och stannar där en stund). Skyddar platsen inte längre söker han en ny.
+//
+// Uppdragen: 'uppvarmning' (tre soldater som stannar vid sina skydd) och 'anfall' (två grupper som turas om: en rycker
+// fram till nästa skydd medan den andra skjuter). Nya uppdrag läggs till i SCENARIER, nya svårigheter i SVARIGHET.
+
+// traff: träffsäkerhet (större = träffar oftare).  upptackt: hur fort de upptäcker.  takt: tid mellan skotten (större = långsammare).
+// nedtryckt: sekunder i skydd efter en kula nära.  uppe / nere: sekunder uppe vid eldplatsen och nere i skyddet.
+// stopp: så nära spelaren rycker de som närmast (m).  extra: fler soldater i anfallet.  paus: sekunder mellan rycken.  skott: skott per gång uppe.
+export const SVARIGHET = {
+  latt: { namn: 'Lätt', traff: 0.55, inrikt: 0.65, upptackt: 0.6, takt: 1.5, nedtryckt: 6, uppe: [3.5, 5], nere: [4, 7], stopp: 32, extra: 0, skott: [1, 1], paus: [5, 9] },
+  normal: { namn: 'Normal', traff: 1, inrikt: 1, upptackt: 1, takt: 1, nedtryckt: 4, uppe: [3, 4.5], nere: [2.5, 5], stopp: 25, extra: 1, skott: [1, 2], paus: [3, 6] },
+  svar: { namn: 'Svår', traff: 1.5, inrikt: 1.55, upptackt: 1.5, takt: 0.75, nedtryckt: 2.5, uppe: [3, 4], nere: [1.5, 3.5], stopp: 18, extra: 2, skott: [2, 3], paus: [2, 4] }
+};
+// start: var spelaren börjar ('A' = södra byn).  poster: där soldaterna kan stå (tre väljs varje omgång).
+// grupper: var varje grupp samlas, och åt vilket håll om spelaren den går.  antal: soldater på lätt (svårigheten lägger till).
+export const SCENARIER = {
+  uppvarmning: { namn: 'uppvarmning', titel: 'Uppvärmning', bana: 'falt', rad: 'Tre soldater ute på fältet. De är långsamma och stannar vid sina skydd.', mal: 'Fäll alla tre. De står ute på fältet, norr om byn.', start: 'A',
+    trog: { traff: 0.85, inrikt: 0.8, upptackt: 0.7, takt: 1.4 }, antal: 3,
+    poster: [[-2, 6], [-13, 22], [26.2, 40.1], [24.3, 19.1], [-39.7, -22], [-54, -20], [54, 18], [-8, -28]] },
+  anfall: { namn: 'anfall', titel: 'Anfall', bana: 'falt', rad: 'Två grupper rycker fram mot byn, en på var sida om vägen. De turas om: en grupp springer medan den andra skjuter.', mal: 'Stoppa anfallet: fäll alla. De kommer norrifrån.', start: 'A',
+    antal: 6, anfaller: true, grupper: [{ x: -30, z: -42, sida: -14 }, { x: 22, z: -42, sida: 14 }] }
+};
+
+// Valet står i adressen efter # (bredvid nyckeln, så det skickas aldrig till webbservern):  ensam=anfall&niva=svar
+const adressdelar = plats => (String(plats.search || '').replace(/^\?/, '') + '&' + String(plats.hash || '').replace(/^#/, '')).split('&');
+const finns = (o, n) => Object.prototype.hasOwnProperty.call(o, n);
+export function lasEnsamval(plats = globalThis.location) {
+  let sc = '', niva = 'normal'; for (const d of adressdelar(plats)) { let m = /^ensam=([a-z0-9_]{1,20})$/.exec(d); if (m) sc = m[1]; m = /^niva=([a-z]{1,10})$/.exec(d); if (m) niva = m[1]; }
+  return finns(SCENARIER, sc) ? { scenario: sc, niva: finns(SVARIGHET, niva) ? niva : 'normal' } : null;
+}
+// Adressen till samma sida med ett uppdrag valt, på uppdragets bana. val = null: samma sida utan ensamspel (banan står kvar).
+// Det som redan står efter # (nyckeln först) står kvar.
+export function ensamlank(val, plats = globalThis.location) {
+  const bort = val ? /^(ensam|niva|bana)=/ : /^(ensam|niva)=/, efter = String(plats.hash || '').replace(/^#/, '').split('&').filter(d => d && !bort.test(d)), fraga = String(plats.search || '').replace(/^\?/, '').split('&').filter(d => d && !bort.test(d));
+  if (val && finns(SCENARIER, val.scenario)) { const b = SCENARIER[val.scenario].bana; if (b && b !== 'by') efter.push('bana=' + b); efter.push('ensam=' + val.scenario); if (val.niva && val.niva !== 'normal' && finns(SVARIGHET, val.niva)) efter.push('niva=' + val.niva); }
+  return plats.origin + plats.pathname + (fraga.length ? '?' + fraga.join('&') : '') + (efter.length ? '#' + efter.join('&') : '');
+}
+
+const mellan = (v, s) => v[0] + (v[1] - v[0]) * s;
+// soldater: från js/soldat.js.  spelare: { P }.  nat: gångnätet.  K: kollisionen.  start: banans startplatser { A, B }.
+// vid(typ, data): 'borjar' | 'fallen' | 'vunnet' | 'forlorat'.  slump: byts i proven mot en som ger samma tal varje gång.
+export function skapaEnsam({ soldater, spelare, nat, K, hojd, start, vid = () => {}, slump = Math.random }) {
+  const P = spelare.P, L = { scenario: null, niva: null, N: null, fas: 'vila', tid: 0, lag: [], alla: [], fallna: 0, kand: null, kandTid: 1e9, tur: 0, turT: 0, sok: 0, skott: 0, omgang: 0, slut: null };
+  const lever = s => s.lever && s.synlig !== false, avst = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  // det soldaterna tror om var spelaren är: ögats plats när någon senast såg eller hörde honom
+  const hot = () => L.kand || L.malpunkt;
+  function vet(x, y, z) { L.kand = { x, y, z }; L.kandTid = 0; }
+  const vetSpelaren = fel => vet(P.x + (slump() - 0.5) * 2 * fel, P.y + Math.max(0.6, P.oga), P.z + (slump() - 0.5) * 2 * fel);
+
+  function starta(namn, niva = 'normal') {
+    const sc = SCENARIER[namn], N = SVARIGHET[niva] || SVARIGHET.normal; if (!sc) return false;
+    const st = start[sc.start] || start.A; Object.assign(L, { scenario: sc, niva: SVARIGHET[niva] ? niva : 'normal', N, fas: 'spel', fasA: 'stod', rycker: 0, tid: 0, fallna: 0, kand: null, kandTid: 1e9, tur: 0, turT: 2, sok: 0, ryck: 0, byten: 0, skott: 0, slut: null, omgang: L.omgang + 1 });
+    L.malpunkt = { x: st.x, y: hojd(st.x, st.z) + 1.5, z: st.z };
+    const T = sc.trog || {}; soldater.sattSvarighet({ traff: N.traff * (T.traff || 1), inrikt: N.inrikt * (T.inrikt || 1), upptackt: N.upptackt * (T.upptackt || 1), takt: N.takt * (T.takt || 1) });
+    const defs = [], lagAv = [];
+    if (sc.poster) {                       // tre poster väljs: minst 28 m från varandra
+      const kvar = sc.poster.map(p => nat.narmast(p[0], p[1], 6)).filter(Boolean), valda = []; let varv = 0;
+      while (valda.length < sc.antal && kvar.length && varv++ < 200) { const p = kvar.splice(Math.floor(slump() * kvar.length), 1)[0]; if (valda.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) >= 28) || kvar.length < sc.antal - valda.length) valda.push(p); }
+      for (const p of valda) { defs.push({ x: p[0], z: p[1], riktning: Math.atan2(st.x - p[0], -(st.z - p[1])) + (slump() - 0.5) * 1.2, stallning: slump() < 0.5 ? 'sta' : 'kna', uppgift: 'vakt' }); lagAv.push(0); }
+    } else {                               // grupperna ställs upp i skydd, dolda för den som står vid spelarens start
+      const antal = sc.antal + N.extra, upptaget = [];
+      for (let i = 0; i < antal; i++) { const g = i % sc.grupper.length, G = sc.grupper[g], c = nat.narmast(G.x + (slump() - 0.5) * 8, G.z + (slump() - 0.5) * 6, 8) || nat.narmast(G.x, G.z, 20);
+        const sk = nat.skydd({ x: c[0], z: c[1], hot: L.malpunkt, radie: 16, upptaget, narmastHot: 40 }), p = sk ? [sk.x, sk.z] : c; upptaget.push(p);
+        defs.push({ x: p[0], z: p[1], riktning: Math.atan2(st.x - p[0], -(st.z - p[1])), stallning: sk ? sk.lag : 'kna', uppgift: 'vakt', skydd: sk || null }); lagAv.push(g); }
+    }
+    L.alla = soldater.stallUpp(defs); L.lag = (sc.grupper || [0]).map(() => []);
+    L.alla.forEach((s, i) => { const d = defs[i]; s.hallLarm = !!sc.anfaller; s.ai = { lage: sc.anfaller ? 'nere' : 'vakt', t: sc.anfaller ? 1.5 + slump() * 2 : 0, lag: lagAv[i], skydd: d.skydd ? { x: d.x, z: d.z, lag: d.skydd.lag, eld: d.skydd.eld || null, mot: { ...L.malpunkt } } : null, sett: 0, nedtryckt: 0, skott0: 0, kvarSkott: 1, miss: 0, reagera: -1, koll: slump(), ryckt: false, fragad: false, sag: false, uppeUtan: 0 };
+      L.lag[lagAv[i]].push(s); if (sc.anfaller) { soldater.larma(s, { x: L.malpunkt.x, y: L.malpunkt.y - 1.5, z: L.malpunkt.z }); s.eldForbud = true; } });
+    P.bas = { x: st.x, z: st.z, riktning: st.riktning || 0 }; vid('borjar', lage()); return true;
+  }
+
+  // ---------- order ----------
+  // Att leta skydd kostar några millisekunder. Därför görs högst en sökning per bildruta: den som inte får söka nu försöker nästa bildruta.
+  let sokt = false; const farSoka = () => !sokt;
+  const andras = s => L.alla.filter(o => o !== s && lever(o) && o.ai.skydd).map(o => [o.ai.skydd.x, o.ai.skydd.z]);
+  function gaTill(s, sk, satt) { const a = s.ai; a.skydd = { x: sk.x, z: sk.z, lag: sk.lag, eld: sk.eld || null, mot: { ...hot() } }; a.lage = 'gar'; a.miss = 0; s.framme = s.fast = false; s.eldForbud = true; s.order = { vag: sk.vag, i: 0, satt }; }
+  // Sök skydd mot det soldaten vet om spelaren. mal: dit han vill närma sig (anfallet).  Ger true om han fick en order.
+  function sokSkydd(s, { mal = null, framat = null, radie = 26, satt = 'spring', narmast = 14 } = {}) {
+    const h = hot(), bas = { x: s.x, z: s.z, hot: h, radie, mal, framat, upptaget: andras(s), narmastHot: narmast };
+    sokt = true; const sk = nat.skydd({ ...bas, maste: 'skjuta' }) || nat.skydd(bas); L.sok++; if (!sk) return false;
+    if (Math.hypot(sk.x - s.x, sk.z - s.z) < 0.6 && !mal) { s.ai.skydd = { x: sk.x, z: sk.z, lag: sk.lag, eld: sk.eld || null, mot: { ...h } }; s.ai.lage = 'nere'; s.ai.t = mellan(L.N.nere, slump()) * 0.6; return true; }
+    gaTill(s, sk, satt); return true;
+  }
+  // Han har rest sig flera gånger utan att se spelaren: en annan plats där det går att skjuta. Finns ingen sådan i skydd går
+  // den som anfaller fram längs vägen mot spelaren tills han ser honom (utan skydd), skjuter, och söker sedan skydd igen.
+  function nyPlats(s) {
+    const a = s.ai, h = hot(), egen = a.skydd ? [[a.skydd.x, a.skydd.z]] : [], narm = L.scenario.anfaller ? Math.max(6, L.N.stopp * 0.4) : 14;
+    if (L.scenario.anfaller && avst(s, h) > L.N.stopp + 15) return false;       // långt kvar: då rycker gruppen fram tillsammans i stället
+    sokt = true; const sk = nat.skydd({ x: s.x, z: s.z, hot: h, radie: 24, upptaget: [...andras(s), ...egen], narmastHot: narm, maste: 'skjuta' }); L.sok++;
+    if (sk) { gaTill(s, sk, 'spring'); return true; }
+    if (!L.scenario.anfaller) return false;
+    const u = nat.framTillSikt({ x: s.x, z: s.z, hot: h, narmastHot: 7, upptaget: andras(s) }); if (!u) return false;
+    a.skydd = { x: u.x, z: u.z, lag: 'kna', eld: { x: u.x, z: u.z, st: u.st }, mot: { ...h }, oppen: true }; a.lage = 'gar'; a.miss = 0; s.framme = s.fast = false; s.eldForbud = true; s.order = { vag: u.vag, i: 0, satt: 'spring' }; L.storm = (L.storm || 0) + 1; return true;
+  }
+  const dold = s => { const a = s.ai, h = hot(), y = hojd(s.x, s.z); return (a.skydd && a.skydd.lag === 'ligg' ? [0.3] : [0.5, 1.0]).every(d => !K.fritt(h.x, h.y, h.z, s.x, y + d, s.z, 'kula')); };
+  function ner(s, tid) { const a = s.ai, sk = a.skydd; s.eldForbud = true; if (sk && Math.hypot(sk.x - s.x, sk.z - s.z) > 0.5) { a.lage = 'tillbaka'; s.framme = s.fast = false; s.order = { vag: [[sk.x, sk.z]], i: 0, satt: 'huka' }; } else { a.lage = 'nere'; if (sk) s.stallning = sk.lag; } a.t = tid; }
+
+  // ---------- en soldat ----------
+  function styr(s, dt) {
+    const a = s.ai, N = L.N, nytt = (s.beskjuten || 0) - a.sett; a.sett = s.beskjuten || 0;
+    if (nytt > 0) a.nedtryckt = N.nedtryckt * (0.8 + slump() * 0.4);
+    else if (a.nedtryckt > 0) a.nedtryckt -= dt;
+    a.t -= dt;
+    switch (a.lage) {
+      case 'vakt':                       // ovetande. Skott, larm eller en kula nära: reagera efter en liten stund, och ta skydd.
+        if (a.reagera < 0 && (s.larm || s.vaksam > 0 || nytt > 0)) a.reagera = (0.5 + slump() * 0.9) * (nytt > 0 ? 0.4 : 1) * Math.max(0.6, N.takt);
+        if (a.reagera >= 0 && (a.reagera -= dt) <= 0 && farSoka()) { if (!L.kand) vet(s.sedd.x, s.sedd.y + 1.5, s.sedd.z); soldater.larma(s, null); s.hallLarm = true; if (!sokSkydd(s)) { a.lage = 'nere'; a.skydd = null; s.stallning = 'kna'; a.t = 2; } }
+        break;
+      case 'gar': case 'tillbaka': case 'tillEld':
+        if (s.framme) { s.framme = false; const var_ = a.lage; if (var_ === 'tillEld' || (var_ === 'gar' && a.skydd.oppen)) { a.lage = 'uppe'; a.t = mellan(N.uppe, slump()); a.skott0 = s.skott || 0; a.kvarSkott = Math.round(mellan(N.skott, slump())); s.stallning = a.skydd.eld.st; s.eldForbud = false; } else { a.lage = 'nere'; s.stallning = a.skydd.lag; if (var_ === 'gar') a.t = mellan(N.nere, slump()) * (a.ryckt ? 0.5 : 1); if (a.skydd.tillfallig) { a.skydd = null; a.t = 0; } } }
+        else if (s.fast || !s.order) {      // fastnade eller tappade ordern: försök en gång till med en ny väg, annars ett annat skydd
+          if (!farSoka()) break; sokt = true; s.fast = false; a.miss++; const sk = a.skydd, v = sk && a.miss <= 2 ? nat.vag(s.x, s.z, sk.x, sk.z, { max: 8000 }) : null;
+          if (v) s.order = { vag: v, i: 0, satt: a.lage === 'gar' ? 'spring' : 'huka' }; else if (!sokSkydd(s, { radie: 18 })) { a.lage = 'nere'; a.skydd = null; s.stallning = 'kna'; a.t = 3; }
+        } else if (a.lage === 'gar' && nytt > 0 && s.order.vag.length - s.order.i > 0) {       // beskjuten på väg: är det långt kvar tar han närmaste skydd i stället
+          const sk = a.skydd; if (Math.hypot(sk.x - s.x, sk.z - s.z) > 14 && farSoka()) sokSkydd(s, { radie: 12 });
+        }
+        break;
+      case 'nere': {
+        s.eldForbud = true; if (a.skydd) s.stallning = a.skydd.lag;
+        if (!a.skydd && (nytt > 0 || a.t <= 0) && farSoka()) { if (!sokSkydd(s)) a.t = 2; break; }
+        // skyddar platsen fortfarande? (spelaren kan ha flyttat sig, eller skjuter från sidan)
+        if ((a.koll -= dt) <= 0 && farSoka()) { a.koll = 0.9 + slump() * 0.5; const m = a.skydd && a.skydd.mot, h = hot(); if (!a.skydd || (Math.hypot(h.x - m.x, h.z - m.z) > 6 && !dold(s)) || (nytt > 0 && !dold(s))) { if (sokSkydd(s)) break; } else if (a.skydd && Math.hypot(h.x - m.x, h.z - m.z) > 6) { a.skydd.eld = nat.eldplats(a.skydd.x, a.skydd.z, hojd(a.skydd.x, a.skydd.z), a.skydd.lag, h); a.skydd.mot = { ...h }; } }
+        if (a.nedtryckt > 0 || a.t > 0 || !farSoka()) break;
+        const e = a.skydd && a.skydd.eld;
+        if (!e || a.uppeUtan >= 2) { a.uppeUtan = !e ? a.uppeUtan + 1 : a.uppeUtan; if (a.uppeUtan >= 2 && nyPlats(s)) { a.uppeUtan = 0; break; } if (e) a.uppeUtan = 0; a.t = mellan(N.nere, slump()); if (a.skydd && !e) a.skydd.eld = nat.eldplats(a.skydd.x, a.skydd.z, hojd(a.skydd.x, a.skydd.z), a.skydd.lag, hot()); break; }
+        if (Math.hypot(e.x - s.x, e.z - s.z) > 0.4) { a.lage = 'tillEld'; s.framme = s.fast = false; s.order = { vag: [[e.x, e.z]], i: 0, satt: e.st === 'sta' ? 'ga' : 'huka' }; }
+        else { a.lage = 'uppe'; a.t = mellan(N.uppe, slump()); a.skott0 = s.skott || 0; a.skymd0 = s.skymd || 0; a.kvarSkott = Math.round(mellan(N.skott, slump())); s.stallning = e.st; s.eldForbud = false; }
+        break; }
+      case 'uppe':
+        if (s.serNu) a.sag = true;
+        if ((s.skymd || 0) > a.skymd0) { a.skydd.eld = null; a.uppeUtan++; a.sag = false; L.skymda = (L.skymda || 0) + 1; if (a.skydd.oppen) { a.skydd = null; a.lage = 'nere'; s.stallning = 'kna'; s.eldForbud = true; a.t = 0; } else ner(s, 0.6); break; }      // geväret pekade in i skyddet: eldplatsen duger inte
+        if (nytt > 0 || (s.skott || 0) - a.skott0 >= a.kvarSkott || a.t <= 0) {      // en kula nära, skotten avlossade eller tiden ute: ner i skydd
+          if (nytt === 0) { if (a.sag) a.uppeUtan = 0; else a.uppeUtan++; } a.sag = false;
+          if (a.skydd.oppen) { a.skydd = null; a.lage = 'nere'; s.stallning = 'kna'; s.eldForbud = true; a.t = 0; }       // stod utan skydd: sök skydd (görs i 'nere', när det finns tid att söka)
+          else ner(s, nytt > 0 ? a.nedtryckt : mellan(N.nere, slump()) * (s.serNu ? 0.6 : 1));
+        }
+        break;
+    }
+  }
+
+  // ---------- anfallet: grupperna turas om ----------
+  function anfall(dt) {
+    const lag = L.lag.map(l => l.filter(lever)); let levande = lag.filter(l => l.length).length;
+    if (levande === 1 && lag.find(l => l.length).length > 1) {       // en grupp är borta: den som är kvar delar sig i två som turas om
+      const kvar = lag.find(l => l.length); L.lag = [[], []]; kvar.forEach((s, i) => { s.ai.lag = i % 2; L.lag[i % 2].push(s); }); L.tur = 0; L.turT = 1; L.byten = (L.byten || 0) + 1; return;
+    }
+    if (!levande) return; if (!lag[L.tur] || !lag[L.tur].length) L.tur = lag.findIndex(l => l.length);
+    const fram = lag[L.tur], h = hot(), sida = (L.scenario.grupper[L.tur % L.scenario.grupper.length] || {}).sida || 0, osedd = L.kandTid, stopp = Math.max(8, L.N.stopp - Math.max(0, osedd - 12) * 1.2);
+    const mal = { x: Math.max(-55, Math.min(55, h.x + sida)), z: h.z };
+    L.turT -= dt;
+    if (L.fasA !== 'rycker') {
+      if (L.turT > 0) return;
+      // gruppen i tur rycker: var och en som inte är nedtryckt springer till ett skydd närmare målet
+      // (en i taget, en per bildruta, så att uträkningen inte märks)
+      const s = fram.find(q => !q.ai.fragad); if (!s) { for (const q of fram) q.ai.fragad = false; if (L.rycker) { L.fasA = 'rycker'; L.turT = 9; L.ryck = (L.ryck || 0) + 1; } else { L.tur = (L.tur + 1) % lag.length; L.turT = 1.2 + slump(); } L.rycker = 0; return; }
+      if (!farSoka()) return; s.ai.fragad = true;
+      { const a = s.ai; a.ryckt = false; if (a.nedtryckt > 0 || (a.lage !== 'nere' && a.lage !== 'uppe')) return; if (avst(s, h) <= stopp + 4) return;
+        const langd = Math.min(24, Math.max(8, avst(s, h) - stopp)); if (sokSkydd(s, { mal, framat: Math.min(6, langd * 0.5), radie: langd + 4, narmast: stopp })) { a.ryckt = true; L.rycker = (L.rycker || 0) + 1; }
+        else {       // inget skydd framåt inom räckhåll (till exempel instängd bakom en häck): spring en bit längs gångvägen mot målet ändå, och sök skydd där
+          const v = nat.vag(s.x, s.z, mal.x, mal.z, { max: 12000, rak: false }), bit = v ? v.slice(0, Math.min(v.length, 22)) : null; sokt = true;
+          if (bit && bit.length > 3 && Math.hypot(bit[bit.length - 1][0] - h.x, bit[bit.length - 1][1] - h.z) >= stopp) { const p = bit[bit.length - 1]; a.skydd = { x: p[0], z: p[1], lag: 'kna', eld: null, mot: { ...h }, tillfallig: true }; a.lage = 'gar'; a.miss = 0; s.framme = s.fast = false; s.eldForbud = true; s.order = { vag: bit, i: 0, satt: 'spring' }; a.ryckt = true; L.rycker = (L.rycker || 0) + 1; L.utanSkydd = (L.utanSkydd || 0) + 1; } } }
+    } else if (L.turT <= 0 || fram.every(s => s.ai.lage !== 'gar')) {       // framme (eller så har det gått nio sekunder): nästa grupp
+      L.fasA = 'stod'; L.tur = (L.tur + 1) % lag.length; L.turT = mellan(L.N.paus, slump());
+    }
+  }
+
+  function uppdatera(dt) {
+    if (L.fas !== 'spel') return; L.tid += dt; L.kandTid += dt;
+    // det en ser vet alla (de ropar till varandra)
+    let ser = false; for (const s of L.alla) if (lever(s) && s.larm && s.serNu) { vet(P.x, P.y + Math.max(0.6, P.oga), P.z); ser = true; break; }
+    // den som är larmad och nära hör spelaren: alltid inom tolv meter, och inom trettio om han går eller springer
+    if (!ser && L.kandTid > 6 && P.lever) for (const s of L.alla) { if (!lever(s) || !s.larm) continue; const d = avst(s, P); if (d < 12 || (d < 30 && Math.abs(P.fartNu || 0) > 0.9)) { vetSpelaren(Math.min(3, d * 0.2)); break; } }
+    if (L.kand) for (const s of L.alla) if (lever(s) && s.larm && !s.serNu) s.sedd.set(L.kand.x, L.kand.y - 1.5, L.kand.z);
+    sokt = false; for (const s of L.alla) if (lever(s)) styr(s, dt);
+    if (L.scenario.anfaller) anfall(dt);
+    const kvar = L.alla.filter(lever).length; if (kvar !== L.alla.length - L.fallna) { L.fallna = L.alla.length - kvar; vid('fallen', lage()); }
+    if (!kvar) { L.fas = 'slut'; L.slut = 'vunnet'; vid('vunnet', lage()); }
+    else if (!P.lever) { L.fas = 'slut'; L.slut = 'forlorat'; vid('forlorat', lage()); }
+  }
+  // Spelaren sköt: de som hör skottet vet ungefär varifrån det kom.
+  function hordSkott() { if (L.fas !== 'spel') return; L.skott++; const nara = L.alla.reduce((m, s) => lever(s) ? Math.min(m, avst(s, P)) : m, 1e9); if (nara < 240) vetSpelaren(Math.min(4, nara * 0.05)); }
+  const lage = () => ({ fas: L.fas, slut: L.slut, scenario: L.scenario && L.scenario.namn, titel: L.scenario && L.scenario.titel, mal: L.scenario && L.scenario.mal, niva: L.niva, nivanamn: L.N && L.N.namn, antal: L.alla.length, kvar: L.alla.filter(lever).length, fallna: L.fallna, tid: L.tid, skott: L.skott, omgang: L.omgang });
+  const text = () => L.scenario ? `${L.scenario.titel}: ${L.alla.filter(lever).length} kvar av ${L.alla.length}` : '';
+  const startplats = namn => { const sc = SCENARIER[namn], st = sc && (start[sc.start] || start.A); return st ? { x: st.x, z: st.z, riktning: st.riktning || 0 } : null; };
+  return { starta, uppdatera, hordSkott, lage, text, startplats, get L() { return L; }, sluta() { L.fas = 'vila'; soldater.stallUpp([]); } };
+}

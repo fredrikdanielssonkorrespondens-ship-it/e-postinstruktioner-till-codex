@@ -1,0 +1,38 @@
+{
+ "forklaring": "Spela ensam: bilder av soldaterna under anfallet (svår, åtta soldater), tagna nära dem, och mätning av hur tung bilden blir med alla i bild. Spelaren flyttas runt för bildernas skull, så det här är inget prov av uppträdandet.",
+ "fraga": "&nat=1&vag=lokal&bana=falt&ensam=anfall&niva=svar",
+ "w": 844,
+ "h": 390,
+ "dpr": 2,
+ "steg": [
+  {
+   "namn": "start",
+   "gor": "G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; window.titta = (lag, avst, sida) => { const L = G.ensam.L, g = L.alla.filter(s => s.lever && s.ai.lag === lag), cx = g.reduce((n, s) => n + s.x, 0) / g.length, cz = g.reduce((n, s) => n + s.z, 0) / g.length; let bast = null; for (let v = -1.2; v <= 1.2; v += 0.2) for (const d of [avst, avst + 4, avst - 4]) { const x = cx + Math.sin(v + (sida || 0)) * d, z = cz + Math.cos(v + (sida || 0)) * d; if (G.varld.K.blockerad(x, z, 0.4, G.varld.mark.hojd(x, z) + 0.4, G.varld.mark.hojd(x, z) + 1.7, 'ga')) continue; const ser = g.filter(s => G.varld.K.fritt(x, G.varld.mark.hojd(x, z) + 1.6, z, s.x, s.y + 0.9, s.z, 'sikt')).length; if (!bast || ser > bast.ser) bast = { x, z, ser }; } if (!bast) return null; G.R.sattStallning('sta'); G.stall(bast.x, bast.z, Math.atan2(cx - bast.x, -(cz - bast.z)), -0.03); return { fran: [bast.x.toFixed(0), bast.z.toFixed(0)], ser: bast.ser, av: g.length, lagen: g.map(s => s.ai.lage + '/' + (s.bas || '-')).join(' ') }; }; return { lage: G.ensam.lage() };"
+  },
+  {
+   "namn": "vastra_gruppen_i_skydd",
+   "gor": "G.stega(60, 1 / 60); const r = window.titta(0, 11); G.kor(2); const i = G.kor(1); return { ...r, ritanrop: i.calls, trianglar: i.triangles };",
+   "bild": "b1_i_skydd"
+  },
+  {
+   "namn": "vastra_gruppen_springer",
+   "gor": "let n = 0; while (n++ < 900 && !G.ensam.L.alla.some(s => s.ai.lag === 0 && s.ai.lage === 'gar' && s.bas === 'spring')) G.stega(1, 1 / 60); G.stega(40, 1 / 60); const r = window.titta(0, 13); G.kor(1); const i = G.kor(1); return { ...r, vantade: n, ritanrop: i.calls, trianglar: i.triangles };",
+   "bild": "b2_springer"
+  },
+  {
+   "namn": "ostra_gruppen",
+   "gor": "G.stall(0, 95, 0, 0); G.stega(500, 1 / 60); const r = window.titta(1, 10, 3.14); G.kor(2); const i = G.kor(1); return { ...r, ritanrop: i.calls, trianglar: i.triangles };",
+   "bild": "b3_ostra_bakifran"
+  },
+  {
+   "namn": "alla_i_bild_fran_vagen",
+   "gor": "G.stall(0, 95, 0, 0); G.stega(600, 1 / 60); const L = G.ensam.L, a = L.alla.filter(s => s.lever), cz = a.reduce((n, s) => n + s.z, 0) / a.length; G.valjVapen('enfield'); G.stall(-9, cz + 45, 0, 0); G.kor(3); const i = G.kor(1); const utan = { ritanrop: i.calls, trianglar: i.triangles }; return { z: cz.toFixed(0), bild: utan, soldater: a.map(s => s.ai.lage + ' (' + s.x.toFixed(0) + ',' + s.z.toFixed(0) + ')').join(' ') };",
+   "bild": "b4_alla_fran_vagen"
+  },
+  {
+   "namn": "narbild_en_soldat_uppe",
+   "gor": "G.stall(0, 95, 0, 0); let n = 0, s = null; while (n++ < 2400 && !(s = G.ensam.L.alla.find(q => q.lever && q.ai.lage === 'uppe'))) G.stega(1, 1 / 60); if (!s) return { fel: 'ingen stod uppe' }; const h = G.ensam.L.kand || G.ensam.L.malpunkt, dx = h.x - s.x, dz = h.z - s.z, L = Math.hypot(dx, dz), x = s.x + dx / L * 7 + dz / L * 2.5, z = s.z + dz / L * 7 - dx / L * 2.5; G.R.sattStallning('sta'); G.stall(x, z, Math.atan2(s.x - x, -(s.z - z)), -0.05); G.kor(1); const mynning = s.gp ? [s.gp.x.toFixed(1), (s.gp.y - s.y).toFixed(2), s.gp.z.toFixed(1)] : null; return { vantade: n, soldat: [s.x.toFixed(1), s.z.toFixed(1), s.stallning, s.ai.lage], gevaretsHojd: mynning, skydd: s.ai.skydd };",
+   "bild": "b5_uppe"
+  }
+ ]
+}

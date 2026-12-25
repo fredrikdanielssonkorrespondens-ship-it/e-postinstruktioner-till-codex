@@ -6,12 +6,16 @@ import { hojd } from './mark.js';
 import { FIENDER } from './karta.js';
 import { KLIPP, KLIPPFART, FRYS, BEN, GEVAR98, TRAFFYTOR } from './klippkarta.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
+import { stegaVag } from './gangnat.js';
+import { nyInriktning, stegaInriktning, egetSkott, lardeAvSkott, riktfel, varningssida, grundfel } from './inriktning.js';
 
 const OGA = { sta: 1.6, kna: 1.08, ligg: 0.34 };
 // Övningsdockor på testbanan: står, knäar och ligger. De skjuter inte och reser sig igen efter en stund.
 const DOCKOR = [{ x: 352.2, z: -52, stallning: 'sta' }, { x: 354.4, z: -52, stallning: 'kna' }, { x: 357.4, z: -52, stallning: 'ligg' }];
 const SYNVIDD = { sta: 150, kna: 110, ligg: 62 };          // hur långt bort spelaren kan upptäckas (m), efter spelarens ställning
 const BLAD = { sta: 0.55, kna: 0.42, ligg: 0.1 };          // hur mycket kroppen vrids åt höger i skjutställning (rad)
+// Ensamspelet (js/ensam.js) ger soldaten en väg att följa: så fort går han, och med vilket klipp och i vilken ställning.
+const GANG = { spring: { fart: 4.3, bas: 'spring', st: 'sta' }, ga: { fart: 1.3, bas: 'ga', st: 'sta' }, huka: { fart: 1.0, bas: 'knaGa', st: 'kna' } };
 const FOTHOJD = 0.026;                                     // fotledens höjd över marken när soldaten står (m)
 
 export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta = null, fx, ljud, vid = () => {}, fiender = true }) {
@@ -99,7 +103,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   }
   function aterstall(s) {
     const D = s.def; Object.assign(s, { x: D.x, z: D.z, y: hojd(D.x, D.z), riktning: D.riktning ?? Math.PI, malR: D.riktning ?? Math.PI, stallning: D.stallning || 'sta', lage: D.uppgift === 'patrull' ? 'patrull' : 'vakt',
-      halsa: 100, lever: true, klar: false, sikt: 0, ik: 1, upptackt: 0, larm: false, vaksam: 0, serNu: false, osedd: 0, tank: Math.random() * 0.3, nastaSkott: 0, rekyl: 0, bult: -1, dodT: 0, dodLangd: 1, vag: 0, paus: 0, forstaSkott: true, kroppsvinkel: 0, rorSig: false, hopp: s.i % 3, sparat: 0, knaOm: -1, skur: 0, bas: null });
+      halsa: 100, lever: true, klar: false, sikt: 0, ik: 1, upptackt: 0, larm: false, vaksam: 0, serNu: false, osedd: 0, tank: Math.random() * 0.3, nastaSkott: 0, rekyl: 0, bult: -1, dodT: 0, dodLangd: 1, vag: 0, paus: 0, forstaSkott: true, kroppsvinkel: 0, rorSig: false, hopp: s.i % 3, sparat: 0, knaOm: -1, skur: 0, bas: null, inr: nyInriktning() });
     if (s.passiv || s.stallning === 'ligg') s.sikt = 1;
     s.mixer.stopAllAction(); s.mixer.timeScale = 1; bytBas(s, s.stallning, 0); s.rot.visible = s.gevar.visible = true; s.sedd.set(s.x + Math.sin(s.riktning) * 40, s.y, s.z - Math.cos(s.riktning) * 40);
   }
@@ -160,8 +164,10 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   }
 
   // ---------- upptäcka spelaren ----------
+  const S = { traff: 1, upptackt: 1, takt: 1 };                    // ensamspelets svårighet: träffsäkerhet, hur fort de upptäcker, tid mellan skotten
+  function sattSvarighet(o) { Object.assign(S, { traff: 1, upptackt: 1, takt: 1, inrikt: 1 }, o || {}); }
   function serSpelaren(s) { return P.lever && K.fritt(s.x, s.y + OGA[s.stallning], s.z, P.x, P.y + Math.max(0.22, P.oga - 0.1), P.z, 'sikt'); }
-  function larma(s, pos) { if (!s.lever || s.passiv) return; if (!s.larm) { s.larm = true; s.lage = 'larm'; s.nastaSkott = 0.9 + Math.random() * 0.8; s.forstaSkott = true; s.osedd = 0; if (s.stallning === 'sta' && Math.random() < 0.55) s.knaOm = 1 + Math.random() * 1.5; } if (pos) s.sedd.copy(pos); s.upptackt = 1; }
+  function larma(s, pos) { if (!s.lever || s.passiv) return; if (!s.larm) { s.larm = true; s.lage = 'larm'; s.nastaSkott = 0.9 + Math.random() * 0.8; s.forstaSkott = true; s.osedd = 0; if (!s.ensam && s.stallning === 'sta' && Math.random() < 0.55) s.knaOm = 1 + Math.random() * 1.5; } if (pos) s.sedd.copy(pos); s.upptackt = 1; }
   function larmaNara(s) { for (const o of lista) { if (o === s || !o.lever || o.passiv || o.styrd || o.omrade !== s.omrade || Math.hypot(o.x - s.x, o.z - s.z) > 45) continue; o.vaksam = 10; if (!o.larm) o.sedd.set(P.x, P.y, P.z); o.upptackt = Math.max(o.upptackt, 0.7); } }
   function tank(s, avst, dts) {
     if (s.passiv) return;
@@ -169,9 +175,10 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     if (avst < vidd * (1 + 0.25 * ror) * (vaken ? 1.4 : 1)) { let dv = Math.atan2(P.x - s.x, -(P.z - s.z)) - s.riktning; dv = Math.atan2(Math.sin(dv), Math.cos(dv)); if (vaken || Math.abs(dv) < 1.15 || avst < 9) ser = serSpelaren(s); }
     s.serNu = ser;
     if (ser) {
+      if (s.ensam && s.larm && s.osedd > 1.2) { s.nastaSkott = Math.max(s.nastaSkott, (0.55 + Math.random() * 0.6) * S.takt); s.forstaSkott = true; }       // ensamspelet: det tar en stund att få in siktet när han får syn på spelaren igen
       s.osedd = 0; if (s.larm) s.sedd.set(P.x, P.y, P.z);
-      else { const nara = Math.max(0, 1 - avst / vidd); s.upptackt += dts * (0.18 + 1.2 * nara * nara + 0.5 * ror + (avst < 14 ? 2.5 : 0)) * (st === 'ligg' ? 0.45 : st === 'kna' ? 0.75 : 1) * (s.vaksam > 0 ? 2 : 1); if (s.upptackt >= 1) { larma(s, a.set(P.x, P.y, P.z)); larmaNara(s); } }
-    } else { s.osedd += dts; if (!s.larm) s.upptackt = Math.max(0, s.upptackt - dts * 0.2); else if (s.osedd > 14) { s.larm = false; s.upptackt = 0.5; s.vaksam = 8; s.lage = s.def.uppgift === 'patrull' ? 'patrull' : 'vakt'; } }
+      else { const nara = Math.max(0, 1 - avst / vidd); s.upptackt += dts * (0.18 + 1.2 * nara * nara + 0.5 * ror + (avst < 14 ? 2.5 : 0)) * (st === 'ligg' ? 0.45 : st === 'kna' ? 0.75 : 1) * (s.vaksam > 0 ? 2 : 1) * (s.ensam ? S.upptackt : 1); if (s.upptackt >= 1) { larma(s, a.set(P.x, P.y, P.z)); larmaNara(s); } }
+    } else { s.osedd += dts; if (!s.larm) s.upptackt = Math.max(0, s.upptackt - dts * 0.2); else if (s.osedd > 14 && !s.hallLarm) { s.larm = false; s.upptackt = 0.5; s.vaksam = 8; s.lage = s.def.uppgift === 'patrull' ? 'patrull' : 'vakt'; } }
   }
 
   // ---------- skjuta ----------
@@ -180,19 +187,24 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   function skjut(s) {
     const ksp = s.def.ksp; a.copy(ksp ? KSP_MYN : MYN).applyQuaternion(s.gq).add(s.gp);                                                        // mynningen
     b.set(P.x - a.x, P.y + P.oga * 0.62 - a.y, P.z - a.z); const L = b.length(); b.multiplyScalar(1 / L);
-    const fel = (0.0085 + (s.forstaSkott ? 0.008 : 0) + 0.006 * Math.min(1, Math.abs(P.fartNu || 0) / 2.5) + (s.halsa < 60 ? 0.006 : 0) + (ksp ? 0.011 : 0)) / Math.max(0.15, I.fiendeTraff);
-    c.crossVectors(b, UPP).normalize(); d.crossVectors(c, b); b.addScaledVector(c, gauss() * fel * 2).addScaledVector(d, gauss() * fel * 1.4); if (I.fiendeTraff <= 0) b.y += 0.06; b.normalize();
+    if (s.ensam && K.strale(a.x, a.y, a.z, b.x, b.y, b.z, Math.min(2.5, L - 0.5), 'kula')) { s.skymd = (s.skymd || 0) + 1; s.nastaSkott = 0.5; return; }       // geväret pekar in i det egna skyddet: inget skott. Regin flyttar honom
+    // den dolda regeln (inriktning.js): innan soldaten har riktat in sig går skotten med flit vid sidan av, hörbart nära
+    const rf = riktfel(s.inr, { avstand: L }), fel = grundfel({ forsta: s.forstaSkott, fart: P.fartNu, skadad: s.halsa < 60, ksp, traff: I.fiendeTraff * (s.ensam ? S.traff : 1) }) * (rf.varning ? 0.35 : rf.faktor);
+    c.crossVectors(b, UPP).normalize(); d.crossVectors(c, b);
+    if (rf.varning) b.addScaledVector(c, (Math.random() < 0.5 ? -1 : 1) * varningssida(rf, gauss() * fel * 2 * L) / L).addScaledVector(d, (Math.random() * 0.7 - 0.15) / L + gauss() * fel * 1.4);
+    else b.addScaledVector(c, gauss() * fel * 2).addScaledVector(d, gauss() * fel * 1.4);
+    if (I.fiendeTraff <= 0) b.y += 0.06; b.normalize(); lardeAvSkott(s.inr);
     const tr = K.strale(a.x, a.y, a.z, b.x, b.y, b.z, L + 60, 'kula');
     p0.set(P.x, P.y + 0.1, P.z); p1.set(P.x, P.y + P.oga + 0.08, P.z); motStracka(a, b, p0, p1, RS);
     const stoppad = tr && tr.t < RS.t - 0.3;
-    if (!stoppad && RS.d < (P.oga < 0.6 ? 0.3 : 0.27) && P.lever) spelare.skada(ksp ? 6 + Math.random() * 4 : 22 + Math.random() * 12, { x: s.x, y: s.y, z: s.z });
+    if (!stoppad && !rf.varning && RS.d < (P.oga < 0.6 ? 0.3 : 0.27) && P.lever) spelare.skada(ksp ? 6 + Math.random() * 4 : 22 + Math.random() * 12, { x: s.x, y: s.y, z: s.z });
     else {
       if (tr) { c.set(tr.x, tr.y, tr.z); d.set(tr.nx, tr.ny, tr.nz); fx.traff(tr.material, c, d, b); ljud.S.traff(tr.material, c.clone()); }
-      if (!stoppad && RS.d < 3.2) vid('nara', new V().copy(a).addScaledVector(b, RS.t));
+      if (!stoppad && RS.d < 8) { const np = new V().copy(a).addScaledVector(b, RS.t); np.avst = RS.d; vid('nara', np); }      // kulan ven förbi: 8 m = yttersta bandet i ljud.js (VIN)
     }
-    fx.mynning(a, b); if (!ksp) { s.forstaSkott = false; tur = I.fiendeTakt * (0.8 + Math.random() * 0.4); }
+    fx.mynning(a, b); s.skott = (s.skott || 0) + 1; const takt = s.ensam ? S.takt : 1; if (!ksp) { s.forstaSkott = false; tur = I.fiendeTakt * takt * (0.8 + Math.random() * 0.4); }
     if (ksp) { ljud.S.skott('skott_mg42', a.clone(), !s.skur); if (!s.skur) larmaNara(s); s.skur = (s.skur || 0) + 1; s.rekyl = 0.35; if (s.skur >= 12) { s.skur = 0; ljud.S.skurSlut(a.clone()); s.forstaSkott = false; s.nastaSkott = 2.8 + Math.random() * 1.8; } else s.nastaSkott = 0.08; return; }
-    ljud.S.skott('skott_kar98k', a.clone()); s.rekyl = 1; s.bult = 0.55 + Math.random() * 0.2; s.nastaSkott = 1.55 + Math.random(); larmaNara(s);
+    ljud.S.skott('skott_kar98k', a.clone()); s.rekyl = 1; s.bult = 0.55 + Math.random() * 0.2; s.nastaSkott = (1.55 + Math.random()) * takt; larmaNara(s);
   }
 
   // ---------- träffad och fallen ----------
@@ -206,7 +218,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     vid('fallen', s);
   }
   function traffad(s, del) {
-    if (!s.lever || s.styrd) return; s.halsa -= (TRAFFYTOR[del] || TRAFFYTOR.kropp).skada;           // en motspelare över nätet äger sin egen hälsa: träffen skickas till hen (js/nat/natspel.js)
+    if (!s.lever || s.styrd) return; s.beskjuten = (s.beskjuten || 0) + 1; s.halsa -= (TRAFFYTOR[del] || TRAFFYTOR.kropp).skada;           // en motspelare över nätet äger sin egen hälsa: träffen skickas till hen (js/nat/natspel.js)
     if (s.halsa <= 0) return fall(s);
     if (s.akt.traffad && s.stallning === 'sta') s.akt.traffad.reset().setEffectiveWeight(0.85).fadeOut(0.45).play();
     larma(s, a.set(P.x, P.y, P.z)); s.nastaSkott = Math.max(s.nastaSkott, 1.1 + Math.random()); larmaNara(s);
@@ -234,7 +246,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     }
     return fallna;
   }
-  function hordSkott(x, z) { for (const s of lista) { if (!s.lever || s.passiv || s.styrd || s.omrade !== P.omrade) continue; const dd = Math.hypot(s.x - x, s.z - z); if (dd > 240) continue; s.vaksam = 10; if (!s.larm) s.sedd.set(x, hojd(x, z), z); s.upptackt = Math.max(s.upptackt, dd < 90 ? 0.75 : 0.45); } }
+  function hordSkott(x, z) { for (const s of lista) { if (!s.lever || s.passiv || s.styrd || s.omrade !== P.omrade) continue; if (s.larm && s.serNu) egetSkott(s.inr); const dd = Math.hypot(s.x - x, s.z - z); if (dd > 240) continue; s.vaksam = 10; if (!s.larm) s.sedd.set(x, hojd(x, z), z); s.upptackt = Math.max(s.upptackt, dd < 90 ? 0.75 : 0.45); } }
 
   // ---------- en soldat som styrs utifrån: motspelaren över nätet ----------
   // Samma kropp, klipp, gevär och träffytor som de datorstyrda. Skillnaden är bara vem som bestämmer: här kommer läget utifrån.
@@ -289,20 +301,24 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
           if (L < 0.4) { s.vag = 1 - s.vag; s.paus = 2.5 + Math.random() * 3; }
           else { const steg = Math.min(L, 1.15 * dt), r = K.flytta(s.x, s.z, s.x + mx / L * steg, s.z + mz / L * steg, 0.3, s.y, 1.7); s.x = r.x; s.z = r.z; s.y = hojd(s.x, s.z); s.malR = Math.atan2(mx, -mz); s.rorSig = true; } }
       }
+      // ensamspelet: gå längs en uträknad väg. Den som springer bär geväret och tittar dit han springer.
+      let gang = null;
+      if (s.order) { gang = GANG[s.order.satt] || GANG.ga; const r = stegaVag(s, s.order, gang.fart, dt, K, hojd); if (r === 'gar') { s.rorSig = true; s.stallning = gang.st; } else { s.order = null; gang = null; if (r === 'framme') s.framme = true; else s.fast = true; } }
       // vända sig: mot det han sett eller hört, annars längs vägen eller spanande åt sitt håll
-      let mal = s.malR; if (s.larm || s.vaksam > 0) mal = Math.atan2(s.sedd.x - s.x, -(s.sedd.z - s.z)); else if (!s.rorSig && s.lage !== 'patrull') mal = (s.def.riktning ?? Math.PI) + (s.passiv ? 0 : Math.sin(t * 0.21 + s.i * 1.7) * 0.5);
-      dv = mal - s.riktning; dv = Math.atan2(Math.sin(dv), Math.cos(dv)); const maxv = (s.larm ? 3.4 : 1.6) * dt; s.riktning += Math.max(-maxv, Math.min(maxv, dv));
+      let mal = s.malR; if (gang) mal = s.malR; else if (s.larm || s.vaksam > 0) mal = Math.atan2(s.sedd.x - s.x, -(s.sedd.z - s.z)); else if (!s.rorSig && s.lage !== 'patrull') mal = (s.def.riktning ?? Math.PI) + (s.passiv ? 0 : Math.sin(t * 0.21 + s.i * 1.7) * 0.5);
+      dv = mal - s.riktning; dv = Math.atan2(Math.sin(dv), Math.cos(dv)); const maxv = (gang ? 7 : s.larm ? 3.4 : 1.6) * dt; s.riktning += Math.max(-maxv, Math.min(maxv, dv));
       // en stående soldat som blivit beskjuten går ofta ner på knä
       if (s.knaOm > 0 && s.larm) { s.knaOm -= dt; if (s.knaOm <= 0 && s.stallning === 'sta' && K.fritt(s.x, s.y + OGA.kna, s.z, P.x, P.y + Math.max(0.22, P.oga - 0.1), P.z, 'sikt')) s.stallning = 'kna'; }
-      bytBas(s, s.rorSig ? 'ga' : s.stallning, 0.35);
-      const vill = s.larm || s.passiv || s.stallning === 'ligg' ? 1 : 0; s.sikt += Math.max(-dt * 1.6, Math.min(dt * 2.6, vill - s.sikt));
+      bytBas(s, gang ? gang.bas : s.rorSig ? 'ga' : s.stallning, gang ? 0.22 : 0.35); if (gang && s.akt[gang.bas] && KLIPPFART[gang.bas]) s.akt[gang.bas].setEffectiveTimeScale(Math.max(0.4, Math.min(1.6, (s.fart || gang.fart) / KLIPPFART[gang.bas])));
+      const vill = gang || s.eldForbud ? 0 : s.larm || s.passiv || s.stallning === 'ligg' ? 1 : 0; s.sikt += Math.max(-dt * 1.6, Math.min(dt * 2.6, vill - s.sikt));
       s.kroppsvinkel = BLAD[s.stallning] * s.sikt * s.sikt * (3 - 2 * s.sikt);
-      if (s.larm) { s.nastaSkott -= dt; if (s.nastaSkott <= 0 && (tur <= 0 || s.def.ksp) && s.sikt > 0.95 && s.serNu && Math.abs(dv) < 0.12 && P.lever) skjut(s); }
+      if (s.larm) { const pst = P.oga > 1.3 ? 'sta' : P.oga > 0.7 ? 'kna' : 'ligg'; stegaInriktning(s.inr, dt, { ser: s.serNu && P.lever, osedd: s.osedd, egetSkydd: !!s.eldForbud, x: P.x, z: P.z, avstand: Math.hypot(P.x - s.x, P.z - s.z), fart: P.fartNu, stallning: pst, takt: s.ensam ? S.inrikt : 1 }); } else s.inr.v = 0;
+      if (s.larm) { s.nastaSkott -= dt; if (s.nastaSkott <= 0 && (tur <= 0 || s.def.ksp) && s.sikt > 0.95 && s.serNu && Math.abs(dv) < 0.12 && P.lever && !s.rorSig && !s.eldForbud) skjut(s); }
       if (s.bult > 0) { s.bult -= dt; if (s.bult <= 0) ljud.S.fiendeBult(s.gp.clone()); }
     } else { s.dodT += dt; s.ik = Math.max(0, s.ik - dt * 4.5); }
     s.rekyl = Math.max(0, s.rekyl - dt * 5);
     s.rot.position.set(s.x, s.y, s.z); s.rot.rotation.y = Math.PI - (s.riktning + s.kroppsvinkel); if (s.styrd) s.rot.rotation.z = s.lever && s.stallning === 'ligg' ? Math.sin(s.krypFas * Math.PI) * 0.07 * Math.min(1, s.fart / 0.06) : 0;
-    s.mixer.update(s.lever || s.stallning !== 'ligg' ? dt : 0); s.rot.updateMatrixWorld(true); if (s.styrd && s.lever) hallFotenOvanMark(s, dt);
+    s.mixer.update(s.lever || s.stallning !== 'ligg' ? dt : 0); s.rot.updateMatrixWorld(true); if ((s.styrd || s.bas === 'spring') && s.lever) hallFotenOvanMark(s, dt); else if (s.lyft) s.lyft = 0;
     if (s.lever || s.ik > 0) stallGevar(s, t);
     if (s.ik > 0.001) { arm(s, 'h', s.ik); arm(s, 'v', s.ik); }
     if (s.lever) {
@@ -339,11 +355,21 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
       uppdateraEn(s, dt + s.sparat, t); s.sparat = 0;
     }
   }
+  // ---------- ensamspelet ----------
+  // Ställer upp de här soldaterna och gömmer dem som blir över. Samma soldater används om från omgång till omgång.
+  const ensamma = [];
+  function stallUpp(defs) {
+    defs.forEach((def, i) => { let s = ensamma[i]; if (!s) { s = skapa(def, lista.length, 'a', false); s.ensam = true; ensamma.push(s); lista.push(s); } s.def = def; s.synlig = true; aterstall(s); Object.assign(s, { order: null, framme: false, fast: false, eldForbud: false, hallLarm: false, beskjuten: 0, skott: 0, fart: 0, lyft: 0, ai: null }); });
+    for (let i = defs.length; i < ensamma.length; i++) Object.assign(ensamma[i], { synlig: false, lever: false, klar: true, order: null, larm: false });
+    uppdatera(0.001, 0); return ensamma.slice(0, defs.length);
+  }
+  // Spelarens kula gick förbi (eller tog i skyddet framför): soldater som den passerade nära märker det.
+  function forbi(o, r, tmax) { for (const s of ensamma) { if (!s.lever || s.synlig === false) continue; const cx = s.x - o.x, cy = s.y + 0.9 - o.y, cz = s.z - o.z, tm = cx * r.x + cy * r.y + cz * r.z; if (tm < 2 || tm > tmax + 1.2) continue; if (cx * cx + cy * cy + cz * cz - tm * tm < 4.8) s.beskjuten = (s.beskjuten || 0) + 1; } }
   const kvar = grupp => lista.reduce((nn, s) => nn + (s.lever && !s.passiv && !s.styrd && s.omrade === 'a' && (!grupp || s.def.grupp === grupp) ? 1 : 0), 0);
-  function nollstall() { for (const s of lista) if (!s.styrd) aterstall(s); }
+  function nollstall() { for (const s of lista) if (!s.styrd && !s.ensam) aterstall(s); }       // ensamspelets soldater ställs upp av stallUpp
 
   if (fiender) FIENDER.forEach((def, i) => lista.push(skapa(def, i, 'a', false)));
   DOCKOR.forEach((def, i) => lista.push(skapa({ ...def, riktning: Math.PI, uppgift: 'vakt' }, FIENDER.length + i, 't', true)));
   uppdatera(0.001, 0);
-  return { lugna, lista, uppdatera, strale, traffad, explosion, hordSkott, kvar, nollstall, larma, fall, skapaStyrd, styr, styrdSkott, styrdTraff };
+  return { lugna, lista, uppdatera, strale, traffad, explosion, hordSkott, kvar, nollstall, larma, fall, skapaStyrd, styr, styrdSkott, styrdTraff, stallUpp, sattSvarighet, forbi };
 }

@@ -22,9 +22,9 @@
   <div id="fps" hidden></div>
   <div id="mitt" aria-hidden="true"></div>
   <div id="ammo" role="button" aria-label="Ammunition. Tryck för att byta gevär."><b id="ammoSkott">8</b><span id="ammoKlamrar">11</span></div>
-  <canvas id="karta" role="img" aria-label="Överblickskarta. Tryck för att se hela banan."></canvas>
+  <canvas id="karta" role="img" aria-label="Karta. Tryck för att göra den stor, tryck igen för att fälla ner den."></canvas>
   <div id="status">
-    <div id="lage"><b id="lageStallning">Står</b><span id="lageFart">Står still</span><i id="stod" hidden>Stöd</i></div>
+    <div id="lage"><b id="lageStallning">Står</b><span id="lageFart">Står still</span><span id="lageOrk">Ork 100 %</span><i id="stod" hidden>Stöd</i></div>
     <div id="halsa" hidden><i></i></div>
     <div id="luft" hidden><i></i></div>
     <div id="uppdrag"></div>
@@ -34,11 +34,13 @@
   </div>
   <div id="besked" role="status" aria-live="polite"></div>
   <canvas id="kikare" width="264" height="264" hidden></canvas>
-  <div id="rattZoom" class="ratt" aria-label="Zoomratt: dra uppåt eller neråt" hidden></div>
+  <div id="siktmask" aria-hidden="true"></div>
+  <div id="rattZoom" class="ratt" aria-label="Zoomvred: dra uppåt eller neråt" hidden></div>
   <div id="knapparV">
-    <button id="sta" class="rund figur" type="button" aria-label="Stå upp"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="5" r="3.1"/><path d="M16 10v9M16 19l-3.4 10M16 19l3.4 10M16 11.5l-4.6 6.5M16 11.5l4.6 6.5"/></svg></button>
-    <button id="kna" class="rund figur" type="button" aria-label="Gå ner på knä"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="14.5" cy="7.5" r="3.1"/><path d="M14 12.5l-1 8M13 20.5l8 .5v7.5M13 20.5l-1 8H5M14 13.5l5.5 3.5 5-2.5"/></svg></button>
-    <button id="ligg" class="rund figur" type="button" aria-label="Lägg dig ner"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="23.5" cy="14" r="3.1"/><path d="M20 18.5L11 21l-8 1.5M20 18.5l3 4.5h6M11 21l-6-2.5"/></svg></button>
+    <!-- Figurerna för stå och knä: Font Awesome Free 6.7.2 (person, person-praying), CC BY 4.0, fontawesome.com. Den liggande figuren är eget arbete i samma stil. Se KALLOR.md. -->
+    <button id="sta" class="rund figur" type="button" aria-label="Stå upp"><svg viewBox="0 0 320 512" aria-hidden="true"><path d="M112 48a48 48 0 1 1 96 0a48 48 0 1 1-96 0m40 304v128c0 17.7-14.3 32-32 32s-32-14.3-32-32V256.9l-28.6 47.6c-9.1 15.1-28.8 20-43.9 10.9s-20-28.8-10.9-43.9l58.3-97c17.4-28.9 48.6-46.6 82.3-46.6h29.7c33.7 0 64.9 17.7 82.3 46.6l58.3 97c9.1 15.1 4.2 34.8-10.9 43.9s-34.8 4.2-43.9-10.9L232 256.9V480c0 17.7-14.3 32-32 32s-32-14.3-32-32V352z"/></svg></button>
+    <button id="kna" class="rund figur" type="button" aria-label="Gå ner på knä"><svg viewBox="0 0 448 512" aria-hidden="true"><path d="M352 64a64 64 0 1 0-128 0a64 64 0 1 0 128 0M232.7 264l22.9 31.5c6.5 8.9 16.3 14.7 27.2 16.1s21.9-1.7 30.4-8.7l88-72c17.1-14 19.6-39.2 5.6-56.3s-39.2-19.6-56.3-5.6l-55.2 45.2l-26.2-36C253.6 156.7 228.6 144 202 144c-30.9 0-59.2 17.1-73.6 44.4l-48.6 92.5c-20.2 38.5-9.4 85.9 25.6 111.8l53.2 39.3H72c-22.1 0-40 17.9-40 40s17.9 40 40 40h208c17.3 0 32.6-11.1 38-27.5s-.3-34.4-14.2-44.7L187.7 354z"/></svg></button>
+    <button id="ligg" class="rund figur" type="button" aria-label="Lägg dig ner"><svg viewBox="0 116 512 340" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M332 306L196 352L44 372" stroke-width="84"/><path d="M332 300L356 396L474 390" stroke-width="58"/></g><circle cx="408" cy="212" r="58"/></svg></button>
     <button id="stopp" class="rund" type="button" aria-label="Stanna"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg><small>Stopp</small></button>
   </div>
   <div id="knapparH">
@@ -62,7 +64,8 @@
     <div class="laddrad"><div class="laddstapel"><i id="laddfyll"></i></div><span id="laddtext">Laddar 0 %</span></div>
     <button id="startsafari" class="primar" type="button" hidden>Kopiera länken till Safari</button>
     <button id="starta" class="primar" type="button">Starta</button>
-    <div id="natruta" hidden><div id="banval" hidden><span class="banord">Bana</span><button type="button" data-bana="by">Byn</button><button type="button" data-bana="falt">Fältet</button><p id="banrad"></p></div><button id="bjudin" class="andra" type="button">Bjud in motspelare</button><p id="natinfo"></p><p id="natstatus"></p><p id="nathjalp" hidden></p>
+    <div id="natruta" hidden><div id="banval" hidden><span class="banord">Bana</span><button type="button" data-bana="by">Byn</button><button type="button" data-bana="falt">Fältet</button><p id="banrad"></p></div><div class="lagesrad"><button id="bjudin" class="andra" type="button">Bjud in motspelare</button><button id="spelaensam" class="andra" type="button" hidden>Spela ensam</button></div>
+      <div id="ensamval" hidden><span class="banord">Uppdrag</span><div class="valrad" id="ensamscen"></div><span class="banord">Svårighet</span><div class="valrad" id="ensamniva"></div></div><p id="natinfo"></p><p id="natstatus"></p><p id="nathjalp" hidden></p>
       <div class="knapprad" id="natknappar" hidden><button id="natigen" class="andra" type="button">Försök igen</button><button id="natrapport" class="andra" type="button">Kopiera felrapport</button></div></div>
     <p class="fot" id="startfot">Bäst i Safari med telefonen på bredden och ljudet på.</p>
   </div>

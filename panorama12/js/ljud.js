@@ -7,6 +7,9 @@ import { GRUPPER, SVANS, SLINGOR, MIX, KARTFILER, valj, dbTillStyrka, avstandsvi
 // Tre ljud ligger utanför ljudkartan: ett klick, spelarens egen skada och ett kort mekaniskt ljud. Resten står i ljudkarta.js.
 export const LJUDFILER = ['klick_brytare', 'skada_egen', 'uppladdad_mekanik_kort', ...KARTFILER];
 
+// Kulor som viner förbi: tre band efter hur nära huvudet kulan går. Längre bort än det sista bandet hörs ingenting.
+export const VIN = { granser: [0.8, 2.5, 8], volym: [1.25, 1, 0.5], takt: [1.06, 1, 0.94] };
+export const vinband = d => d < VIN.granser[0] ? 0 : d < VIN.granser[1] ? 1 : 2;
 export function skapaLjud(laddare) {
   const AC = globalThis.AudioContext || globalThis.webkitAudioContext; let ctx = null, ut = null, eko = null, brus = null, upplast = false, strid = true;
   const ra = {}, buf = {}, lyss = { x: 0, y: 0, z: 0, yaw: 0 }, slingor = {}, forra = {}, matt = { filer: 0, reserv: 0, tysta: 0 };
@@ -125,7 +128,8 @@ export function skapaLjud(laddare) {
     studs(pos, styrka = 1) { puff({ frekvens: 700, langd: 0.07, volym: 0.5 * styrka, q: 1.5, pos, ref: 7 }); ton(1500, 0.05, 0.03 * styrka); },
     // En kula träffar: ljudet väljs efter materialet.
     traff(material, pos) { const m = traffgrupp(material); return grupp(m.grupp, { pos, volym: m.volym ?? 1, takt: m.takt, reserv: () => puff({ frekvens: material === 'metall' ? 3200 : 900, frekvens2: 300, langd: 0.1, volym: 0.5, pos, ref: 22 }) }); },
-    vissla(pos) { grupp('forbi', { pos, reserv: () => { puff({ frekvens: 5200, frekvens2: 1300, langd: 0.16, volym: 0.5, q: 5, pos, ref: 30, anslag: 0.002 }); puff({ frekvens: 2800, langd: 0.012, volym: 0.5, q: 1, pos, ref: 30, anslag: 0.001 }); } }); },
+    // En kula som går förbi. d = hur nära huvudet den gick (meter): ju närmare, desto starkare och ljusare (tre band, se VIN).
+    vissla(pos, d = 1.5) { const b = vinband(d), v = VIN.volym[b]; grupp('forbi', { pos, volym: v, takt: VIN.takt[b], reserv: () => { puff({ frekvens: 5200, frekvens2: 1300, langd: 0.16, volym: 0.5 * v, q: 5, pos, ref: 30, anslag: 0.002 }); puff({ frekvens: 2800, langd: 0.012, volym: 0.5 * v, q: 1, pos, ref: 30, anslag: 0.001 }); } }); },
     // En explosion på avståndet d från lyssnaren: tre ljud som tonas över i varandra, och jord som regnar ner efter en nära smäll.
     explosion(pos, d) {
       const v = explosionsvikter(d); if (d < MIX.faglarInom * 2) tystaFaglar();

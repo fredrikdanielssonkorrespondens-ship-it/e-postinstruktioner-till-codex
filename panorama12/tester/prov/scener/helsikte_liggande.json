@@ -1,0 +1,92 @@
+{
+ "forklaring": "Helskärmssikte med riktiga tryck på skärmen (telefonen liggande). Ett tryck på kikarsiktet när man siktar: siktbilden fyller skärmen, bara eldknappen, Håll andan och ett litet vred är kvar. Ett tryck till: tillbaka. Valet finns kvar efter en omladdning.",
+ "fraga": "",
+ "w": 844,
+ "h": 390,
+ "dpr": 2,
+ "touch": true,
+ "steg": [
+  {
+   "namn": "sikta",
+   "gor": "G.I.ododlig = true; G.spelare.P.utanSvaj = true; G.valjVapen('enfield'); G.stega(90, 1 / 60); G.vapen.siktaPa(true); G.stega(60, 1 / 60); const P = G.spelare.P, T = G.vapen.T, syn = id => { const e = document.getElementById(id); return !!e && !e.hidden && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none'; }; const r = document.getElementById('rattZoom').getBoundingClientRect(); const lage = () => ({ hel: !!T.hel, vill: !!T.helVill, P_hel: +P.hel.toFixed(2), ads: +T.ads.toFixed(2), skala: +P.vapenSkala.toFixed(2), klass: document.body.classList.contains('helsikte'), syns: ['eld', 'andas', 'rattZoom', 'ladda', 'sikta', 'granat', 'karta', 'status', 'knapparV', 'menyknapp', 'ammo'].filter(syn).join(' '), vred: [Math.round(r.width), Math.round(r.height), Math.round(r.left), Math.round(r.top)].join(' '), skott: T.skott, vaxel: G.R.S.vaxel }); const l = G.vapen.linsPaSkarm(innerWidth, innerHeight); return { ...lage(), linsRadie: Math.round(l.r), bild: G.siktbild.textur.image.width };",
+   "kor": 2,
+   "bild": "1_sikte"
+  },
+  {
+   "namn": "tryck_utanfor_siktet",
+   "tryck": [
+    227,
+    195
+   ],
+   "gor": "G.stega(20, 1 / 60); const P = G.spelare.P, T = G.vapen.T, syn = id => { const e = document.getElementById(id); return !!e && !e.hidden && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none'; }; const r = document.getElementById('rattZoom').getBoundingClientRect(); const lage = () => ({ hel: !!T.hel, vill: !!T.helVill, P_hel: +P.hel.toFixed(2), ads: +T.ads.toFixed(2), skala: +P.vapenSkala.toFixed(2), klass: document.body.classList.contains('helsikte'), syns: ['eld', 'andas', 'rattZoom', 'ladda', 'sikta', 'granat', 'karta', 'status', 'knapparV', 'menyknapp', 'ammo'].filter(syn).join(' '), vred: [Math.round(r.width), Math.round(r.height), Math.round(r.left), Math.round(r.top)].join(' '), skott: T.skott, vaxel: G.R.S.vaxel }); return lage();"
+  },
+  {
+   "namn": "tryck_pa_siktet",
+   "tryck": [
+    422,
+    195
+   ],
+   "gor": "G.stega(40, 1 / 60); const P = G.spelare.P, T = G.vapen.T, syn = id => { const e = document.getElementById(id); return !!e && !e.hidden && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none'; }; const r = document.getElementById('rattZoom').getBoundingClientRect(); const lage = () => ({ hel: !!T.hel, vill: !!T.helVill, P_hel: +P.hel.toFixed(2), ads: +T.ads.toFixed(2), skala: +P.vapenSkala.toFixed(2), klass: document.body.classList.contains('helsikte'), syns: ['eld', 'andas', 'rattZoom', 'ladda', 'sikta', 'granat', 'karta', 'status', 'knapparV', 'menyknapp', 'ammo'].filter(syn).join(' '), vred: [Math.round(r.width), Math.round(r.height), Math.round(r.left), Math.round(r.top)].join(' '), skott: T.skott, vaxel: G.R.S.vaxel }); const l = G.vapen.linsPaSkarm(innerWidth, innerHeight); return { ...lage(), linsRadie: Math.round(l.r), mal: Math.round(l.rHel), bild: G.siktbild.textur.image.width, zoom: document.getElementById('rattZoom').dataset.zoom };",
+   "kor": 2,
+   "bild": "2_hel"
+  },
+  {
+   "namn": "skott_i_helskarm",
+   "gor": "G.handling('eld'); G.stega(6, 1 / 60); const P = G.spelare.P, T = G.vapen.T, syn = id => { const e = document.getElementById(id); return !!e && !e.hidden && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none'; }; const r = document.getElementById('rattZoom').getBoundingClientRect(); const lage = () => ({ hel: !!T.hel, vill: !!T.helVill, P_hel: +P.hel.toFixed(2), ads: +T.ads.toFixed(2), skala: +P.vapenSkala.toFixed(2), klass: document.body.classList.contains('helsikte'), syns: ['eld', 'andas', 'rattZoom', 'ladda', 'sikta', 'granat', 'karta', 'status', 'knapparV', 'menyknapp', 'ammo'].filter(syn).join(' '), vred: [Math.round(r.width), Math.round(r.height), Math.round(r.left), Math.round(r.top)].join(' '), skott: T.skott, vaxel: G.R.S.vaxel }); return lage();",
+   "kor": 1,
+   "bild": "3_skott_0_1s"
+  },
+  {
+   "namn": "slutstycke",
+   "gor": "G.stega(24, 1 / 60); const P = G.spelare.P, T = G.vapen.T, syn = id => { const e = document.getElementById(id); return !!e && !e.hidden && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none'; }; const r = document.getElementById('rattZoom').getBoundingClientRect(); const lage = () => ({ hel: !!T.hel, vill: !!T.helVill, P_hel: +P.hel.toFixed(2), ads: +T.ads.toFixed(2), skala: +P.vapenSkala.toFixed(2), klass: document.body.classList.contains('helsikte'), syns: ['eld', 'andas', 'rattZoom', 'ladda', 'sikta', 'granat', 'karta', 'status', 'knapparV', 'menyknapp', 'ammo'].filter(syn).join(' '), vred: [Math.round(r.width), Math.round(r.height), Math.round(r.left), Math.round(r.top)].join(' '), skott: T.skott, vaxel: G.R.S.vaxel }); return lage();",
+   "kor": 1,
+   "bild": "4_skott_0_5s"
+  },
+  {
+   "namn": "efter_skottet",
+   "gor": "G.stega(70, 1 / 60); const P = G.spelare.P, T = G.vapen.T, syn = id => { const e = document.getElementById(id); return !!e && !e.hidden && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none'; }; const r = document.getElementById('rattZoom').getBoundingClientRect(); const lage = () => ({ hel: !!T.hel, vill: !!T.helVill, P_hel: +P.hel.toFixed(2), ads: +T.ads.toFixed(2), skala: +P.vapenSkala.toFixed(2), klass: document.body.classList.contains('helsikte'), syns: ['eld', 'andas', 'rattZoom', 'ladda', 'sikta', 'granat', 'karta', 'status', 'knapparV', 'menyknapp', 'ammo'].filter(syn).join(' '), vred: [Math.round(r.width), Math.round(r.height), Math.round(r.left), Math.round(r.top)].join(' '), skott: T.skott, vaxel: G.R.S.vaxel }); return lage();",
+   "kor": 1,
+   "bild": "5_skott_1_7s"
+  },
+  {
+   "namn": "laddar_om",
+   "gor": "G.handling('ladda'); G.stega(50, 1 / 60); const P = G.spelare.P, T = G.vapen.T, syn = id => { const e = document.getElementById(id); return !!e && !e.hidden && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none'; }; const r = document.getElementById('rattZoom').getBoundingClientRect(); const lage = () => ({ hel: !!T.hel, vill: !!T.helVill, P_hel: +P.hel.toFixed(2), ads: +T.ads.toFixed(2), skala: +P.vapenSkala.toFixed(2), klass: document.body.classList.contains('helsikte'), syns: ['eld', 'andas', 'rattZoom', 'ladda', 'sikta', 'granat', 'karta', 'status', 'knapparV', 'menyknapp', 'ammo'].filter(syn).join(' '), vred: [Math.round(r.width), Math.round(r.height), Math.round(r.left), Math.round(r.top)].join(' '), skott: T.skott, vaxel: G.R.S.vaxel }); return lage();",
+   "kor": 1,
+   "bild": "6_laddar"
+  },
+  {
+   "namn": "efter_omladdning",
+   "gor": "let n = 0; while (G.vapen.T.laddar >= 0 && n++ < 900) G.stega(1, 1 / 60); G.stega(60, 1 / 60); const P = G.spelare.P, T = G.vapen.T, syn = id => { const e = document.getElementById(id); return !!e && !e.hidden && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none'; }; const r = document.getElementById('rattZoom').getBoundingClientRect(); const lage = () => ({ hel: !!T.hel, vill: !!T.helVill, P_hel: +P.hel.toFixed(2), ads: +T.ads.toFixed(2), skala: +P.vapenSkala.toFixed(2), klass: document.body.classList.contains('helsikte'), syns: ['eld', 'andas', 'rattZoom', 'ladda', 'sikta', 'granat', 'karta', 'status', 'knapparV', 'menyknapp', 'ammo'].filter(syn).join(' '), vred: [Math.round(r.width), Math.round(r.height), Math.round(r.left), Math.round(r.top)].join(' '), skott: T.skott, vaxel: G.R.S.vaxel }); return { ...lage(), bildrutor: n };",
+   "kor": 1,
+   "bild": "7_efter_laddning"
+  },
+  {
+   "namn": "tryck_igen",
+   "tryck": [
+    422,
+    195
+   ],
+   "gor": "G.stega(40, 1 / 60); const P = G.spelare.P, T = G.vapen.T, syn = id => { const e = document.getElementById(id); return !!e && !e.hidden && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none'; }; const r = document.getElementById('rattZoom').getBoundingClientRect(); const lage = () => ({ hel: !!T.hel, vill: !!T.helVill, P_hel: +P.hel.toFixed(2), ads: +T.ads.toFixed(2), skala: +P.vapenSkala.toFixed(2), klass: document.body.classList.contains('helsikte'), syns: ['eld', 'andas', 'rattZoom', 'ladda', 'sikta', 'granat', 'karta', 'status', 'knapparV', 'menyknapp', 'ammo'].filter(syn).join(' '), vred: [Math.round(r.width), Math.round(r.height), Math.round(r.left), Math.round(r.top)].join(' '), skott: T.skott, vaxel: G.R.S.vaxel }); return { ...lage(), bild: G.siktbild.textur.image.width };",
+   "kor": 2,
+   "bild": "8_tillbaka"
+  },
+  {
+   "namn": "slutar_sikta",
+   "tryck": [
+    422,
+    195
+   ],
+   "gor": "G.stega(30, 1 / 60); G.vapen.siktaPa(false); G.stega(40, 1 / 60); const P = G.spelare.P, T = G.vapen.T, syn = id => { const e = document.getElementById(id); return !!e && !e.hidden && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none'; }; const r = document.getElementById('rattZoom').getBoundingClientRect(); const lage = () => ({ hel: !!T.hel, vill: !!T.helVill, P_hel: +P.hel.toFixed(2), ads: +T.ads.toFixed(2), skala: +P.vapenSkala.toFixed(2), klass: document.body.classList.contains('helsikte'), syns: ['eld', 'andas', 'rattZoom', 'ladda', 'sikta', 'granat', 'karta', 'status', 'knapparV', 'menyknapp', 'ammo'].filter(syn).join(' '), vred: [Math.round(r.width), Math.round(r.height), Math.round(r.left), Math.round(r.top)].join(' '), skott: T.skott, vaxel: G.R.S.vaxel }); return lage();",
+   "kor": 2,
+   "bild": "9_hoft"
+  },
+  {
+   "namn": "tryck_utan_sikte",
+   "tryck": [
+    422,
+    195
+   ],
+   "gor": "G.stega(20, 1 / 60); const P = G.spelare.P, T = G.vapen.T, syn = id => { const e = document.getElementById(id); return !!e && !e.hidden && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none'; }; const r = document.getElementById('rattZoom').getBoundingClientRect(); const lage = () => ({ hel: !!T.hel, vill: !!T.helVill, P_hel: +P.hel.toFixed(2), ads: +T.ads.toFixed(2), skala: +P.vapenSkala.toFixed(2), klass: document.body.classList.contains('helsikte'), syns: ['eld', 'andas', 'rattZoom', 'ladda', 'sikta', 'granat', 'karta', 'status', 'knapparV', 'menyknapp', 'ammo'].filter(syn).join(' '), vred: [Math.round(r.width), Math.round(r.height), Math.round(r.left), Math.round(r.top)].join(' '), skott: T.skott, vaxel: G.R.S.vaxel }); return lage();"
+  }
+ ]
+}

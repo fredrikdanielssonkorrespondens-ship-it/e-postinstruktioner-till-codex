@@ -32,7 +32,9 @@ button { font: inherit; color: inherit; touch-action: none; cursor: pointer; }
 #knapparH { position: absolute; right: calc(var(--sh) + 12px); bottom: calc(var(--sb) + 14px); display: grid; grid-template-columns: var(--k) var(--k) auto; grid-template-areas: "andas sikta eld" "ladda granat eld"; gap: 9px; align-items: end; justify-items: end; }
 #eld { grid-area: eld; align-self: center; } #sikta { grid-area: sikta; } #ladda { grid-area: ladda; } #granat { grid-area: granat; } #andas { grid-area: andas; }
 #knapparV { position: absolute; left: calc(var(--sv) + 12px); bottom: calc(var(--sb) + 14px); display: grid; grid-template-columns: var(--k) var(--k); grid-template-areas: "sta ." "kna ." "ligg stopp"; gap: 8px; }
-.rund.figur svg { width: 62%; height: 62%; stroke-width: 2.7; } .rund.figur circle { fill: currentColor; stroke: none; } .rund.figur.pa { background: var(--gul); color: var(--mork); }
+/* Ställningsknapparna: fyllda figurer som syns i tumstorlek. Den valda är gul, lite större och har ljus kant. */
+.rund.figur svg { width: 60%; height: 60%; fill: currentColor; stroke: none; } .rund.figur circle { fill: currentColor; stroke: none; } #ligg svg { width: 80%; height: 80%; } #sta svg { width: 68%; height: 68%; }
+.rund.figur { color: rgba(242, 242, 232, 0.86); } .rund.figur.pa { background: var(--gul); color: var(--mork); border-color: #fff; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35), 0 0 10px rgba(224, 241, 164, 0.55); transform: scale(1.1); }
 /* Uppe till vänster finns bara Nollställ. Gyrolådans mätare är dold; känsligheten nås i menyn under Gyrokontroll. */
 .gyrobox-rot .gyrobox-chip { display: none; } .gyrobox-rot .gyrobox-noll { position: static; min-height: 32px; padding: 5px 13px; font-size: 13px; }
 #sta { grid-area: sta; } #kna { grid-area: kna; } #ligg { grid-area: ligg; } #stopp { grid-area: stopp; border-color: rgba(255, 190, 170, 0.6); } #stopp svg { fill: currentColor; stroke: none; }
@@ -46,6 +48,7 @@ button { font: inherit; color: inherit; touch-action: none; cursor: pointer; }
 #gyroav { min-height: 30px; padding: 5px 11px; border-radius: 10px; border: 1px solid var(--gul); background: rgba(18, 24, 22, 0.9); color: var(--gul); font-size: 12px; font-weight: 650; touch-action: manipulation; }
 
 #lage { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 7px; align-items: baseline; padding: 4px 10px; border-radius: 10px; background: var(--glas); font-size: 12px; }
+#lageOrk.lag { color: #ffb09a !important; } #karta.stor { top: calc(var(--st) + 54px); left: calc(var(--sv) + 3vw); width: min(calc(100vw - var(--sv) - var(--sh) - 6vw), calc((100vh - var(--st) - var(--sb) - 70px) / var(--kartform, 1.6))); height: min(calc(100vh - var(--st) - var(--sb) - 70px), calc((100vw - var(--sv) - var(--sh) - 6vw) * var(--kartform, 1.6))); z-index: 6; opacity: 0.97; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.55); }
 #lage b { font-weight: 600; } #lage span { color: var(--dov); } #lage i { font-style: normal; color: var(--mork); background: var(--gul); border-radius: 7px; padding: 0 6px; font-size: 11px; }
 #halsa, #luft { width: 100%; max-width: 150px; height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
 #halsa i { display: block; height: 100%; width: 100%; background: var(--rod); }
@@ -64,7 +67,13 @@ button { font: inherit; color: inherit; touch-action: none; cursor: pointer; }
 #natrapporttext { user-select: text; -webkit-user-select: text; width: 100%; font: 11px/1.35 ui-monospace, Menlo, monospace; background: #101612; color: var(--ljus); border: 1px solid var(--kant); border-radius: 10px; padding: 8px; }
 #banval { display: grid; grid-template-columns: auto 1fr 1fr; gap: 6px 8px; align-items: center; } #banval .banord { font-size: 13px; opacity: 0.8; } #banval p { grid-column: 1 / -1; opacity: 0.85; }
 #banval button { min-height: 40px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; font-weight: 600; }
-#banval button.vald { background: var(--gul); border-color: var(--gul); color: #1b1d14; }
+#banval button.vald, .valrad button.vald { background: var(--gul); border-color: var(--gul); color: #1b1d14; }
+/* Spela ensam: knappen bredvid Bjud in, och valen av uppdrag och svårighet */
+.lagesrad { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; } #spelaensam.vald { border-color: var(--gul); box-shadow: inset 0 0 0 1px var(--gul); }
+#ensamval { display: grid; grid-template-columns: auto 1fr; gap: 6px 8px; align-items: center; } #ensamval .banord { font-size: 13px; opacity: 0.8; } .valrad { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.valrad button { min-height: 40px; padding: 0 4px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; font-weight: 600; }
+#duellslut.ensam p { font-size: 15px; font-weight: 600; letter-spacing: 0; max-width: 300px; }
+@media (max-height: 420px) { #start.ensam .ingress, #start.ensam #startfot { display: none; } }
 #natruta { display: grid; gap: 8px; } #natruta p { margin: 0; font-size: 13px; line-height: 1.35; } #natstatus { color: var(--gul); min-height: 1.35em; }
 #fps { position: absolute; top: calc(var(--st) + 50px); left: 50%; transform: translateX(-50%); font: 11px/1.2 ui-monospace, Menlo, monospace; background: rgba(0, 0, 0, 0.5); padding: 2px 6px; border-radius: 6px; white-space: pre; }
 #mitt { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; opacity: 0.55; transition: opacity 0.12s; background:
@@ -72,7 +81,14 @@ button { font: inherit; color: inherit; touch-action: none; cursor: pointer; }
 #mitt.dold { opacity: 0; }
 #kikare { position: absolute; top: calc(var(--st) + 52px); right: calc(var(--sh) + 206px); width: 132px; height: 132px; border-radius: 12px; border: 1px solid var(--kant); background: rgba(10, 14, 12, 0.6); }
 
-.ratt { position: absolute; left: 0; top: 0; width: 74px; height: 116px; margin: -58px 0 0 -30px; touch-action: none; }
+.ratt { position: absolute; left: 0; top: 0; width: 56px; height: 88px; margin: -44px 0 0 -22px; touch-action: none; }
+/* Helskärmssikte: ett tryck på kikarsiktet. Allt utom siktbilden släcks. Kvar: eldknappen, ett litet vred och Ladda när magasinet är tomt. */
+#siktmask { position: absolute; inset: 0; display: none; pointer-events: none; background: radial-gradient(circle at 50% 50%, transparent calc(var(--sr, 190px) - 2px), #000 var(--sr, 190px)); }
+body.helsikte #siktmask { display: block; }
+body.helsikte :is(#kantV, #kantH, #topprad, #menyknapp, #ammo, #karta, #status, #mitt, #knapparV, #granat, #sikta, #ladda) { visibility: hidden; }
+body.helsikte.tomt #ladda { visibility: visible; } body.helsikte :is(#eld, #andas, #ladda) { opacity: 0.62; } body.helsikte #besked { z-index: 2; }
+body.helsikte .ratt { width: 38px; height: 62px; margin: -31px 0 0 -19px; border-radius: 9px; opacity: 0.9; background: repeating-linear-gradient(0deg, #1d1e20 0 3px, #5b5d60 3px 5px); box-shadow: inset 0 0 0 1px #000, inset 7px 0 8px rgba(0, 0, 0, 0.55), inset -7px 0 8px rgba(0, 0, 0, 0.55); }
+body.helsikte .ratt::after { content: attr(data-zoom); position: absolute; left: 50%; bottom: calc(100% + 5px); transform: translateX(-50%); font-size: 12px; font-weight: 650; color: var(--gul); white-space: nowrap; }
 #eld .granatbild { display: none; width: 62%; height: 76%; stroke-linejoin: round; } #eld.granatlage svg { display: none; } #eld.granatlage .granatbild { display: block; } #eld.granatlage { background: rgba(224, 241, 164, 0.3); border-color: var(--gul); }
 #eld.granatlage.tryckt { box-shadow: 0 0 0 7px rgba(224, 241, 164, 0.45); }
 /* duellens resultat: en liten ruta mitt på skärmen */
@@ -139,12 +155,14 @@ h2 { margin: 0; font-size: 21px; text-wrap: balance; } .ingress { margin: 0; col
 #fel { position: fixed; left: 12px; right: 12px; bottom: calc(var(--sb) + 12px); padding: 10px 14px; border-radius: 12px; background: #5a1d14; font-size: 13px; z-index: 99; }
 /* Upprätt: gyrorutan och menyknappen fyller överkanten. Uppdrag, sikte, besked och målkikare får egna rader under den. */
 @media (orientation: portrait) {
+  :root { --kb: min(38vw, 150px); }       /* upprätt: mindre karta, så att den och rutorna inte tar så mycket av bilden */
+  #besked { top: calc(var(--st) + 196px); }       /* under både kartan och rutorna till höger (upp till fem rader) */
   .introkant .hand { top: 88%; }
   #kikare { top: calc(var(--st) + 98px + var(--kb) * 0.54); right: calc(var(--sh) + 8px); }
 }
 @media (orientation: portrait) { #knapparH { grid-template-columns: var(--k) auto; grid-template-areas: "andas sikta" "ladda granat" "eld eld"; justify-items: center; } }
 @media (max-height: 420px) { .startruta { gap: 6px; padding-bottom: 0; } h1 { font-size: 30px; } #introscen { height: 34vh; } .introruta { gap: 5px; } #introtext { font-size: 19px; } .menyruta { gap: 6px; } .primar, .andra, .menyruta button { min-height: 42px; padding: 7px 14px; }
-  #start, #intro, #meny { place-items: start center; } #banval button { min-height: 36px; } #banrad { display: none; } .menyruta > #menyHuvud { grid-template-columns: 1fr 1fr; } #menyHuvud h2, #menyHuvud .fot, #menyHuvud .primar { grid-column: 1 / -1; } }
+  #start, #intro, #meny { place-items: start center; } #banval button, .valrad button { min-height: 36px; } #banrad { display: none; } .menyruta > #menyHuvud { grid-template-columns: 1fr 1fr; } #menyHuvud h2, #menyHuvud .fot, #menyHuvud .primar { grid-column: 1 / -1; } }
 @media (prefers-reduced-motion: reduce) { .hand, .hand .finger, .hand .ring, #introtelefon i { animation-duration: 4s; } }
 
 #ammo { padding: 0 8px; margin-right: -8px; border-radius: 9px; border: 1px solid var(--kant); touch-action: none; }

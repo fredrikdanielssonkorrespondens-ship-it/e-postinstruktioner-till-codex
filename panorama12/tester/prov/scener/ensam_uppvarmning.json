@@ -1,0 +1,39 @@
+{
+ "forklaring": "Spela ensam, uppdraget Uppvärmning på Fältet (normal), med de riktiga soldaterna. De ser inte genom häckar, hus och högt vete, de hör skott och tar skydd, de trycker när kulor går nära och de träffar inte varje gång.",
+ "fraga": "&nat=1&vag=lokal&bana=falt&ensam=uppvarmning",
+ "w": 844,
+ "h": 390,
+ "dpr": 1,
+ "steg": [
+  {
+   "namn": "start",
+   "gor": "G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; const K = G.varld.K, hojd = G.varld.mark.hojd; window.hojd = hojd; window.traffar = 0; { const o = G.spelare.skada; G.spelare.skada = function () { window.traffar++; return o.apply(this, arguments); }; } window.rad = () => G.ensam.L.alla.map(s => (s.lever ? '' : '†') + s.ai.lage + '/' + s.stallning + ' (' + s.x.toFixed(0) + ',' + s.z.toFixed(0) + ') larm ' + s.larm + ' skott ' + (s.skott || 0)).join(' | '); window.ring = (s, r, vill) => { for (let v = 0; v < 6.28; v += 0.15) { const x = s.x + Math.sin(s.riktning + v * (v % 0.3 < 0.15 ? 1 : -1)) * r, z = s.z - Math.cos(s.riktning + v * (v % 0.3 < 0.15 ? 1 : -1)) * r; if (Math.abs(x) > 56 || Math.abs(z) > 96 || K.blockerad(x, z, 0.4, hojd(x, z) + 0.4, hojd(x, z) + 1.7, 'ga')) continue; const y = hojd(x, z), dx = x - s.x, dy = y + 1.5 - (s.y + 1.6), dz = z - s.z, L = Math.hypot(dx, dy, dz), t = K.strale(s.x, s.y + (s.stallning === 'sta' ? 1.6 : 1.08), s.z, dx / L, dy / L, dz / L, L - 0.05, 'sikt'); let dv = Math.atan2(x - s.x, -(z - s.z)) - s.riktning; dv = Math.abs(Math.atan2(Math.sin(dv), Math.cos(dv))); const r0 = vill(t, dv); if (r0) return { x, z, hinder: t ? (t.form ? t.form.namn : 'marken') : null, vinkel: +dv.toFixed(2) }; } return null; }; const P = G.spelare.P; return { lage: G.ensam.lage(), spelare: [P.x, P.z], soldater: window.rad(), synliga: G.ensam.L.alla.filter(s => s.rot.visible).length };"
+  },
+  {
+   "namn": "tyst_och_utom_synhall",
+   "gor": "G.stega(900, 1 / 60); return { efter15s: window.rad(), allaPaPost: G.ensam.L.alla.every(s => s.ai.lage === 'vakt' && !s.larm) };"
+  },
+  {
+   "namn": "bakom_ett_hinder_framfor_en_soldat",
+   "gor": "const vill = (t, dv) => t && t.form && /häck|stenhus|mur|ruin|uthus|trädstam/.test(t.form.namn) && dv < 0.8; let s = null, p = null; for (const r of [30, 25, 35, 20, 40]) { for (const k of G.ensam.L.alla) { p = window.ring(k, r, vill); if (p) { s = k; p.avstand = r; break; } } if (p) break; } window.vald = s || G.ensam.L.alla[0]; if (!p) return { fel: 'hittade inget hinder framför någon av soldaterna' }; G.R.sattStallning('sta'); G.stall(p.x, p.z, Math.atan2(s.x - p.x, -(s.z - p.z)), 0); G.stega(480, 1 / 60); return { plats: p, soldat: [Math.round(s.x), Math.round(s.z)], upptackt: +s.upptackt.toFixed(2), larm: s.larm, serNu: s.serNu, skott: s.skott || 0, lage: s.ai.lage };"
+  },
+  {
+   "namn": "fritt_synlig_30_m_framfor_samma_soldat",
+   "gor": "const s = window.vald || G.ensam.L.alla[0], p = window.ring(s, 30, (t, dv) => !t && dv < 0.8) || window.ring(s, 22, (t, dv) => !t && dv < 0.9); if (!p) return { fel: 'hittade ingen fri plats framför soldaten' }; G.stall(p.x, p.z, Math.atan2(s.x - p.x, -(s.z - p.z)), 0); let n = 0; while (n++ < 900 && !s.larm) G.stega(1, 1 / 60); const sag = n / 60; G.stega(240, 1 / 60); return { plats: p, upptacktEfterSekunder: +sag.toFixed(1), larm: s.larm, lage: s.ai.lage, skydd: s.ai.skydd && [s.ai.skydd.x, s.ai.skydd.z, s.ai.skydd.lag, !!s.ai.skydd.eld], soldater: window.rad() };",
+   "kor": 1,
+   "bild": "u_upptackt"
+  },
+  {
+   "namn": "ny_omgang_och_ett_skott_i_luften",
+   "gor": "G.nyOmgang(); G.I.ododlig = true; G.stega(120, 1 / 60); const fore = window.rad(); G.stall(G.spelare.P.x, G.spelare.P.z, 0, 0.9); G.kor(2); G.vapen.T.eldNere = true; G.vapen.skjut(G.soldater, G.varld.mal); G.vapen.T.eldNere = false; let n = 0; while (n++ < 600 && !G.ensam.L.alla.every(s => s.ai.lage !== 'vakt')) G.stega(1, 1 / 60); const reagerade = n / 60; G.stega(1200, 1 / 60); const L = G.ensam.L; return { fore, allaReageradeEfterSekunder: +reagerade.toFixed(1), efter20s: window.rad(), iSkydd: L.alla.filter(s => s.ai.skydd && Math.hypot(s.x - s.ai.skydd.x, s.z - s.ai.skydd.z) < 3).length, kand: L.kand && [+L.kand.x.toFixed(0), +L.kand.z.toFixed(0)], spelare: [G.spelare.P.x, G.spelare.P.z] };"
+  },
+  {
+   "namn": "vetet_skymmer_den_som_ligger",
+   "gor": "G.ensam.L.fas = 'prov'; const s = G.ensam.L.alla[0]; s.order = null; s.x = -40; s.z = 50; s.y = window.hojd(-40, 50); s.stallning = 'sta'; G.soldater.larma(s, { x: -40, y: window.hojd(-40, 22), z: 22 }); s.eldForbud = true; const ut = {}; for (const st of ['ligg', 'kna', 'sta']) { G.R.sattStallning(st); G.stall(-40, 22, 3.14, 0); G.stega(90, 1 / 60); ut[st] = { serNu: s.serNu, oga: +G.spelare.P.oga.toFixed(2) }; } return { soldat: [s.x, s.z, s.stallning], spelareIVetet: [-40, 22], avstand: 28, ser: ut };"
+  },
+  {
+   "namn": "traffsakerhet_pa_60_m",
+   "gor": "const L = G.ensam.L, s = L.alla[1], K = G.varld.K; for (const q of L.alla) if (q !== s) { q.x = 50; q.z = -90; q.y = window.hojd(50, -90); q.eldForbud = true; q.larm = false; q.order = null; } s.order = null; s.x = -5; s.z = 0; s.y = window.hojd(-5, 0); let plats = null; for (let v = 0; v < 6.28 && !plats; v += 0.1) { const x = s.x + Math.sin(v) * 60, z = s.z + Math.cos(v) * 60; if (Math.abs(x) > 56 || Math.abs(z) > 96 || K.blockerad(x, z, 0.4, window.hojd(x, z) + 0.4, window.hojd(x, z) + 1.7, 'ga')) continue; if (K.fritt(s.x, s.y + 1.6, s.z, x, window.hojd(x, z) + 1.5, z, 'sikt') && K.fritt(s.x, s.y + 1.3, s.z, x, window.hojd(x, z) + 1.0, z, 'kula')) plats = [x, z]; } if (!plats) return { fel: 'ingen fri siktlinje på 60 m' }; s.stallning = 'sta'; s.eldForbud = false; G.R.sattStallning('sta'); G.stall(plats[0], plats[1], Math.atan2(s.x - plats[0], -(s.z - plats[1])), 0); G.soldater.larma(s, { x: plats[0], y: window.hojd(plats[0], plats[1]), z: plats[1] }); window.traffar = 0; const skott0 = s.skott || 0; G.stega(60 * 150, 1 / 60); const skott = (s.skott || 0) - skott0; return { plats: plats.map(v => +v.toFixed(0)), avstand: 60, skott, traffar: window.traffar, andel: skott ? +(window.traffar / skott).toFixed(2) : null, svarighet: 'normal, uppvärmning (träff × 0,85)' };"
+  }
+ ]
+}

@@ -15,7 +15,8 @@ ok(/shadowMap\.type = THREE\.PCFShadowMap/.test(huvud) && /shadowMap\.type = THR
 ok(lika(talI(varld, /multiplyScalar\(([\d.]+)\)\.getHex\(\), ([\d.]+)\)/), [SPEL.disTon, SPEL.dis]), 'diset är detsamma som i spelet');
 ok(lika(talI(huvud, /PerspectiveCamera\(60, innerWidth \/ innerHeight, ([\d.]+), kval\.synvidd\)/), [SPEL.nara]), 'kamerans närgräns är densamma');
 ok(lika(talI(laddare, /mellan: \{ namn: 'mellan', pixlar: ([\d.e]+),[^}]*synvidd: (\d+)/), [SPEL.pixlar, SPEL.synvidd]), 'bildpunkter och synvidd som bildkvalitet mellan');
-ok(lika(talI(spelare, /Math\.tan\(([\d.]+) \* Math\.PI \/ 180\) \/ a\)[^;]*; fovBas = Math\.max\((\d+), Math\.min\((\d+), v\)\)/), [SPEL.halvBredd, SPEL.fovMin, SPEL.fovMax]), 'synfältet räknas som i spelet');
+ok(lika(talI(spelare, /Math\.tan\(([\d.]+) \* Math\.PI \/ 180\) \/ a\)[^;]*; fovBas = Math\.max\((\d+), Math\.min\(a < 1 \? I\.synfaltUppratt : (\d+), v\)\)/), [SPEL.halvBredd, SPEL.fovMin, SPEL.fovMax]), 'synfältet räknas som i spelet');
+ok(lika(talI(readFileSync(new URL('../js/installningar.js', import.meta.url), 'utf8'), /id: 'synfaltUppratt',[^}]*varde: (\d+)/), [SPEL.fovMaxUppratt]) && /kamera\.aspect < 1 \? SPEL\.fovMaxUppratt : SPEL\.fovMax/.test(scen), 'synfältet med telefonen upprätt är detsamma som i spelet');
 ok(lika(talI(spelare, /OGA = \{ sta: ([\d.]+), kna: ([\d.]+), ligg: ([\d.]+) \}/), [SPEL.oga.sta, SPEL.oga.kna, SPEL.oga.ligg]), 'ögats höjd är densamma');
 ok(lika(talI(spelare, /P\.vapenSkala = 1 \+ ([\d.]+) \* P\.sikt/), [SPEL.siktskala - 1]), 'vapnet förstoras lika mycket i siktläget');
 ok(lika(talI(vapen, /hoft: \[([-\d.]+), ([-\d.]+), ([-\d.]+), ([-\d.]+), ([-\d.]+), ([-\d.]+)\]/), SPEL.hoft), 'gevärets höftläge är detsamma');

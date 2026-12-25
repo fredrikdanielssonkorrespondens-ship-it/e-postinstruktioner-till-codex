@@ -2,6 +2,9 @@
 // och ser att banan då laddas med lättare ytor. En omladdning i god ordning ska inte räknas som en krasch.
 const { chromium } = require('playwright');
 const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index.html';
+// Den byggda sidan provas med P12_ADRESS=<adressen> och P12_NYCKEL=<nyckeln>. Nyckeln skrivs aldrig ut.
+const NYCKEL = process.env.P12_NYCKEL || '', HASH = NYCKEL ? '#' + NYCKEL : '', MOTE = process.env.P12_MOTESPLATS ? '&natserver=' + process.env.P12_MOTESPLATS : '',      // P12_MOTESPLATS: se ensamstart.js
+  skriv = console.log; console.log = (...a) => skriv(...a.map(x => NYCKEL && typeof x === 'string' ? x.split(NYCKEL).join('<nyckel>') : x));
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), s = await b.newContext({ viewport: { width: 844, height: 390 } });
   // "Krasch": när telefonen slår ihjäl sidan hinner spelet inte ta bort sin flagga. Här läggs flaggan tillbaka innan spelets kod körs.
@@ -13,7 +16,7 @@ const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index
     G.varld.scen.traverse(o => { const m = o.material; if (!m || sedd.has(m) || !m.name || !m.name.startsWith('N44_')) return; sedd.add(m); if (m.map && m.map.image && /\.jpg$/.test(m.map.name)) b.farg.push(m.map.image.width); if (m.map && m.map.image && /\.webp$/.test(m.map.name)) b.klipp.push(m.map.image.width); if (m.normalMap && m.normalMap.image) b.yta.push(m.normalMap.image.width); });
     return { steg: G.vakt.steg, dog: G.vakt.dog, banbilder: G.kval.banbilder, farg: Math.max(...b.farg), yta: Math.max(...b.yta), klipp: Math.max(...b.klipp), flik: sessionStorage.getItem('panorama12:banvakt:falt') }; }); };
   const krasch = async () => { await p.evaluate(() => sessionStorage.setItem('prov:krasch', '1')); await p.reload(); return oppna(); };
-  await p.goto(ADRESS + '?prov&bana=falt'); let l = await oppna();
+  await p.goto(ADRESS + '?prov&bana=falt' + MOTE + HASH); let l = await oppna();
   ok(l.steg === 0 && l.farg === 1024 && l.yta === 1024 && l.flik === 'framme', 'första gången: alla bilder i full storlek, och fliken är märkt som framme', JSON.stringify(l));
   await p.reload(); l = await oppna();
   ok(l.steg === 0 && !l.dog && l.yta === 1024, 'omladdning i god ordning räknas inte som krasch', JSON.stringify(l));
@@ -27,7 +30,7 @@ const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index
   ok(bild.calls > 20 && bild.triangles > 20000, 'banan ritas även i det lättaste läget', JSON.stringify(bild));
   const noll = await p.evaluate(() => { const G = window.__p12; G.vakt.nollstall(); return localStorage.getItem('panorama12:banvakt:falt'); }); await p.reload(); l = await oppna();
   ok(noll === null && l.steg === 0 && l.yta === 1024 && l.farg === 1024, 'efter nollställning laddas banan fullt igen', JSON.stringify(l));
-  await p.goto(ADRESS + '?prov'); await p.waitForFunction('window.__p12', null, { timeout: 120000 }); const by = await p.evaluate(() => window.__p12.vakt);
+  await p.goto(ADRESS + '?prov' + MOTE + HASH); await p.waitForFunction('window.__p12', null, { timeout: 120000 }); const by = await p.evaluate(() => window.__p12.vakt);
   ok(by === null, 'byn har ingen minnesvakt');
   ok(!logg.length, 'inga fel i konsolen', logg.join(' | ')); console.log(fel ? fel + ' fel' : 'ALLT GICK BRA'); await b.close(); process.exit(fel ? 1 : 0);
 })();

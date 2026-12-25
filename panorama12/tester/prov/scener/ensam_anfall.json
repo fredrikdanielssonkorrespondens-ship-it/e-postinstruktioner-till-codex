@@ -1,0 +1,57 @@
+{
+ "forklaring": "Spela ensam, uppdraget Anfall på Fältet (normal). Hela omgångar med de riktiga soldaterna: de rycker fram i tur, tar skydd, skjuter när de ser spelaren. Förlust, ny omgång med ett tryck, vinst. Spelaren står kvar i byn.",
+ "fraga": "&nat=1&vag=lokal&bana=falt&ensam=anfall",
+ "w": 844,
+ "h": 390,
+ "dpr": 1,
+ "steg": [
+  {
+   "namn": "start",
+   "gor": "G.I.ododlig = true; { const K = G.varld.K, orig = K.strale; window.soldatskott = 0; window.iEgetSkydd = 0; K.strale = function (ox, oy, oz, dx, dy, dz, tmax, filter) { const r = orig.apply(this, arguments); if (filter === 'kula' && tmax > 30 && G.ensam.L.alla.some(s => s.lever && Math.hypot(s.x - ox, s.z - oz) < 1.4)) { window.soldatskott++; if (r && r.t < 2.5) window.iEgetSkydd++; } return r; }; } window.rad = () => G.ensam.L.alla.map(s => (s.lever ? '' : '†') + s.ai.lag + ':' + s.ai.lage + '/' + s.stallning + '/' + (s.bas || '-') + ' (' + s.x.toFixed(0) + ',' + s.z.toFixed(0) + ') ' + Math.hypot(s.x - G.spelare.P.x, s.z - G.spelare.P.z).toFixed(0) + 'm skott ' + (s.skott || 0)).join(' | '); const P = G.spelare.P; return { ensam: G.ENSAM, natspel: !!G.natspel, lage: G.ensam.lage(), spelare: [P.x, P.z, P.halsa], synliga: G.ensam.L.alla.filter(s => s.rot.visible).length, uppdragstext: document.getElementById('uppdrag').textContent, startsida: document.getElementById('start').hidden, soldater: window.rad() };",
+   "kor": 2,
+   "bild": "a_start"
+  },
+  {
+   "namn": "efter_20_s",
+   "gor": "const t0 = performance.now(); G.stega(1200, 1 / 60); const ms = (performance.now() - t0) / 1200, L = G.ensam.L; return { msPerSteg: +ms.toFixed(2), ryck: L.ryck, tur: L.tur, fasA: L.fasA, sok: L.sok, soldater: window.rad() };"
+  },
+  {
+   "namn": "efter_45_s",
+   "gor": "G.stega(1500, 1 / 60); const L = G.ensam.L; return { ryck: L.ryck, sok: L.sok, kand: L.kand && [L.kand.x.toFixed(0), L.kand.z.toFixed(0)], soldater: window.rad() };"
+  },
+  {
+   "namn": "efter_80_s",
+   "gor": "G.stega(2100, 1 / 60); const L = G.ensam.L; return { ryck: L.ryck, storm: L.storm || 0, sok: L.sok, kand: L.kand && [L.kand.x.toFixed(0), L.kand.z.toFixed(0)], halsa: G.spelare.P.halsa, soldater: window.rad() };",
+   "kor": 1,
+   "bild": "a_80s"
+  },
+  {
+   "namn": "efter_190_s",
+   "gor": "G.stega(6600, 1 / 60); const L = G.ensam.L; return { ryck: L.ryck, storm: L.storm || 0, sok: L.sok, skottTotalt: L.alla.reduce((n, s) => n + (s.skott || 0), 0), soldatskott: window.soldatskott, iEgetSkydd: window.iEgetSkydd, sloppadeSkottMotEgetSkydd: L.skymda || 0, varningsskott: L.alla.reduce((n, q) => n + (q.inr.varnat ? 1 : 0), 0), narmast: Math.min(...L.alla.filter(s => s.lever).map(s => Math.hypot(s.x - G.spelare.P.x, s.z - G.spelare.P.z))).toFixed(0), iHinder: L.alla.filter(s => s.lever && G.varld.K.blockerad(s.x, s.z, 0.2, s.y + 0.4, s.y + 1.7, 'ga')).length, soldater: window.rad() };",
+   "kor": 1,
+   "bild": "a_190s"
+  },
+  {
+   "namn": "forlust",
+   "gor": "G.I.ododlig = false; let n = 0; while (G.ensam.lage().fas === 'spel' && n++ < 400) G.stega(60, 1 / 60); const L = G.ensam.lage(), el = document.getElementById('duellslut'); return { sekunder: n, lage: L, lever: G.spelare.P.lever, ruta: { synlig: !el.hidden, rubrik: document.getElementById('duellrubrik').textContent, text: document.getElementById('duelltext').textContent, knapp: document.getElementById('nymatch').textContent } };",
+   "kor": 1,
+   "bild": "a_forlust"
+  },
+  {
+   "namn": "ny_omgang_med_ett_tryck",
+   "gor": "document.getElementById('nymatch').click(); G.I.ododlig = true; G.stega(30, 1 / 60); const P = G.spelare.P, L = G.ensam.lage(); return { lage: L, lever: P.lever, halsa: P.halsa, spelare: [P.x, P.z], rutaDold: document.getElementById('duellslut').hidden, uppdragstext: document.getElementById('uppdrag').textContent, soldater: window.rad() };"
+  },
+  {
+   "namn": "skjuter_en_soldat_med_gevaret",
+   "gor": "const P = G.spelare.P, s = G.ensam.L.alla[0], K = G.varld.K, hojd = G.varld.mark.hojd; G.spelare.P.utanSvaj = true; G.I.andningPa = false; G.R.sattStallning('sta'); const hitta = () => { const h = s.stallning === 'sta' ? 1.1 : s.stallning === 'kna' ? 0.7 : 0.25; for (const r of [12, 9, 16, 6]) for (let v = 0; v < 6.28; v += 0.3) { const x = s.x + Math.sin(v) * r, z = s.z + Math.cos(v) * r, y = hojd(x, z); if (!K.blockerad(x, z, 0.4, y + 0.4, y + 1.7, 'ga') && K.fritt(x, y + 1.6, z, s.x, s.y + h, s.z, 'kula') && K.fritt(x, y + 1.6, z, s.x, s.y + h, s.z, 'sikt')) return [x, z, h]; } return null; }; const fore = { halsa: s.halsa, lever: s.lever, beskjuten: s.beskjuten || 0 }; let skott = 0, plats = null, utanPlats = 0; for (let i = 0; i < 8 && s.lever; i++) { plats = hitta(); if (!plats) { utanPlats++; G.stega(60, 1 / 60); continue; } G.stall(plats[0], plats[1], Math.atan2(s.x - plats[0], -(s.z - plats[1])), 0); G.stall(plats[0], plats[1], Math.atan2(s.x - P.x, -(s.z - P.z)), Math.atan2(s.y + plats[2] - (P.y + P.oga), Math.hypot(s.x - P.x, s.z - P.z))); G.kor(2); G.vapen.T.eldNere = true; G.vapen.skjut(G.soldater, G.varld.mal); skott++; G.vapen.T.eldNere = false; G.stega(150, 1 / 60); } return { plats: plats && plats.map(v => +v.toFixed(1)), utanPlats, fore, efter: { halsa: s.halsa, lever: s.lever, beskjuten: s.beskjuten || 0 }, skott, lage: G.ensam.lage(), text: document.getElementById('uppdrag').textContent };",
+   "kor": 1,
+   "bild": "a_skjuten"
+  },
+  {
+   "namn": "vinst",
+   "gor": "for (const s of G.ensam.L.alla) { let n = 0; while (s.lever && n++ < 8) G.soldater.traffad(s, 'kropp'); } G.stega(120, 1 / 60); const L = G.ensam.lage(), el = document.getElementById('duellslut'); return { lage: L, ruta: { synlig: !el.hidden, rubrik: document.getElementById('duellrubrik').textContent, text: document.getElementById('duelltext').textContent, knapp: document.getElementById('nymatch').textContent } };",
+   "kor": 1,
+   "bild": "a_vinst"
+  }
+ ]
+}

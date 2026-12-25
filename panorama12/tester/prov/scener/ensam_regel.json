@@ -1,0 +1,29 @@
+{
+ "forklaring": "Den dolda regeln med spelets riktiga soldat (js/inriktning.js): en soldat på öppen mark, 45 m från spelaren. Tre spelare provas: en som står still, en som springer hela tiden och en som skjuter, tar skydd och flyttar sig. Räknar skott, kulor som viner förbi och träffar.",
+ "fraga": "&nat=1&vag=lokal&bana=falt&ensam=uppvarmning",
+ "w": 844,
+ "h": 390,
+ "dpr": 1,
+ "steg": [
+  {
+   "namn": "start",
+   "gor": "G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; const K = G.varld.K, hojd = G.varld.mark.hojd, L = G.ensam.L, s = L.alla[1], P = G.spelare.P; L.fas = 'prov'; window.s = s; window.t0 = 0; window.traffar = 0; window.forst = null; window.vissel = 0; { const o = G.spelare.skada; G.spelare.skada = function () { window.traffar++; if (window.forst === null) window.forst = +(G.t - window.t0).toFixed(1); return o.apply(this, arguments); }; const v = G.ljud.S.vissla; G.ljud.S.vissla = function () { window.vissel++; return v.apply(this, arguments); }; } for (const q of L.alla) if (q !== s) { q.x = 50; q.z = -90; q.y = hojd(50, -90); q.eldForbud = true; q.larm = false; q.order = null; } s.order = null; s.x = -5; s.z = 0; s.y = hojd(-5, 0); s.stallning = 'sta'; s.eldForbud = false; let plats = null, dold = null; for (let v = 0; v < 6.28 && !plats; v += 0.05) { const x = s.x + Math.sin(v) * 45, z = s.z + Math.cos(v) * 45; if (Math.abs(x) > 56 || Math.abs(z) > 96 || K.blockerad(x, z, 0.4, hojd(x, z) + 0.4, hojd(x, z) + 1.7, 'ga')) continue; if (K.fritt(s.x, s.y + 1.6, s.z, x, hojd(x, z) + 1.5, z, 'sikt') && K.fritt(s.x, s.y + 1.43, s.z, x, hojd(x, z) + 1.0, z, 'kula')) plats = [x, z]; } if (!plats) return { fel: 'ingen fri plats på 45 m' }; for (let r = 5; r < 22 && !dold; r += 1) for (let v = 0; v < 6.28 && !dold; v += 0.3) { const x = plats[0] + Math.sin(v) * r, z = plats[1] + Math.cos(v) * r; if (Math.abs(x) > 56 || Math.abs(z) > 96 || K.blockerad(x, z, 0.4, hojd(x, z) + 0.4, hojd(x, z) + 1.7, 'ga')) continue; if (!K.fritt(s.x, s.y + 1.6, s.z, x, hojd(x, z) + 1.6, z, 'sikt') && !K.fritt(s.x, s.y + 1.6, s.z, x, hojd(x, z) + 0.9, z, 'sikt')) dold = [x, z]; } window.plats = plats; window.dold = dold; window.mot = (p) => Math.atan2(s.x - p[0], -(s.z - p[1])); window.borja = () => { s.inr.v = 0; s.inr.varnat = false; s.inr.sag = false; s.skott = 0; s.forstaSkott = true; s.nastaSkott = 1.2; s.halsa = 100; window.traffar = 0; window.forst = null; window.vissel = 0; window.t0 = G.t; G.soldater.larma(s, { x: plats[0], y: hojd(plats[0], plats[1]), z: plats[1] }); }; window.svar = (mer) => ({ skott: s.skott, vinerForbi: window.vissel, traffar: window.traffar, forstaTraffEfter: window.forst, inriktning: +s.inr.v.toFixed(2), ...mer }); return { soldat: [s.x, s.z], spelare: plats.map(v => +v.toFixed(1)), skydd: dold && dold.map(v => +v.toFixed(1)), svarighet: G.soldater.sattSvarighet ? 'uppvärmning, normal (inriktning × 0,8)' : '' };"
+  },
+  {
+   "namn": "star_still_oskyddad_60_s",
+   "gor": "const p = window.plats; G.R.stanna(); G.R.sattStallning('sta'); G.stall(p[0], p[1], window.mot(p), 0); window.borja(); G.stega(240, 1 / 60); const efter4 = { skott: window.s.skott, traffar: window.traffar, vinerForbi: window.vissel, inriktning: +window.s.inr.v.toFixed(2) }; G.stega(3360, 1 / 60); return window.svar({ efter4s: efter4 });"
+  },
+  {
+   "namn": "springer_hela_tiden_60_s",
+   "gor": "const p = window.plats, P = G.spelare.P; G.stall(p[0], p[1], window.mot(p) + 3.14159, 0); window.borja(); let vag = 0, fart = 0, n = 0, hall = 1; for (let i = 0; i < 120; i++) { if (i % 8 === 0) { hall = -hall; G.stall(P.x, P.z, window.mot(p) + (hall > 0 ? 3.14159 : 0), 0); } G.R.S.back = false; G.R.S.vaxel = 4; const x = P.x, z = P.z; G.stega(30, 1 / 60); vag += Math.hypot(P.x - x, P.z - z); fart += P.fartNu; n++; } G.R.stanna(); return window.svar({ sprangMeter: +vag.toFixed(0), medelfart: +(fart / n).toFixed(1), avstandTillSoldaten: +Math.hypot(P.x - window.s.x, P.z - window.s.z).toFixed(0) });"
+  },
+  {
+   "namn": "skjuter_tar_skydd_och_flyttar_90_s",
+   "gor": "const p = window.plats, d = window.dold; if (!d) return { fel: 'hittade inget skydd nära' }; G.R.stanna(); G.stall(p[0], p[1], window.mot(p), 0); window.borja(); let hogst = 0; for (let varv = 0; varv < 14; varv++) { G.stall(p[0] + (varv % 3) * 2.5, p[1], window.mot(p), 0.5); G.stega(60, 1 / 60); G.soldater.hordSkott(G.spelare.P.x, G.spelare.P.z); G.stega(90, 1 / 60); hogst = Math.max(hogst, window.s.inr.v); G.stall(d[0], d[1], window.mot(d), 0); G.stega(240, 1 / 60); } return window.svar({ varv: 14, framme: '2,5 s', iSkydd: '4 s', hogstaInriktning: +hogst.toFixed(2) });"
+  },
+  {
+   "namn": "star_still_igen_tills_traffad",
+   "gor": "const p = window.plats; G.stall(p[0], p[1], window.mot(p), 0); window.borja(); let n = 0; while (n++ < 3600 && window.traffar < 1) G.stega(1, 1 / 60); return window.svar({ sekunderTillForstaTraffen: +(n / 60).toFixed(1) });"
+  }
+ ]
+}

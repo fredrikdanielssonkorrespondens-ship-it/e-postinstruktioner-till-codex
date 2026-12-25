@@ -7,8 +7,8 @@ const HJALP = [
   ['Dra uppåt', 'Gå framåt. Dra en gång till för att springa.'], ['Kort tryck', 'Sakta ner ett steg. Tryck igen för ännu saktare.'], ['Håll in', 'Stanna.'], ['Dra neråt', 'Backa långsamt. Går du framåt bromsar du först.'],
   ['Dra åt sidan', 'Vrid kroppen. Drar du snabbt vrider du dig mer: nästan helt om när du står still, bara lite när du springer. För samma finger uppåt eller neråt för att titta upp eller ner.'], ['Håll vid kanten', 'Sidsteg. Håll fingret längst ut till vänster eller höger. Du går åt sidan tills du släpper. Tryck två gånger och håll för att gå snabbare.'], ['Stopp', 'Knappen nere till vänster stannar dig direkt.'],
   ['Luta telefonen', 'Sikta. Utan gyro siktar du med fingret till höger om mitten.'], ['Stå, knä, ligg', 'De tre figurerna nere till vänster. Den gula är vald. Liggande kryper du i tre farter.'], ['Uppdragen', 'Gula rutor på kartan. Kulsprutan vid kyrkan, ammunitionen på gården (granat eller fyra skott) och fienderna på gården. Ordningen väljer du själv.'],
-  ['Sikta', 'Lyfter geväret till ögat.'], ['Ratten på siktet', 'Dra uppåt på ratten för att zooma in. Dra neråt för att zooma ut. Bara bilden i siktet förstoras.'], ['Byt gevär', 'Tryck på ammunitionen uppe till höger, eller välj i menyn. Det finns sex. Med MG 42 håller du in skjutknappen.'], ['Kartan', 'Den röda pilen är du och pekar dit kroppen pekar. Tryck på kartan för att se hela banan.'], ['Håll andan', 'Stadigare sikte i några sekunder.'],
-  ['Stöd', 'Liggande, eller med geväret mot en mur, blir siktet stadigare.'], ['Granat', 'Tryck på Granat. Skjutknappen blir en granat. Håll in den, sving telefonens övre del bakåt och sedan framåt, och släpp. Längre bakåt och snabbare framåt ger längre kast. Lutningen när du släpper avgör höjden. Tryck på Gevär för att ångra. Utan gyro: håll in och sikta med bågen.'], ['Nollställ', 'Uppe till vänster. Håll telefonen som du vill ha den och tryck.'], ['Gyrokontroll', 'I menyn. Visar varför gyrot fungerar eller inte, låter dig prova igen och ändra känsligheten.'],
+  ['Sikta', 'Lyfter geväret till ögat.'], ['Ratten på siktet', 'Dra uppåt på ratten för att zooma in. Dra neråt för att zooma ut. Bara bilden i siktet förstoras.'], ['Bara siktet', 'Med kikarsikte: tryck på siktet medan du siktar, så fyller det skärmen. Tryck igen för att gå tillbaka.'], ['Byt gevär', 'Tryck på ammunitionen uppe till höger, eller välj i menyn. Det finns sex. Med MG 42 håller du in skjutknappen.'], ['Kartan', 'Den röda pilen är du och pekar dit kroppen pekar. Tryck på kartan för att göra den stor och se hela banan. Tryck igen för att fälla ner den.'], ['Fart och ork', 'Rutan uppe till höger visar farten i procent och hur mycket ork du har kvar. Orken tar slut när du springer och kommer tillbaka när du vilar. Trött skytt skakar mer.'], ['Håll andan', 'Stadigare sikte i några sekunder.'],
+  ['Stöd', 'Stående skakar siktet lite, på knä mindre och liggande inte alls. Med geväret mot en mur blir det stadigare. Kulsprutan skakar mycket om du står.'], ['Granat', 'Tryck på Granat. Skjutknappen blir en granat. Håll in den, sving telefonens övre del bakåt och sedan framåt, och släpp. Längre bakåt och snabbare framåt ger längre kast. Lutningen när du släpper avgör höjden. Tryck på Gevär för att ångra. Utan gyro: håll in och sikta med bågen.'], ['Nollställ', 'Uppe till vänster. Håll telefonen som du vill ha den och tryck.'], ['Gyrokontroll', 'I menyn. Visar varför gyrot fungerar eller inte, låter dig prova igen och ändra känsligheten.'],
   ['Dator', 'W/S fart, A/D sidsteg, mellanslag stanna, C ner, X upp, F sikta, R ladda, G granat, Skift håll andan. Musen siktar och skjuter.']
 ];
 
@@ -31,10 +31,27 @@ export function skapaHud(o) {
     el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } d = { id: e.pointerId, y: e.clientY, klick: 0 }; });
     el.addEventListener('pointermove', e => { e.stopPropagation(); if (!d || d.id !== e.pointerId) return; const n = Math.trunc((d.y - e.clientY) / 7); if (n !== d.klick) { vid('zoom', n - d.klick); d.klick = n; } });
     const slut = e => { e.stopPropagation(); if (d && d.id === e.pointerId) d = null; }; el.addEventListener('pointerup', slut); el.addEventListener('pointercancel', slut); }
-  function ratt(p) { const el = $('rattZoom'); satt1('rs', p.syns, v => { el.hidden = !v; }); if (p.syns) el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`; }
+  let rattSyns = false;
+  function ratt(p) { const el = $('rattZoom'); rattSyns = p.syns; satt1('rs', p.syns, v => { el.hidden = !v; }); if (p.syns) el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`; }
+  // Helskärmssikte: allt utom siktbilden släcks. Kvar blir eldknappen och ett litet vred, som då ritas här (gevärets eget vred hamnar utanför bilden).
+  //   l: { r, bredd, hojd } = linsens radie och skärmens mått.  zoom: förstoringen, för vredets ränder och siffran intill.
+  function helsikte(pa, l, zoom, tom) {
+    const el = $('rattZoom'); satt1('ht', !!tom, v => { document.body.classList.toggle('tomt', v); }); satt1('hs', pa, v => { document.body.classList.toggle('helsikte', v); if (!v) el.hidden = !rattSyns; });
+    if (!pa) return; const R = l.rHel, st = l.hojd >= l.bredd;
+    satt1('hr', Math.round(R), v => { $('siktmask').style.setProperty('--sr', v + 'px'); });
+    el.hidden = false; el.style.transform = st ? `translate(${(l.bredd - 40).toFixed(0)}px, ${(l.hojd / 2 + R + 54).toFixed(0)}px)` : `translate(${Math.min(l.bredd - 34, l.bredd / 2 + R + 46).toFixed(0)}px, ${(l.hojd / 2).toFixed(0)}px)`;
+    satt1('hz', zoom, v => { el.dataset.zoom = v.toFixed(1).replace('.', ',') + '×'; el.style.backgroundPositionY = ((v * 10) % 5).toFixed(1) + 'px'; });
+  }
   // ---- besked ----
   let beskedT = 0; const bEl = $('besked');
-  function besked(text, tid = 2.4) { bEl.textContent = text; bEl.classList.add('syns'); beskedT = tid; }
+  function besked(text, tid = 2.4) { bEl.textContent = text; bEl.classList.add('syns'); beskedT = tid; laggBesked(); }
+  // Med telefonen upprätt läggs beskedet under både kartan och rutorna till höger, hur många rader de än har. Liggande gäller stilen.
+  let beskedLagt = 0;
+  function laggBesked() {
+    beskedLagt = 0.4; if (globalThis.innerWidth >= globalThis.innerHeight) { if (bEl.style.top) bEl.style.top = ''; return; }
+    const under = id => { const e = $(id); return e && !e.hidden ? e.getBoundingClientRect().bottom : 0; }, y = Math.max(under('status'), $('karta').classList.contains('stor') ? 0 : under('karta'));
+    if (y > 0) { const ny = Math.round(y + 8) + 'px'; if (bEl.style.top !== ny) bEl.style.top = ny; }
+  }
   // ---- målkikaren: visar var skotten tog på tavlan ----
   const kik = $('kikare'), kg = kik.getContext('2d'); let kikMal = null, kikT = 0; const kikTraffar = new Map();
   function malTraff(p) {
@@ -54,12 +71,12 @@ export function skapaHud(o) {
   function skada(k) { skadaK = Math.max(skadaK, k); } function blixt(k) { blixtK = Math.max(blixtK, k); }
   const STALLNAMN = { sta: 'Står', kna: 'På knä', ligg: 'Ligger' };
   function uppdatera(dt, s) {
-    if (beskedT > 0) { beskedT -= dt; if (beskedT <= 0) bEl.classList.remove('syns'); }
+    if (beskedT > 0) { beskedT -= dt; if (beskedT <= 0) bEl.classList.remove('syns'); else if ((beskedLagt -= dt) <= 0) laggBesked(); }
     if (kikT > 0) { kikT -= dt; if (kikT <= 0) kik.hidden = true; }
     skadaK = Math.max(s.halsa < 45 ? (45 - s.halsa) / 90 : 0, skadaK - dt * 1.2); satt1('sk', Math.round(skadaK * 40), v => { skadaEl.style.opacity = (v / 40).toFixed(3); });
     blixtK = Math.max(0, blixtK - dt * 3.5); satt1('bl', Math.round(blixtK * 40), v => { blixtEl.style.opacity = (v / 40).toFixed(3); });
     satt1('st', s.stallning, v => { $('lageStallning').textContent = STALLNAMN[v]; for (const st of ['sta', 'kna', 'ligg']) { $(st).classList.toggle('pa', st === v); $(st).setAttribute('aria-pressed', st === v); } });
-    satt1('fn', s.fartnamn, v => { $('lageFart').textContent = v; }); satt1('kv', s.sida < 0, v => { $('kantV').classList.toggle('pa', v); }); satt1('kh', s.sida > 0, v => { $('kantH').classList.toggle('pa', v); }); satt1('ga', !!s.gyroAv, v => { $('gyroav').hidden = !v; }); satt1('stod', s.stod, v => { $('stod').hidden = !v; });
+    satt1('fn', s.fartnamn + '|' + (s.fart || 0), () => { $('lageFart').textContent = s.fart > 0 ? `${s.fartnamn} · ${s.fart} %` : s.fartnamn; }); satt1('ork', s.ork, v => { const el = $('lageOrk'); if (v === undefined) { el.hidden = true; return; } el.hidden = false; el.textContent = `Ork ${v} %`; el.classList.toggle('lag', v <= 30); }); satt1('kv', s.sida < 0, v => { $('kantV').classList.toggle('pa', v); }); satt1('kh', s.sida > 0, v => { $('kantH').classList.toggle('pa', v); }); satt1('ga', !!s.gyroAv, v => { $('gyroav').hidden = !v; }); satt1('stod', s.stod, v => { $('stod').hidden = !v; });
     satt1('ha', Math.round(s.halsa), v => { $('halsa').hidden = v >= 100; $('halsa').firstElementChild.style.width = v + '%'; });
     satt1('lu', s.ads > 0.5 ? Math.round(s.luft * 50) : -1, v => { $('luft').hidden = v < 0 || v >= 50; if (v >= 0) $('luft').firstElementChild.style.width = v * 2 + '%'; });
     satt1('sko', s.skott, v => { $('ammoSkott').textContent = v; $('ammo').classList.toggle('tomt', v === 0); }); satt1('kla', s.klamrar * s.mag, v => { $('ammoKlamrar').textContent = v; });
@@ -106,5 +123,5 @@ export function skapaHud(o) {
   function visaKanter() { hud.classList.remove('kantvisa'); void hud.offsetWidth; hud.classList.add('kantvisa'); }
   function visa(pa) { hud.hidden = !pa; }
   function fel(text) { const f = $('fel'); f.textContent = text; f.hidden = false; }
-  return { visa, besked, valtVapen, uppdatera, ratt, malTraff, skada, blixt, oppnaMeny, stangMeny, fel, gyro, visaKanter, get menyOppen() { return !meny.hidden; }, get gyroOppen() { return !meny.hidden && !delar.gyro.hidden; }, get natOppen() { return !meny.hidden && !delar.nat.hidden; }, rensaKikare() { kikTraffar.clear(); kik.hidden = true; } };
+  return { visa, besked, valtVapen, uppdatera, ratt, helsikte, malTraff, skada, blixt, oppnaMeny, stangMeny, fel, gyro, visaKanter, get menyOppen() { return !meny.hidden; }, get gyroOppen() { return !meny.hidden && !delar.gyro.hidden; }, get natOppen() { return !meny.hidden && !delar.nat.hidden; }, rensaKikare() { kikTraffar.clear(); kik.hidden = true; } };
 }

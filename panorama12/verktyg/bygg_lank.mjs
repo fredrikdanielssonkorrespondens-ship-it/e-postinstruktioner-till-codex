@@ -65,6 +65,8 @@ sida = en(sida, '<script type="module" src="js/huvud.js"></script>', '<script>va
 if (existsSync(ut)) rmSync(ut, { recursive: true }); mkdirSync(ut, { recursive: true });
 writeFileSync(join(ut, 'index.html'), sida); writeFileSync(join(ut, 'spel.js'), spel); writeFileSync(join(ut, 'start.bin'), start); writeFileSync(join(ut, 'paket.bin'), paket); writeFileSync(join(ut, 'ikon.png'), readFileSync(join(rot, 'bilder/ikon.png')));
 for (const [n, b] of Object.entries(banor)) writeFileSync(join(ut, 'bana_' + n + '.bin'), b.data);
-if (licenser.length) writeFileSync(join(ut, 'LICENSER.txt'), 'Licenser för banornas material i Normandie Panorama 12\n\n' + licenser.join('\n\n') + '\n');
+// Spelets egna källrader (LICENSER_SPEL.txt) står först: material med licensen CC BY kräver att källan anges där det sprids.
+{ const spel = join(rot, 'LICENSER_SPEL.txt'); if (existsSync(spel)) licenser.unshift(readFileSync(spel, 'utf8').trim()); }
+if (licenser.length) writeFileSync(join(ut, 'LICENSER.txt'), 'Licenser och källor för Normandie Panorama 12\n\n' + licenser.join('\n\n') + '\n');
 const kb = n => Math.round(n / 1024) + ' kB';
 console.log(`${filer.length} filer i paketet, ${kb(paket.length)}${Object.entries(banor).map(([n, b]) => ` | bana ${n}: ${b.antal} filer, ${kb(b.data.length)}`).join('')} | titelbild ${kb(start.length)} | kod ${kb(spel.length)} | sida ${kb(sida.length)} | nätprov: ${NAT ? 'JA' : 'nej'} | nyckel: ${ny ? 'ny' : 'samma som förut'}${adress && !NAT ? ' | länken står i ' + relative(process.cwd(), adressfil) : NAT ? ' | adress.json är orörd' : ''}`);

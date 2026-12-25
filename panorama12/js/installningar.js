@@ -65,10 +65,13 @@ export const SCHEMA = [
   { id: 'ododlig', grupp: 'Spel', namn: 'Provläge: du kan inte bli träffad', varde: false, typ: 'bool' },
   // --- Bild och ljud
   { id: 'kvalitet', grupp: 'Bild och ljud', namn: 'Bildkvalitet', varde: 'mellan', typ: 'val', val: [['lag', 'Låg (snabbast)'], ['mellan', 'Mellan'], ['hog', 'Hög (snyggast)']] },
+  { id: 'fargton', grupp: 'Bild och ljud', namn: 'Dovare färger (gäller nästa gång spelet startas)', varde: 'mellan', typ: 'val', val: [['av', 'Av (klara färger)'], ['lite', 'Lite'], ['mellan', 'Mellan'], ['mycket', 'Mycket']] },
   { id: 'grasPa', grupp: 'Bild och ljud', namn: 'Gräs nära spelaren', varde: true, typ: 'bool' },
   { id: 'skuggorPa', grupp: 'Bild och ljud', namn: 'Skuggor', varde: true, typ: 'bool' },
   { id: 'himmelsljusPa', grupp: 'Bild och ljud', namn: 'Mjukt himmelsljus (Fältet)', varde: true, typ: 'bool' },
   { id: 'siktDetalj', grupp: 'Bild och ljud', namn: 'Detaljer långt bort i kikarsiktet (Fältet). 0 = som utan sikte', varde: 0.6, min: 0, max: 1, steg: 0.1, enhet: '×' },
+  { id: 'synfaltUppratt', grupp: 'Bild och ljud', namn: 'Synfält med telefonen upprätt (på höjden). Större = man ser mer åt sidorna', varde: 84, min: 68, max: 96, steg: 2, enhet: '°' },
+  { id: 'fingerSkak', grupp: 'Sikte', namn: 'Skakning i siktet när man vrider med fingret (0 = ingen)', varde: 1.6, min: 0, max: 5, steg: 0.2, enhet: 'mrad' },
   { id: 'volym', grupp: 'Bild och ljud', namn: 'Ljudvolym', varde: 0.8, min: 0, max: 1, steg: 0.05, enhet: '×' },
   { id: 'bakgrund', grupp: 'Bild och ljud', namn: 'Bakgrundsljud: vind, fåglar och strid långt bort', varde: 1, min: 0, max: 2, steg: 0.1, enhet: '×' },
   { id: 'visaFps', grupp: 'Bild och ljud', namn: 'Visa bilder per sekund', varde: false, typ: 'bool' }

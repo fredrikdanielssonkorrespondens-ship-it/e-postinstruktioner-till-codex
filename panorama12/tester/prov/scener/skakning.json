@@ -1,0 +1,13 @@
+{
+ "forklaring": "Skakning och svaj per ställning och vapen, uppmätt i spelet när man står stilla och siktar. Gevär: stående lite hela tiden, knä mindre, liggande ingenting. Kulspruta: stående mycket, knä mindre, liggande lite.",
+ "fraga": "",
+ "w": 393,
+ "h": 852,
+ "dpr": 1,
+ "steg": [
+  {
+   "namn": "matning",
+   "gor": "G.I.ododlig = true; const P = G.spelare.P, ut = {}; const mat = (sikta) => { let mx = 0, sx = 0; for (let i = 0; i < 420; i++) { G.stega(1, 1 / 60); const v = Math.hypot(P.svajX, P.svajY) * 1000; mx = Math.max(mx, v); sx += v; } return { storst: +mx.toFixed(2), medel: +(sx / 420).toFixed(2), skak: +P.skakNu.toFixed(2), svaj: +P.svajNu.toFixed(2), zoom: +P.zoomNu.toFixed(1) }; }; for (const vap of ['garandjarn', 'enfield', 'mg42']) { G.valjVapen(vap); G.stega(90, 1 / 60); ut[vap] = {}; for (const st of ['sta', 'kna', 'ligg']) { G.R.stanna(); G.R.sattStallning(st); G.stega(120, 1 / 60); G.vapen.siktaPa(true); G.stega(60, 1 / 60); ut[vap][st] = mat(); G.vapen.siktaPa(false); } } G.R.sattStallning('sta'); G.valjVapen('garandjarn'); G.stega(60, 1 / 60); P.utanSvaj = true; G.stega(5, 1 / 60); ut.utanSvaj = [P.svajX, P.svajY]; P.utanSvaj = false; return ut;"
+  }
+ ]
+}

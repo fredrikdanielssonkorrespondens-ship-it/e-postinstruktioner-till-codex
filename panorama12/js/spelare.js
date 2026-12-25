@@ -8,7 +8,14 @@ import { farter } from './styrning.js';
 const klocka = () => (globalThis.performance ? performance.now() : Date.now()) / 1000;
 export const OGA = { sta: 1.66, kna: 1.06, ligg: 0.33 }, KROPP = { sta: 1.8, kna: 1.25, ligg: 0.55 };
 const LUTNING = { sta: [-1.25, 1.3], kna: [-1.1, 1.3], ligg: [-0.3, 0.75] }, STEGLANGD = { sta: 0.74, kna: 0.5, ligg: 0.3 };
-const SVAJ = { sta: 2.3, kna: 1.35, ligg: 0.42 };                 // tusendelar (mrad) när man står stilla och siktar
+// Svaj och skakning, i tusendelar (mrad). Svajet är långsamt, skakningen snabb och liten. Stående skakar det lite hela tiden,
+// på knä mindre, och liggande är geväret helt stilla. Kulsprutan är mycket skakig stående, lite bättre på knä och bra liggande.
+const SVAJ = { sta: 2.3, kna: 1.35, ligg: 0 };                    // gevär: långsamt svaj när man står stilla
+const SKAK = { sta: 2.4, kna: 1.0, ligg: 0 };                     // gevär: snabb skakning
+const KSP_SVAJ = { sta: 5.5, kna: 3.0, ligg: 0.4 };               // kulspruta: långsamt svaj
+const KSP_SKAK = { sta: 7.0, kna: 3.5, ligg: 0.6 };               // kulspruta: snabb skakning
+const SVAJ_KRYPER = 0.42;                                         // svaj medan man kryper (ligger man still är det noll)
+const SKAK_STOD = 0.35;                                           // andel av skakningen som är kvar när vapnet vilar mot ett stöd
 
 // plats (frivilligt): { start: { x, z, riktning }, grans: { x0, x1, z0, z1 } } för en annan bana än byn (se banvarld.js).
 export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats = null) {
@@ -17,7 +24,9 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
     rekylP: 0, rekylY: 0, skak: 0, trott: 0, senastTraff: -99, fram: new THREE.Vector3(), tid: 0, kanResa: true, vapenSkala: 1, sikt: 0 };
   const rk = { p: 0, y: 0, vp: 0, vy: 0 }, tmp = new THREE.Vector3();
   let fovBas = 60;
-  function synfalt() { const a = kamera.aspect, v = 2 * Math.atan(Math.tan(47.5 * Math.PI / 180) / a) * 180 / Math.PI; fovBas = Math.max(46, Math.min(68, v)); return fovBas; }
+  // Synfältet räknas på höjden. Liggande telefon: 95 grader på bredden. Upprätt telefon är smal, så där får höjden vara större (synfaltUppratt),
+  // annars blir bilden ett smalt rör: 68 grader på höjden ger bara 35 grader på bredden, 84 ger 45.
+  function synfalt() { const a = kamera.aspect, v = 2 * Math.atan(Math.tan(47.5 * Math.PI / 180) / a) * 180 / Math.PI; fovBas = Math.max(46, Math.min(a < 1 ? I.synfaltUppratt : 68, v)); return fovBas; }
   function tillOmrade(namn) {
     P.omrade = namn; const s = namn === 't' ? TESTBANA : P.bas || HEM; P.x = s.x; P.z = s.z; P.y = hojd(P.x, P.z); R.stanna(); R.sattStallning('sta'); R.S.v = 0; R.S.vs = 0; blick.sattRiktning(s.riktning || 0, 0); P.oga = OGA.sta; P.halsa = 100; P.lever = true; P.luft = 1; vid('omrade', namn);
   }
@@ -63,11 +72,17 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
       if (st === 'ligg') { P.stod = true; P.stodNamn = 'marken'; }
       else { const oy = P.y + P.oga, tr = K.strale(P.x, oy - 0.3, P.z, sy, 0, -cy, 0.95, 'ga', { mark: false }); if (tr && tr.form && tr.form.y1 > oy - 0.52 && tr.form.y1 < oy - 0.07 && tr.form.kula) { P.stod = true; P.stodNamn = tr.form.namn || 'stöd'; } }
     }
-    const rorelse = 1 + Math.min(6, P.fartNu * (st === 'ligg' ? 14 : 2.6)), bas = SVAJ[st] * (P.stod && st !== 'ligg' ? 0.3 : 1) * rorelse * (1 + P.trott * 2.2 + P.andfadd * 1.4) * (P.hallerAndan ? 0.22 : 1);
-    const a1 = t * 1.15, a2 = t * 0.83 + 1.7, andning = I.andningPa && !P.hallerAndan ? Math.sin(t * (1.45 + P.trott * 2.2 + P.andfadd * 1.5)) * (st === 'ligg' ? 0.35 : P.stod ? 0.45 : 1.25) * (1 + P.trott) : 0;
+    P.fingerT = Math.max(0, (P.fingerT || 0) - dt);
+    const svaj0 = (P.ksp ? KSP_SVAJ : SVAJ)[st] + (st === 'ligg' && !P.ksp && P.fartNu > 0.02 ? SVAJ_KRYPER : 0);
+    const rorelse = 1 + Math.min(6, P.fartNu * (st === 'ligg' ? 14 : 2.6)), bas = svaj0 * (P.stod && st !== 'ligg' ? 0.3 : 1) * rorelse * (1 + P.trott * 2.2 + P.andfadd * 1.4) * (P.hallerAndan ? 0.22 : 1);
+    const a1 = t * 1.15, a2 = t * 0.83 + 1.7, andning = I.andningPa && !P.hallerAndan ? Math.sin(t * (1.45 + P.trott * 2.2 + P.andfadd * 1.5)) * (st === 'ligg' ? (P.ksp ? 0.2 : 0) : P.stod ? 0.45 : 1.25) * (1 + P.trott) : 0;
+    // skakningen blir mindre i ett kikarsikte (delas med roten ur förstoringen), annars vore det omöjligt att sikta stående med stark förstoring
+    const skak = (P.ksp ? KSP_SKAK : SKAK)[st] * (P.stod && st !== 'ligg' ? SKAK_STOD : 1) * (1 + P.trott * 1.5 + P.andfadd) * (P.hallerAndan ? 0.5 : 1) / Math.sqrt(P.zoomNu || 1) * (0.85 + 0.3 * Math.sin(t * 0.7 + 1))
+      + I.fingerSkak * Math.min(1, P.fingerT / 0.3) / Math.sqrt(P.zoomNu || 1);       // fingret är mindre stadigt än att vrida telefonen: lite skak medan man drar och en kort stund efter
     P.svajFaktor = bas / SVAJ.sta;
-    P.svajX = (Math.sin(a1 + 0.6 * Math.sin(a2 * 0.37)) * 0.7 + Math.sin(a1 * 2.3 + 1) * 0.3) * bas * 0.001;
-    P.svajY = ((Math.sin(a2) * 0.6 + Math.sin(a2 * 2.1 + 2) * 0.25) * bas + andning) * 0.001;
+    P.svajX = ((Math.sin(a1 + 0.6 * Math.sin(a2 * 0.37)) * 0.7 + Math.sin(a1 * 2.3 + 1) * 0.3) * bas + (Math.sin(t * 17.3 + Math.sin(t * 3.1) * 1.2) * 0.6 + Math.sin(t * 26.9 + 1.3) * 0.4) * skak) * 0.001;
+    P.svajY = ((Math.sin(a2) * 0.6 + Math.sin(a2 * 2.1 + 2) * 0.25) * bas + andning + (Math.sin(t * 19.7 + 0.7 + Math.sin(t * 2.3) * 1.1) * 0.6 + Math.sin(t * 31.3 + 2.1) * 0.4) * skak) * 0.001;
+    P.skakNu = skak; P.svajNu = bas;
     if (P.utanSvaj) P.svajX = P.svajY = 0;                    // bara för prov: helt stilla sikte
     // --- rekyl och skakning (fjäder tillbaka) ---
     rk.vp += (-rk.p * 190 - rk.vp * 21) * dt; rk.vy += (-rk.y * 190 - rk.vy * 21) * dt; rk.p += rk.vp * dt; rk.y += rk.vy * dt; P.rekylP = rk.p; P.rekylY = rk.y;
@@ -82,7 +97,8 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
     ky = Math.max(ky, hojd(kx, kz) + 0.16, hojd(kx + sy * 0.3, kz - cy * 0.3) + 0.13, hojd(kx + sy * 0.6, kz - cy * 0.6) + 0.07);
     kamera.position.set(kx, ky, kz); kamera.rotation.set(b.pitch + rk.p + sky - dod * 0.5, -(b.yaw + rk.y + skx), roll + dod * 0.9, 'YXZ');
     // Omgivningen zoomar aldrig: förstoringen syns bara inne i siktet (siktbild.js). Vapnet kommer lite närmare när man siktar.
-    P.vapenSkala = 1 + 0.5 * P.sikt; const fov = synfalt(); if (Math.abs(kamera.fov - fov) > 0.01) { kamera.fov = fov; kamera.updateProjectionMatrix(); }
+    P.hel = (P.hel || 0) + ((P.helsikte ? 1 : 0) - (P.hel || 0)) * (1 - Math.exp(-dt / 0.07)); if (P.hel < 0.003) P.hel = 0; if (P.hel > 0.997) P.hel = 1;       // helskärmssikte: vapnet förstoras tills linsen fyller skärmen
+    P.vapenSkala = 1 + 0.5 * P.sikt + Math.max(0, (P.helSkala || 1.5) - 1.5) * P.hel * P.sikt; const fov = synfalt(); if (Math.abs(kamera.fov - fov) > 0.01) { kamera.fov = fov; kamera.updateProjectionMatrix(); }
     P.fram.set(sy * Math.cos(b.pitch), Math.sin(b.pitch), -cy * Math.cos(b.pitch));
     return P;
   }

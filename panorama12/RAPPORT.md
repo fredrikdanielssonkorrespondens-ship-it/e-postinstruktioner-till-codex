@@ -1,7 +1,94 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2 och banan Fältet
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 2 – Spela ensam, nya fältet och Fredriks kommentarer från telefonen
+
+Byggt 25 december 2026. Ligger på samma provlänk som förut. **Version 7 och Duell 1 är orörda.**
+Fredrik har provat provversion 1 på sin iPhone (Byn, telefonen upprätt, tre vapen) och lämnat 23 kommentarer. Den här versionen svarar på
+dem som gick att göra direkt. Resten står under "Väntar".
+
+### FUNGERAR (provat här, i dator)
+- **Spela ensam.** På startsidan: Spela ensam → välj uppdrag och svårighet → Starta. Två uppdrag på Fältet:
+  *Uppvärmning* (tre soldater som står vid sina skydd) och *Anfall* (två grupper som rycker fram mot byn och turas om: en springer medan den andra skjuter).
+  Tre svårigheter: lätt, normal, svår. Anfallet har 6, 7 eller 8 soldater.
+  En hel omgång är spelad till förlust och en till vinst. Rutan efteråt visar resultatet, och ett tryck startar en ny omgång.
+- **Soldaterna** går runt hinder utan att fastna, tar skydd, hör skott och söker upp den som skjuter. De skjuter inte genom sitt eget skydd.
+  Den som ligger i vetet syns inte för dem. 0 soldater inne i hinder efter 190 sekunders anfall.
+- **Den dolda regeln (Fredriks punkt 14).** Fienden riktar in sig gradvis på den som står still och syns. De första skotten går vid sidan av och hörs vina förbi.
+  Mätt mot en soldat på 45 meter: står man still och oskyddad kommer första träffen efter ungefär 7 sekunder, och sedan träffar vartannat skott.
+  Springer man hela tiden: 21 skott på en minut, ingen träff. Skjuter man, tar skydd och flyttar sig: ingen träff på en och en halv minut.
+  På knä går det långsammare för fienden, liggande ännu långsammare. Regeln förklaras inte i spelet.
+- **Skakningar (punkt 11 och 12).** Stående skakar siktet lite hela tiden, på knä mindre, liggande inte alls. Kulsprutan skakar mycket stående, mindre på knä och nästan inte liggande.
+  Mätt medelutslag i tusendelar: gevär 2,0 stående, 1,2 på knä, 0 liggande. Kulspruta 5,3 stående, 3,0 på knä, 0,5 liggande. Med kikarsikte delas den snabba skakningen med roten ur förstoringen.
+- **Kikarsiktet i helskärm (punkt 6 och 16).** Tryck på siktet medan du siktar: då syns bara siktets bild, skjutknappen, Håll andan och ett litet vred med förstoringen.
+  Tryck igen för att gå tillbaka. Efter en omladdning kommer helskärmen tillbaka av sig själv. Vredet är alltid mindre än förut (62 % av storleken).
+  Provat med riktiga tryck, stående och liggande telefon.
+- **Nya symboler för stå, knä och ligga (punkt 7).** Tydliga figurer. Den valda blir gul och större direkt.
+- **Lägre stegljud (punkt 4).** Egna steg är sänkta till ungefär en tredjedel.
+- **Dovare färger (punkt 17).** En gemensam ton över hela bilden: mindre klart grönt och gult, lätt varmgrå ton, mjukare kontrast. Tre styrkor.
+  Mellan är förvald i provversionen. Jämförelsebild: `dokument/fargton_jamforelse.jpg`. Byts i Meny → Inställningar → Bild och ljud → Dovare färger (gäller nästa gång spelet startas).
+- **Kulor som viner (punkt 18).** Ljudet är starkare ju närmare huvudet kulan går, i tre steg: under 0,8 meter, under 2,5 meter och under 8 meter.
+- **Fart och ork (punkt 23).** Rutan uppe till höger visar farten i procent och orken i procent. Orken sjunker när man springer (slut efter 6 sekunder) och kommer tillbaka på 9 sekunder. Trött skytt skakar mer.
+- **Kartan (punkt 21).** Ett tryck gör kartan stor och visar hela banan. Ett tryck till fäller ner den.
+- **Lite skak när man siktar med fingret (punkt 22).** Bara medan fingret drar och en knapp halv sekund efter. Med gyro är siktet stadigare.
+- **Telefonen upprätt.** Synfältet är bredare (45 grader åt varje sida i stället för 35), kartan är mindre, och beskedet mitt på skärmen hamnar alltid under kartan och rutorna.
+  Startsidan för Spela ensam: 23 av 23 kontroller både stående och liggande.
+- **Fältet version 2** (godkänd av Fredrik): träden och gräset syns rätt genom kikarsiktet på långt håll, och vetet skymmer sikten för den som ligger.
+- **Duellen som förut.** Hel match på Fältet: 30 av 30 kontroller, också genom samma förbindelseväg som två telefoner använder (mot en mötesplats på den egna datorn). I byn: 28 av 28. Banval och banbyte: 10 av 10.
+- **Byn som förut:** alla 19 scener utan fel. Enhetsproven: 15 sviter, 901 kontroller.
+- **Den färdigbyggda sidan** (just de filer som ligger ute) är provad för sig: Spela ensam till förlust och vinst, startsidan 23 av 23 stående och liggande,
+  duellen genom mötesplatsen på den egna datorn 30 av 30 (Fältet) och 28 av 28 (Byn), och minnesvakten 9 av 9. Nyckeln syns inte i någon logg.
+- **Källor.** Vapenmodellernas upphovsmän (CC BY 4.0) och symbolernas (Font Awesome, CC BY 4.0) står i `KALLOR.md` och öppet på sidan i `LICENSER.txt`.
+
+### FUNGERAR INTE eller är svagt
+- **Soldaterna är samma figur som förut** och håller samma gevär. De nya tyska soldaterna (godkända) och den amerikanska kommer i nästa omgång.
+- **Soldaterna ser genom trädkronor och buskar.** Bara stammar, murar, hus, häckar och vete skymmer för dem.
+- **Ärmarna ser ut som rör och gevärets trä är för blankt (punkt 1 och 2).** Vapenchatten gör om dem. Inget är bytt här än.
+- **Kulsprutan hålls som ett gevär (punkt 5).** Väntar på vapenchattens nya grepp vid höften.
+- **Byn:** den vita ruinen, träden och häckarna på nära håll är som förut (punkt 3 och 15). Miljöchatten har lämnat nya, de är inte godkända än.
+- **Orken** visas, men den som är helt slut springer lika fort som förut. Det enda som händer är att siktet skakar mer.
+- **Pulsljud efter en rusning** finns inte än. Skakningen efter rusningen finns.
+- **Stora kartan** ser ut som den lilla, bara större. Utseendet från 1944 kommer senare.
+- **Färgtonens styrka går inte att byta mitt i spelet.** Den gäller från nästa start.
+
+### INTE TESTAT
+- **Ingenting av det nya på en riktig telefon:** bildflyt, minne, värme, ljudnivåer, hur trycket på siktet och kartan känns, och om den dolda regeln känns rättvis.
+- **Bildflytet med färgtonen.** I datorn är rittiden densamma (644–725 millisekunder per bild i datorns långsamma ritare, med och utan). Det säger ingenting om telefonen.
+- Den öppna mötesplatsen och reservvägen för förbindelsen: de går inte att nå härifrån. På den byggda sidan ger det ett felmeddelande i webbläsarens logg i proven, och inget annat.
+- Ingen har hört de sänkta stegen eller de tre styrkorna på kulor som viner. Nivåerna är satta efter siffror.
+- Svårigheterna är inte spelade av en människa. Lätt, normal och svår skiljer sig i siffror (se nedan), inte i uppmätt känsla.
+
+### Väntar (i den ordning samordnaren har satt)
+Fri MG 42 och de nya ljuden bakom "Nya ljud: av/på" · de nya soldaterna · Lee-Enfield med nya händer (bara i provversionen) · tomhylsor som syns, hörs och ligger kvar ·
+skottmärken i väggar och hål i dörrar · tydliga skydd och skyttar i fönster (falt_3, när Fredrik har godkänt) · Byns nya ruin, träd och häckar · vind i löv och fält ·
+karta i 1944-stil · puls efter rusning · menyerna.
+
+### Bilder
+- `dokument/prov2_staende.jpg` och `dokument/prov2_liggande.jpg`: start, språng, kikarsikte och helskärmssikte i telefonstorlek, från den byggda sidan.
+- `dokument/fargton_jamforelse.jpg`: original och tre styrkor av de dovare färgerna.
+
+### Storlek
+| | Provversion 1 | Provversion 2 |
+|---|---|---|
+| Spelets kod | 1,18 MB | 1,21 MB |
+| Modeller, bilder och ljud | 8,96 MB | 8,96 MB |
+| Banan Fältet (hämtas bara när den spelas) | 22,6 MB | 25,2 MB |
+
+### Inställningar för det nya (i koden, med nuvarande värde)
+- **Dold regel** (`INRIKTNING` i `js/inriktning.js`): tid till full inriktning 6,5 s på 45 m · på knä 0,7 av takten · liggande 0,45 · mot den som springer försvinner 85 % av takten ·
+  inriktningen sjunker 0,22 per sekund mot den som springer och 0,5 per sekund när sikten är bruten · noll efter 1,5 s utan sikt · eget skott inom synhåll +0,15 ·
+  varningsskott under inriktning 0,5, och de går 2,1–0,7 m vid sidan av (aldrig närmare än 0,45 m).
+- **Svårighet** (`SVARIGHET` i `js/ensam.js`): träffsäkerhet × 0,55 / 1 / 1,5 · inriktningens takt × 0,65 / 1 / 1,55 · upptäckt × 0,6 / 1 / 1,5 · tid mellan skott × 1,5 / 1 / 0,75 ·
+  extra soldater 0 / 1 / 2 · skott per gång uppe 1 / 1–2 / 2–3.
+- **Skakning** (`SVAJ`, `SKAK`, `KSP_SVAJ`, `KSP_SKAK` i `js/spelare.js`, tusendelar): gevär svaj 2,3 / 1,35 / 0 och skak 2,4 / 1,0 / 0 (stå / knä / ligg) ·
+  kulspruta svaj 5,5 / 3,0 / 0,4 och skak 7,0 / 3,5 / 0,6 · mot ett stöd är 35 % av skakningen kvar · håller man andan halveras den.
+- **Helskärmssikte** (`HELSIKTE` i `js/vapen.js`): linsen fyller 48,5 % av skärmens kortsida som radie · siktets bild högst 896 punkter. **Vredet** (`RATT_SKALA` i `js/kikarsikte.js`): 0,62.
+- **Färgton** (`FARGTON`, `TONRECEPT` i `js/fargton.js`): lite 0,35 · mellan 0,6 · mycket 0,85 · mättnad 0,3 · extra i grönt 0,45 · varm ton (1,035, 1,0, 0,93) · kontrast 0,16.
+- **Kulor som viner** (`VIN` i `js/ljud.js`): gränser 0,8 / 2,5 / 8 m · styrka 1,25 / 1 / 0,5 · tonhöjd 1,06 / 1 / 0,94.
+- **Stegljud** (`js/ljudkarta.js`): utrustning 0,20 · grus 0,11 · jord och gräs 0,13 · krypning 0,16.
+- **I menyn** (nya): Dovare färger: Mellan · Synfält med telefonen upprätt: 84° · Skakning i siktet när man vrider med fingret: 1,6 tusendelar.
 
 ## Fältet – en andra bana, och banval i duellen (Duell 2)
 
@@ -24,7 +111,7 @@ murar, en ruin på en kulle och två små byar, 120 × 200 meter. Byn är kvar o
 ### BRA ATT VETA
 - **Siktet svajar på långt håll.** Stående rör sig siktet ungefär 0,4 meter fram och tillbaka på 170 meters avstånd. Håll andan (knappen syns när du siktar), gå ner på knä eller lägg dig.
 - **Vetet och löven gömmer, men skyddar inte.** Den som hukar i vetet syns knappt, men kulor går igenom. Det gäller också häckar, buskar och trädkronor. Stammar, murar och hus stoppar kulor.
-- **Ensam på Fältet finns inga fiender än.** Öppnar du provversionen själv kan du gå runt och titta. Datorstyrda motståndare är nästa steg.
+- **Ensam på Fältet** fanns inga fiender i provversion 1. Sedan provversion 2 finns Spela ensam (se överst).
 
 ### FUNGERAR INTE eller är svagt
 - **Genom kikarsiktet på långt håll är träden platta och grästuvorna borta.** Banan väljer detaljnivå efter avståndet och vet inte att siktet förstorar. Rättas i nästa version av banan (falt_2), som är godkänd och på väg in.
@@ -46,9 +133,9 @@ murar, en ruin på en kulle och två små byar, 120 × 200 meter. Byn är kvar o
 Miljöchattens leverans var 107 MB. Ompackad väger banan 21 MB: modellerna har bara sin form, och varje bild ligger en gång.
 Mätt i datorn från åtta platser: 64–121 ritanrop och 86 000–137 000 trianglar per bild (gränserna att börja med är 150 och 300 000).
 
-### Version 2 av fältet (i arkivet, inte utlagd än)
-Arkivet har nu den godkända version 2 av fältet: fyra sorters hus, nya träd, nytt gräs, rätt detaljnivå i kikarsiktet och vete som skymmer sikten för den som hukar.
-Provat i datorn: hinderprovet (180 000 steg), hel match 30 av 30 och bilder från åtta platser. Sidan med provversionen har version 1 tills nästa utläggning.
+### Version 2 av fältet (utlagd i provversion 2)
+Spelet har nu den godkända version 2 av fältet: fyra sorters hus, nya träd, nytt gräs, rätt detaljnivå i kikarsiktet och vete som skymmer sikten för den som hukar.
+Provat i datorn: hinderprovet (180 000 steg), hel match 30 av 30 och bilder från åtta platser.
 
 ### Bilder från kontrollen
 - `dokument/falt_telefon.jpg`: sex platser på Fältet i telefonens storlek (liggande).
@@ -454,83 +541,91 @@ Alla tre hade sett rätt ut i en rapport som bara byggde på automatiska prov. D
 
 ## Alla värden du kan ändra (Meny → Inställningar)
 
-60 värden. Startvärden:
+65 värden. Startvärden:
 
 **Rörelse**
 - Springfart (maxfart): 3,6 m/s
-- Gå: 1,6 m/s
-- Gå långsammare (ett tryck): 0,9 m/s
+- Gå: 1,60 m/s
+- Gå långsammare (ett tryck): 0,90 m/s
 - Smyg (två tryck): 0,45 m/s
 - På knä: andel av gångfarten: 0,55 ×
-- Backa: 0,6 m/s
-- Sidsteg, andel av maxfart: 5 %
+- Backa: 0,60 m/s
+- Sidsteg, andel av maxfart: 5,0 %
 - Snabbt sidsteg (två tryck), andel av maxfart: 25 %
 - Hur snabbt farten ökar: 3,2 m/s²
 - Hur snabbt man bromsar: 4,5 m/s²
 
 **Krypning**
 - Jättelångsam, andel av maxfart: 1,5 %
-- Lite snabbare, andel av maxfart: 3 %
-- Snabb, andel av maxfart (högst 5 %): 5 %
+- Lite snabbare, andel av maxfart: 3,0 %
+- Snabb, andel av maxfart (högst 5 %): 5,0 %
 
 **Fingerstyrning**
 - Hur långt man måste dra: 26 px
-- Håll in så här länge för att stanna (kortare = kort tryck): 0,5 s
+- Håll in så här länge för att stanna (kortare = kort tryck): 0,50 s
 - Kantzon för sidsteg: så stor del av skärmens bredd på varje sida: 17 %
 - Två tryck vid kanten: längsta tid emellan: 0,35 s
 - Vrid kroppen: ett drag över hela skärmen: 90 °
 - Extra vridning när man drar snabbt (0 = ingen): 360 °
 - Titta upp och ner: ett drag över hela skärmen: 35 °
-- Sikta med fingret (till höger om mitten) när gyro saknas: på
-- Känslighet när man siktar med fingret: 1 ×
+- Sikta med fingret (till höger om mitten) när gyro saknas: På
+- Känslighet när man siktar med fingret: 1,0 ×
 
 **Kollision**
 - Soldatens bredd (radie): 0,32 m
-- Hur långt geväret dras tillbaka vid hinder: 0,3 m
-- Provläge: visa osynliga hinder: av
+- Hur långt geväret dras tillbaka vid hinder: 0,30 m
+- Provläge: visa osynliga hinder: Av
 
 **Sikte**
 - Gevär: M1 Garand, rödpunkt (ny eller ändrad i version 7)
-- Röda prickens storlek: 3 px
-- Röda prickens ljusstyrka: 1 ×
+- Röda prickens storlek: 3,0 px
+- Röda prickens ljusstyrka: 1,0 ×
 - Siktet är inskjutet på: 100 m
 - Förstoring i rödpunktsiktet (ratten): 1,5 ×
-- Förstoring i Kar 98k-siktet (ratten): 4 ×
-- Förstoring i Springfield-siktet (ratten): 6 × (ny eller ändrad i version 7)
-- Förstoring i Enfield-siktet (ratten): 10 × (ny eller ändrad i version 7)
-- Kulan faller med avståndet: på
+- Förstoring i Kar 98k-siktet (ratten): 4,0 ×
+- Förstoring i Springfield-siktet (ratten): 6,0 × (ny eller ändrad i version 7)
+- Förstoring i Enfield-siktet (ratten): 10,0 × (ny eller ändrad i version 7)
+- Kulan faller med avståndet: På
 
 **Handgranat**
-- Kastfart utan gyro: 15 m/s
-- Hårdaste kastet med telefonen: 20 m/s
+- Kastfart utan gyro: 15,0 m/s
+- Hårdaste kastet med telefonen: 20,0 m/s
 - Så långt bakåt för full kraft: 60 °
 - Så snabbt framåt för full kraft: 450 °/s
 - Tid till explosion: 3,5 s
-- Farlig radie: 9 m
-- Extra tid innan handen greppar geväret igen: 0,6 s
+- Farlig radie: 9,0 m
+- Extra tid innan handen greppar geväret igen: 0,60 s
 - Explosionens storlek (eld, jord och rök): 1,3 ×
 - Högsta antal partiklar: 420 st
 
 **Förbättringar**
-- 1. Stadigare sikte med stöd eller liggande: på
-- 2. Andningsrörelse och Håll andan: på
-- 2. Hur länge man kan hålla andan: 4 s
-- 3. Olika träffar i jord, trä, sten och metall: på
+- 1. Stadigare sikte med stöd eller liggande: På
+- 2. Andningsrörelse och Håll andan: På
+- 2. Hur länge man kan hålla andan: 4,0 s
+- 3. Olika träffar i jord, trä, sten och metall: På
 - 3. Träffarnas storlek (damm och flisor): 1,6 ×
-- 4. Svag båge som visar var granaten landar: på
-- 5. Rekyl i bilden: på
-- 5. Rekylens styrka: 1 ×
+- 4. Svag båge som visar var granaten landar: På
+- 5. Rekyl i bilden: På
+- 5. Rekylens styrka: 1,00 ×
 
 **Spel**
-- Hur bra fienden skjuter: 1 ×
+- Hur bra fienden skjuter: 1,0 ×
 - Tid mellan fiendernas skott (de turas om): 1,6 s (ny eller ändrad i version 7)
-- Provläge: du kan inte bli träffad: av
+- Provläge: du kan inte bli träffad: Av
 
 **Bild och ljud**
 - Bildkvalitet: Mellan
-- Gräs nära spelaren: på
-- Skuggor: på
-- Mjukt himmelsljus (Fältet): på
-- Ljudvolym: 0,8 ×
-- Bakgrundsljud: vind, fåglar och strid långt bort: 1 × (ny i Ljud 2)
-- Visa bilder per sekund: av
+- Dovare färger (gäller nästa gång spelet startas): Mellan (ny i provversion 2)
+- Gräs nära spelaren: På
+- Skuggor: På
+- Mjukt himmelsljus (Fältet): På
+- Detaljer långt bort i kikarsiktet (Fältet). 0 = som utan sikte: 0,6 ×
+- Synfält med telefonen upprätt (på höjden). Större = man ser mer åt sidorna: 84 ° (ny i provversion 2)
+
+**Sikte**
+- Skakning i siktet när man vrider med fingret (0 = ingen): 1,6 mrad (ny i provversion 2)
+
+**Bild och ljud**
+- Ljudvolym: 0,80 ×
+- Bakgrundsljud: vind, fåglar och strid långt bort: 1,0 ×
+- Visa bilder per sekund: Av

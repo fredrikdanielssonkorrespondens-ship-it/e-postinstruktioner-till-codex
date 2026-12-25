@@ -6,6 +6,8 @@ import { skapaSikte } from './sikte.js';
 import { skapaKikarsikte } from './kikarsikte.js';
 import { VAPEN } from './vapenlista.js';
 
+// Helskärmssikte: ett tryck på kikarsiktet när man siktar gör att siktbilden fyller skärmen. andel = linsens radie som del av skärmens kortaste sida.
+export const HELSIKTE = { andel: 0.485, bild: 896 };              // bild = siktbildens största skärpa i helskärm (bildpunkter). Världen runt om ritas inte då, så det ryms
 const POSE = {     // gevärets läge i kamerans mått: [x, y, z, lutning upp, vridning vänster, rollning]
   hoft: [0.105, -0.238, -0.62, 0.03, 0.07, -0.05], ligg: [0.078, -0.226, -0.6, 0.02, 0.05, -0.15], sikta: [0, 0, 0, 0, 0, 0],            // sikta räknas ut från vapnets riktlinje
   spring: [0.05, -0.3, -0.5, 0.36, 0.5, -0.22], ladda: [0.02, -0.255, -0.5, 0.2, 0.26, -0.36], kast: [-0.03, -0.31, -0.55, -0.1, 0.22, -0.5]
@@ -118,7 +120,7 @@ export function skapaVapen(THREE, o) {
     const g = I.kulfall ? 9.81 : 0, dtS = 22 / D.v0; fart.copy(rikt).multiplyScalar(D.v0); pv.copy(oga); let langd = 0, traff = null; const passerat = [];
     for (let i = 0; i < 60 && !traff; i++) {
       slut.copy(pv).addScaledVector(fart, dtS); slut.y -= 0.5 * g * dtS * dtS; sr.copy(slut).sub(pv); const L = sr.length(); sr.multiplyScalar(1 / L);
-      const tr = K.strale(pv.x, pv.y, pv.z, sr.x, sr.y, sr.z, L, 'kula'), ts = soldater ? soldater.strale(pv, sr, tr ? tr.t : L) : null;
+      const tr = K.strale(pv.x, pv.y, pv.z, sr.x, sr.y, sr.z, L, 'kula'), ts = soldater ? soldater.strale(pv, sr, tr ? tr.t : L) : null; if (soldater && soldater.forbi) soldater.forbi(pv, sr, tr ? tr.t : L);
       if (ts) traff = { typ: 'soldat', t: langd + ts.t, x: pv.x + sr.x * ts.t, y: pv.y + sr.y * ts.t, z: pv.z + sr.z * ts.t, soldat: ts.soldat, del: ts.del, material: 'kropp', nx: -sr.x, ny: -sr.y, nz: -sr.z };
       else if (tr) traff = { typ: 'form', t: langd + tr.t, x: tr.x, y: tr.y, z: tr.z, material: tr.material, form: tr.form, nx: tr.nx, ny: tr.ny, nz: tr.nz, mark: tr.mark };
       // måltavlor som kulan gick förbi (för målkikaren)
@@ -176,7 +178,12 @@ export function skapaVapen(THREE, o) {
     rigg.scale.set(P.vapenSkala, P.vapenSkala, 1); sparr(dt);
     // siktläge: bara när inget annat pågår
     const villAds = T.sikta && T.laddar < 0 && T.kast < 0 && !T.hindradSikte && Math.abs(T.hindVinkel) < 0.05 && !(st === 'sta' && R.S.vaxel === 4) && P.lever;
-    T.ads += ((villAds ? 1 : 0) - T.ads) * (1 - Math.exp(-dt / 0.075)); if (T.ads < 0.002) T.ads = 0; if (T.ads > 0.998) T.ads = 1; P.sikt = T.ads;
+    T.ads += ((villAds ? 1 : 0) - T.ads) * (1 - Math.exp(-dt / 0.075)); if (T.ads < 0.002) T.ads = 0; if (T.ads > 0.998) T.ads = 1; P.sikt = T.ads; P.ksp = !!D.auto;
+    // helskärmssikte (ett tryck på kikarsiktet): siktbilden fyller skärmen. Valet finns kvar under en omladdning: efteråt fyller siktet skärmen igen.
+    if (!harKikare() || !T.sikta || !P.lever) T.helVill = false; T.hel = !!T.helVill && villAds && T.ads > 0.9; P.helsikte = T.hel;
+    // hur mycket vapnet måste förstoras för att linsen ska fylla skärmen
+    if (harKikare()) { const w = globalThis.innerWidth || 400, h = Math.max(1, globalThis.innerHeight || 400); P.helSkala = HELSIKTE.andel * Math.min(w, h) / (h / 2) * Math.tan(kamera.fov * Math.PI / 360) * (D.oga[2] - D.lins[0]) / D.lins[1]; }
+    P.zoomNu = sikte.zoomId ? 1 + (I[sikte.zoomId] - 1) * T.ads : 1;      // spelaren behöver veta vapnet för svaj och skakning
     T.spring += ((st === 'sta' && R.S.vaxel === 4 && P.fartNu > 2.4 ? 1 : 0) - T.spring) * (1 - Math.exp(-dt / 0.14)); T.liggK += ((ligg ? 1 : 0) - T.liggK) * (1 - Math.exp(-dt / 0.16));
     // --- sammanvägd ställning ---
     mal.fill(0); const a = mjuk(T.ads), bas = 1 - a; lagg('sikta', a); lagg('ligg', bas * T.liggK); lagg('hoft', bas * (1 - T.liggK));
@@ -236,13 +243,19 @@ export function skapaVapen(THREE, o) {
   }
   // Bilden i siktet: ritas bara när man siktar genom ett sikte med lins.
   const sikV = new V();
-  function ritaSiktbild(fore = null) { if (!D.lins || T.ads < 0.75) return false; const z = I[sikte.zoomId], f = 1 + (z - 1) * T.ads, avst = D.oga[2] - D.lins[0]; siktbild.rita(siktRiktning(sikV), D.lins[1] * P.vapenSkala / avst / f, rigg, fore ? k => fore(k, f) : null); return true; }      // fore(siktkamera, förstoring): se siktbild.js
+  function ritaSiktbild(fore = null) { if (!D.lins || T.ads < 0.75) return false; if (D.bild) siktbild.storlek(T.hel ? helBild() : D.bild); const z = I[sikte.zoomId], f = 1 + (z - 1) * T.ads, avst = D.oga[2] - D.lins[0]; siktbild.rita(siktRiktning(sikV), D.lins[1] * P.vapenSkala / avst / f, rigg, fore ? k => fore(k, f) : null); return true; }      // fore(siktkamera, förstoring): se siktbild.js
   function zooma(klick) { if (!sikte.zoomId) return false; const fore = I[sikte.zoomId]; satt(sikte.zoomId, Math.round((fore + klick * (D.sikte.startsWith('kikare') ? 0.2 : 0.1)) * 10) / 10); return I[sikte.zoomId] !== fore; }
   const zoomtext = () => sikte.zoomId ? `Zoom ${I[sikte.zoomId].toFixed(1).replace('.', ',')}×` : '';
+  // helskärmssikte: bara för kikarsikten, och bara medan man siktar
+  const harKikare = () => !!(D.lins && D.sikte && D.sikte.startsWith('kikare'));
+  function vaxlaHel() { T.helVill = harKikare() && T.ads > 0.9 ? !T.helVill : false; T.hel = T.helVill; return T.hel; }
+  const helBild = () => Math.max(D.bild || 256, Math.min(HELSIKTE.bild, Math.ceil(2 * HELSIKTE.andel * Math.min(globalThis.innerWidth || 400, globalThis.innerHeight || 400) * (globalThis.devicePixelRatio || 1) / 64) * 64));
+  // var linsen syns på skärmen: mitt i bilden när man siktar. r = radie i bildpunkter
+  function linsPaSkarm(bredd, hojd) { if (!harKikare()) return { r: 0, syns: false, hel: false }; return { r: D.lins[1] * P.vapenSkala / (D.oga[2] - D.lins[0]) * (hojd / 2) / Math.tan(kamera.fov * Math.PI / 360), syns: T.ads > 0.9, hel: !!T.hel, rHel: HELSIKTE.andel * Math.min(bredd, hojd), bredd, hojd }; }
   // var zoomratten syns på skärmen (för tryckytan)
   const rp = new V();
   function rattPaSkarm(bredd, hojd) { if (!sikte.rattZoom) return { x: 0, y: 0, syns: false }; sikte.rattZoom.getWorldPosition(rp).project(kamera); return { x: Math.min(bredd - 40, (rp.x * 0.5 + 0.5) * bredd), y: (-rp.y * 0.5 + 0.5) * hojd, syns: rp.z < 1 && T.ads > 0.85 }; }
   function mynningVarld(ut) { return tillVarld(D.mynning, ut); }
   function nollstall() { for (const k in lager) delete lager[k]; T.cykel = -1; T.skott = D.magasin; T.klamrar = D.klamrar; T.granater = 4; T.tom = false; T.laddar = -1; T.kast = -1; T.hallerIn = false; T.haller = false; T.sikta = false; T.ads = 0; T.laddaSnart = -1; }
-  return { T, vm, rigg, valj, get id() { return id; }, get D() { return D; }, get sikte() { return sikte; }, zooma, zoomtext, ritaSiktbild, skjut, ladda, borjaKast, slappKast, avbrytKast, granatVald, siktaPa, uppdatera, rattPaSkarm, mynningVarld, nollstall, handH, handV };
+  return { T, vm, rigg, valj, get id() { return id; }, get D() { return D; }, get sikte() { return sikte; }, zooma, zoomtext, vaxlaHel, linsPaSkarm, ritaSiktbild, skjut, ladda, borjaKast, slappKast, avbrytKast, granatVald, siktaPa, uppdatera, rattPaSkarm, mynningVarld, nollstall, handH, handV };
 }

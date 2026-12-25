@@ -7,7 +7,7 @@ export const SPEL = {
   exponering: 1.0,                                    // js/huvud.js: ACES-tonmappning, toneMappingExposure
   dis: 0.0023, disTon: 0.97,                          // js/varld.js: FogExp2 i horisontens färg
   nara: 0.05, synvidd: 1200, pixlar: 2.0e6,           // kamerans gränser och antal bildpunkter med bildkvalitet "mellan"
-  halvBredd: 47.5, fovMin: 46, fovMax: 68,            // js/spelare.js: synfältet räknas från bredden och hålls inom 46–68 grader på höjden
+  halvBredd: 47.5, fovMin: 46, fovMax: 68, fovMaxUppratt: 84,      // js/spelare.js: synfältet räknas från bredden och hålls inom 46–68 grader på höjden (upp till 84 med telefonen upprätt)
   oga: { sta: 1.66, kna: 1.06, ligg: 0.33 },          // js/spelare.js: ögats höjd över marken, meter
   hoft: [0.105, -0.238, -0.62, 0.03, 0.07, -0.05],    // js/vapen.js: gevärets läge i höften, i kamerans mått
   siktskala: 1.5,                                     // js/spelare.js: vapnet ritas 1,5 gånger större i siktläget

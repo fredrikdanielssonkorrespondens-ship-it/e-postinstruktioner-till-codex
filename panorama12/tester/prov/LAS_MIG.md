@@ -99,6 +99,19 @@ P12_PEERJS=<sökvägen till node_modules/.bin/peerjs> node avbrottsprov.js <utma
 ## Den byggda duellsidan
 
 Den byggda duellsidan (`verktyg/bygg_lank.mjs <utmapp> --nat`) provas med `P12_ADRESS=<adressen till index.html>` och `P12_NYCKEL=<nyckeln>` framför `natprov.js` och `duellprov.js`. Nyckeln skrivs aldrig ut.
+Samma två värden fungerar framför `spel.js` (alla scener), `ensamstart.js` och `minnesvakt.js`. Den byggda sidan söker själv upp den öppna mötesplatsen när duellen är framme.
+Går den inte att nå (som i molnet) ger det ett fel i webbläsarens logg. Sätt då också `P12_MOTESPLATS=127.0.0.1:9123` framför `ensamstart.js` och `minnesvakt.js`, så används mötesplatsen på den egna datorn.
+
+## Spela ensam (`ensamstart.js` och scenerna `ensam_*`)
+
+- `node ensamstart.js <utmapp>` trycker på riktigt på startsidans knappar: Spela ensam, uppdrag, svårighet, Starta och tillbaka till duellen. `P12_STORLEK=393x852` kör samma prov med telefonen upprätt.
+  På utvecklingssidan körs det utan nyckel. Med `P12_NYCKEL` räknar provet med den byggda sidan.
+- `scener/ensam_uppvarmning.json`: soldaterna står kvar när de inte ser något, upptäcker den som syns, hör skott, och ser inte den som ligger i vetet.
+- `scener/ensam_regel.json`: den dolda regeln. Mäter tiden till första träffen för den som står still, springer, eller skjuter och tar skydd.
+- `scener/ensam_anfall.json`: en hel omgång till förlust och en till vinst, och Ny omgång med ett tryck.
+- `scener/ensam_bilder.json`: bilder av soldaterna i skydd, i språng och uppe för att skjuta.
+- `scener/skakning.json`, `scener/helsikte.json` och `scener/helsikte_liggande.json`: skakning per ställning och vapen, och kikarsiktet i helskärm med riktiga tryck.
+  Ett steg i en scen kan ha `tryck: [x, y]` (ett riktigt tryck, görs först i steget). Med `touch: true` i scenfilen blir det ett fingertryck.
 
 Proven visar inte hur två riktiga telefoner på olika nät hittar varandra. Mötesplatsen på nätet, reservservern, mobilnät och Safari på iPhone är inte provade.
 
