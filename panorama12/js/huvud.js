@@ -26,7 +26,7 @@ import { skapaOversikt } from './oversikt.js';
 import { VAGAR, KANT, TESTBANA, GARD } from './karta.js';
 import { skapaUppdrag } from './uppdrag.js';
 import { lasNatval, skapaNatspel, natlank, delaLank, NATSTART, NATVERSION } from './nat/natspel.js';
-import { skapaEnsam, SCENARIER, SVARIGHET, lasEnsamval, ensamlank } from './ensam.js';
+import { skapaEnsam, SCENARIER, SVARIGHET, lasEnsamval, ensamlank, forvalEnsam, sparaSpelval, lasSpelval } from './ensam.js';
 import { skapaGangnat } from './gangnat.js';
 import { hojd as markhojd } from './mark.js';
 import { DUELLVAL } from './nat/duell.js';
@@ -35,6 +35,8 @@ import { knack } from './delat/haptik.js';
 
 const NAT = lasNatval(), VERSION = 'Panorama 12 · ' + (NAT.pa ? NATVERSION : 'provversion 8'), PROV = new URLSearchParams(location.search).has('prov');
 const HIMMEL_AV = new URLSearchParams(location.search).get('himmel') === 'av';       // bara när himmelsljuset ska räknas om (verktyg/baka_himmel.sh)
+// Den som öppnar sidan själv får "Spela ensam" förvalt (forvalEnsam i js/ensam.js). På sidan med egen länk har js/egenlank.js redan ställt om adressen.
+if (NAT.pa && NAT.vard) { const till = forvalEnsam(); if (till) { try { history.replaceState(null, '', till); } catch (e) { /* då blir det duellen, som förut */ } } }
 const BANA = lasBana(), BANINFO = BANOR[BANA], BY = BANA === 'by';
 // Ensamspel mot datorstyrda soldater (js/ensam.js). Väljs på startsidan eller i adressen. Bara för den som själv öppnat sidan, inte för en inbjuden gäst.
 let ENSAM = NAT.pa && NAT.vard ? lasEnsamval() : null, ensam = null; if (ENSAM && SCENARIER[ENSAM.scenario].bana !== BANA) ENSAM = null;       // BY: byn, som är byggd i kod. Annars en bana från miljöchatten (banvarld.js)
@@ -66,7 +68,7 @@ const intro = skapaIntro({ blick, ljud, harGyro: () => blick.B.gyro, vidStang: (
 function framsteg(text) { const a = redo ? 1 : Math.min(0.97, laddare.andel * 0.92); visadAndel = Math.max(visadAndel, a); $('laddfyll').style.width = Math.round(visadAndel * 100) + '%'; $('laddtext').textContent = redo ? 'Klart' : (text || 'Laddar ' + Math.round(visadAndel * 100) + ' %'); intro.framsteg(visadAndel, redo, text); }
 ljud.hamta();
 const iByn = (sort, fil) => BY ? laddare[sort](fil) : Promise.resolve(null);       // byns egna filer hämtas inte på andra banor
-const resurser = Promise.all([iByn('glb', 'modeller/natur.glb'), iByn('json', 'modeller/natur.json'), iByn('glb', 'modeller/sandsackar.glb'), laddare.glb('modeller/garand.glb'), laddare.glb('modeller/soldat_tysk.glb'), laddare.glb('modeller/kar98k.glb'),
+const resurser = Promise.all([iByn('glb', 'modeller/natur.glb'), iByn('json', 'modeller/natur.json'), iByn('glb', 'modeller/sandsackar.glb'), laddare.glb('modeller/garand.glb'), laddare.glb('modeller/soldater_tyska.glb'), laddare.glb('modeller/kar98k.glb'),
   iByn('textur', 'texturer/mark/ang.webp'), iByn('textur', 'texturer/mark/grus.webp'), iByn('textur', 'texturer/mark/forna.webp'), laddare.textur('texturer/fx/fx_atlas.webp'), laddare.glb('modeller/garand.glb'), laddare.glb('modeller/kar98k.glb'), laddare.glb('modeller/kar98k.glb'), laddare.glb('modeller/kar98k.glb'), laddare.glb('modeller/mg42.glb'), laddare.glb('modeller/mg42.glb')]);      // de sex sista: egna exemplar till spelaren, och kulsprutan i nästet
 const banfiler = BY ? Promise.resolve(null) : laddaBandata(laddare, BANINFO); banfiler.catch(() => {});      // felet tas om hand i bygg()
 const tva = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -241,7 +243,7 @@ function granatSteg(dt) {        // håll bilden still medan granaten är vald o
   if (vald) kastLas = 0.7; else if (kastLas > 0) kastLas -= dt; blick.las(kastLas > 0, svingStor);
 }
 function rorelseHandelse(typ, S) {
-  if (lage !== 'spel') return; if (typ === 'framat' && S.vaxel === 4) ljud.S.sprint(); if (typ === 'stanna' || typ === 'backa' || typ === 'framat' || typ === 'sakta' || typ === 'sidled') knack(6);
+  if (lage !== 'spel') return; if (typ === 'utan-ork') { hud.besked('Du orkar inte springa än.', 1.6); knack(6); return; } if (typ === 'framat' && S.vaxel === 4) ljud.S.sprint(); if (typ === 'stanna' || typ === 'backa' || typ === 'framat' || typ === 'sakta' || typ === 'sidled') knack(6);
   if (typ === 'vrid-start') vridTot = 0;
   if (typ === 'vrid') { const ny = Math.max(-VRID_MAX, Math.min(VRID_MAX, vridTot + vridning(S.vridDx, S.vridFart, innerWidth, innerHeight, S.v))); blick.vrid((ny - vridTot) * Math.PI / 180, -S.vridDy / innerHeight * I.lutGrader * Math.PI / 180); if (ny !== vridTot || S.vridDy) P.fingerT = 0.45; vridTot = ny; }
 }
@@ -249,6 +251,8 @@ function spelarHandelse(typ, d) {
   if (typ === 'steg') { if (d.stallning === 'ligg') ljud.S.kryp(d.underlag, 0.6 + d.fart * 6); else { ljud.S.steg(d.underlag, d.sprint ? 1.25 : d.stallning === 'kna' ? 0.55 : 0.5 + Math.min(0.5, d.fart * 0.25)); if (d.sprint && --skrammel <= 0) { skrammel = MIX.skrammelSteg[0] + Math.floor(Math.random() * (MIX.skrammelSteg[1] - MIX.skrammelSteg[0] + 1)); ljud.S.utrustning(); } } }
   else if (typ === 'stallning') { ljud.S.tyg(); if (d === 'ligg') ljud.S.utrustning(1.3); }
   else if (typ === 'for-lagt') hud.besked('Här är för lågt i tak för att resa sig.', 2);
+  else if (typ === 'ork-slut') { hud.besked('Orken är slut. Du går tills du har hämtat andan.', 3); knack(18); }
+  else if (typ === 'ork-ater') hud.besked('Du orkar springa igen.', 1.6);
   else if (typ === 'traffad') { hud.skada(0.85); ljud.S.skadad(); knack(40); }
   else if (typ === 'dod') { if (natspel || ensamIgang()) return; dodT = 3.2; hud.besked('Du blev träffad. Du börjar om strax …', 3); }       // i en duell sköter duellens regler omstarten
   else if (typ === 'andas-ut') ljud.S.andas(false);
@@ -363,7 +367,7 @@ if (NAT.pa) {
 // Startsidan visar antingen duellen eller ensamspelet.
 function visaLage() {
   const e = !!ENSAM; $('ensamval').hidden = !e; $('banval').hidden = e || !NAT.vard; $('spelaensam').classList.toggle('vald', e); $('spelaensam').setAttribute('aria-pressed', e ? 'true' : 'false'); $('bjudin').textContent = e ? 'Spela mot en annan' : 'Bjud in motspelare';
-  document.querySelector('#start .over').textContent = e ? 'Spela ensam' : 'Duell för två spelare';
+  document.querySelector('#start .over').textContent = (e ? 'Spela ensam' : 'Duell för två spelare') + ' · ' + NATVERSION;      // namnet på utgåvan står här, så att det syns på telefonen att den nya sidan har kommit fram
   $('natinfo').classList.remove('rapport'); $('start').classList.toggle('ensam', e); $('natinfo').textContent = e ? SCENARIER[ENSAM.scenario].rad : NAT.vard ? 'Duell för två spelare. Välj bana, tryck Bjud in och skicka länken till den du ska spela med. Tryck sedan Starta.' : `Du är inbjuden till en duell för två spelare på banan ${BANINFO.titel}. Tryck Starta.`;
   for (const k of $('ensamval').querySelectorAll('button')) { const pa = e && (k.dataset.scenario ? k.dataset.scenario === ENSAM.scenario : k.dataset.niva === ENSAM.niva); k.classList.toggle('vald', pa); k.setAttribute('aria-pressed', pa ? 'true' : 'false'); }
   if (e) { $('natstatus').textContent = ''; $('nathjalp').hidden = true; $('natknappar').hidden = true; }
@@ -372,7 +376,8 @@ function visaLage() {
 }
 // Spela ensam: uppdraget och svårigheten väljs här. Ligger uppdraget på en annan bana laddas sidan om med den banan.
 function valjEnsam(scenario, niva) {
-  const forst = Object.keys(SCENARIER).find(n => SCENARIER[n].bana === BANA) || Object.keys(SCENARIER)[0]; scenario = scenario || (ENSAM ? ENSAM.scenario : forst); niva = niva || (ENSAM ? ENSAM.niva : 'normal'); const sc = SCENARIER[scenario]; if (!sc) return;
+  // Utan val: det uppdrag som är framme. Kommer man från duellen: det som spelades senast, annars det första på banan.
+  const forst = Object.keys(SCENARIER).find(n => SCENARIER[n].bana === BANA) || Object.keys(SCENARIER)[0]; const sparat = ENSAM ? null : lasSpelval(); scenario = scenario || (ENSAM ? ENSAM.scenario : sparat ? sparat.scenario : forst); niva = niva || (ENSAM ? ENSAM.niva : sparat ? sparat.niva : 'normal'); const sc = SCENARIER[scenario]; if (!sc) return; sparaSpelval({ scenario, niva });
   const till = ensamlank({ scenario, niva });
   if (sc.bana !== BANA) { $('natinfo').textContent = `Hämtar ${BANOR[sc.bana].titel} …`; const samma = till.split('#')[0] === location.href.split('#')[0]; location.replace(till); if (samma) setTimeout(() => location.reload(), 60); return; }
   if (natspel) { natspel.stang(); natspel = null; }
@@ -381,6 +386,7 @@ function valjEnsam(scenario, niva) {
 }
 // Tillbaka till duellen (och då direkt vidare till inbjudan), eller bara inbjudan.
 function valjDuell() {
+  sparaSpelval(null);
   if (ENSAM) { if (ensam) ensam.sluta(); ENSAM = null; visaSlut(null); try { history.replaceState(null, '', ensamlank(null)); } catch (e) { /* som ovan */ } oppnaNat(); bytBana(P.omrade); visaLage(); }
   bjudIn();
 }
@@ -443,10 +449,16 @@ document.addEventListener('visibilitychange', () => { if (vakt) { if (document.h
 let provStyrd = false, fpsJamn = 60, trogT = 0, snabbT = 0, fpsText = '', fpsT = 0;
 // Kikarsiktets bild. På en bana med egna detaljnivåer (Fältet) väljs de först efter siktets kamera och förstoring, och sedan tillbaka efter den vanliga kameran.
 // Ritar bilden. När kikarsiktet fyller skärmen syns bara siktbilden, och då ritas inte världen en gång till runt om: bara själva siktet.
-function rita() { ritaSikte(); if (P.hel > 0.97 && vapen.sikte && vapen.sikte.grupp) renderer.render(vapen.sikte.grupp, kamera); else renderer.render(scen, kamera); }
+// Soldaterna har tre detaljnivåer. De väljs om före varje ritning: efter avståndet i den vanliga bilden, och efter avståndet delat med förstoringen i siktets.
+const nivaPlats = new THREE.Vector3();
+function rita() {
+  ritaSikte(); if (P.hel > 0.97 && vapen.sikte && vapen.sikte.grupp) { renderer.render(vapen.sikte.grupp, kamera); return; }
+  if (soldater) { kamera.getWorldPosition(nivaPlats); soldater.valjNivaer(nivaPlats.x, nivaPlats.y, nivaPlats.z, 1, 0); } renderer.render(scen, kamera);
+}
 function ritaSikte() {
   const medNiva = !!varld.forSikte && I.siktDetalj > 0;
-  if (vapen.ritaSiktbild(medNiva ? (k, f) => varld.forSikte(k, f, I.siktDetalj) : null) && medNiva) varld.efterSikte(kamera);
+  const fore = (k, f) => { if (medNiva) varld.forSikte(k, f, I.siktDetalj); if (soldater) { k.getWorldPosition(nivaPlats); soldater.valjNivaer(nivaPlats.x, nivaPlats.y, nivaPlats.z, Math.max(1, Math.min(12, f)), 1); } };
+  if (vapen.ritaSiktbild(fore) && medNiva) varld.efterSikte(kamera);
 }
 function steg(dt) {
   t += dt;
@@ -458,7 +470,7 @@ function steg(dt) {
   const rs = blick.raSida(), rh = blick.raHojd(), ds = Math.abs(rs - forraRa[0]), dh = Math.abs(rh - forraRa[1]); forraRa = [rs, rh]; axelT -= dt; if (axelT <= 0 && (ds > 0.05 || dh > 0.05)) { const ny = ds > dh * 1.3 ? 'sida' : dh > ds * 1.3 ? 'hojd' : aktivAxel; if (ny !== aktivAxel) { aktivAxel = ny; axelT = 0.5; } }
   const w = innerWidth, h = innerHeight; hud.ratt(vapen.rattPaSkarm(w, h)); { const l = vapen.linsPaSkarm(w, h); hud.helsikte(l.hel && l.syns, l, vapen.sikte.zoomId ? I[vapen.sikte.zoomId] : 1, vapen.T.skott <= 0); }
   const T = vapen.T;
-  hud.uppdatera(dt, { fart: Math.round(P.fartNu / Math.max(0.1, I.maxFart) * 100), ork: Math.round((1 - P.trott) * 20) * 5, stallning: R.S.stallning, fartnamn: R.S.sida ? ((R.S.sidaSnabb ? 'Snabbt sidsteg ' : 'Sidsteg ') + (R.S.sida < 0 ? 'vänster' : 'höger')) : R.namn(), sida: R.S.sida, gyroAv: !blick.B.gyro, stod: P.stod && T.ads > 0.5, halsa: P.halsa, luft: P.luft, hallerAndan: P.hallerAndan, skott: T.skott, klamrar: T.klamrar, mag: vapen.D.magasin, granater: T.granater, ads: T.ads, sikta: T.sikta, kanSkjuta: T.kanSkjuta, varfor: T.varfor, lever: P.lever,
+  hud.uppdatera(dt, { fart: Math.round(P.fartNu / Math.max(0.1, I.maxFart) * 100), ork: Math.ceil(P.ork * 20 - 1e-6) * 5, orkSlut: P.orkSlut, stallning: R.S.stallning, fartnamn: R.S.sida ? ((R.S.sidaSnabb ? 'Snabbt sidsteg ' : 'Sidsteg ') + (R.S.sida < 0 ? 'vänster' : 'höger')) : R.namn(), sida: R.S.sida, gyroAv: !blick.B.gyro, stod: P.stod && T.ads > 0.5, halsa: P.halsa, luft: P.luft, hallerAndan: P.hallerAndan, skott: T.skott, klamrar: T.klamrar, mag: vapen.D.magasin, granater: T.granater, ads: T.ads, sikta: T.sikta, kanSkjuta: T.kanSkjuta, varfor: T.varfor, lever: P.lever,
     uppdrag: natspel ? natspel.duelltext() : ensamIgang() ? ensam.text() : P.omrade === 't' ? 'Testbana' : uppdrag.text(P.x, P.z), granatVald: vapen.granatVald(), zoomtext: vapen.zoomtext(), fpstext: fpsText, nattext: natspel ? natspel.kort : '' });
 }
 function bild(ms) {

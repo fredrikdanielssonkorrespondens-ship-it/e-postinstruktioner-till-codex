@@ -1,7 +1,71 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 3 – nya soldater och små ändringar efter telefonprovet
+
+Byggt 25 december 2026. Ligger på samma provlänk som förut. **Version 7 och Duell 1 är orörda.**
+Fredrik har provat provversion 2 på sin iPhone (Fältet, telefonen upprätt) och lämnat kommentarerna 39–47. Här ligger svaren på 39 och 40,
+de nya soldaterna, de nya figurerna på knapparna och att länken öppnar "Spela ensam". Resten står under "Väntar".
+
+### FUNGERAR (provat här, i dator)
+- **Nya tyska soldater.** Fyra olika soldater (godkända av Fredrik på bild) i stället för en. De delar skelett, rörelser och bilder.
+  Varje soldat finns i tre nivåer: fin inom 15 meter, enklare till 50 meter, enklast längre bort. I kikarsiktet räknas avståndet delat med
+  förstoringen, så den man siktar på är alltid fin. Soldaterna håller geväret med båda händerna och siktar med kinden mot kolven.
+  Kulsprutan hålls mot axeln. Huvudets träffyta följer huvudet. Varje soldat har en mjuk skuggfläck under sig.
+- **Rättat fel: halsen kunde snurra.** En soldat som siktade länge kunde få huvudet att vridas varv efter varv.
+  Felet finns kvar i version 7 och Duell 1, eftersom de är orörda. Här är det borta.
+- **Ork (kommentar 39).** Orken tar slut efter 12 sekunders språng. Då går soldaten tills orken har hämtat sig till 30 procent:
+  6 sekunder gående, knappt 4 stillastående. Försöker man springa innan dess kommer beskedet "Du orkar inte springa än."
+  Rutan uppe till höger visar farten i procent med större siffror, och orken med en stapel och procent: grön, gul under 55 procent och
+  röd under 30 procent. När orken är slut visar ett vitt streck hur långt den måste hämta sig.
+- **Lägre egna steg (kommentar 40).** Efter ljudchattens tabell: grus 0,065 · jord och gräs 0,08 · krypning 0,10 · utrustning 0,13. Andras steg är inte ändrade.
+- **"Spela ensam" är förvalt.** Länken öppnar Spela ensam direkt (Uppvärmning, Normal). Telefonen minns det senaste valet, också om det var duellen.
+  En inbjudan till duell öppnar alltid duellen.
+- **Nya figurer på knapparna** för stå, knä och ligga (figurchattens, godkända av Fredrik). Den springande figuren står vid orken.
+- **Namnet på utgåvan syns.** Överst på startsidan står "Spela ensam · provversion 3", och samma namn står i menyn. Står det något annat har telefonen kvar den gamla sidan: ladda om.
+- **Prov:** 16 provsviter med 960 kontroller, byns 19 scener, tio scener för Spela ensam, siktet och Fältet, startsidan stående och liggande
+  (27 kontroller var), fem dueller mellan två fönster, minnesvakten och avbrottsprovet (31 kontroller). Inga fel.
+
+### FUNGERAR INTE eller är svagt
+- **Orken ändrar den dolda regeln lite.** Det går inte längre att springa en hel minut. I provet blev medelfarten 2,6 m/s i stället för 3,6,
+  och fienden hann rikta in sig till 0,73 av 1 (förut 0). Ingen träff på 60 sekunder i provet, men marginalen är mindre.
+- **Många trianglar nära soldater i byn:** 325 000–437 000 på de tyngsta platserna. Det är över byggmetodens startvärde 300 000,
+  men cirka 47 000 färre än med den gamla soldaten på samma plats. Antalet ritanrop är detsamma (ett till, för skuggfläckarna).
+- **Soldaternas fingrar är enkla.** Greppet sitter rätt, men på mycket nära håll syns att fingrarna inte är formade en och en.
+- **Inte inlagt än:** den amerikanska soldaten, figurchattens nya rörelser (sidsteg, omladdning, se sig om) och den fjärde knappfiguren som egen knapp.
+- **Den privata sidan hos Claude är inte uppdaterad.** Bara provlänken.
+
+### INTE TESTAT
+- **Ingenting av det nya på en riktig telefon:** bildflytet med fyra soldater i tre nivåer, hur orken känns, om stegen nu är lagom
+  och om figurerna på knapparna är tydliga i solljus.
+- Orkens tre tal (12 s, 20 s, 30 %) är satta efter Fredriks ord, inte efter spelkänsla. De går att ändra i menyn under Rörelse.
+- Den öppna mötesplatsen och reservvägen för förbindelsen går inte att nå härifrån (som förut).
+
+### Väntar (samordnarens ordning i nattplanen 25 december)
+Grupper: spelaren och tre medspelare mot tyska grupper, först i Spela ensam (provversion 4), sedan för två spelare (provversion 5).
+Under tiden och efteråt: skottmärken i fasader med damm och ljud (42) · vind i gräs, vete och löv (41) · skarpare bild i kikarsiktet ·
+spelarens nya armar och gevär · "Nya ljud", fri MG 42 och tomhylsor · fåglar (43), glasrutor (44) · miljöchattens skydd, häck,
+hus med öppna fönster, dörrar och skyltar (45–47), och Byn. Skottmärkena är förberedda (sökning av riktig yta och märken, med prov) men inte inkopplade.
+
+### Storlek
+| | Provversion 2 | Provversion 3 |
+|---|---|---|
+| Spelets kod | 1,21 MB | 1,22 MB |
+| Modeller, bilder och ljud | 8,96 MB | 12,1 MB |
+| Banan Fältet (hämtas bara när den spelas) | 25,2 MB | 25,2 MB (oförändrad) |
+
+### Inställningar för det nya (med nuvarande värde)
+- **Ork** (i menyn under Rörelse): så länge går det att springa 12 s · tid att hämta sig helt, gående 20 s · ork som krävs för att springa igen 30 %.
+  I koden (`VILA_STILLA` i `js/spelare.js`): stillastående kommer orken tillbaka 1,6 gånger fortare.
+  Pulsen efter ett språng, som gör siktet oroligt, är en egen sak och är inte ändrad.
+- **Stegljud** (`js/ljudkarta.js`): utrustning 0,13 · grus 0,065 · jord och gräs 0,08 · krypning 0,10.
+- **Soldaternas nivåer** (`SOLDATNIVA` i `js/soldatniva.js`): byte vid 15 m och 50 m · marginal 10 % så att nivån inte hoppar · fyra varianter (a–d) · längd 0,96–1,04.
+  Per soldat: cirka 7 400–7 950 trianglar i den fina nivån, 2 830–2 960 i mellannivån och 770–800 i den enkla. Tre gemensamma bilder i 1024 punkter.
+- **Grepp och sikte** (`GEVAR98` och `KIND` i `js/klippkarta.js`): händernas platser på geväret, och hur huvudet lutas mot kolven (stående och på knä: rulla 0,22 och nicka 0,26, liggande nicka 0,10).
+- **Huvudets träffyta** (`TRAFFYTOR.huvud`): radie 0,125 m, skada 200.
+- **Förvalet** sparas i telefonens webbläsare under namnet `panorama12:spelval`. Där står bara läge, uppdrag och svårighet.
 
 ## Provversion 2 – Spela ensam, nya fältet och Fredriks kommentarer från telefonen
 

@@ -1,6 +1,6 @@
 // Prov av startsidan för Spela ensam: node ensamstart.js <utmapp>
 // Trycker på riktigt på knapparna i en sida i telefonstorlek: Spela ensam, uppdrag, svårighet, Starta, och tillbaka till duellen.
-// Börjar i byn (då ska sidan själv hämta Fältet) och på Fältet (då ska inget laddas om).
+// Första besöket: Spela ensam är förvalt och sidan hämtar Fältet själv. Sedan: det senaste valet finns kvar nästa gång, också duellen.
 const { chromium } = require('playwright'); const fs = require('fs');
 const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index.html', NYCKEL = process.env.P12_NYCKEL || '';
 (async () => {
@@ -18,15 +18,13 @@ const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index
     return { over: document.querySelector('#start .over').textContent, bjudin: $('bjudin').textContent, ensamknapp: syns($('spelaensam')), panel: syns($('ensamval')), banval: syns($('banval')), info: $('natinfo').textContent, uppdrag: [...$('ensamscen').children].map(k => k.textContent + (k.classList.contains('vald') ? '*' : '')), niva: [...$('ensamniva').children].map(k => k.textContent + (k.classList.contains('vald') ? '*' : '')),
       ENSAM: G.ENSAM, natspel: !!G.natspel, bana: G.BANA, adress: location.hash.replace(/^#n-[A-Za-z0-9_-]+/, '#NYCKEL'), rutaRyms: r.bottom <= innerHeight + 1 && r.top >= -1, rutaHojd: Math.round(r.height), sidhojd: document.documentElement.scrollHeight }; });
 
-  // ---------- 1. Från byn: Spela ensam hämtar Fältet ----------
-  await p.goto(ADRESS + fraga + hash); await klar(); let s = await sida();
-  ok(s.bana === 'by' && !s.ENSAM && s.natspel && s.ensamknapp && !s.panel && s.banval, 'byn, duellsidan: knappen Spela ensam finns bredvid Bjud in motspelare', JSON.stringify({ over: s.over, bjudin: s.bjudin }));
-  ok(s.rutaRyms, 'startrutan ryms på telefonens skärm också i duellen (' + MATT + ')', `${s.rutaHojd} px hög`); await p.screenshot({ path: ut + '/1_duell_by.png' });
-  await Promise.all([p.waitForFunction('window.__p12 && window.__p12.BANA === "falt" && !document.getElementById("starta").disabled', null, { timeout: 150000 }), p.tap('#spelaensam')]); s = await sida();
-  ok(s.bana === 'falt' && s.ENSAM && s.ENSAM.scenario === 'uppvarmning' && s.ENSAM.niva === 'normal', 'ett tryck på Spela ensam: sidan hämtar Fältet och väljer Uppvärmning, normal', JSON.stringify(s.ENSAM) + ' ' + s.adress);
-  ok(!s.natspel, 'ingen förbindelse öppnas när man spelar ensam'); ok(s.panel && !s.banval && s.over === 'Spela ensam', 'valen av uppdrag och svårighet visas', JSON.stringify({ uppdrag: s.uppdrag, niva: s.niva }));
+  // ---------- 1. Första besöket: Spela ensam är förvalt ----------
+  const oppna = ADRESS + fraga + hash, minnet = () => p.evaluate(() => localStorage.getItem('panorama12:spelval'));
+  await p.goto(oppna); await klar(); let s = await sida();
+  ok(s.bana === 'falt' && s.ENSAM && s.ENSAM.scenario === 'uppvarmning' && s.ENSAM.niva === 'normal', 'första besöket: Spela ensam är förvalt, sidan hämtar Fältet och väljer Uppvärmning på normal', JSON.stringify(s.ENSAM) + ' ' + s.adress);
+  ok(!s.natspel, 'ingen förbindelse öppnas när man spelar ensam'); ok(s.panel && !s.banval && /^Spela ensam · provversion \d+$/.test(s.over) && s.bjudin === 'Spela mot en annan', 'valen av uppdrag och svårighet visas, och knappen till duellen finns', JSON.stringify({ uppdrag: s.uppdrag, niva: s.niva, bjudin: s.bjudin }));
   ok(s.uppdrag.includes('Fältet: Uppvärmning*') && s.niva.includes('Normal*'), 'det valda är markerat'); ok(s.rutaRyms, 'startrutan ryms på telefonens skärm (' + MATT + ')', `${s.rutaHojd} px hög`);
-  await p.screenshot({ path: ut + '/2_ensam_uppvarmning.png' });
+  ok(await minnet() === null, 'inget sparas förrän man själv har valt något'); await p.screenshot({ path: ut + '/2_ensam_uppvarmning.png' });
 
   // ---------- 2. Byta uppdrag och svårighet utan omladdning ----------
   await p.evaluate(() => { window.__sammaSida = true; });
@@ -35,14 +33,20 @@ const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index
   ok(await p.evaluate(() => window.__sammaSida === true), 'utan att sidan laddas om'); ok(/ensam=anfall/.test(s.adress) && /niva=svar/.test(s.adress) && /bana=falt/.test(s.adress), 'valet står i adressen, så att det finns kvar om sidan laddas om', s.adress);
   ok(/Två grupper/.test(s.info), 'uppdraget beskrivs', s.info); ok(s.rutaRyms, 'rutan ryms också med den längre texten', `${s.rutaHojd} px hög`); await p.screenshot({ path: ut + '/3_ensam_anfall_svar.png' });
   await p.reload(); await klar(); s = await sida(); ok(s.ENSAM && s.ENSAM.scenario === 'anfall' && s.ENSAM.niva === 'svar' && s.panel, 'efter en omladdning är samma uppdrag och svårighet valda', JSON.stringify(s.ENSAM));
+  await p.goto('about:blank'); await p.goto(oppna); await klar(); s = await sida(); ok(s.bana === 'falt' && s.ENSAM && s.ENSAM.scenario === 'anfall' && s.ENSAM.niva === 'svar', 'öppnas den vanliga länken igen kommer det senaste valet tillbaka: anfall på svår', JSON.stringify(s.ENSAM) + ' ' + s.adress + ' sparat ' + await minnet());
 
   // ---------- 3. Tillbaka till duellen, och till ensam igen ----------
   await p.evaluate(() => { window.__sammaSida = true; }); await p.tap('#bjudin'); await p.waitForTimeout(400); s = await sida();
-  ok(!s.ENSAM && s.natspel && !s.panel && s.banval && s.over === 'Duell för två spelare' && s.bjudin === 'Bjud in motspelare', '"Spela mot en annan": duellen är tillbaka och förbindelsen öppnas igen', JSON.stringify({ natspel: s.natspel, adress: s.adress }));
+  ok(!s.ENSAM && s.natspel && !s.panel && s.banval && /^Duell för två spelare · provversion \d+$/.test(s.over) && s.bjudin === 'Bjud in motspelare', '"Spela mot en annan": duellen är tillbaka och förbindelsen öppnas igen', JSON.stringify({ natspel: s.natspel, adress: s.adress }));
   ok(!/ensam=|niva=/.test(s.adress) && /bana=falt/.test(s.adress), 'adressen är duellens igen, på samma bana', s.adress); ok(await p.evaluate(() => window.__sammaSida === true), 'utan omladdning');
   const lank = await p.evaluate(() => window.__p12.natspel.lank()); ok(/rum=/.test(lank) && !/ensam=|niva=/.test(lank), 'inbjudan innehåller inget om ensamspel', lank.replace(/#n-[A-Za-z0-9_-]+/, '#NYCKEL').replace(/rum=[a-z0-9]+/, 'rum=…'));
   await p.screenshot({ path: ut + '/4_duell_igen.png' });
-  await p.tap('#spelaensam'); await p.waitForTimeout(300); s = await sida(); ok(s.ENSAM && s.ENSAM.scenario === 'uppvarmning' && !s.natspel && s.panel, 'och Spela ensam igen: förbindelsen stängs', JSON.stringify(s.ENSAM));
+  await p.goto('about:blank'); await p.goto(oppna); await klar(); s = await sida(); ok(!s.ENSAM && s.natspel && s.bana === 'by' && s.banval && s.ensamknapp && /^Duell för två spelare · provversion \d+$/.test(s.over), 'den som senast valde duellen får duellen nästa gång, med knappen Spela ensam bredvid', JSON.stringify({ bana: s.bana, over: s.over, sparat: await minnet() }));
+  ok(s.rutaRyms, 'startrutan ryms på telefonens skärm också i duellen (' + MATT + ')', `${s.rutaHojd} px hög`); await p.screenshot({ path: ut + '/1_duell_by.png' });
+  await Promise.all([p.waitForFunction('window.__p12 && window.__p12.BANA === "falt" && !document.getElementById("starta").disabled', null, { timeout: 150000 }), p.tap('#spelaensam')]); s = await sida();
+  ok(s.bana === 'falt' && s.ENSAM && s.ENSAM.scenario === 'anfall' && s.ENSAM.niva === 'svar' && !s.natspel && s.panel, 'ett tryck på Spela ensam i byn: sidan hämtar Fältet och väljer det som spelades senast, anfall på svår', JSON.stringify(s.ENSAM) + ' ' + s.adress);
+  await p.tap('#bjudin'); await p.waitForTimeout(400); s = await sida(); ok(!s.ENSAM && s.natspel && s.bana === 'falt', 'och till duellen igen, på Fältet', JSON.stringify({ bana: s.bana, natspel: s.natspel }));
+  await p.tap('#spelaensam'); await p.waitForTimeout(300); s = await sida(); ok(s.ENSAM && s.ENSAM.scenario === 'anfall' && s.ENSAM.niva === 'svar' && !s.natspel && s.panel, 'och Spela ensam igen: förbindelsen stängs, och uppdraget är det senaste', JSON.stringify(s.ENSAM));
   await p.tap('#ensamscen button[data-scenario="anfall"]'); await p.tap('#ensamniva button[data-niva="latt"]');
 
   // ---------- 4. Starta ----------

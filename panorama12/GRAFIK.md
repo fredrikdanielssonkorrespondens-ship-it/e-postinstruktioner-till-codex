@@ -11,7 +11,7 @@ inte behöver gissa. Skriv kort. Stryk det som inte längre gäller.
 | Three.js | r160, kopian ligger i `js/vendor/` |
 | Tid på dagen | Eftermiddag. Solen kommer från sydväst: riktning (−0,56, 0,5, 0,66) |
 | Var koden för ljuset ligger | Sol, solskugga och himmel: `js/himmel.js` (båda banorna). Fältets värden: `BANLJUS` i `js/banvarld.js`. Fältets mjuka himmelsljus: `js/bana/ljus.js` (byggmetodens fil, oförändrad) |
-| Senast ändrat | 25 december 2026: gemensam dovare färgton, bredare synfält med telefonen upprätt, kikarsikte i helskärm. Tidigare samma dag: Fältet inlagt som andra bana, med förräknat himmelsljus |
+| Senast ändrat | 25 december 2026: fyra nya tyska soldater i tre nivåer med skuggfläck. Tidigare samma dag: gemensam dovare färgton, bredare synfält med telefonen upprätt, kikarsikte i helskärm, och Fältet inlagt som andra bana med förräknat himmelsljus |
 
 Byn har kvar sitt äldre ljus (svagare sol, starkare ljus från himlen, inget himmelsljus). Det är inte ändrat, för att byn ska se ut som förut.
 
@@ -104,7 +104,7 @@ Den gemensamma provscenen följer med: `fovMaxUppratt` i `provscen/standard.js`.
 
 ## Ljus på det som rör sig (läget, för den som ska bygga vidare)
 
-- Soldaterna kastar riktig solskugga nära spelaren. De har ingen mjuk skuggfläck: `skapaBlobbskuggor` finns i `js/bana/ljus.js` men är inte inkopplad.
+- Soldaterna kastar riktig solskugga nära spelaren, och har dessutom en mjuk skuggfläck under sig (`skapaBlobbskuggor` i `js/bana/ljus.js`, inkopplad i `js/soldat.js`). Fläckarna är ett enda ritanrop för alla soldater.
 - Vapnet i handen kastar ingen skugga och tar inte emot någon. På Fältet får vapen och soldater det förräknade himmelsljuset. Byn har inget sådant.
 - Metall och glas speglar en liten omgivningsbild som görs en gång vid start ur spelets egen himmel (`skapaOmgivning` i `js/himmel.js`).
 
@@ -123,11 +123,24 @@ Två saker att känna till:
   Det hände i första försöket: på 155 m syntes motspelaren utan sikte men inte i siktet. Matchprovet mäter därför sikten med siktets nivåer.
 - **Stenras** ritas inte bortom 80 m för ögat, men syns i siktet. De är hinder för kulor på alla avstånd.
 
+## Soldaterna (25 december)
+
+- **Fil:** `modeller/soldater_tyska.glb` (3,9 MB, ligger bara i det låsta paketet). Görs av `verktyg/packa_soldater.mjs` ur figurchattens tolv filer (fyra varianter a–d, tre nivåer var).
+  Ett gemensamt skelett med 63 leder, 23 rörelser och tre gemensamma bilder i 1024 punkter (färg, ytkarta, normal).
+- **Nivåer:** cirka 7 400–7 950 trianglar inom 15 m, 2 830–2 960 till 50 m och 770–800 längre bort (`SOLDATNIVA` i `js/soldatniva.js`, 10 % marginal).
+  Nivån väljs en gång per ritning: i vanliga bilden efter avståndet, i kikarsiktets bild efter avståndet delat med förstoringen (`soldater.valjNivaer` anropas från `rita()` i `js/huvud.js`).
+- **Mätt i dator, samma plats i byn (scenen `strid`):** 213 ritanrop och 434 000–437 000 trianglar. Med den gamla soldaten: 212 och 481 000–484 000.
+  På Fältet utan soldater i bild: ett ritanrop till (skuggfläckarna), i övrigt som förut.
+- **Grepp och sikte** räknas ut i spelet, inte i rörelserna: händerna flyttas till geväret (`GEVAR98` i `js/klippkarta.js`) och huvudet lutas mot kolven tills ögat ligger på siktlinjen (`KIND`).
+  Figurchattens egna siktrörelser (Aim_…) används inte.
+- **Känd fälla:** Three.js skriver bara om en led när rörelsens värde ändras. En led som spelet ställer för hand måste därför återställas till rörelsens värde varje bildruta, annars läggs vridningarna på varandra (halsen snurrade). Se `egnaBen` i `js/soldat.js`.
+- **Inte mätt på telefon.**
+
 ## Avsteg från metoden
 
 - **Spelets eget ljus används**, inte metodens `skapaGrundljus`. Fältet får metodens värden för eftermiddag (solstyrka 4,4, himmel 0,55, dis från 60 till 420 m) genom spelets egen kod, så att vapen, soldater och effekter fungerar som förut. Himlen har spelets moln i stället för metodens släta himmel.
 - **Banans filer är ompackade** (`verktyg/packa_bana.py`): modellerna har bara sin form, och varje bild ligger en gång. Leveransen är 124 MB, i spelet 24 MB. Ytorna sätts ihop igen i `js/banvarld.js`, på samma sätt som laddaren skulle ha gjort. Bilderna är inte omkodade, utom de genomskinliga som blev WebP. Två bilder med samma namn men olika innehåll får var sitt namn (`_v2`).
-- **Blobbskuggor** under soldaterna är inte inlagda.
+- **Blobbskuggor** under soldaterna är inlagda (25 december). Vapnet i handen och spelaren själv har ingen.
 - **Byn** följer inte metoden alls (den byggdes före den).
 
 ## Saknas och är beställt
@@ -137,4 +150,4 @@ Två saker att känna till:
 | Finare händer och ärmar | Görs om av vapenchatten | Spelets äldre händer |
 | Lee-Enfield No. 4 (T) med kikare | Godkänd hos vapenchatten, inte inlagd än | Spelets Enfield med kikare |
 | Kratrar, och att kunna krypa under bron och i trummorna | Saknas i banan | – |
-| Datorstyrda soldater på Fältet | Inte byggt än | Fältet har inga fiender utanför duellen |
+| Amerikansk soldat (medsoldat) | Godkänd hos figurchatten, inte inlagd än | – |

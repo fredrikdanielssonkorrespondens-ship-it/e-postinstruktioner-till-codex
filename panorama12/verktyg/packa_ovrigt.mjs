@@ -31,13 +31,7 @@ async function gevar(infil, utfil) {
 await gevar(repo + '/form/verkstad/data/enheter/m1_garand/m1_garand_mobil.glb', ut + '/modeller/garand.glb');
 await gevar(repo + '/assets/vapen/kar98k.glb', ut + '/modeller/kar98k.glb');
 await gevar(repo + '/assets/vapen/mg42.glb', ut + '/modeller/mg42.glb');
-// Soldat: behåll bara de rörelser spelet använder
-{ const BEHALL = ['Idle', 'Idle_Rifle', 'Walk', 'Jog_Rifle', 'Sprint', 'Crouch_Idle', 'Crouch_Walk', 'Launcher_Fire_Kneel', 'Prone_Idle', 'Prone_Fire', 'Prone_Down', 'Prone_Up', 'Hit', 'Death', 'Q_Death', 'Throw_Grenade'];
-  const doc = await io.read(repo + '/form/verkstad/data/enheter/tysk_infanterist/tysk_infanterist_mobil.glb'); const rot = doc.getRoot();
-  for (const a of rot.listAnimations()) if (!BEHALL.includes(a.getName())) { for (const c of a.listChannels()) c.dispose(); for (const s of a.listSamplers()) s.dispose(); a.dispose(); }
-  await doc.transform(resample({ tolerance: 0.0004 }), prune(), unpartition());
-  utan(doc);
-  await io.write(ut + '/modeller/soldat_tysk.glb', doc); console.log('soldat_tysk.glb', (fs.statSync(ut + '/modeller/soldat_tysk.glb').size / 1024 | 0) + ' KB', rot.listAnimations().map(a => a.getName()).join(' '), 'material', rot.listMaterials().map(m => m.getName() + ':' + m.getBaseColorFactor().slice(0, 3).map(v => v.toFixed(2))).join(' ')); }
+// Soldaterna packas inte här längre: de tyska soldaterna (fyra varianter i tre nivåer) kommer från figurchatten och slås ihop med verktyg/packa_soldater.mjs.
 // Sandsäckar (draco -> vanlig, kvantiserad)
 { const doc = await io.read(repo + '/panorama/modeller/sack_trench.glb'); await doc.transform(prune(), unpartition(), quantize({ quantizePosition: 14, quantizeNormal: 8 }));
   utan(doc);

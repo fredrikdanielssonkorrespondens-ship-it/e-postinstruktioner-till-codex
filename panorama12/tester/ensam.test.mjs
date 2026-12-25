@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const rot = new URL('../', import.meta.url);
 const { skapaBanmark } = await import(new URL('js/banmark.js', rot)), { skapaKollision } = await import(new URL('js/kollision.js', rot));
 const { nyInriktning, stegaInriktning, egetSkott, lardeAvSkott, riktfel, grundfel } = await import(new URL('js/inriktning.js', rot));
-const { skapaGangnat, stegaVag, KROPP, MYNNING } = await import(new URL('js/gangnat.js', rot)), { skapaEnsam, SCENARIER, SVARIGHET } = await import(new URL('js/ensam.js', rot));
+const { skapaGangnat, stegaVag, KROPP, MYNNING } = await import(new URL('js/gangnat.js', rot)), { skapaEnsam, SCENARIER, SVARIGHET, lasEnsamval, ensamlank, forvalEnsam, sparaSpelval, lasSpelval } = await import(new URL('js/ensam.js', rot));
 const las = n => JSON.parse(readFileSync(new URL('banor/falt/' + n, rot), 'utf8')), bana = las('falt_bana.json'), kol = las('falt_kollision.json'), mark = skapaBanmark({ hojdnat: las('falt_hojd.json'), ytor: las('falt_ytor.json') });
 const K = skapaKollision({ hojd: mark.hojd }); for (const l of kol.lador) K.laggLada(l); for (const c of kol.cylindrar) K.laggCylinder(c); for (const l of kol.veteLador || []) K.laggLada(l);
 const nat = skapaGangnat({ K, hojd: mark.hojd, grans: bana.bana }); { const t = performance.now(); nat.forbered(); console.log(`  alla förbindelser i gångnätet räknades ut på ${(performance.now() - t).toFixed(0)} ms`); }
@@ -130,5 +130,26 @@ for (const niva of ['latt', 'normal', 'svar']) { const r = spela('anfall', niva,
   E.starta('anfall', 'normal'); P.x = P.bas.x; P.z = P.bas.z; P.y = mark.hojd(P.x, P.z); let provade = 0, ner = 0;
   for (let i = 0; i < 30 * 200 && provade < 5; i++) { sold.uppdatera(1 / 30); E.uppdatera(1 / 30); const s = sold.lista.find(q => q.lever && q.ai.lage === 'uppe' && !q.testad); if (s) { s.testad = true; provade++; s.beskjuten++; sold.uppdatera(1 / 30); E.uppdatera(1 / 30); if (s.ai.lage !== 'uppe' && s.eldForbud && s.ai.nedtryckt > 1) ner++; } }
   ok(provade >= 3 && ner === provade, 'en kula nära den som står uppe: han går genast ner och stannar nere en stund', `${ner} av ${provade}`); }
+
+// ---------- förvalet på startsidan: Spela ensam, eller det som valdes senast ----------
+{ const plats = (search, hash) => ({ origin: 'https://exempel.test', pathname: '/spel/', search, hash }), N = 'n-ABCDEFGHabcdefgh1234';
+  const minne = () => { const m = new Map(); return { getItem: n => m.has(n) ? m.get(n) : null, setItem: (n, v) => { m.set(n, String(v)); }, m }; };
+  let L = minne(); const forsta = forvalEnsam(plats('', '#' + N), L);
+  ok(forsta === 'https://exempel.test/spel/#' + N + '&bana=falt&ensam=uppvarmning', 'första besöket: Spela ensam är förvalt, med första uppdraget på sin bana och nyckeln kvar först', forsta);
+  { const u = new URL(forsta), v = lasEnsamval({ search: u.search, hash: u.hash }); ok(v && v.scenario === 'uppvarmning' && v.niva === 'normal', 'och den adressen läses som uppvärmning på normal', JSON.stringify(v)); }
+  ok(forvalEnsam(plats('?prov&nat=1&vag=lokal', ''), L) === 'https://exempel.test/spel/?prov&nat=1&vag=lokal#bana=falt&ensam=uppvarmning', 'det som står efter ? står kvar');
+  ok(forvalEnsam(plats('', '#' + N + '&rum=abc123defg'), L) === null && forvalEnsam(plats('', '#' + N + '&rum=abc123defg&gast=1'), L) === null, 'en inbjudan (rum i länken) blir aldrig ensamspel');
+  ok(forvalEnsam(plats('', '#' + N + '&bana=falt&ensam=anfall&niva=svar'), L) === null && forvalEnsam(plats('?ensam=nej', '#' + N), L) === null, 'står valet redan i länken ändras ingenting (ensam=nej betyder duell)');
+  ok(forvalEnsam(plats('', '#' + N + '&bana=by'), L) === 'https://exempel.test/spel/#' + N + '&bana=falt&ensam=uppvarmning', 'en bana i länken byts mot uppdragets bana');
+  sparaSpelval({ scenario: 'anfall', niva: 'svar' }, L); ok(forvalEnsam(plats('', '#' + N), L) === 'https://exempel.test/spel/#' + N + '&bana=falt&ensam=anfall&niva=svar', 'det senaste valet kommer tillbaka: anfall på svår', forvalEnsam(plats('', '#' + N), L));
+  sparaSpelval(null, L); ok(forvalEnsam(plats('', '#' + N), L) === null && forvalEnsam(plats('', '#' + N + '&bana=falt'), L) === null, 'den som senast valde duellen får duellen');
+  { const v = lasSpelval(L); ok(v && v.lage === 'duell' && v.scenario === 'anfall' && v.niva === 'svar', 'men uppdraget som spelades senast finns kvar, till nästa gång man väljer Spela ensam', JSON.stringify(v)); }
+  ok(lasSpelval(minne()) === null, 'inget sparat ger inget val');
+  sparaSpelval({ scenario: 'uppvarmning', niva: 'latt' }, L); ok(/ensam=uppvarmning&niva=latt$/.test(forvalEnsam(plats('', '#' + N), L)), 'och ensam igen efter nästa val');
+  L = minne(); L.m.set('panorama12:spelval', '{"lage":"ensam","scenario":"__proto__","niva":"constructor"}'); ok(forvalEnsam(plats('', '#' + N), L) === forsta, 'ett sparat val som inte finns ger förvalet');
+  L.m.set('panorama12:spelval', 'inte json'); ok(forvalEnsam(plats('', '#' + N), L) === forsta, 'trasigt sparat val ger förvalet');
+  const stangd = { getItem() { throw new Error('avstängd'); }, setItem() { throw new Error('avstängd'); } }; let kast = false; try { sparaSpelval({ scenario: 'anfall', niva: 'normal' }, stangd); } catch (e) { kast = true; }
+  ok(!kast && forvalEnsam(plats('', '#' + N), stangd) === forsta, 'med lagringen avstängd fungerar sidan ändå, med förvalet');
+  ok(!/panorama12:spelval/.test(forsta) && !JSON.stringify([...L.m]).includes(N), 'nyckeln sparas aldrig bland valen'); }
 
 console.log(fel ? `ENSAM: ${fel} FEL av ${antal}` : `ENSAM: alla ${antal} prov godkända`); process.exit(fel ? 1 : 0);

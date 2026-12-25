@@ -50,6 +50,27 @@ export function ensamlank(val, plats = globalThis.location) {
   return plats.origin + plats.pathname + (fraga.length ? '?' + fraga.join('&') : '') + (efter.length ? '#' + efter.join('&') : '');
 }
 
+// Förvalet på startsidan. Den som öppnar sidan själv (ingen inbjudan i länken) får "Spela ensam" förvalt, med det uppdrag och den
+// svårighet som valdes senast. Den som senast valde duellen får duellen. Valet sparas bara i telefonen (sparaSpelval).
+// Ger adressen som sidan ska ställas om till, eller null när inget ska ändras.  ensam=nej i adressen betyder duell.
+const VALMINNE = 'panorama12:spelval';
+// Det sparade valet: { lage: 'ensam' eller 'duell', scenario, niva }, eller null när inget är sparat. Uppdraget finns kvar också efter en duell.
+export function lasSpelval(lagring = globalThis.localStorage) {
+  let m = null; try { m = JSON.parse(lagring.getItem(VALMINNE) || 'null'); } catch (e) { m = null; }
+  if (!m || typeof m !== 'object') return null;
+  return { lage: m.lage === 'duell' ? 'duell' : 'ensam', scenario: finns(SCENARIER, m.scenario) ? m.scenario : Object.keys(SCENARIER)[0], niva: finns(SVARIGHET, m.niva) ? m.niva : 'normal' };
+}
+// val = { scenario, niva } när man väljer att spela ensam, null när man väljer duellen.
+export function sparaSpelval(val, lagring = globalThis.localStorage) {
+  const forr = val ? null : lasSpelval(lagring), ny = val ? { lage: 'ensam', scenario: val.scenario, niva: val.niva } : { lage: 'duell', ...(forr ? { scenario: forr.scenario, niva: forr.niva } : {}) };
+  try { lagring.setItem(VALMINNE, JSON.stringify(ny)); } catch (e) { /* lagring avstängd: då gäller förvalet nästa gång */ }
+}
+export function forvalEnsam(plats = globalThis.location, lagring = globalThis.localStorage) {
+  if (adressdelar(plats).some(d => /^(ensam|rum|gast)=/.test(d))) return null;                      // valet står redan i länken, eller så är det en inbjudan
+  const m = lasSpelval(lagring); if (m && m.lage === 'duell') return null;
+  return ensamlank(m ? { scenario: m.scenario, niva: m.niva } : { scenario: Object.keys(SCENARIER)[0], niva: 'normal' }, plats);
+}
+
 const mellan = (v, s) => v[0] + (v[1] - v[0]) * s;
 // soldater: från js/soldat.js.  spelare: { P }.  nat: gångnätet.  K: kollisionen.  start: banans startplatser { A, B }.
 // vid(typ, data): 'borjar' | 'fallen' | 'vunnet' | 'forlorat'.  slump: byts i proven mot en som ger samma tal varje gång.

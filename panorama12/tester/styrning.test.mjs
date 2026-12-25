@@ -57,4 +57,10 @@ const kor = (R, s) => { for (let i = 0; i < s * 100; i++) R.uppdatera(0.01); };
   R.ner(2, 100, 200, 62); R.upp(2, 62.07); ok(S.vaxel === 2, 'kort tryck saktar ner även om det behandlas sent');
   R.ner(3, 100, 200, 63); R.upp(3, 63.9); ok(S.vaxel === 0, 'långt tryck utan koll emellan räknas som håll in');
 }
+// Orken slut (S.utanOrk sätts av js/spelare.js): det går att gå, men inte att växla upp till språng
+{ const sagt = [], R = skapaRorelse(typ => sagt.push(typ)), S = R.S, dra = t => { R.ner(1, 100, 400, t); R.flytt(1, 102, 360, t + 0.1); R.upp(1, t + 0.2); };
+  dra(0); dra(1); ok(S.vaxel === 4, 'två drag uppåt ger språng när orken finns');
+  S.vaxel = 3; S.utanOrk = true; sagt.length = 0; dra(2); ok(S.vaxel === 3 && sagt.includes('utan-ork') && !sagt.includes('framat'), 'utan ork: ett drag uppåt ger inget språng, och spelet får veta varför (' + sagt.join(',') + ')');
+  R.stanna(); dra(3); ok(S.vaxel === 3, 'utan ork går det fortfarande att börja gå'); kor(R, 2); ok(nara(S.v, I.gaFart), 'i vanlig gångfart');
+  S.utanOrk = false; dra(6); ok(S.vaxel === 4, 'när orken är tillbaka går det att springa igen'); }
 console.log(fel ? `STYRNING: ${fel} FEL av ${antal}` : `STYRNING: alla ${antal} prov godkända`); process.exit(fel ? 1 : 0);

@@ -37,7 +37,9 @@ if (adress && !NAT) writeFileSync(adressfil, JSON.stringify({ lank: new URL(adre
 
 // ---- paketen ----
 const filer = ['modeller', 'texturer', 'ljud'].flatMap(alla).filter(n => TYPER[extname(n)] && !n.endsWith('.glb.json')).sort().map(las);
-const start = await packa([las('bilder/titel.webp')], nyckel), paket = await packa(filer, nyckel);
+// Startpaketet: titelbilden och figurerna på knapparna. Det är litet och öppnas först, så att startsidan blir klar direkt.
+const SYMBOLER = ['sta', 'kna', 'ligg', 'springer'].map(n => 'bilder/symboler/symbol_' + n + '.png');
+const start = await packa([las('bilder/titel.webp'), ...SYMBOLER.map(n => ({ namn: n, typ: 'image/png', data: new Uint8Array(readFileSync(join(rot, n))) }))], nyckel), paket = await packa(filer, nyckel);
 if ((await oppna(paket, nyckel)).size !== filer.length) throw new Error('Paketet gick inte att öppna igen.');
 const banor = {}, licenser = [];
 for (const d of existsSync(join(rot, 'banor')) ? readdirSync(join(rot, 'banor'), { withFileTypes: true }).filter(d => d.isDirectory()) : []) {
@@ -54,13 +56,17 @@ if (!NAT && /RTCPeerConnection/.test(spel)) throw new Error('Nätbiblioteket fö
 const forst = (await build({ ...gemensamt, entryPoints: [join(rot, 'js/egenlank.js')], legalComments: 'none' })).outputFiles[0].text;
 const css = async f => (await build({ entryPoints: [join(rot, f)], minify: true, charset: 'utf8', target: ['safari15.4', 'chrome100'], write: false, logLevel: 'error' })).outputFiles[0].text;
 let stil = await css('stil.css') + await css('js/delat/gyrobox.css'); stil = en(stil, /url\("?bilder\/titel\.webp"?\)/.exec(stil)[0], 'var(--titel,linear-gradient(#2b3226,#12160f))');
+// Figurerna på knapparna (bilder/symboler) ligger i det låsta startpaketet. På sidan står en genomskinlig mask i deras ställe
+// tills js/egenlank.js har öppnat paketet och lagt in dem.
+let figurer = 0; stil = stil.replace(/url\(["']?bilder\/symboler\/[a-z_]+\.png["']?\)/g, () => { figurer++; return 'linear-gradient(transparent,transparent)'; });
+if (figurer !== SYMBOLER.length || /bilder\/symboler\//.test(stil)) throw new Error('Figurerna i stil.css stämmer inte med startpaketet (' + figurer + ' av ' + SYMBOLER.length + ').');
 
 // ---- sidan ----
 const P12FILER = { start: ['start.bin?v=' + marke(start), start.length], paket: ['paket.bin?v=' + marke(paket), paket.length], banor: Object.fromEntries(Object.entries(banor).map(([n, b]) => [n, ['bana_' + n + '.bin?v=' + marke(b.data), b.data.length]])) };
 let sida = readFileSync(join(rot, 'index.html'), 'utf8');
 sida = en(sida, /<meta name="claude:search"[^>]*>/.exec(sida)[0], '<meta name="robots" content="noindex, nofollow">\n<meta name="referrer" content="no-referrer">\n<link rel="apple-touch-icon" href="ikon.png">\n<link data-gyrobox>');
 sida = en(sida, '<link rel="stylesheet" href="stil.css">', '<style>' + stil + '</style>');
-sida = en(sida, '<script type="module" src="js/huvud.js"></script>', '<script>var P12FILER=' + JSON.stringify(P12FILER) + ';' + forst.replace(/<\/script/gi, '<\\/script') + '</script>\n<script src="spel.js?v=' + marke(spel) + '"></script>');
+sida = en(sida, '<script type="module" src="js/huvud.js"></script>', '<script>var P12FILER=' + JSON.stringify(P12FILER) + ';' + (NAT ? 'var P12NAT=true;' : '') + forst.replace(/<\/script/gi, '<\\/script') + '</script>\n<script src="spel.js?v=' + marke(spel) + '"></script>');
 
 if (existsSync(ut)) rmSync(ut, { recursive: true }); mkdirSync(ut, { recursive: true });
 writeFileSync(join(ut, 'index.html'), sida); writeFileSync(join(ut, 'spel.js'), spel); writeFileSync(join(ut, 'start.bin'), start); writeFileSync(join(ut, 'paket.bin'), paket); writeFileSync(join(ut, 'ikon.png'), readFileSync(join(rot, 'bilder/ikon.png')));

@@ -2,6 +2,7 @@
 // Läser nyckeln ur länken, hämtar det låsta paketet och lämnar över filerna till laddaren (globalThis.P12PAKET).
 import { nyckelUrLank, oppna, hamta, PaketFel } from './paket.js';
 import { lasBana } from './bana.js';
+import { forvalEnsam } from './ensam.js';
 
 const MINNE = 'panorama12:nyckel', filer = globalThis.P12FILER;                // P12FILER fylls i av bygget: { start: [adress, storlek], paket: [adress, storlek], banor: { namn: [adress, storlek] } }
 const paket = globalThis.P12PAKET = { karta: new Map(), andel: 0, vid: () => {}, redo: null, bana: () => Promise.resolve() };
@@ -17,16 +18,23 @@ function visaStopp(kod) {
   s.id = 'stoppsida'; s.setAttribute('role', 'alert'); h.textContent = rubrik; p.textContent = rad; k.type = 'button'; k.className = 'primar'; k.textContent = 'Försök igen'; k.addEventListener('click', () => location.reload());
   s.append(h, p, k); document.body.append(s);
 }
+// Den som öppnar sidan själv (ingen inbjudan i länken) får "Spela ensam" förvalt, med det som valdes senast (js/ensam.js).
+// Adressen ställs om här, innan något har läst banan ur den. P12NAT sätts av bygget när sidan har duell och ensamspel.
+if (globalThis.P12NAT) { const till = forvalEnsam(); if (till) { try { history.replaceState(null, '', till); } catch (e) { /* då blir det duellen, som förut */ } } }
 // Provar nyckeln i länken först, sedan den som sparades vid förra besöket.
 const nycklar = [...new Set([nyckelUrLank(location.hash), nyckelUrLank(minne.las())])].filter(Boolean);
 async function lasUpp(buf) { let fel = new PaketFel('ingen-nyckel'); for (const n of nycklar) { try { const m = await oppna(buf, n); minne.spara(n); return m; } catch (e) { fel = e; } } throw fel; }
 const tillAdresser = m => { for (const [namn, f] of m) paket.karta.set(namn, URL.createObjectURL(new Blob([f.data], { type: f.typ }))); };
 const adress = f => new URL(f, document.baseURI).href;
+// Figurerna på knapparna ligger i startpaketet. De läggs in i sidans stil som data (stil.css använder dem som mask: --symSta och så vidare).
+const SYMBOLER = { sta: '--symSta', kna: '--symKna', ligg: '--symLigg', springer: '--symSpringer' };
+const somData = f => { const u = new Uint8Array(f.data); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return 'url("data:' + f.typ + ';base64,' + btoa(s) + '")'; };
+const laggInFigurer = m => { for (const n in SYMBOLER) { const f = m.get('bilder/symboler/symbol_' + n + '.png'); if (f) document.documentElement.style.setProperty(SYMBOLER[n], somData(f)); } };
 
 if (!nycklar.length) { visaStopp('ingen-nyckel'); paket.redo = new Promise(() => {}); }
 else {
   // Titelbilden ligger i ett eget litet paket, så att startsidan blir klar direkt.
-  hamta(adress(filer.start[0]), filer.start[1]).then(lasUpp).then(m => { tillAdresser(m); document.documentElement.style.setProperty('--titel', 'url("' + paket.karta.get('bilder/titel.webp') + '")'); }).catch(() => { /* sidan fungerar utan bild */ });
+  hamta(adress(filer.start[0]), filer.start[1]).then(lasUpp).then(m => { tillAdresser(m); laggInFigurer(m); document.documentElement.style.setProperty('--titel', 'url("' + paket.karta.get('bilder/titel.webp') + '")'); }).catch(() => { /* sidan fungerar utan bild */ });
   // Hur långt hämtningen har kommit, räknat i byte över spelets paket och banans paket tillsammans.
   const del = { spel: [0, filer.paket[1]], bana: [0, 0] }, rakna = () => { paket.andel = (del.spel[0] * del.spel[1] + del.bana[0] * del.bana[1]) / (del.spel[1] + del.bana[1]); paket.vid(); };
   paket.redo = hamta(adress(filer.paket[0]), filer.paket[1], a => { del.spel[0] = a; rakna(); }).then(lasUpp).then(m => { tillAdresser(m); del.spel[0] = 1; rakna(); });

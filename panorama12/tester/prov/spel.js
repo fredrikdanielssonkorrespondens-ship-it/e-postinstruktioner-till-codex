@@ -9,7 +9,10 @@ const NYCKEL = process.env.P12_NYCKEL || '', skriv = console.log; console.log = 
   const p = await b.newPage({ viewport: { width: spec.w || 844, height: spec.h || 390 }, deviceScaleFactor: spec.dpr || 1, hasTouch: !!spec.touch });
   const logg = []; p.on('console', m => { const t = m.text(); if (!/GPU stall|GL Driver|WebGL: INVALID|Automatic fallback/.test(t)) logg.push(m.type() + ': ' + t.slice(0, 300)); }); p.on('pageerror', e => logg.push('SIDFEL: ' + (e.stack || e.message).slice(0, 600)));
   p.on('requestfailed', r => logg.push('MISSLYCKAD: ' + r.url()));
-  await p.goto(ADRESS + '?prov' + (spec.fraga || '') + (NYCKEL ? '#' + NYCKEL : ''));
+  // Den byggda sidan öppnar "Spela ensam" på Fältet om inget annat står i adressen. Scenerna är skrivna för duellsidans värd (byn, fri rörelse),
+  // så de ber om den uttryckligen. En scen som vill ha ensamspelet skriver ensam=... i sin egen fråga.
+  const fraga = (spec.fraga || '') + (NYCKEL && !/[?&]ensam=/.test(spec.fraga || '') ? '&ensam=nej' : '');
+  await p.goto(ADRESS + '?prov' + fraga + (NYCKEL ? '#' + NYCKEL : ''));
   try { await p.waitForFunction('window.__p12', null, { timeout: 90000 }); } catch (e) { console.log('BYGGET BLEV INTE KLART'); console.log(logg.join('\n')); await p.screenshot({ path: ut + '/fel.png' }); await b.close(); process.exit(1); }
   await p.evaluate(() => { window.__p12.starta(); });
   for (const s of spec.steg) {

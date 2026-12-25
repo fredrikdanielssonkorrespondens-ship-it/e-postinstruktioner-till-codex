@@ -19,7 +19,7 @@ const vanta = ms => new Promise(r => setTimeout(r, ms));
   // Den direkta vägen provas med var sin lagring, som två telefoner. Den lokala vägen kräver samma lagring, och då tvingas gästrollen.
   const direkt = sort !== 'lokal', sammanhangB = direkt ? await b.newContext({ viewport: { width: 393, height: 739 }, deviceScaleFactor: 1 }) : sammanhang;
   const logg = [], ny = async (namn, adress, sam = namn === 'B' ? sammanhangB : sammanhang) => { const p = await sam.newPage(); p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/GPU stall|GL Driver|WebGL: INVALID|Automatic fallback|favicon/.test(t)) logg.push(namn + ' ' + m.type() + ': ' + t.slice(0, 260)); }); p.on('pageerror', e => logg.push(namn + ' SIDFEL: ' + (e.stack || e.message).slice(0, 400))); await p.goto(adress); await p.waitForFunction('window.__p12', null, { timeout: 120000 }); return p; };
-  const fraga = '?prov&nat=1' + (direkt ? '&natserver=' + MOTE : '&vag=lokal') + (FEL ? '&natfel=' + FEL : '');
+  const fraga = '?prov&nat=1&ensam=nej' + (direkt ? '&natserver=' + MOTE : '&vag=lokal') + (FEL ? '&natfel=' + FEL : '');
   const A = await ny('A', ADRESS + fraga + (NYCKEL ? '#' + NYCKEL : '')), lank = await A.evaluate(() => window.__p12.natspel.lank());
   ok((NYCKEL ? lank.endsWith('#' + NYCKEL + '&rum=' + lank.slice(-10)) : true) && /[#&]rum=[a-z0-9]{10}$/.test(lank), 'värden får en länk med rumskod att skicka' + (NYCKEL ? ', med nyckeln i' : ''), lank.replace(/^.*\//, ''));
   const B = await ny('B', lank + (direkt ? '' : '&gast=1'));

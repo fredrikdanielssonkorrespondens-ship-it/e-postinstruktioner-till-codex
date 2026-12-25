@@ -26,10 +26,10 @@ export function vridning(dx, fingerfart, bredd, hojd, gangfart) {
 export const VRID_MAX = 175;          // ett enda drag vrider aldrig mer än så här många grader
 
 export function skapaRorelse(vidHandelse = () => {}) {
-  const S = { stallning: 'sta', vaxel: 0, back: false, sida: 0, sidaSnabb: false, vridDx: 0, vridDy: 0, vridFart: 0, v: 0, vs: 0, paus: 0 };
+  const S = { stallning: 'sta', vaxel: 0, back: false, utanOrk: false, sida: 0, sidaSnabb: false, vridDx: 0, vridDy: 0, vridFart: 0, v: 0, vs: 0, paus: 0 };
   const fingrar = new Map(); let yttre = 0, kantTryck = { kant: 0, t: -9 };                  // yttre = sidsteg från tangenterna (A och D)
   const sag = (typ) => vidHandelse(typ, S);
-  function framat() { if (S.back) { S.back = false; S.vaxel = normalVaxel(S.stallning); } else if (S.stallning === 'sta' && S.vaxel >= 3) S.vaxel = 4; else S.vaxel = normalVaxel(S.stallning); sag('framat'); }
+  function framat() { if (S.back) { S.back = false; S.vaxel = normalVaxel(S.stallning); } else if (S.stallning === 'sta' && S.vaxel >= 3) { if (S.utanOrk) { S.vaxel = 3; sag('utan-ork'); return; } S.vaxel = 4; } else S.vaxel = normalVaxel(S.stallning); sag('framat'); }
   function sakta() { if (S.back) { S.back = false; S.vaxel = 0; sag('stanna'); return; } if (S.vaxel > 1) { S.vaxel--; sag('sakta'); } else sag('sakta-botten'); }
   function stanna() { S.vaxel = 0; S.back = false; sag('stanna'); }
   function bakat() { S.back = true; S.vaxel = 0; sag('backa'); }

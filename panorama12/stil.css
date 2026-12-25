@@ -33,7 +33,10 @@ button { font: inherit; color: inherit; touch-action: none; cursor: pointer; }
 #eld { grid-area: eld; align-self: center; } #sikta { grid-area: sikta; } #ladda { grid-area: ladda; } #granat { grid-area: granat; } #andas { grid-area: andas; }
 #knapparV { position: absolute; left: calc(var(--sv) + 12px); bottom: calc(var(--sb) + 14px); display: grid; grid-template-columns: var(--k) var(--k); grid-template-areas: "sta ." "kna ." "ligg stopp"; gap: 8px; }
 /* Ställningsknapparna: fyllda figurer som syns i tumstorlek. Den valda är gul, lite större och har ljus kant. */
-.rund.figur svg { width: 60%; height: 60%; fill: currentColor; stroke: none; } .rund.figur circle { fill: currentColor; stroke: none; } #ligg svg { width: 80%; height: 80%; } #sta svg { width: 68%; height: 68%; }
+/* Figurerna för stå, knä, ligg och ork: egna bilder av spelets soldat, vita på genomskinligt. De används som mask, så att figuren får knappens färg.
+   På sidan med egen länk ligger bilderna i det låsta startpaketet: bygget sätter en genomskinlig mask här, och js/egenlank.js lägger in de riktiga. */
+:root { --symSta: url("bilder/symboler/symbol_sta.png"); --symKna: url("bilder/symboler/symbol_kna.png"); --symLigg: url("bilder/symboler/symbol_ligg.png"); --symSpringer: url("bilder/symboler/symbol_springer.png"); }
+.rund.figur .sym { width: 76%; height: 76%; background: currentColor; -webkit-mask: var(--sym) center / contain no-repeat; mask: var(--sym) center / contain no-repeat; } #sta { --sym: var(--symSta); } #kna { --sym: var(--symKna); } #ligg { --sym: var(--symLigg); }
 .rund.figur { color: rgba(242, 242, 232, 0.86); } .rund.figur.pa { background: var(--gul); color: var(--mork); border-color: #fff; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35), 0 0 10px rgba(224, 241, 164, 0.55); transform: scale(1.1); }
 /* Uppe till vänster finns bara Nollställ. Gyrolådans mätare är dold; känsligheten nås i menyn under Gyrokontroll. */
 .gyrobox-rot .gyrobox-chip { display: none; } .gyrobox-rot .gyrobox-noll { position: static; min-height: 32px; padding: 5px 13px; font-size: 13px; }
@@ -47,9 +50,17 @@ button { font: inherit; color: inherit; touch-action: none; cursor: pointer; }
 #hud.kantvisa .kant::before { animation: kantVisa 3.6s ease-out 1; } @keyframes kantVisa { 0%, 100% { opacity: 0; } 12%, 68% { opacity: 0.9; } }
 #gyroav { min-height: 30px; padding: 5px 11px; border-radius: 10px; border: 1px solid var(--gul); background: rgba(18, 24, 22, 0.9); color: var(--gul); font-size: 12px; font-weight: 650; touch-action: manipulation; }
 
-#lage { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 7px; align-items: baseline; padding: 4px 10px; border-radius: 10px; background: var(--glas); font-size: 12px; }
-#lageOrk.lag { color: #ffb09a !important; } #karta.stor { top: calc(var(--st) + 54px); left: calc(var(--sv) + 3vw); width: min(calc(100vw - var(--sv) - var(--sh) - 6vw), calc((100vh - var(--st) - var(--sb) - 70px) / var(--kartform, 1.6))); height: min(calc(100vh - var(--st) - var(--sb) - 70px), calc((100vw - var(--sv) - var(--sh) - 6vw) * var(--kartform, 1.6))); z-index: 6; opacity: 0.97; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.55); }
-#lage b { font-weight: 600; } #lage span { color: var(--dov); } #lage i { font-style: normal; color: var(--mork); background: var(--gul); border-radius: 7px; padding: 0 6px; font-size: 11px; }
+#lage { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 7px; align-items: baseline; padding: 5px 10px 7px; border-radius: 10px; background: var(--glas); font-size: 13px; }
+/* Farten i procent och orken ska gå att läsa i en blick: stora siffror, och en stapel som blir gul och sedan röd. */
+#lage #lageProcent, #lage #lageOrk { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; } #lageProcent:empty { display: none; }
+#ork { flex-basis: 100%; display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 4px; color: #dfeab4; } #lage #lageOrk { min-width: 46px; text-align: right; }
+#orkNamn { font-size: 12px; color: var(--dov); } #orkSym { width: 17px; height: 17px; background: currentColor; -webkit-mask: var(--symSpringer) center / contain no-repeat; mask: var(--symSpringer) center / contain no-repeat; }
+#orkStapel { position: relative; width: 58px; height: 10px; border-radius: 5px; background: rgba(255, 255, 255, 0.18); overflow: hidden; } #orkStapel span { display: block; width: 100%; height: 100%; background: currentColor; transform-origin: 0 50%; }
+#ork.mellan { color: #f2c860; } #ork.lag, #ork.slut { color: #ff8a70; } #ork.slut #orkSym { opacity: 0.45; }
+/* Orken är slut: ett vitt streck visar hur långt den måste hämta sig innan det går att springa igen. */
+#ork.slut #orkStapel::after { content: ""; position: absolute; top: 0; bottom: 0; left: var(--orkTillbaka, 30%); width: 2px; background: #fff; }
+#karta.stor { top: calc(var(--st) + 54px); left: calc(var(--sv) + 3vw); width: min(calc(100vw - var(--sv) - var(--sh) - 6vw), calc((100vh - var(--st) - var(--sb) - 70px) / var(--kartform, 1.6))); height: min(calc(100vh - var(--st) - var(--sb) - 70px), calc((100vw - var(--sv) - var(--sh) - 6vw) * var(--kartform, 1.6))); z-index: 6; opacity: 0.97; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.55); }
+#lage b { font-weight: 600; } #lageFart { color: var(--dov); } #stod { font-style: normal; color: var(--mork); background: var(--gul); border-radius: 7px; padding: 0 6px; font-size: 11px; }
 #halsa, #luft { width: 100%; max-width: 150px; height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
 #halsa i { display: block; height: 100%; width: 100%; background: var(--rod); }
 #luft i { display: block; height: 100%; width: 100%; background: #9fd0e6; }
