@@ -5,7 +5,7 @@ Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik h
 
 ## Provversion 3 – nya soldater och små ändringar efter telefonprovet
 
-Byggt 25 december 2026. Ligger på samma provlänk som förut. **Version 7 och Duell 1 är orörda.**
+Byggt och utlagt 25 december 2026 (kod: `main` 9c952e6, sidan: `gh-pages` c40b33f, bara mappen `panorama12/prov/`). Ligger på samma provlänk som förut. **Version 7 och Duell 1 är orörda** (kontrollsummorna på den levande sidan är desamma som före).
 Fredrik har provat provversion 2 på sin iPhone (Fältet, telefonen upprätt) och lämnat kommentarerna 39–47. Här ligger svaren på 39 och 40,
 de nya soldaterna, de nya figurerna på knapparna och att länken öppnar "Spela ensam". Resten står under "Väntar".
 
@@ -27,10 +27,15 @@ de nya soldaterna, de nya figurerna på knapparna och att länken öppnar "Spela
 - **Namnet på utgåvan syns.** Överst på startsidan står "Spela ensam · provversion 3", och samma namn står i menyn. Står det något annat har telefonen kvar den gamla sidan: ladda om.
 - **Prov:** 16 provsviter med 960 kontroller, byns 19 scener, tio scener för Spela ensam, siktet och Fältet, startsidan stående och liggande
   (27 kontroller var), fem dueller mellan två fönster, minnesvakten och avbrottsprovet (31 kontroller). Inga fel.
+- **Den byggda sidan** (exakt de filer som ligger ute): tio scener, startsidan stående och liggande (27 kontroller var), två dueller genom
+  en mötesplats på den egna datorn (Fältet och byn) och minnesvakten. Inga fel. Ett kontrollbygge från den sparade koden gav samma filer, byte för byte.
+- **Den levande länken** öppnad som en telefon gör, utan provkrokar: startsidan visar "Spela ensam · provversion 3", Starta ger genomgången,
+  och efter Hoppa över är man i Uppvärmning på Fältet efter 24 sekunder. Figurerna på knapparna kommer fram ur det låsta paketet. Inga fel i konsolen.
 
 ### FUNGERAR INTE eller är svagt
-- **Orken ändrar den dolda regeln lite.** Det går inte längre att springa en hel minut. I provet blev medelfarten 2,6 m/s i stället för 3,6,
-  och fienden hann rikta in sig till 0,73 av 1 (förut 0). Ingen träff på 60 sekunder i provet, men marginalen är mindre.
+- **Orken ändrar den dolda regeln lite.** Det går inte längre att springa en hel minut. I proven blev medelfarten 2,6 m/s i stället för 3,6,
+  och fienden hann rikta in sig till 0,73–0,78 av 1 (förut 0). I ett prov ingen träff på 60 sekunder, i ett annat en träff efter 48 sekunder.
+- **Beskedet kan ligga över rutan "Gyro av" i högst en halv sekund** precis när spelet startar med telefonen upprätt. Sedan flyttar det sig. Rättas i nästa version.
 - **Många trianglar nära soldater i byn:** 325 000–437 000 på de tyngsta platserna. Det är över byggmetodens startvärde 300 000,
   men cirka 47 000 färre än med den gamla soldaten på samma plats. Antalet ritanrop är detsamma (ett till, för skuggfläckarna).
 - **Soldaternas fingrar är enkla.** Greppet sitter rätt, men på mycket nära håll syns att fingrarna inte är formade en och en.
