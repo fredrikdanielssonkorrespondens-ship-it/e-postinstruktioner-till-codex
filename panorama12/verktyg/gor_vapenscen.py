@@ -11,7 +11,7 @@ assert len(vapen) >= 6, vapen
 
 FORST = ("G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; G.I.fiendeTraff = 0; G.bana('t'); G.stega(60);"
          " window.klar = async () => { for (let i = 0; i < 40 && !G.vapen.T.kanSkjuta; i++) { await G.vapen.nya.vantaKlar(); G.stega(20); } };"
-         " window.v = async id => { if (G.vapen.T.sikta) { G.handling('sikta'); G.stega(40); } G.valjVapen(id); G.stega(20); await klar(); G.stega(60); };")
+         " window.v = async id => { if (G.vapen.T.sikta) { G.handling('sikta'); G.stega(40); } if (G.hamtaOchValj) await G.hamtaOchValj(id); else G.valjVapen(id); G.stega(20); await klar(); G.stega(60); };")
 
 def steg_for(nr, vid):
     n = '%02d_%s' % (nr, vid)

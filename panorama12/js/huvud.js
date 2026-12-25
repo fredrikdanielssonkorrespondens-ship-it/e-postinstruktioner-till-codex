@@ -422,10 +422,10 @@ function bytTill(id, sagNamn) { if (vapen.valj(id) || sagNamn) hud.besked(VAPEN[
 async function valjVapen(id) {
   if (!VAPEN[id] || !vapen) return false; const f = nyaFiler || await nyaVapen.catch(() => ({}));
   if (!f.hamta || f.iMinnet(id)) { vapenPaVag = ''; return bytTill(id); }       // filerna finns redan här
-  vapenPaVag = id; hud.vapenStatus('Hämtar vapnet …', true); if (lage === 'spel') hud.besked('Hämtar vapnet …', 20);
+  vapenPaVag = id; hud.vapenStatus(id, 'Hämtar vapnet …'); if (lage === 'spel') hud.besked('Hämtar vapnet …', 20);
   const gick = await f.hamta(id); if (vapenPaVag !== id) return null;
   vapenPaVag = ''; if (gick) return bytTill(id, true);
-  hud.vapenStatus('Gick inte att hämta. Försök igen.', false); if (lage === 'spel') hud.besked('Vapnet gick inte att hämta. Kontrollera nätet och försök igen.', 4); return false;
+  hud.vapenStatus(id, 'Gick inte att hämta. Tryck igen.'); if (lage === 'spel') hud.besked('Vapnet gick inte att hämta. Kontrollera nätet och försök igen.', 4); return false;
 }
 function bytBana(namn) { if (faglar) faglar.nollstall(); soldater.lugna(); varld.bytOmrade(namn); spelare.tillOmrade(namn); vapen.nollstall(); kastLas = 0; sving.avbryt(); blick.las(false, false); granater.rensa(); hud.rensaKikare(); }
 function borjaOm() { soldater.nollstall(); uppdrag.nollstall(); varld.forrad.satt(true); forsenat = []; P.bas = NAT.pa ? natStart() : null; bytBana(P.omrade); hud.besked('Börjar om.', 1.6); }

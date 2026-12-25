@@ -1,14 +1,14 @@
 // Panorama 12 – det som ligger ovanpå spelbilden: knappar, besked, målkikare, rattarnas tryckytor och menyn.
 // Regeln är ren spelbild: små knappar, allt annat bakom menyknappen.
 import { skapaVapenmeny, FAKTA } from './vapenmeny.js';
-import { skapaPulslinje, pulsfarg } from './livruta.js';
+import { skapaHjarta } from './livruta.js';
 import { I, SCHEMA, satt, aterstall, textVarde } from './installningar.js';
 
 const HJALP = [
   ['Dra uppåt', 'Gå framåt. Dra en gång till för att springa.'], ['Kort tryck', 'Sakta ner ett steg. Tryck igen för ännu saktare.'], ['Håll in', 'Stanna.'], ['Dra neråt', 'Backa långsamt. Går du framåt bromsar du först.'],
   ['Dra åt sidan', 'Vrid kroppen. Drar du snabbt vrider du dig mer: nästan helt om när du står still, bara lite när du springer. För samma finger uppåt eller neråt för att titta upp eller ner.'], ['Håll vid kanten', 'Sidsteg. Håll fingret längst ut till vänster eller höger. Du går åt sidan tills du släpper. Tryck två gånger och håll för att gå snabbare.'], ['Stopp', 'Knappen nere till vänster stannar dig direkt.'],
   ['Luta telefonen', 'Sikta. Utan gyro siktar du med fingret till höger om mitten.'], ['Stå, knä, ligg', 'De tre figurerna nere till vänster. Den gula är vald. Liggande kryper du i tre farter.'], ['Uppdragen', 'Gula rutor på kartan. Kulsprutan vid kyrkan, ammunitionen på gården (granat eller fyra skott) och fienderna på gården. Ordningen väljer du själv.'],
-  ['Sikta', 'Lyfter geväret till ögat.'], ['Ratten på siktet', 'Dra uppåt på ratten för att zooma in. Dra neråt för att zooma ut. Bara bilden i siktet förstoras.'], ['Bara siktet', 'Med kikarsikte: tryck på siktet medan du siktar, så fyller det skärmen. Tryck igen för att gå tillbaka.'], ['Byt vapen', 'Tryck på knappen med vapnet nere till vänster. Där ser du alla vapen med bild och data. Med kulspruta och kulsprutepistol håller du in skjutknappen.'], ['Ladda om', 'Sker av sig självt när magasinet är tomt. Vill du ladda tidigare trycker du på ammunitionen uppe till höger.'], ['Kartan', 'Den röda pilen är du och pekar dit kroppen pekar. Tryck på kartan för att göra den stor och se hela banan. Tryck igen för att fälla ner den.'], ['Hälsa, ork och fart', 'Rutan uppe till höger. Hjärtat visar hälsan, och pulsen går fortare när du är trött eller skadad. Löparen visar hur mycket ork du har kvar. Orken tar slut när du springer och kommer tillbaka när du vilar. Trött skytt skakar mer.'], ['Håll andan', 'Stadigare sikte i några sekunder.'],
+  ['Sikta', 'Lyfter geväret till ögat.'], ['Ratten på siktet', 'Dra uppåt på ratten för att zooma in. Dra neråt för att zooma ut. Bara bilden i siktet förstoras.'], ['Bara siktet', 'Med kikarsikte: tryck på siktet medan du siktar, så fyller det skärmen. Tryck igen för att gå tillbaka.'], ['Byt vapen', 'Tryck på knappen med vapnet nere till vänster. Där ligger alla vapen på hyllor med data under. Tryck på det du vill ha. Med kulspruta och kulsprutepistol håller du in skjutknappen.'], ['Ladda om', 'Sker av sig självt när magasinet är tomt. Vill du ladda tidigare trycker du på ammunitionen uppe till höger.'], ['Kartan', 'Den röda pilen är du och pekar dit kroppen pekar. Tryck på kartan för att göra den stor och se hela banan. Tryck igen för att fälla ner den.'], ['Hälsa och ork', 'Rutan uppe till höger. Hjärtat visar hälsan: det töms när du blir träffad och slår fortare när du är trött eller skadad. Siffran är orken du har kvar. Orken tar slut när du springer och kommer tillbaka när du vilar. Trött skytt skakar mer.'], ['Håll andan', 'Stadigare sikte i några sekunder.'],
   ['Stöd', 'Stående skakar siktet lite, på knä mindre och liggande inte alls. Med geväret mot en mur blir det stadigare. Kulsprutan skakar mycket om du står.'], ['Granat', 'Tryck på Granat. Skjutknappen blir en granat. Håll in den, sving telefonens övre del bakåt och sedan framåt, och släpp. Längre bakåt och snabbare framåt ger längre kast. Lutningen när du släpper avgör höjden. Tryck på granaten igen för att ångra. Utan gyro: håll in och sikta med bågen.'], ['Nollställ gyro', 'Uppe till vänster. Håll telefonen som du vill ha den och tryck. Är gyrot av sätts det på med samma knapp.'], ['Gyrokontroll', 'I menyn. Visar varför gyrot fungerar eller inte, låter dig prova igen och ändra känsligheten.'],
   ['Dator', 'W/S fart, A/D sidsteg, mellanslag stanna, C ner, X upp, F sikta, R ladda, G granat, Skift håll andan. Musen siktar och skjuter.']
 ];
@@ -69,17 +69,16 @@ export function skapaHud(o) {
   // ---- skada och blixt ----
   let skadaK = 0, blixtK = 0; const skadaEl = $('skada'), blixtEl = $('blixt');
   function skada(k) { skadaK = Math.max(skadaK, k); } function blixt(k) { blixtK = Math.max(blixtK, k); }
-  const puls = skapaPulslinje($('pulslinje'), $('hjarta'));
+  const hjarta = skapaHjarta($('hjarta'));
   function uppdatera(dt, s) {
-    puls.uppdatera(dt, s);
+    hjarta.uppdatera(dt, s);
     if (beskedT > 0) { beskedT -= dt; if (beskedT <= 0) bEl.classList.remove('syns'); else if ((beskedLagt -= dt) <= 0) laggBesked(); }
     if (kikT > 0) { kikT -= dt; if (kikT <= 0) kik.hidden = true; }
     skadaK = Math.max(s.halsa < 45 ? (45 - s.halsa) / 90 : 0, skadaK - dt * 1.2); satt1('sk', Math.round(skadaK * 40), v => { skadaEl.style.opacity = (v / 40).toFixed(3); });
     blixtK = Math.max(0, blixtK - dt * 3.5); satt1('bl', Math.round(blixtK * 40), v => { blixtEl.style.opacity = (v / 40).toFixed(3); });
     satt1('st', s.stallning, v => { for (const st of ['sta', 'kna', 'ligg']) { $(st).classList.toggle('pa', st === v); $(st).setAttribute('aria-pressed', st === v); } });
-    satt1('fn', s.fartnamn + '|' + (s.fart || 0), () => { $('lageFart').textContent = s.fartnamn; $('lageProcent').textContent = s.fart > 0 ? `${s.fart} %` : ''; }); satt1('ork', s.ork + '|' + !!s.orkSlut, () => { const el = $('ork'), v = s.ork; if (v === undefined) { el.hidden = true; return; } el.hidden = false; $('lageOrk').textContent = `${v} %`; $('orkStapel').firstElementChild.style.transform = `scaleX(${v / 100})`;
-      el.className = s.orkSlut ? 'slut' : v <= 30 ? 'lag' : v <= 55 ? 'mellan' : ''; el.style.setProperty('--orkTillbaka', I.orkTillbaka + '%'); el.setAttribute('aria-label', s.orkSlut ? `Orken är slut: ${v} procent` : `Ork ${v} procent`); }); satt1('kv', s.sida < 0, v => { $('kantV').classList.toggle('pa', v); }); satt1('kh', s.sida > 0, v => { $('kantH').classList.toggle('pa', v); }); satt1('stod', s.stod, v => { $('stod').hidden = !v; });
-    satt1('ha', Math.round(s.halsa), v => { $('lageHalsa').textContent = `${v} %`; $('liv').style.color = pulsfarg(v); $('liv').setAttribute('aria-label', `Hälsa ${v} procent`); });
+    satt1('ork', s.ork + '|' + !!s.orkSlut, () => { const el = $('ork'), v = s.ork; if (v === undefined) { el.hidden = true; return; } el.hidden = false; $('lageOrk').textContent = `${v} %`;
+      el.className = s.orkSlut ? 'slut' : v <= 30 ? 'lag' : v <= 55 ? 'mellan' : ''; el.setAttribute('aria-label', s.orkSlut ? `Orken är slut: ${v} procent` : `Ork ${v} procent`); }); satt1('kv', s.sida < 0, v => { $('kantV').classList.toggle('pa', v); }); satt1('kh', s.sida > 0, v => { $('kantH').classList.toggle('pa', v); }); satt1('stod', s.stod, v => { $('stod').hidden = !v; });
     satt1('lu', s.ads > 0.5 ? Math.round(s.luft * 50) : -1, v => { $('luft').hidden = v < 0 || v >= 50; if (v >= 0) $('luft').firstElementChild.style.width = v * 2 + '%'; });
     satt1('sko', s.skott, v => { $('ammoSkott').textContent = v; $('ammo').classList.toggle('tomt', v === 0); }); satt1('kla', s.klamrar * s.mag, v => { $('ammoKlamrar').textContent = v; });
     satt1('gr', s.granater, v => { $('granatAntal').textContent = v; $('granat').classList.toggle('av', v <= 0); });
@@ -98,7 +97,7 @@ export function skapaHud(o) {
   let vapenmeny = null, valt = I.vapen;
   function valtVapen(id) { valt = id; if (!vapenmeny || !FAKTA[id]) return; vapenmeny.vald(id); $('vapenknapp').innerHTML = vapenmeny.mask(id) + `<small>${FAKTA[id].kort}</small>`; $('sikta').classList.toggle('oppet', !FAKTA[id].zoom); }
   // Texten på menyns knapp medan ett vapen hämtas, eller när det inte gick (se valjVapen i huvud.js).
-  function vapenStatus(text, las) { if (vapenmeny) vapenmeny.status(text, las); }
+  function vapenStatus(id, text) { if (vapenmeny) vapenmeny.status(id, text); }
   function bilder(adress) { if (vapenmeny) return; vapenmeny = skapaVapenmeny($('vapenlista'), adress); for (const [k, f] of [['--bGranat', 'granat'], ['--bSikte', 'sikte']]) document.documentElement.style.setProperty(k, `url("${adress('texturer/vapenmeny/' + f + '.webp')}")`); valtVapen(valt); }
   function del(namn) { for (const k in delar) delar[k].hidden = k !== namn; }
   function byggInst() {
@@ -113,9 +112,10 @@ export function skapaHud(o) {
     }
   }
   $('hjalplista').innerHTML = HJALP.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
-  meny.addEventListener('click', e => { const b = e.target.closest('button[data-g]'); if (!b) return; const g = b.dataset.g;
-    if (g === 'installningar') { byggInst(); del('inst'); } else if (g === 'hjalp') del('hjalp'); else if (g === 'vapen') { if (vapenmeny) vapenmeny.oppna(); del('vapen'); } else if (g === 'gyro') { del('gyro'); vid('meny:gyro'); } else if (g === 'nat') { del('nat'); vid('meny:nat'); } else if (g === 'tillbaka') del('huvud'); else if (g === 'aterstall') { aterstall(); byggInst(); vid('installning', null); } else vid('meny:' + g); });
-  function oppnaMeny(info = {}) { if (info.del === 'vapen' && vapenmeny) vapenmeny.oppna(); del(delar[info.del] ? info.del : 'huvud'); $('menyBana').textContent = info.omrade === 't' ? 'Till Normandie' : 'Till testbanan'; $('menyfot').textContent = info.fot || ''; meny.hidden = false; }
+  let menyTid = 0;                       // trycket som öppnade menyn får inte också träffa en knapp i den
+  meny.addEventListener('click', e => { const b = e.target.closest('button[data-g]'); if (!b || performance.now() - menyTid < 350) return; const g = b.dataset.g;
+    if (g === 'installningar') { byggInst(); del('inst'); } else if (g === 'hjalp') del('hjalp'); else if (g === 'vapen') { if (vapenmeny) vapenmeny.oppna(); del('vapen'); if (vapenmeny) vapenmeny.visaVald(); } else if (g === 'gyro') { del('gyro'); vid('meny:gyro'); } else if (g === 'nat') { del('nat'); vid('meny:nat'); } else if (g === 'tillbaka') del('huvud'); else if (g === 'aterstall') { aterstall(); byggInst(); vid('installning', null); } else vid('meny:' + g); });
+  function oppnaMeny(info = {}) { menyTid = performance.now(); if (info.del === 'vapen' && vapenmeny) vapenmeny.oppna(); del(delar[info.del] ? info.del : 'huvud'); $('menyBana').textContent = info.omrade === 't' ? 'Till Normandie' : 'Till testbanan'; $('menyfot').textContent = info.fot || ''; meny.hidden = false; if (info.del === 'vapen' && vapenmeny) vapenmeny.visaVald(); }
   function stangMeny() { meny.hidden = true; }
   // ---- gyrokontroll: ett råd överst och en rad per steg, så att man ser var det tar stopp ----
   function gyro(d) {

@@ -62,7 +62,7 @@ const LAGEN = {
   console.log(namn, '| skärmvinkel', skarm, '| text under startknappen:', await txt('startfot')); await bild('1_start');
   if (L.rorelser) await hall(0, 0);
   const startaSpelet = async () => { await p.tap('#starta'); try { await p.waitForFunction(() => window.__p12 && !document.getElementById('hud').hidden, null, { timeout: 110000 }); } catch (e) { console.log('SPELET STARTADE INTE'); } await vanta(1800); };
-  const spel = () => p.evaluate(() => { const G = window.__p12, S = G.R.S, P = G.spelare.P, B = G.blick.B; return { vaxel: S.vaxel, back: S.back, sida: S.sida, v: +S.v.toFixed(2), vs: +S.vs.toFixed(3), x: +P.x.toFixed(2), z: +P.z.toFixed(2), yaw: +(B.yaw * 180 / Math.PI).toFixed(2), pitch: +(B.pitch * 180 / Math.PI).toFixed(2), gyro: B.gyro, lage: document.getElementById('lageFart').textContent, kantV: document.getElementById('kantV').classList.contains('pa'), kantH: document.getElementById('kantH').classList.contains('pa') }; });
+  const spel = () => p.evaluate(() => { const G = window.__p12, S = G.R.S, P = G.spelare.P, B = G.blick.B; return { vaxel: S.vaxel, back: S.back, sida: S.sida, v: +S.v.toFixed(2), vs: +S.vs.toFixed(3), x: +P.x.toFixed(2), z: +P.z.toFixed(2), yaw: +(B.yaw * 180 / Math.PI).toFixed(2), pitch: +(B.pitch * 180 / Math.PI).toFixed(2), gyro: B.gyro, lage: 'ork ' + document.getElementById('lageOrk').textContent, kantV: document.getElementById('kantV').classList.contains('pa'), kantH: document.getElementById('kantH').classList.contains('pa') }; });
 
   if (namn === 'forsta' || namn === 'nej') {
     await p.tap('#starta'); await vanta(900); console.log('efter Starta:', JSON.stringify(await m()), '| knappen:', await txt('starta'), '| avstängd:', await p.evaluate(() => document.getElementById('starta').disabled), '| text:', await txt('startfot')); await bild('2_efter_starta');
@@ -112,7 +112,7 @@ const LAGEN = {
     await T('touchStart', [[800, 150]]); await vanta(2600); const s3 = await spel(); await bild('5_sidsteg_hoger'); await T('touchEnd', []); await vanta(900); const s4 = await spel();
     console.log('höger kant, hålls:', JSON.stringify({ sida: s3.sida, vs: s3.vs, lage: s3.lage, kantH: s3.kantH, flyttad: +Math.hypot(s3.x - s2.x, s3.z - s2.z).toFixed(3) }), '| släppt:', JSON.stringify({ sida: s4.sida, vs: s4.vs }));
     // precis innanför och utanför zonens gräns
-    await T('touchStart', [[140, 150]]); await vanta(300); const g1 = await spel(); await T('touchEnd', []); await vanta(300); await T('touchStart', [[150, 150]]); await vanta(120); const g2 = await spel(); await T('touchEnd', []); await vanta(700);
+    await T('touchStart', [[140, 185]]); await vanta(300); const g1 = await spel(); await T('touchEnd', []); await vanta(300); await T('touchStart', [[150, 185]]); await vanta(120); const g2 = await spel(); await T('touchEnd', []); await vanta(700);
     console.log('gränsen: x=140 ger sidsteg', g1.sida, '| x=150 ger sidsteg', g2.sida, '(kort tryck i mitten, växel', (await spel()).vaxel + ')');
     // gå framåt med ett drag i mitten, och stanna med stoppknappen
     await dra(400, 260, 400, 160); await vanta(2500); const f1 = await spel(); await p.tap('#stopp'); await vanta(1500); const f2 = await spel(); console.log('drag uppåt i mitten:', JSON.stringify({ vaxel: f1.vaxel, v: f1.v, lage: f1.lage }), '| efter Stopp:', JSON.stringify({ vaxel: f2.vaxel, v: f2.v, lage: f2.lage }));

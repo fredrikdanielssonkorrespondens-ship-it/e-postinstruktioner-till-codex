@@ -1,5 +1,5 @@
 {
- "forklaring": "Knapparna, livrutan och vapenmenyn i telefonstorlek: vapenknappen öppnar menyn, ett vapen väljs i menyn, omladdningen sker av sig själv, och bilder av varje läge.",
+ "forklaring": "Knapparna, livrutan och vapenhyllan i telefonstorlek: vapenknappen öppnar hyllorna, ett tryck på en hylla tar vapnet, omladdningen sker av sig själv, och bilder av varje läge.",
  "fraga": "&nat=1&vag=lokal&bana=falt&ensam=uppvarmning",
  "w": 393,
  "h": 739,
@@ -8,27 +8,32 @@
  "steg": [
   {
    "namn": "start",
-   "gor": "G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; window.klar = async () => { for (let i = 0; i < 40 && !G.vapen.T.kanSkjuta; i++) { await G.vapen.nya.vantaKlar(); G.stega(20); } }; G.stega(90); await klar(); return { vapen: G.vapen.id, lage: document.getElementById('meny').hidden ? 'spel' : 'meny', knapp: document.getElementById('vapenknapp').textContent, ladda: getComputedStyle(document.getElementById('ladda')).display, gyroav: !!document.getElementById('gyroav'), uppdrag: document.getElementById('uppdrag').textContent };",
+   "gor": "G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; window.klar = async () => { for (let i = 0; i < 40 && !G.vapen.T.kanSkjuta; i++) { await G.vapen.nya.vantaKlar(); G.stega(20); } }; G.stega(90); await klar(); return { vapen: G.vapen.id, lage: document.getElementById('meny').hidden ? 'spel' : 'meny', knapp: document.getElementById('vapenknapp').textContent, ladda: getComputedStyle(document.getElementById('ladda')).display, gyroav: !!document.getElementById('gyroav'), uppdrag: document.getElementById('uppdrag').textContent, hjarta: document.getElementById('hjarta').getAttribute('aria-label'), ork: document.getElementById('lageOrk').textContent, livruta: (r => [Math.round(r.width), Math.round(r.height)])(document.getElementById('lage').getBoundingClientRect()) };",
    "kor": 2,
    "bild": "01_spelbild"
   },
   {
-   "namn": "vapenknappen öppnar menyn",
-   "gor": "const k = document.getElementById('vapenknapp'), r = k.getBoundingClientRect(); for (const t of ['pointerdown', 'pointerup']) k.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 7, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); await new Promise(r => setTimeout(r, 150)); return { menyOppen: G.hud.menyOppen, vapenOppen: G.hud.vapenOppen, rubrik: document.querySelector('.vnamn h2').textContent, rutor: [...document.querySelectorAll('.vdata div')].map(d => d.textContent.trim().replace(/\\s+/g, ' ')), antalVapen: document.querySelectorAll('.vlista button').length, knapp: document.querySelector('.vvalj').textContent };",
-   "vanta": 400,
-   "bild": "02_vapenmeny",
+   "namn": "vapenknappen öppnar hyllorna",
+   "gor": "const hylla = id => { const e = document.querySelector('[data-g=\"vapen:' + id + '\"]'); return e ? { namn: e.querySelector('.vnamn b').textContent, sort: e.querySelector('.vnamn small').textContent, data: [...e.querySelectorAll('.vdata > span')].map(d => d.textContent.trim().replace(/\\s+/g, ' ')), vald: e.classList.contains('vald'), bild: /url\\(/.test(e.querySelector('.vplan').style.backgroundImage), besked: e.dataset.besked || '' } : null; }; window.hylla = hylla; { const k = document.querySelector('#vapenknapp'), r = k.getBoundingClientRect(); for (const t of ['pointerdown', 'pointerup']) k.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 7, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); } await new Promise(r => setTimeout(r, 200)); const v = document.querySelector('.vhylla.vald'), l = document.getElementById('meny').getBoundingClientRect(), b = v.getBoundingClientRect(); return { menyOppen: G.hud.menyOppen, vapenOppen: G.hud.vapenOppen, hyllor: document.querySelectorAll('.vhylla').length, medBild: [...document.querySelectorAll('.vhylla .vplan')].filter(e => /url\\(/.test(e.style.backgroundImage)).length, vald: hylla(G.vapen.id), valdaSynsIBild: b.top >= l.top - 2 && b.bottom <= l.bottom + 2 };",
+   "vanta": 500,
+   "bild": "02_vapenhyllor",
    "ra": true
   },
   {
-   "namn": "visa Thompson",
-   "gor": "document.querySelector('[data-visa=thompson]').click(); await new Promise(r => setTimeout(r, 100)); return { rubrik: document.querySelector('.vnamn h2').textContent, rutor: [...document.querySelectorAll('.vdata div')].map(d => d.textContent.trim().replace(/\\s+/g, ' ')), knapp: document.querySelector('.vvalj').textContent, iMinnet: 'se nästa steg' };",
+   "namn": "ett tryck direkt när menyn öppnas tar inget vapen",
+   "gor": "G.handling('meny:fortsatt'); await new Promise(r => setTimeout(r, 100)); { const k = document.querySelector('#vapenknapp'), r = k.getBoundingClientRect(); for (const t of ['pointerdown', 'pointerup']) k.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 9, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); } document.querySelector('[data-g=\"vapen:colt\"]').click(); await new Promise(r => setTimeout(r, 250)); return { vapen: G.vapen.id, menyOppen: G.hud.menyOppen };",
+   "vanta": 300
+  },
+  {
+   "namn": "bläddra till Thompson",
+   "gor": "document.querySelector('[data-g=\"vapen:thompson\"]').scrollIntoView({ block: 'center' }); await new Promise(r => setTimeout(r, 150)); return window.hylla('thompson');",
    "vanta": 300,
-   "bild": "03_thompson_kort",
+   "bild": "03_thompson_hylla",
    "ra": true
   },
   {
-   "namn": "välj Thompson",
-   "gor": "document.querySelector('.vvalj').click(); const direkt = document.querySelector('.vvalj') ? document.querySelector('.vvalj').textContent : ''; for (let i = 0; i < 100 && G.hud.menyOppen; i++) await new Promise(r => setTimeout(r, 50)); G.stega(30); await klar(); G.stega(40); return { knappDirekt: direkt, menyStangd: !G.hud.menyOppen, vapen: G.vapen.id, nyModell: G.vapen.nya.pa, skott: G.vapen.T.skott, knapp: document.getElementById('vapenknapp').textContent, sparat: JSON.parse(localStorage.getItem('panorama12:installningar:v1') || '{}').vapen };",
+   "namn": "tryck på hyllan tar Thompson",
+   "gor": "document.querySelector('[data-g=\"vapen:thompson\"]').click(); for (let i = 0; i < 100 && G.hud.menyOppen; i++) await new Promise(r => setTimeout(r, 50)); G.stega(30); await klar(); G.stega(40); return { menyStangd: !G.hud.menyOppen, vapen: G.vapen.id, nyModell: G.vapen.nya.pa, skott: G.vapen.T.skott, knapp: document.getElementById('vapenknapp').textContent, sparat: JSON.parse(localStorage.getItem('panorama12:installningar:v1') || '{}').vapen };",
    "kor": 2,
    "bild": "04_thompson_i_spel"
   },
@@ -60,9 +65,16 @@
   },
   {
    "namn": "skadad och trött",
-   "gor": "G.handling('sikta'); G.stega(40); G.I.ododlig = false; G.spelare.skada(55); G.spelare.P.ork = 0.22; G.stega(30); return { halsa: document.getElementById('lageHalsa').textContent, ork: document.getElementById('lageOrk').textContent, farg: document.getElementById('liv').style.color };",
+   "gor": "G.handling('sikta'); G.stega(40); G.I.ododlig = false; G.spelare.skada(55); G.spelare.P.ork = 0.22; G.stega(30); const h = document.getElementById('hjarta'); return { hjarta: h.getAttribute('aria-label'), tomt: h.style.getPropertyValue('--tomt'), ork: document.getElementById('lageOrk').textContent, orkKlass: document.getElementById('ork').className };",
    "kor": 20,
    "bild": "08_skadad"
+  },
+  {
+   "namn": "hyllorna med Kar 98k vald",
+   "gor": "{ const k = document.querySelector('#vapenknapp'), r = k.getBoundingClientRect(); for (const t of ['pointerdown', 'pointerup']) k.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 11, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); } await new Promise(r => setTimeout(r, 250)); const v = document.querySelector('.vhylla.vald'), l = document.getElementById('meny').getBoundingClientRect(), b = v.getBoundingClientRect(); return { vald: window.hylla('kar98k'), valdaSynsIBild: b.top >= l.top - 2 && b.bottom <= l.bottom + 2 };",
+   "vanta": 400,
+   "bild": "09_hyllor_kar98k",
+   "ra": true
   }
  ]
 }

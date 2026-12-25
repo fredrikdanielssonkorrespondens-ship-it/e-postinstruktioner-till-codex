@@ -1,0 +1,32 @@
+{
+ "forklaring": "Mätning att jämföra två versioner med: bildminne (uträknat ur bildernas mått), antal bilder och former i minnet, ritanrop, trianglar och rittid, från samma plats på Fältet. Rittiden gäller datorns ritare utan grafikkort och säger bara något i jämförelse, inte hur det går på en telefon.",
+ "fraga": "&nat=1&vag=lokal&bana=falt&ensam=uppvarmning",
+ "w": 393,
+ "h": 739,
+ "dpr": 2,
+ "touch": true,
+ "steg": [
+  {
+   "namn": "start, vapnet i höften",
+   "gor": "G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; window.klar = async () => { const ny = G.vapen.nya; for (let i = 0; i < 40 && !G.vapen.T.kanSkjuta; i++) { if (ny) await ny.vantaKlar(); G.stega(20); } }; window.byt = async id => { if (G.hamtaOchValj) await G.hamtaOchValj(id); else G.valjVapen(id); G.stega(20); await klar(); G.stega(60); }; window.mat = () => { const rotter = new Set(), r0 = G.renderer.render; G.renderer.render = function (s, k) { rotter.add(s); return r0.call(G.renderer, s, k); }; const r = G.kor(1, 1 / 60); G.renderer.render = r0; const sett = new Map(), ta = t => { if (!t || !t.isTexture || !t.image) return; const id = t.source ? t.source.uuid : t.uuid; if (sett.has(id)) return; const l = Array.isArray(t.image) ? t.image : [t.image]; let b = 0; for (const i of l) b += (i.width || 0) * (i.height || 0) * 4; sett.set(id, b * (t.generateMipmaps ? 4 / 3 : 1)); }; for (const rot of rotter) { ta(rot.background); ta(rot.environment); rot.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) { for (const k in m) ta(m[k]); if (m.uniforms) for (const k in m.uniforms) ta(m.uniforms[k] && m.uniforms[k].value); } }); } let sum = 0; for (const b of sett.values()) sum += b; const gl = G.renderer.getContext(), px = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < 20; i++) { G.kor(1, 1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } const ms = (performance.now() - t0) / 20, m = G.renderer.info.memory; return { ritanrop: r.calls, trianglar: r.triangles, former: m.geometries, bilder: m.textures, bildminneMB: +(sum / 1048576).toFixed(1), msPerBild: +ms.toFixed(1) }; }; G.stega(90); await klar(); G.stega(30); return { vapen: G.vapen.id, ...mat() };",
+   "kor": 1,
+   "bild": "1_start"
+  },
+  {
+   "namn": "siktar",
+   "gor": "G.handling('sikta'); G.stega(60); const m = mat(); G.handling('sikta'); G.stega(40); return m;"
+  },
+  {
+   "namn": "efter tre vapenbyten",
+   "gor": "await byt('kar98k'); await byt('mg42'); await byt('garand'); return { vapen: G.vapen.id, ...mat() };",
+   "kor": 1,
+   "bild": "2_efter_byten"
+  },
+  {
+   "namn": "alla vapen hämtade",
+   "gor": "if (!G.hamtaOchValj) return 'finns inte i den här versionen'; const fel = []; for (const id of ['garandjarn', 'springfield', 'enfield', 'g43', 'thompson', 'carbine', 'bar', 'colt', 'p38', 'garandm84', 'garand']) { await byt(id); if (G.vapen.id !== id) fel.push(id); } return { vapen: G.vapen.id, gickInte: fel, ...mat() };",
+   "kor": 1,
+   "bild": "3_alla_vapen"
+  }
+ ]
+}

@@ -30,7 +30,7 @@ const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index
   try { await p.waitForFunction(() => !document.getElementById('spela').hidden, null, { timeout: 80000 }); } catch (e) { console.log('SPELA-KNAPPEN KOM ALDRIG'); }
   console.log('laddat efter s:', ((Date.now() - t0) / 1000).toFixed(1)); await bild('06_spela');
   await p.tap('#spela'); await vanta(2500); await bild('07_spel'); await p.evaluate(() => { window.__p12.bana('t'); }); await vanta(2500);
-  const lage = () => p.evaluate(() => { const G = window.__p12, S = G.R.S, P = G.spelare.P; return { vaxel: S.vaxel, back: S.back, v: +S.v.toFixed(2), vs: +S.vs.toFixed(2), st: S.stallning, x: +P.x.toFixed(2), z: +P.z.toFixed(2), yaw: +(G.blick.yaw ?? G.kamera.rotation.y).toFixed(3), ads: +G.vapen.T.ads.toFixed(2), skott: G.vapen.T.skott, text: document.getElementById('lageFart').textContent }; });
+  const lage = () => p.evaluate(() => { const G = window.__p12, S = G.R.S, P = G.spelare.P; return { vaxel: S.vaxel, back: S.back, v: +S.v.toFixed(2), vs: +S.vs.toFixed(2), st: S.stallning, x: +P.x.toFixed(2), z: +P.z.toFixed(2), yaw: +(G.blick.yaw ?? G.kamera.rotation.y).toFixed(3), ads: +G.vapen.T.ads.toFixed(2), skott: G.vapen.T.skott, text: 'ork ' + document.getElementById('lageOrk').textContent }; });
   console.log('spel start', JSON.stringify(await lage()));
   await dra(220, 250, 220, 150); await vanta(3000); console.log('dra upp', JSON.stringify(await lage())); await bild('08_gar');
   await tryck(220, 220); await vanta(1800); console.log('tryck', JSON.stringify(await lage()));
