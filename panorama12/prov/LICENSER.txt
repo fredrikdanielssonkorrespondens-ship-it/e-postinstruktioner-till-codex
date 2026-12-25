@@ -1,4 +1,16 @@
-Licenser för banornas material i Normandie Panorama 12
+Licenser och källor för Normandie Panorama 12
+
+SPELET
+
+Vapenmodeller (M1 Garand och Kar 98k, och troligen också kulsprutan MG 42. Springfield och Enfield i spelet bygger på Kar 98k-modellen):
+Gun models by TastyTony (https://sketchfab.com/TastyTony) and Pichuliru (https://www.patreon.com/Pichuliru), "Ultimate Low Poly Guns", https://opengameart.org/content/ultimate-low-poly-guns, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified.
+
+Figurerna på knapparna för stå och knä:
+Font Awesome Free 6.7.2 by @fontawesome, https://fontawesome.com. Icons licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Copyright Fonticons, Inc. Used unchanged (person, person-praying).
+
+Three.js r160: MIT License, Copyright 2010-2023 three.js authors.
+
+Allt annat som hör till spelet står i KALLOR.md i spelets arkiv.
 
 BANAN FALT
 
