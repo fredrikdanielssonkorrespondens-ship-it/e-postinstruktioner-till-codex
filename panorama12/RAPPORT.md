@@ -1,7 +1,105 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3b)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3c)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 3c – vind på Fältet och skarpare kikarsikte
+
+Byggt och utlagt 25 december 2026 (kod: `main` 20e453e, sidan: `gh-pages` 84d2d37, bara mappen `panorama12/prov/`). Ligger på samma provlänk som förut. **Version 7 och Duell 1 är orörda** (kontrollsummorna på den levande sidan är desamma som före).
+Här ligger svaret på kommentar 41 (vinden) och på frågan om kikarsiktet: "blir det högsta grafiska upplösning då även om det är långt bort?"
+
+### FUNGERAR (provat här, i dator)
+- **Vind på Fältet (kommentar 41).** Vetet, grästuvorna, löven, buskarna och häckarna rör sig. Vinden kommer i byar som drar över fältet från väst-sydväst.
+  Stammarna står still vid marken, kronorna svajar lite och löven fladdrar. Mark, hus och murar rör sig inte.
+- **Provat med två bilder med 1,7 sekunders mellanrum från samma plats, med vapnet dolt:** i vetet hade 18 % av bildens mitt ändrats, bland tuvorna 6 %,
+  vid ett träd 9 %, och intill en häck 53 %. Med vinden på 0 och med vinden avstängd: 0 %. Med dubbel styrka i vetet: 37 %.
+- **Vinden kostar ingenting som går att mäta i datorn:** exakt samma antal ritanrop och trianglar med och utan vind på fem platser, och samma rittid
+  (i vetet 1 164 ms per bild med vind och 1 249 utan, i en dator utan grafikkort).
+- **Vinden syns också i kikarsiktet,** och den går att stänga av och ställa i menyn medan man spelar.
+- **Kikarsiktet 1: det som syns väljs efter avståndet delat med förstoringen, på båda banorna.** Ett träd på 200 meter i 10 gångers förstoring ritas lika fint
+  som ett träd på 18 meter utan sikte (10 % marginal åt det fina hållet). På Fältet fanns det förut, men med 60 % av förstoringen. I byn är det nytt:
+  träd och häckar bortom ungefär 105 meter ritades som platta skivor också i siktet, och nu ritas de som riktiga träd. Soldaterna väljs på samma sätt.
+- **Kikarsiktet 2: i helskärm ritas siktets bild i skärmens egna punkter.** På en iPhone i vanlig storlek är linsen 932 bildpunkter bred.
+  Förut ritades bilden med 896 punkter och drogs ut. Nu ritas den med 960, så ingenting förstoras i efterhand.
+- **Kikarsiktet 3: skarpare ytor på långt håll.** Murar, husväggar, tak och stenras på Fältet har fått sned filtrering 8 (förut 1; marken och vägarna hade redan 8).
+  I byn har husväggar, bark, sten och trä fått 8 (förut 4). Det syns på murar som går snett bort från en: stenarna är skarpa hela vägen.
+- **Mätt i helskärm i 10 gånger över hela Fältet,** stående telefon (393 × 852). Talen är trianglar i siktets bild och är exakta:
+
+| Plats och riktning | Provversion 3b | Nu | Skillnad |
+|---|---|---|---|
+| Längs fältet, från söder | 162 203 | 195 285 | +20 % |
+| Över vetet | 101 152 | 113 664 | +12 % |
+| Mot husen i norr | 126 182 | 130 222 | +3 % |
+| Tvärs över | 125 447 | 132 233 | +5 % |
+| Mot träden i väster | 84 569 | 86 313 | +2 % |
+| Längs fältet i 4 gånger | 124 462 | 167 648 | +35 % |
+| Längs fältet i 12 gånger | 171 025 | 191 957 | +12 % |
+
+  I helskärm ritas inte världen runt om (892 trianglar), så det tyngsta fallet ovan är 196 000 trianglar. Utan sikte från samma plats är det 119 000.
+  Liggande telefon (844 × 390) ger samma bild: som mest 200 341 mot 166 011 förut.
+- **Mätt på vapnet på Fältet** (innan man trycker för helskärm), där både världen och siktets bild ritas: 185 000–289 000 trianglar tillsammans på sex platser,
+  stående och liggande telefon. Det är samma tal som i provversion 3b på hälften av platserna och högst 0,9 % mer på de andra (längs fältet 273 895 mot 271 541).
+  Med hela förstoringen också på vapnet blev den tyngsta platsen 313 943, över startgränsen 300 000. Därför räknas 55 % av förstoringen där, och hela i helskärm.
+  Ritanropen på vapnet är som förut: upp till 120 för världen och 59 för siktets bild (179 mot 177 i provversion 3b). Det är över startgränsen 150, och det är inte nytt.
+- **Mätt i byn i helskärm i 10 gånger:** siktets bild har 7–22 % fler trianglar än förut (på den tyngsta platsen 395 406 mot 325 024).
+  Den vanliga bilden från samma plats har 406 117, så siktet i helskärm är inte tyngre än att bara stå där och titta.
+  När man slutar sikta går allt tillbaka till den vanliga bildens nivåer (provat: samma tal före och efter).
+- **Mätt på vapnet i byn:** 482 000–775 000 trianglar tillsammans på fem platser. Det är 3–9 % mer än förut (på den tyngsta platsen, gatan norrut, 774 509 mot 711 717).
+  Byn var tung i det läget redan förut: världen ensam har 263 000–406 000 trianglar där, och siktets bild ritar nästan lika mycket till. Ritanropen är oförändrade.
+- **Namnet på utgåvan** är "Spela ensam · provversion 3c". Står det något annat har telefonen kvar den gamla sidan: ladda om.
+- **Hela provrundan på utvecklingssidan:** 19 scener i byn, 17 delar i andra rundan (Spela ensam, siktet i helskärm stående och liggande, skakningar,
+  Fältets bilder, hinder och sikte, startsidan stående och liggande med 27 av 27, dueller på båda banorna och genom en lokal mötesplats, banval och banbyte),
+  skottmärken på båda banorna, orken, avbrott (31 av 31), vind med och utan, siktet på Fältet stående och liggande och siktet i byn.
+  Alla avslutades utan fel och utan fel i konsolen, med ett undantag: provet av banbyte skrev en felrad som kom från provverktyget självt
+  (takten som stegar spelet startades medan gästens sida laddade om). Verktyget är rättat (`tester/prov/duellprov.js`) och provet kört om utan felrad.
+  Alla 20 enhetsprov är gröna (vinden 1 523 kontroller, siktets nivåer 169).
+- **Den byggda sidan, med nyckeln:** byggd från `main` 20e453e och provad i en egen runda: stående och liggande telefon, orken, Spela ensam (bilder, uppvärmning, anfall och den dolda regeln),
+  siktet i helskärm, Fältets bilder och sikte, startsidan stående och liggande (27 av 27), dueller på båda banorna genom en lokal mötesplats, minnesvakten, vinden,
+  siktet på Fältet och i byn och skottmärkena. Alla avslutades utan fel. Vinden och siktet gav exakt samma tal som på utvecklingssidan.
+  De enda raderna i konsolen var att den öppna mötesplatsen inte går att nå härifrån (åtta scener som startar som värd i tvåspelarläget). Nyckeln finns inte i någon utlagd fil.
+- **Den levande länken, öppnad som en telefon:** alla sju filer på länken är samma som det provade bygget (kontrollsummor). Startsidan visar "Spela ensam · provversion 3c", och spelet startade efter 25 sekunder
+  med "Uppvärmning: 3 kvar av 3" och utan fel i konsolen. Utlagt 16:18 UTC den 25 december.
+
+### FUNGERAR INTE eller är svagt
+- **Jag har bara sett vinden som stillbilder.** Om rörelsen ser naturlig ut, och om den är lagom stark, går inte att bedöma härifrån. Styrkan går att ändra i menyn.
+- **Vinden finns bara på Fältet.** Den gamla byn ritas av annan kod och har ingen vind. De nya banorna från miljöchatten ritas som Fältet och får vinden utan extra arbete.
+- **Skuggorna rör sig inte med vinden.** Skuggan räknas på den stilla formen. Rörelsen är några centimeter, så det bör inte synas.
+- **Siktet i helskärm kostar mer än förut:** upp till 20 % fler trianglar i 10 gånger och 35 % fler i 4 gånger på Fältet, och upp till 22 % fler i byn.
+  Det går att sänka i menyn (Detaljer långt bort i kikarsiktet): 0,6 ger ungefär det gamla på Fältet, 0 det gamla i byn.
+- **Byn är tung när man siktar på vapnet, och har blivit 3–9 % tyngre:** upp till 775 000 trianglar tillsammans, och 294 ritanrop. Fältet ligger under 290 000 i samma läge.
+  Startgränsen för en hel bild är 300 000. Byn låg över den redan i version 7, så det är inget nytt fel, men det är det läge där telefonen har mest att göra.
+- **På en plats i byn skilde talen 4 % mellan två körningar** (196 180 och 204 003 trianglar i siktets bild med den gamla inställningen). Jag vet inte säkert varför.
+  Troligen står en soldat ibland i bild. Fältets tal var exakt lika i alla körningar.
+- **Byns bakgrundsträd,** de som står utanför banan, är platta också i siktet. De syns bara som silhuetter i diset.
+- **Husen i byn har bara en nivå,** så där finns inget finare att välja i siktet.
+- **Det som stod under provversion 3 och 3b gäller fortfarande.**
+
+### INTE TESTAT
+- **Ingenting av det nya på en riktig telefon:** hur vinden ser ut i rörelse, bildflytet med vind, och bildflytet i kikarsiktet i helskärm.
+  Rittiden i datorn (2–5 sekunder per bild utan grafikkort) varierar för mycket mellan körningarna för att säga något om siktet. Trianglarna ovan är exakta.
+- Den öppna mötesplatsen och reservvägen för förbindelsen går inte att nå härifrån (som förut).
+
+### Väntar på Fredriks ja, används i provversionen
+- **Vindens styrka och riktning är mina val.** Fredrik har inte sett vinden.
+- **Att siktet på vapnet räknar med 55 % av förstoringen** är mitt val, för att telefonen inte ska belastas mer än förut i det läget.
+
+### Inställningar som är nya eller ändrade
+| Inställning (i menyn) | Värde nu | Går att ställa |
+|---|---|---|
+| Bild och ljud → Vind i gräs, vete och löv (Fältet) | På | På eller Av |
+| Bild och ljud → Vindens styrka | 1,0 × | 0,2–2 |
+| Bild och ljud → Detaljer långt bort i kikarsiktet | 1 (förut 0,6) | 0–1 |
+
+I koden, inte i menyn: vindens riktning och hur mycket vete, träd och löv rör sig (`VIND` i `js/bana/vind.js`: blåser mot 70 grader, vete 7,5 cm per meter höjd, löv 1,4 cm),
+marginalen 10 %, högsta förstoring 12 och andelen 55 % på vapnet (`SIKTNIVA` i `js/sikteniva.js`), och siktbildens största storlek 1 280 punkter (`HELSIKTE` i `js/vapen.js`).
+Adressen kan få `vind=av` för jämförelser i prov: då läggs vinden inte in alls.
+
+### Storlek
+| | Provversion 3b | Provversion 3c |
+|---|---|---|
+| Spelets kod | 1,23 MB | 1,24 MB |
+| Modeller, bilder och ljud | 12,3 MB | 12,3 MB |
+| Banan Fältet (hämtas bara när den spelas) | 25,2 MB | 25,2 MB |
 
 ## Provversion 3b – skottmärken, snällare ork och ett rättat besked
 
