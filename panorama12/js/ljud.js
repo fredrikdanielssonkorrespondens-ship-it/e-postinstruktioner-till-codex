@@ -62,6 +62,8 @@ export function skapaLjud(laddare) {
   }
   const S = {
     skott(egen, pos) { const namn = egen ? (typeof egen === 'string' ? egen : 'springfield_skott') : 'kar98k_skott'; spela(namn, { volym: egen ? 0.95 : 1.5, pos: egen ? null : pos, ref: 60, eko: egen ? 0.5 : 0.7, slump: 0.05, reserv: () => { puff({ frekvens: 1800, frekvens2: 200, langd: 0.3, volym: 1, typ: 'lowpass', pos, ref: 60, eko: 0.5 }); } }); if (egen) puff({ frekvens: 140, frekvens2: 50, langd: 0.22, volym: 0.5, typ: 'lowpass' }); },
+    // Ett skott från motspelaren: det vapnets ljud, hört från platsen där hen står.
+    skottFran(namn, pos) { spela(namn || 'kar98k_skott', { volym: 1.5, pos, ref: 60, eko: 0.7, slump: 0.05, reserv: () => { puff({ frekvens: 1800, frekvens2: 200, langd: 0.3, volym: 1, typ: 'lowpass', pos, ref: 60, eko: 0.5 }); } }); },
     // Skur från en kulspruta. Ger ett handtag så att ljudet kan klippas av när skuren slutar.
     salva(pos) { const s = spela('mg42_salva', { volym: pos ? 1.7 : 0.95, pos: pos || null, ref: 70, eko: 0.6, reserv: () => { for (let i = 0; i < 12; i++) puff({ frekvens: 1500, frekvens2: 220, langd: 0.07, volym: 0.8, typ: 'lowpass', pos, ref: 70, fordrojning: i * 0.075 }); } }); return s ? { stopp() { try { s.stop(tid() + 0.05); } catch (e) { /* redan slut */ } } } : null; },
     fjarran(pos) { spela('explosion_fjarran', { volym: 0.75, pos, ref: 160, slump: 0.4 }); },

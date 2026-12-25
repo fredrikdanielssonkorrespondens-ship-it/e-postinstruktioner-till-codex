@@ -64,9 +64,32 @@ npm install peer@1.0.2
 node_modules/.bin/peerjs --port 9123 --path / --host 127.0.0.1
 ```
 
-Den byggda provsidan (`verktyg/bygg_lank.mjs <utmapp> --nat`) provas med `P12_ADRESS=<adressen till index.html>` och `P12_NYCKEL=<nyckeln>`. Nyckeln skrivs aldrig ut.
+## Duellprovet (`duellprov.js`)
 
-Proven visar inte hur två riktiga telefoner på olika nät hittar varandra. Mötesplatsen på nätet, mobilnät och Safari på iPhone är inte provade.
+Två fönster spelar en hel match mot varandra. Provet kontrollerar knappen Bjud in, skott (flamma, ljud och nedslag hos båda), träffar och skada, fällning, omstart på en ny plats, skydd, handgranat, poäng, matchens slut och ny match. Det tar bilder från båda sidor.
+Sist kontrollerar det att siktets bild ritar motspelarens kropp där hen står.
+
+| Kör | Vad det provar |
+|---|---|
+| `node duellprov.js <utmapp> lokal` | Två fönster i samma webbläsare. Ingen mötesplats behövs |
+| `NATFEL=0.08,0.04,0.05 node duellprov.js <utmapp> lokal` | Samma match på en förbindelse som görs dålig med flit |
+| `P12_MOTESPLATS=127.0.0.1:9123 node duellprov.js <utmapp> peer` | Den riktiga vägen mellan två telefoner (WebRTC), mot en mötesplats på den egna datorn |
+
+## Avbrottsprovet (`avbrottsprov.js`)
+
+Provar det som går snett: gästen laddar om, värden laddar om, sidan göms som vid ett appbyte, mötesplatsen glömmer spelarna eller dör helt, gästen stänger sidan, och en värd väntar ensam.
+Det kontrollerar att ställningen finns kvar, att beskeden och råden är rätt, och att felrapporten varken innehåller rumskod, nyckel, länk eller nätadress.
+Provet startar och stoppar sin egen mötesplats på port 9124 och tar ungefär fyra minuter:
+
+```
+P12_PEERJS=<sökvägen till node_modules/.bin/peerjs> node avbrottsprov.js <utmapp>
+```
+
+## Den byggda duellsidan
+
+Den byggda duellsidan (`verktyg/bygg_lank.mjs <utmapp> --nat`) provas med `P12_ADRESS=<adressen till index.html>` och `P12_NYCKEL=<nyckeln>` framför `natprov.js` och `duellprov.js`. Nyckeln skrivs aldrig ut.
+
+Proven visar inte hur två riktiga telefoner på olika nät hittar varandra. Mötesplatsen på nätet, reservservern, mobilnät och Safari på iPhone är inte provade.
 
 ## Hur fort figuren går i en rörelse (`klippfart.js`)
 

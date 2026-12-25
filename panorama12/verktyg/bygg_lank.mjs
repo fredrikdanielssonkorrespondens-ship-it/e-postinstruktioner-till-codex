@@ -1,8 +1,9 @@
 // Bygger sidan med egen länk: hela spelet i fem filer som kan ligga på en vanlig webbplats. Inget Claude-konto behövs för att öppna den.
 //   node bygg_lank.mjs <utmapp> [adressen till sidan, t.ex. https://exempel.github.io/arkiv/panorama12/] [--nat]
 //
-// --nat bygger sidan som nätprov för två spelare. Utan --nat följer nätbiblioteket inte med, och nätet går inte att slå på
-// från länken (se lasNatval i js/nat/natspel.js). Ett nätprov läggs aldrig ut utan att ägaren har sagt ja.
+// --nat bygger duellsidan för två spelare. Utan --nat följer nätbiblioteket inte med, och sidan kan inte kontakta någon tjänst
+// (se lasNatval i js/nat/natspel.js). En sida som kontaktar tjänster på nätet läggs aldrig ut utan att ägaren har sagt ja.
+// Duellsidan läggs bredvid spelet (mappen duell) och har samma nyckel. Därför rörs adress.json aldrig av ett bygge med --nat.
 //
 // Alla modeller, bilder och ljud läggs i ett låst paket (se js/paket.js), eftersom några saknar licensbevis och webbplatsen är öppen.
 // Nyckeln läses ur länken i ../adress.json. Finns den inte skapas en ny. Filen adress.json sparas aldrig i arkivet.
@@ -28,7 +29,8 @@ const marke = d => createHash('sha256').update(d).digest('hex').slice(0, 10);
 const adressfil = join(rot, 'adress.json'); let nyckel = '';
 try { nyckel = nyckelUrLank(new URL(JSON.parse(readFileSync(adressfil, 'utf8')).lank).hash); } catch (e) { /* ingen adress än */ }
 const ny = !nyckel; if (ny) nyckel = nyNyckel();
-if (adress) writeFileSync(adressfil, JSON.stringify({ lank: new URL(adress).href.replace(/#.*$/, '') + '#' + nyckel }) + '\n');
+if (NAT && ny) { console.error('Det finns ingen nyckel än. Bygg den vanliga sidan först, med adress: duellsidan har samma nyckel.'); process.exit(1); }
+if (adress && !NAT) writeFileSync(adressfil, JSON.stringify({ lank: new URL(adress).href.replace(/#.*$/, '') + '#' + nyckel }) + '\n');
 
 // ---- paketen ----
 const filer = ['modeller', 'texturer', 'ljud'].flatMap(alla).filter(n => TYPER[extname(n)] && !n.endsWith('.glb.json')).sort().map(las);
@@ -53,4 +55,4 @@ sida = en(sida, '<script type="module" src="js/huvud.js"></script>', '<script>va
 if (existsSync(ut)) rmSync(ut, { recursive: true }); mkdirSync(ut, { recursive: true });
 writeFileSync(join(ut, 'index.html'), sida); writeFileSync(join(ut, 'spel.js'), spel); writeFileSync(join(ut, 'start.bin'), start); writeFileSync(join(ut, 'paket.bin'), paket); writeFileSync(join(ut, 'ikon.png'), readFileSync(join(rot, 'bilder/ikon.png')));
 const kb = n => Math.round(n / 1024) + ' kB';
-console.log(`${filer.length} filer i paketet, ${kb(paket.length)} | titelbild ${kb(start.length)} | kod ${kb(spel.length)} | sida ${kb(sida.length)} | nätprov: ${NAT ? 'JA' : 'nej'} | nyckel: ${ny ? 'ny' : 'samma som förut'}${adress ? ' | länken står i ' + relative(process.cwd(), adressfil) : ''}`);
+console.log(`${filer.length} filer i paketet, ${kb(paket.length)} | titelbild ${kb(start.length)} | kod ${kb(spel.length)} | sida ${kb(sida.length)} | nätprov: ${NAT ? 'JA' : 'nej'} | nyckel: ${ny ? 'ny' : 'samma som förut'}${adress && !NAT ? ' | länken står i ' + relative(process.cwd(), adressfil) : NAT ? ' | adress.json är orörd' : ''}`);

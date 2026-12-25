@@ -6,12 +6,21 @@
 //   vid.data(buf), vid.besked(obj), vid.lage(lage)        det spelet lyssnar på
 //   lage                 { lage: 'kopplar' | 'vantar' | 'ansluten' | 'fel', text, typ }
 //   stang()
+//   logg, notera(text)   de senaste händelserna: [sekunder sedan start, text, antal gånger, senaste gången]. Till felrapporten.
+//                        Aldrig adresser eller nycklar. Samma rad om och om igen blir en rad med ett antal, så att loggen inte fylls av en slinga.
+//   omstart()            börja om från början (knappen Försök igen)
 // Vägar som finns: lokalVag (två fönster i samma webbläsare, för prov) och peerVag (direkt mellan två telefoner, peervag.js).
 
 export function grund(namn) {
-  const V = { namn, lage: { lage: 'kopplar', text: 'kopplar upp …', typ: '' }, vid: { data() {}, besked() {}, lage() {} },
-    satt(lage, text = '', typ = '') { if (V.lage.lage === lage && V.lage.text === text && V.lage.typ === typ) return; V.lage = { lage, text, typ }; try { V.vid.lage(V.lage); } catch (e) { console.warn(e); } },
-    starta() {}, skicka() {}, skickaSakert() {}, stang() {} };
+  const t0 = Date.now();
+  const V = { namn, lage: { lage: 'kopplar', text: 'kopplar upp …', typ: '' }, vid: { data() {}, besked() {}, lage() {} }, logg: [], svart: false, kandidater: '', motKandidater: '',
+    notera(text) {
+      const t = Math.round((Date.now() - t0) / 100) / 10, x = String(text).slice(0, 110), L = V.logg;
+      for (let i = L.length - 1; i >= Math.max(0, L.length - 6); i--) if (L[i][1] === x) { L[i][2] = (L[i][2] || 1) + 1; L[i][3] = t; return; }
+      L.push([t, x]); if (L.length > 40) L.splice(0, L.length - 40);
+    },
+    satt(lage, text = '', typ = '') { if (V.lage.lage === lage && V.lage.text === text && V.lage.typ === typ) return; V.notera(lage + (text ? ': ' + text : '') + (typ ? ' (' + typ + ')' : '')); V.lage = { lage, text, typ }; try { V.vid.lage(V.lage); } catch (e) { console.warn(e); } },
+    starta() {}, skicka() {}, skickaSakert() {}, stang() {}, omstart() {} };
   return V;
 }
 

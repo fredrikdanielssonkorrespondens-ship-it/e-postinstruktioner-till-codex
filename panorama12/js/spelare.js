@@ -29,7 +29,8 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}) {
   function hallAndan(pa) { if (pa && P.luft > 0.2 && I.andningPa) P.hallerAndan = true; else P.hallerAndan = false; }
   function rekyl(styrka = 1) { if (!I.rekylPa) return; const s = styrka * I.rekylStyrka; rk.vp += 0.55 * s; rk.vy += (Math.random() - 0.5) * 0.3 * s; }
   function skaka(styrka) { if (I.rekylPa) P.skak = Math.max(P.skak, styrka * I.rekylStyrka); }
-  function skada(n, fran) { if (!P.lever || I.ododlig) { vid('traffad', fran); return; } P.halsa -= n; P.senastTraff = P.tid; skaka(0.6); vid('traffad', fran); if (P.halsa <= 0) { P.halsa = 0; P.lever = false; R.stanna(); vid('dod'); } }
+  function skada(n, fran) { if (P.skyddad) return; if (!P.lever || (I.ododlig && !P.duell)) { vid('traffad', fran); return; }        // skyddad: nyss startad i en duell. Provläget gäller inte mot en annan spelare.
+    P.halsa -= n; P.senastTraff = P.tid; skaka(0.6); vid('traffad', fran); if (P.halsa <= 0) { P.halsa = 0; P.lever = false; R.stanna(); vid('dod'); } }
 
   function uppdatera(dt, t) {
     P.tid = t; const st = R.S.stallning; R.tick(klocka()); const S = R.uppdatera(dt);       // fingrarnas tider mäts med webbläsarens klocka, inte med speltiden

@@ -28,7 +28,10 @@ const vanta = ms => new Promise(r => setTimeout(r, ms));
   const igang = p => p.evaluate(() => { const G = window.__p12; G.I.ododlig = true; G.starta(); window.__spar = []; window.__vidSteg = null;
     let forra = performance.now(), rest = 0; window.__takt = setInterval(() => { const nu = performance.now(); rest += (nu - forra) / 1000; forra = nu; let n = Math.floor(rest * 60); if (n > 6) { n = 6; rest = 0; } else rest -= n / 60; if (n > 0) { G.stega(n, 1 / 60); if (window.__vidSteg) window.__vidSteg((performance.timeOrigin + nu) / 1000); } }, 8); });
   await igang(A); await igang(B);
-  const las = p => p.evaluate(() => { const G = window.__p12, N = G.natspel, m = N.motspelare, s = N.soldat, P = G.spelare.P; return { vag: N.vag.lage, rad: N.rad, jag: { x: P.x, y: P.y, z: P.z, st: G.R.S.stallning, fart: P.fartNu, riktning: Math.atan2(P.fram.x, -P.fram.z) }, mot: m && { x: m.x, z: m.z, st: m.stallning, riktning: m.riktning, fart: m.fart }, soldat: { syns: s.rot.visible, x: s.x, z: s.z, bas: s.bas, st: s.stallning, sikt: s.sikt }, matt: N.matt() }; });
+  // Duellen börjar på var sin sida av byn. Det här provet gäller rörelsen, så de ställs mot varandra på torget, tolv meter isär.
+  const torget = () => Promise.all([A.evaluate(() => window.__p12.stall(-7, -24, Math.PI / 2, 0)), B.evaluate(() => window.__p12.stall(5, -24, -Math.PI / 2, 0))]);
+  if (sort !== 'omstart') await torget();
+  const las = p => p.evaluate(() => { const G = window.__p12, N = G.natspel, m = N.motspelare, s = N.soldat, P = G.spelare.P; return { vag: N.vag.lage, rad: N.rad, jag: { x: P.x, y: P.y, z: P.z, st: G.R.S.stallning, fart: P.fartNu, riktning: Math.atan2(P.fram.x, -P.fram.z) }, mot: m && { x: m.x, z: m.z, st: m.stallning, riktning: m.riktning, fart: m.fart }, soldat: { syns: s.synlig !== false, x: s.x, z: s.z, bas: s.bas, st: s.stallning, sikt: s.sikt }, matt: N.matt() }; });
   const bild = async (p, namn) => { await p.evaluate(() => window.__p12.kor(1, 1 / 60)); await p.screenshot({ path: `${ut}/${namn}.png` }); };
 
   for (let i = 0; i < (direkt ? 60 : 20); i++) { await vanta(250); if ((await las(A)).mot && (await las(B)).mot) break; }
@@ -62,7 +65,7 @@ const vanta = ms => new Promise(r => setTimeout(r, ms));
   ok(a.mot && Math.hypot(a.mot.x - bb.jag.x, a.mot.z - bb.jag.z) < 0.05 && Math.hypot(bb.mot.x - a.jag.x, bb.mot.z - a.jag.z) < 0.05, 'motspelaren står där den andre faktiskt står', a.mot && `A ser B på ${a.mot.x.toFixed(2)}; ${a.mot.z.toFixed(2)}, B är på ${bb.jag.x.toFixed(2)}; ${bb.jag.z.toFixed(2)}`);
   { const d = Math.atan2(bb.jag.x - a.jag.x, -(bb.jag.z - a.jag.z)) - a.jag.riktning, v = Math.atan2(Math.sin(d), Math.cos(d)), avst = Math.hypot(a.jag.x - bb.jag.x, a.jag.z - bb.jag.z);
     const sikt = await A.evaluate(([x, y, z]) => { const G = window.__p12, P = G.spelare.P, K = G.varld.K; return [K.fritt(P.x, P.y + 1.6, P.z, x, y + 1.5, z, 'sikt'), K.fritt(P.x, P.y + 0.33, P.z, x, y + 0.3, z, 'sikt')]; }, [bb.jag.x, bb.jag.y, bb.jag.z]);
-    ok(avst > 8 && avst < 16 && Math.abs(v) < 0.1 && sikt[0] && sikt[1], 'de startar vända mot varandra med fri sikt, stående och liggande', avst.toFixed(1) + ' m isär, vinkel ' + v.toFixed(2) + ' rad'); }
+    ok(avst > 8 && avst < 16 && Math.abs(v) < 0.1 && sikt[0] && sikt[1], 'ställda på torget står de vända mot varandra med fri sikt, stående och liggande', avst.toFixed(1) + ' m isär, vinkel ' + v.toFixed(2) + ' rad'); }
   await bild(A, '1_A_ser_B_staende'); await bild(B, '1_B_ser_A_staende'); await vanta(800);
 
   // B går rakt mot A i tre och en halv sekund. A spelar in var den ser B, B spelar in var den verkligen är.
@@ -105,7 +108,7 @@ const vanta = ms => new Promise(r => setTimeout(r, ms));
   ok(Math.abs(a.matt.takt - 20) < 1.5 || !!FEL, 'det kommer 20 lägen i sekunden', a.matt.takt.toFixed(1));
   if (!FEL) ok(a.matt.tappProcent < 1, 'inget tappas utan störning', a.matt.tappProcent.toFixed(1) + ' %');
   else ok(a.matt.tappProcent > 0.5 && a.matt.rttMs > 100, 'störningen syns i mätningen', a.matt.tappProcent.toFixed(1) + ' % tappat, ' + a.matt.rttMs.toFixed(0) + ' ms');
-  ok(await A.evaluate(() => { const e = document.getElementById('natrad'); return !e.hidden && /^Nät \d+ ms · tapp \d/.test(e.textContent); }), 'raderna med fördröjning och tapp visas på skärmen');
+  ok(await A.evaluate(() => { const e = document.getElementById('natrad'); return !e.hidden && /^Nät \d+ ms · (lokalt|samma nät|direkt|via reserv|tapp \d+ %)$/.test(e.textContent); }), 'nätraden med fördröjning och väg visas på skärmen', await A.evaluate(() => document.getElementById('natrad').textContent));
 
   // B stänger sidan: A ska märka det
   await B.close(); let efter = null; for (let i = 0; i < 50; i++) { await vanta(100); efter = await las(A); if (efter.vag.lage !== 'ansluten' || !efter.mot) break; }

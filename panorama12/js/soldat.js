@@ -206,7 +206,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     vid('fallen', s);
   }
   function traffad(s, del) {
-    if (!s.lever || s.styrd) return; s.halsa -= (TRAFFYTOR[del] || TRAFFYTOR.kropp).skada;           // en motspelare över nätet tar ingen skada här (nätprov 1)
+    if (!s.lever || s.styrd) return; s.halsa -= (TRAFFYTOR[del] || TRAFFYTOR.kropp).skada;           // en motspelare över nätet äger sin egen hälsa: träffen skickas till hen (js/nat/natspel.js)
     if (s.halsa <= 0) return fall(s);
     if (s.akt.traffad && s.stallning === 'sta') s.akt.traffad.reset().setEffectiveWeight(0.85).fadeOut(0.45).play();
     larma(s, a.set(P.x, P.y, P.z)); s.nastaSkott = Math.max(s.nastaSkott, 1.1 + Math.random()); larmaNara(s);
@@ -215,7 +215,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   function strale(o, r, tmax) {
     let bast = null; const Y = TRAFFYTOR;
     for (const s of lista) {
-      if (!s.lever || s.omrade !== P.omrade || s.synlig === false) continue;
+      if (!s.lever || s.omrade !== P.omrade || s.synlig === false || s.skyddad) continue;      // skyddad: en motspelare som nyss har börjat om
       const cx = s.x - o.x, cy = s.y + 0.85 - o.y, cz = s.z - o.z, tm = cx * r.x + cy * r.y + cz * r.z; if (tm < -1.8 || tm > tmax + 1.8 || cx * cx + cy * cy + cz * cz - tm * tm > 3.3) continue;
       const tp = s.tp; let t = Infinity, del = '';
       const prova = (s0, s1, radie, namn) => { motStracka(o, r, s0, s1, RS); if (RS.d < radie) { const tt = RS.t - Math.sqrt(radie * radie - RS.d * RS.d) * 0.8; if (tt < t) { t = Math.max(0, tt); del = namn; } } };
@@ -241,14 +241,23 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   function skapaStyrd() {
     const s = skapa({ x: 0, z: 0, riktning: 0 }, lista.length, 'a', false); Object.assign(s, { styrd: true, synlig: false, fart: 0, stig: 0, villSikta: false, krypFas: 0 }); s.rot.visible = s.gevar.visible = false; lista.push(s); return s;
   }
-  // m = { x, y, z, riktning, stig, stallning, fart, backar, siktar, lever, omrade } eller null (motspelaren syns inte).
+  // m = { x, y, z, riktning, stig, stallning, fart, backar, siktar, lever, omrade, ksp } eller null (motspelaren syns inte).
+  // ksp = motspelaren bär kulsprutan. Alla andra vapen ritas som ett gevär.
   function styr(s, m) {
     if (!m) { s.synlig = false; return; }
+    const ksp = !!m.ksp && !!kspMall; if (ksp !== !!s.def.ksp) { s.def.ksp = ksp; s.gevar.geometry = (ksp ? kspMall : gevarMall).geometry; }
     if (!s.synlig) { s.synlig = true; s.sikt = 0; }
-    s.omrade = m.omrade; s.x = m.x; s.y = m.y; s.z = m.z; s.riktning = m.riktning; s.stig = m.stig; s.stallning = m.stallning; s.fart = m.fart; s.backar = !!m.backar; s.villSikta = m.siktar;
+    s.omrade = m.omrade; s.x = m.x; s.y = m.y; s.z = m.z; s.riktning = m.riktning; s.stig = m.stig; s.stallning = m.stallning; s.fart = m.fart; s.backar = !!m.backar; s.villSikta = m.siktar; s.skyddad = !!m.skyddad;
     if (!m.lever && s.lever) fall(s);
     else if (m.lever && !s.lever) { Object.assign(s, { lever: true, klar: false, halsa: 100, ik: 1, dodT: 0, sikt: 0, rekyl: 0, bas: null }); s.mixer.stopAllAction(); bytBas(s, s.stallning, 0); s.gevar.visible = true; }
   }
+  // Motspelaren sköt: flamma vid soldatens egen mynning, rekyl och ljud därifrån. riktning = [x, y, z]. Ger mynningens plats.
+  function styrdSkott(s, riktning, ljudnamn) {
+    if (!s.lever || s.synlig === false || s.omrade !== P.omrade) return null;
+    a.copy(s.def.ksp ? KSP_MYN : MYN).applyQuaternion(s.gq).add(s.gp); b.set(riktning[0], riktning[1], riktning[2]); fx.mynning(a, b); s.rekyl = 1; if (ljudnamn) ljud.S.skottFran(ljudnamn, a.clone()); return a;
+  }
+  // Jag träffade motspelaren, och träffen räknades: hen rycker till.
+  function styrdTraff(s) { if (s.lever && s.akt.traffad && s.stallning === 'sta') s.akt.traffad.reset().setEffectiveWeight(0.85).fadeOut(0.45).play(); }
   function styrdSteg(s, dt) {
     const fart = s.fart || 0, ror = fart > 0.12; s.rorSig = ror; s.krypFas += fart * dt / 0.3;
     const bas = s.stallning === 'sta' ? (fart > 2.4 && s.akt.spring && !s.backar ? 'spring' : ror ? 'ga' : 'sta') : s.stallning === 'kna' ? (ror && s.akt.knaGa ? 'knaGa' : 'kna') : 'ligg';
@@ -321,7 +330,8 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   function uppdatera(dt, t) {
     tur -= dt;
     for (const s of lista) {
-      const aktiv = s.omrade === P.omrade && s.synlig !== false; if (s.rot.visible !== aktiv) { s.rot.visible = aktiv; s.gevar.visible = aktiv; if (!aktiv) s.linjer.visible = false; }
+      const aktiv = s.omrade === P.omrade && s.synlig !== false, syns = aktiv && !(s.skyddad && s.lever && Math.floor(t * 5) % 2 === 1);      // en skyddad motspelare blinkar
+      if (s.rot.visible !== syns) { s.rot.visible = syns; s.gevar.visible = syns; if (!syns) s.linjer.visible = false; }
       if (!aktiv) continue;
       if (s.klar) { if (s.passiv && (s.dodT += dt) > 6) aterstall(s); continue; }
       // långt borta och ovetande: räkna bara var tredje bildruta
@@ -335,5 +345,5 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   if (fiender) FIENDER.forEach((def, i) => lista.push(skapa(def, i, 'a', false)));
   DOCKOR.forEach((def, i) => lista.push(skapa({ ...def, riktning: Math.PI, uppgift: 'vakt' }, FIENDER.length + i, 't', true)));
   uppdatera(0.001, 0);
-  return { lugna, lista, uppdatera, strale, traffad, explosion, hordSkott, kvar, nollstall, larma, fall, skapaStyrd, styr };
+  return { lugna, lista, uppdatera, strale, traffad, explosion, hordSkott, kvar, nollstall, larma, fall, skapaStyrd, styr, styrdSkott, styrdTraff };
 }

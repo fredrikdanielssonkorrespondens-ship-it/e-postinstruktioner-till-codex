@@ -74,7 +74,7 @@ export function skapaHud(o) {
     satt1('nat', s.nattext || '', v => { const e = $('natrad'); e.hidden = !v; e.textContent = v; e.classList.toggle('liten', /^Nät \S+ ms|^Nät mäts/.test(v)); });                 // nätprov: fördröjning och tappade meddelanden
   }
   // ---- meny ----
-  const delar = { huvud: $('menyHuvud'), inst: $('menyInst'), hjalp: $('menyHjalp'), gyro: $('menyGyro'), vapen: $('menyVapen') };
+  const delar = { huvud: $('menyHuvud'), inst: $('menyInst'), hjalp: $('menyHjalp'), gyro: $('menyGyro'), vapen: $('menyVapen'), nat: $('menyNat') };
   function valtVapen(id) { $('vapenlista').innerHTML = Object.entries(VAPEN).map(([k, v]) => `<button data-g="vapen:${k}" type="button" class="vapenval${k === id ? ' vald' : ''}" aria-pressed="${k === id}"><b>${v.namn}</b><span>${v.under}</span></button>`).join(''); }
   valtVapen(I.vapen);
   function del(namn) { for (const k in delar) delar[k].hidden = k !== namn; }
@@ -91,7 +91,7 @@ export function skapaHud(o) {
   }
   $('hjalplista').innerHTML = HJALP.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
   meny.addEventListener('click', e => { const b = e.target.closest('button[data-g]'); if (!b) return; const g = b.dataset.g;
-    if (g === 'installningar') { byggInst(); del('inst'); } else if (g === 'hjalp') del('hjalp'); else if (g === 'vapen') del('vapen'); else if (g === 'gyro') { del('gyro'); vid('meny:gyro'); } else if (g === 'tillbaka') del('huvud'); else if (g === 'aterstall') { aterstall(); byggInst(); vid('installning', null); } else vid('meny:' + g); });
+    if (g === 'installningar') { byggInst(); del('inst'); } else if (g === 'hjalp') del('hjalp'); else if (g === 'vapen') del('vapen'); else if (g === 'gyro') { del('gyro'); vid('meny:gyro'); } else if (g === 'nat') { del('nat'); vid('meny:nat'); } else if (g === 'tillbaka') del('huvud'); else if (g === 'aterstall') { aterstall(); byggInst(); vid('installning', null); } else vid('meny:' + g); });
   function oppnaMeny(info = {}) { del(delar[info.del] ? info.del : 'huvud'); $('menyBana').textContent = info.omrade === 't' ? 'Till Normandie' : 'Till testbanan'; $('menyfot').textContent = info.fot || ''; meny.hidden = false; }
   function stangMeny() { meny.hidden = true; }
   // ---- gyrokontroll: ett råd överst och en rad per steg, så att man ser var det tar stopp ----
@@ -106,5 +106,5 @@ export function skapaHud(o) {
   function visaKanter() { hud.classList.remove('kantvisa'); void hud.offsetWidth; hud.classList.add('kantvisa'); }
   function visa(pa) { hud.hidden = !pa; }
   function fel(text) { const f = $('fel'); f.textContent = text; f.hidden = false; }
-  return { visa, besked, valtVapen, uppdatera, ratt, malTraff, skada, blixt, oppnaMeny, stangMeny, fel, gyro, visaKanter, get menyOppen() { return !meny.hidden; }, get gyroOppen() { return !meny.hidden && !delar.gyro.hidden; }, rensaKikare() { kikTraffar.clear(); kik.hidden = true; } };
+  return { visa, besked, valtVapen, uppdatera, ratt, malTraff, skada, blixt, oppnaMeny, stangMeny, fel, gyro, visaKanter, get menyOppen() { return !meny.hidden; }, get gyroOppen() { return !meny.hidden && !delar.gyro.hidden; }, get natOppen() { return !meny.hidden && !delar.nat.hidden; }, rensaKikare() { kikTraffar.clear(); kik.hidden = true; } };
 }

@@ -44,7 +44,7 @@ node bygg_lank.mjs <utmapp> <sidans adress>
 
 Lägg sedan innehållet i `<utmapp>` i mappen `panorama12` på grenen `gh-pages`.
 
-Med `--nat` sist på raden byggs i stället provsidan för två spelare, se [Nätprov för två spelare](#nätprov-för-två-spelare). Utan `--nat` följer ingen nätkod med.
+Med `--nat` byggs i stället duellsidan för två spelare, se [Duell för två spelare](#duell-för-två-spelare). Utan `--nat` följer inget nätbibliotek med.
 
 ## Så är det uppbyggt
 
@@ -53,7 +53,7 @@ Med `--nat` sist på raden byggs i stället provsidan för två spelare, se [Nä
 | `panorama12/index.html`, `stil.css` | Sidan |
 | `panorama12/js/` | Spelet, en fil per del |
 | `panorama12/js/delat/` | Studions egna delar (gyrorutan, sensor, vibration, effekter), oförändrade |
-| `panorama12/js/nat/` | Nätprov för två spelare: lägesmeddelanden, mjuk rörelse, mätning och vägen mellan telefonerna |
+| `panorama12/js/nat/` | Duell för två spelare: lägesmeddelanden, mjuk rörelse, regler, mätning, felrapport och vägen mellan telefonerna |
 | `panorama12/js/vendor/` | three.js r160 (MIT) och PeerJS 1.5.5 (MIT med flera, se `LICENSE-peerjs.txt`) |
 | `panorama12/tester/` | Automatiska prov, och prov i en riktig webbläsare under `prov/` |
 | `panorama12/provscen/` | Gemensam provscen: visar en modell eller ett effektark i spelets ljus och kontrollerar filen mot standarden. Se [LAS_MIG.md](panorama12/provscen/LAS_MIG.md) |
@@ -82,6 +82,8 @@ Delar som är tänkta att användas i fler spel:
 | Soldatens rörelselista | `js/klippkarta.js` |
 | Två spelare över nätet: lägen, mjuk rörelse och mätning (ren matematik, utan webbläsare) | `js/nat/lage.js` |
 | Vägar mellan två spelare: två fönster på samma dator, eller direkt mellan två telefoner | `js/nat/vag.js`, `js/nat/peervag.js` |
+| Duellregler: hälsa, skydd, omstart, poäng och match (ren logik, utan webbläsare) | `js/nat/duell.js` |
+| Felrapport som spelaren kopierar, utan nyckel, rumskod eller nätadresser | `js/nat/rapport.js` |
 
 De räknas som återanvändbara först när de har fungerat i ett spel till.
 
@@ -108,14 +110,15 @@ node panorama12/tester/paket.test.mjs
 node panorama12/tester/kastsving.test.mjs
 node panorama12/tester/provscen.test.mjs
 node panorama12/tester/nat.test.mjs
+node panorama12/tester/duell.test.mjs
 ```
 
 Prov i en riktig webbläsare beskrivs i [panorama12/tester/prov/LAS_MIG.md](panorama12/tester/prov/LAS_MIG.md).
 
-## Nätprov för två spelare
+## Duell för två spelare
 
-Ett första steg mot att två telefoner spelar i samma värld. Spelarna ser varandra gå, springa, backa, vrida sig, sikta och stå, knäa och ligga. Inga skott räknas än.
-**Provet är inte utlagt.** Det har bara körts i två fönster på samma dator, aldrig på två telefoner. Se rapporten.
+Två telefoner spelar mot varandra i samma by. Skott, träffar, skada, omstart, poäng och handgranater räknas, och den som först har fällt den andra fem gånger vinner.
+**Duellen är provad i två fönster på samma dator, aldrig på två telefoner.** Se rapporten.
 
 Så provar du på en dator, utan att något lämnar den. Starta en webbserver i arkivets rot:
 
@@ -131,17 +134,21 @@ python3 -m http.server 8765 --bind 127.0.0.1
 | Fil | Vad den gör |
 |---|---|
 | `js/nat/lage.js` | Packar läget i 28 byte, gör motspelarens rörelse mjuk och mäter fördröjning och tapp. Här ligger inställningarna (`NATVAL`) |
+| `js/nat/duell.js` | Reglerna: hälsa, skydd, omstart, poäng och match (`DUELLVAL`). Ren logik, utan nät och bild |
 | `js/nat/vag.js` | Vägen mellan två fönster i samma webbläsare, och en väg som görs dålig med flit för prov |
-| `js/nat/peervag.js` | Vägen direkt mellan två telefoner (WebRTC, med biblioteket PeerJS) |
-| `js/nat/natspel.js` | Kopplar ihop nätet med spelet: startplatser (`NATSTART`), inbjudan, roller och spärren nedan |
+| `js/nat/peervag.js` | Vägen mellan två telefoner (WebRTC, med biblioteket PeerJS): koppla upp, försöka igen, anmäla sig på nytt och säga vad som är fel |
+| `js/nat/rapport.js` | Felrapporten som spelaren kopierar med ett tryck. Den innehåller aldrig nyckel, rumskod eller nätadresser |
+| `js/nat/natspel.js` | Kopplar ihop nätet och reglerna med spelet: startplatser (`NATSTART`, `DUELLPLATSER`), inbjudan, roller och spärren nedan |
 
 Bra att veta:
 
-- **Spärr.** Den vanliga sidan innehåller ingen nätkod och går inte att slå om till nätläge med en länk. Direkt ur källkoden går nätläget bara att slå på mot den egna datorn (`vag=lokal` eller `natserver=127.0.0.1:<port>`).
-- **Provsidan byggs med `--nat`:** `node bygg_lank.mjs <utmapp> <sidans adress> --nat`. En sådan sida kontaktar en mötesplats på nätet så fort den öppnas, eftersom telefonerna måste hitta varandra. Anges inget annat är det PeerJS fria mötesplats.
-- **Vad mötesplatsen ser:** telefonernas nätadresser, rummets slumpade kod och adressen till sidan. Den ser inte vad som händer i spelet och inte länkens nyckel. Spelets meddelanden går sedan direkt mellan telefonerna, krypterade.
-- **Lägg inte ut en provsida utan att ägaren har sagt ja.**
+- **Spärr.** Den vanliga sidan har inget nätbibliotek och kan inte kontakta någon tjänst. Där går nätläget bara att slå på mellan två fönster i samma webbläsare (`?nat=1&vag=lokal`). Direkt ur källkoden går det också mot en mötesplats på den egna datorn (`natserver=127.0.0.1:<port>`).
+- **Duellsidan byggs med `--nat`:** `node bygg_lank.mjs <utmapp> --nat`. Innehållet läggs i `panorama12/duell` på grenen `gh-pages`, bredvid spelet. Sidan har samma nyckel som spelet, och `adress.json` rörs inte av bygget.
+- **Duellsidan kontaktar tjänster på nätet** så fort den öppnas, eftersom telefonerna måste hitta varandra: PeerJS fria mötesplats och Googles adresstjänst. Når telefonerna inte varandra direkt går meddelandena krypterade via PeerJS fria reservserver. Den stängs av med `&mellan=0` sist i länken, hos båda.
+- **Vad tjänsterna ser:** telefonernas nätadresser, rummets slumpade kod och adressen till sidan. De ser inte vad som händer i spelet och inte länkens nyckel.
+- **Ägaren har sagt ja** till mötesplatsen och reservservern för duellen (25 december 2026). Lägg inte ut en sida som kontaktar andra tjänster utan ett nytt ja.
 - **Inbjudan innehåller länkens nyckel.** Skicka den bara till den du ska spela med.
+- **Den som skjuter avgör träffen**, och den som träffas äger sin hälsa. Telefonerna litar på varandra, så inget hindrar fusk.
 
 ## Modeller för Claudes sidvisare
 

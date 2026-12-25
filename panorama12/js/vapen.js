@@ -132,7 +132,7 @@ export function skapaVapen(THREE, o) {
       else if (traff.form && traff.form.mal && traff.form.mal.typ === 'plat') { const m = traff.form.mal; m.fart += 2.4 * (sr.z < 0 ? -1 : 1); vid('plat', m); }
     }
     if (passerat.length) vid('mal', passerat.find(p => p.traff) || passerat.reduce((a, b) => Math.hypot(b.dx, b.dy) / b.mal.avstand < Math.hypot(a.dx, a.dy) / a.mal.avstand ? b : a));     // bara tavlan man siktade på
-    vid('skott', { traff, langd: traff ? traff.t : langd });
+    vid('skott', { traff, langd: traff ? traff.t : langd, mynning: M, riktning: rikt, slut: pv });
     if (T.skott <= 0) { T.tom = true; if (!D.repeter && !D.auto) ljud.S.ping(); T.laddaSnart = 0.55; }
     return true;
   }

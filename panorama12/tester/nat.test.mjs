@@ -1,6 +1,8 @@
 // Prov för nätkoden (js/nat/lage.js): meddelanden, mjuk rörelse och mätning. Körs med:  node tester/nat.test.mjs
 // Här simuleras nätet: fördröjning, ojämnhet, tappade meddelanden och klockor som går olika. Riktiga telefoner provas inte här.
-import { packaLage, packaPing, packaPong, lasMeddelande, skapaMottagare, skapaPingmatare, skapaNatlage, nattext, NATVAL, PROTOKOLL } from '../js/nat/lage.js';
+import { packaLage, packaPing, packaPong, lasMeddelande, skapaMottagare, skapaPingmatare, skapaNatlage, nattext, natkort, NATVAL, PROTOKOLL } from '../js/nat/lage.js';
+import { kortWebblasare, byggRapport } from '../js/nat/rapport.js';
+import { grund } from '../js/nat/vag.js';
 
 let fel = 0, antal = 0;
 const ok = (villkor, namn, info = '') => { antal++; if (!villkor) { fel++; console.log('FEL  ' + namn + (info ? '  → ' + info : '')); } };
@@ -135,7 +137,8 @@ const rak = t => ({ ...L0, x: 2 * t, z: -1.5 * t, y: 0, riktning: 0.9, fart: 2.5
   const varst = nattext({ ...m, rttMs: 1234.4, maxMs: 2797, tappProcent: 37.25, takt: 19.6, jitterMs: 412.2, hack: 128 }, { lage: 'ansluten', typ: 'direkt, säkra kanalen' });
   ok(varst.split('\n').every(r => r.length <= 24), 'ingen rad är längre än 24 tecken, också med stora tal', varst.split('\n').map(r => r.length).join(' '));
   ok(nattext(m, { lage: 'vantar' }) === 'Nät: väntar på motspelaren …' && nattext(m, { lage: 'fel', text: 'länken stämmer inte' }) === 'Nät: länken stämmer inte', 'raden säger när man väntar och när något är fel');
-  ok(PROTOKOLL === 1, 'protokollets nummer finns'); }
+  ok(PROTOKOLL === 2, 'protokollets nummer finns');
+  ok(lasMeddelande(packaLage(1, 0, { ...L0, skyddad: true })).skyddad === true && lasMeddelande(packaLage(1, 0, L0)).skyddad === false && lasMeddelande(packaLage(1, 0, { ...L0, skyddad: true })).lever === true, 'att spelaren är skyddad följer med, utan att störa de andra flaggorna'); }
 
 // ---------- vem som är värd, länken och spärren i vanliga byggen ----------
 { const { lasNatval, natlank } = await import('../js/nat/natspel.js');
@@ -155,9 +158,51 @@ const rak = t => ({ ...L0, x: 2 * t, z: -1.5 * t, y: 0, riktning: 0.9, fart: 2.5
   ok(lasNatval(plats('', '#' + NYCKEL + '&rum=' + v.rum), true).vard === true, 'den som skapade rummet är värd också om hen öppnar sin egen inbjudan');
   lagring.clear(); const g = lasNatval(plats('', '#' + NYCKEL + '&rum=' + v.rum), true); ok(g.pa && g.vard === false && g.rum === v.rum, 'en annan telefon som öppnar inbjudan blir gäst i samma rum');
   ok(lagring.size === 0, 'gästen sparar ingen egen kod');
+  // reservservern av och på
+  ok(v.mellan === true && g.mellan === true && !/mellan/.test(lank), 'nätbygge: reservservern är på från början, och inget om den står i länken');
+  const u = lasNatval(plats('', '#' + NYCKEL + '&mellan=0'), true), isv = (u.server.config || {}).iceServers || [];
+  ok(u.pa && u.mellan === false && !u.server.host && isv.length === 1 && /^stun:/.test(isv[0].urls), 'mellan=0 i länken stänger av reservservern: bara adresstjänsten är kvar', JSON.stringify(isv));
+  ok(/&rum=[a-z0-9]+&mellan=0$/.test(natlank(u, plats('', '#' + NYCKEL + '&mellan=0'))), 'och inbjudan tar med sig mellan=0, så att båda telefonerna har samma inställning');
+  ok(lasNatval(plats('?prov&nat=1&vag=lokal', '#mellan=0'), false).mellan === false && lasNatval(plats('?prov&nat=1&natserver=127.0.0.1:9123', ''), false).mellan === false, 'prov på den egna datorn använder aldrig reservservern');
+  lagring.clear();
   ok(lasNatval(plats('', '#' + NYCKEL + '&rum=../../x'), true).rum !== '../../x' && lasNatval(plats('', '#rum=' + 'a'.repeat(60)), true).rum.length === 10, 'en konstig rumskod i länken används inte');
+  { lagring.clear(); const v1 = lasNatval(plats('', '#' + NYCKEL), true), sparad = JSON.parse(lagring.get('panorama12:rum')), v2 = lasNatval(plats('', '#' + NYCKEL), true);
+    ok(/^[a-hj-km-np-z2-9]{24}$/.test(v1.kod) && v2.kod === v1.kod && sparad.kod === v1.kod && sparad.rum === v1.rum, 'värden får en egen kod hos mötesplatsen, och den är densamma när sidan laddas om');
+    ok(!natlank(v1, plats('', '#' + NYCKEL)).includes(v1.kod) && !natlank(v1, plats('', '#' + NYCKEL), false).includes(v1.kod), 'värdens kod står aldrig i någon länk');
+    lagring.clear(); const g1 = lasNatval(plats('', '#' + NYCKEL + '&rum=' + v1.rum), true); ok(g1.vard === false && g1.kod === undefined && lagring.get('panorama12:rum') === undefined, 'gästen får ingen sådan kod, och inget sparas hos gästen', String(lagring.get('panorama12:rum')));
+    lagring.set('panorama12:rum', JSON.stringify({ rum: v1.rum, tid: Date.now() - 3600e3 })); const v3 = lasNatval(plats('', '#' + NYCKEL), true), efter = JSON.parse(lagring.get('panorama12:rum'));
+    ok(v3.rum === v1.rum && /^[a-z0-9]{24}$/.test(v3.kod) && efter.kod === v3.kod && Date.now() - efter.tid > 3500e3, 'ett rum som sparades utan kod får en, och rummets ålder räknas från början'); }
   lagring.set('panorama12:rum', JSON.stringify({ rum: 'gammal2345', tid: Date.now() - 13 * 3600e3 })); ok(lasNatval(plats('', ''), true).rum !== 'gammal2345', 'en kod som är äldre än tolv timmar byts ut');
   delete globalThis.localStorage; }
+
+// ---------- den korta raden på spelskärmen ----------
+{ const m = { finns: true, harSvar: true, rttMs: 90, tappProcent: 0.4, takt: 20, jitterMs: 3, hack: 0, maxMs: 140, tystS: 0 };
+  ok(natkort(m, { lage: 'ansluten', typ: 'direkt' }) === 'Nät 45 ms · direkt', 'korta raden: fördröjning och väg', natkort(m, { lage: 'ansluten', typ: 'direkt' }));
+  ok(natkort(m, { lage: 'ansluten', typ: 'via mellanstation' }) === 'Nät 45 ms · via reserv' && natkort(m, { lage: 'ansluten', typ: 'direkt, samma nät' }) === 'Nät 45 ms · samma nät', 'korta raden säger när reservservern används');
+  ok(natkort({ ...m, tappProcent: 7.6 }, { lage: 'ansluten', typ: 'direkt' }) === 'Nät 45 ms · tapp 8 %', 'tappas mycket står det i stället för vägen');
+  ok(natkort({ ...m, harSvar: false }, { lage: 'ansluten', typ: '' }) === 'Nät mäts …', 'innan första mätningen');
+  ok(natkort({}, { lage: 'vantar', text: 'väntar på motspelaren …' }) === 'Nät: väntar på motspelaren …' && natkort({}, { lage: 'fel', text: 'når inte mötesplatsen. Försöker igen …' }).startsWith('Nät: når inte'), 'utan förbindelse står läget i klartext');
+  for (const typ of ['direkt', 'via mellanstation, säkra kanalen', 'direkt, samma nät', 'samma apparat', '']) ok(natkort({ ...m, rttMs: 3999, tappProcent: 99 }, { lage: 'ansluten', typ }).length <= 24 && natkort({ ...m, rttMs: 3999 }, { lage: 'ansluten', typ }).length <= 24, 'korta raden är högst 24 tecken (' + (typ || 'ingen väg') + ')'); }
+// ---------- vägens logg ----------
+{ const V = grund('prov'); let n = 0; V.vid.lage = () => n++; V.satt('vantar', 'väntar på motspelaren …'); V.satt('vantar', 'väntar på motspelaren …'); V.satt('ansluten', '', 'direkt'); V.notera('förbindelsen: connected');
+  ok(n === 2 && V.logg.length === 3 && V.logg[0][1] === 'vantar: väntar på motspelaren …' && V.logg[1][1] === 'ansluten (direkt)', 'varje ändring av läget skrivs i loggen en gång', JSON.stringify(V.logg));
+  const W = grund('prov'); for (let i = 0; i < 9; i++) { W.notera('kopplar: söker motspelaren …'); W.notera('fel: peer-unavailable'); W.notera('vantar: den som bjöd in är inte inne just nu. Försöker igen …'); } W.notera('ansluten');
+  ok(W.logg.length === 4 && W.logg[0][2] === 9 && W.logg[1][2] === 9 && W.logg[3][2] === undefined && W.logg[0][3] >= W.logg[0][0], 'samma rader om och om igen blir en rad med ett antal, så att en slinga inte fyller loggen', JSON.stringify(W.logg));
+  const rr = byggRapport({ version: 'x', vard: true, vag: 'direkt', mellan: true, lage: { lage: 'vantar', text: '', typ: '' }, poang: { jag: 0, mot: 0 }, match: 1, logg: [[6.1, 'fel: peer-unavailable', 9, 58.64], [60, 'ansluten']] });
+  ok(rr.includes('  6.1  fel: peer-unavailable  (9 gånger, senast 58.6)') && rr.includes('  60.0  ansluten') && !/ansluten  \(/.test(rr), 'felrapporten visar antalet och när raden kom senast');
+  for (let i = 0; i < 100; i++) V.notera('rad ' + i + ' ' + 'x'.repeat(300)); ok(V.logg.length === 40 && V.logg.every(r => r[1].length <= 110), 'loggen hålls kort: 40 rader, 110 tecken per rad'); }
+// ---------- felrapporten ----------
+{ const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1.1 Mobile/15E148 Safari/604.1';
+  ok(kortWebblasare(iphone) === 'iPhone 18.1, Safari 18', 'webbläsaren kort: iPhone i Safari', kortWebblasare(iphone));
+  const iapp = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/21F79 [FBAN/FBIOS;FBAV/470.0.0.37.107;FBBV/1;FBDV/iPhone14,5]';
+  ok(kortWebblasare(iapp) === 'iPhone 17.5, en apps inbyggda visare, inne i en app (FBAN)', 'webbläsaren kort: inne i en app', kortWebblasare(iapp));
+  ok(kortWebblasare('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1') === 'iPhone 18.0, Chrome 131', 'webbläsaren kort: Chrome på iPhone');
+  ok(kortWebblasare('') === 'okänd apparat, okänd webbläsare' && kortWebblasare(undefined).length > 5, 'webbläsaren kort: okänd');
+  const r = byggRapport({ version: 'duell 1', vard: false, vag: 'direkt', mellan: true, lage: { lage: 'fel', text: 'telefonerna nådde inte varandra. Försöker igen …', typ: '' }, versionsfel: '', matning: 'Nät: väntar', kandidater: 'host 1, srflx 1', motKandidater: '',
+    match: 2, poang: { jag: 1, mot: 3 }, slut: false, syns: true, online: true, ua: iphone, logg: [[0, 'kopplar: kopplar upp mot mötesplatsen …'], [3.24, 'fel: webrtc'], [4, 'något med 192.168.1.20 och https://exempel.test/sida#hemlig&rum=abc123 och 2a01:4f8:c17:1234::1']] });
+  ok(/^Panorama 12 – felrapport \(duell 1\)\nRoll: gäst \(inbjuden\) · väg: direkt · reservserver: på\n/.test(r) && r.includes('Egna vägar: host 1, srflx 1 · motspelarens: okänt') && r.includes('Duell: match 2, ställning 1–3, pågår') && r.includes('Webbläsare: iPhone 18.1, Safari 18') && r.includes('  3.2  fel: webrtc'), 'felrapporten har roll, läge, vägar, ställning, webbläsare och händelser', r);
+  ok(!/192\.168|https?:|hemlig|abc123|4f8/.test(r) && r.includes('[adress]') && r.includes('[länk]'), 'adresser och länkar tvättas bort ur felrapporten, vad som än står i loggen', r.split('\n').pop());
+  ok(r.length < 1200, 'felrapporten är kort', r.length + ' tecken'); }
 
 console.log(fel ? `${fel} av ${antal} prov misslyckades` : `Alla ${antal} prov klarades`);
 process.exit(fel ? 1 : 0);

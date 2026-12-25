@@ -8,7 +8,7 @@ const KASTFAKTOR = { sta: 1, kna: 0.86, ligg: 0.6 }, STUDS = { jord: 0.3, sten: 
 export function skapaGranater(THREE, o) {
   const { scen, kamera, K, spelare, R, vapen, fx, ljud, vid = () => {} } = o, P = spelare.P, V = THREE.Vector3;
   const lista = [], p0 = new V(), v0 = new V(), fram = new V(), hoger = new V(), upp = new V(), q = new THREE.Quaternion(), d = new V(), n = new V();
-  let soldater = null;
+  let soldater = null, lopnr = 0;
   const mat = new THREE.MeshStandardMaterial({ color: 0x3f4a2a, roughness: 0.75, metalness: 0.3 }), geo = new THREE.SphereGeometry(0.03, 10, 8); geo.scale(1, 1.3, 1);
   // --- kastbanan: prickar längs banan och en ring där granaten hamnar ---
   const N = 48, bGeo = new THREE.BufferGeometry(), bPos = new Float32Array(N * 3); bGeo.setAttribute('position', new THREE.BufferAttribute(bPos, 3).setUsage(THREE.DynamicDrawUsage));
@@ -49,7 +49,7 @@ export function skapaGranater(THREE, o) {
     return prov.p;
   }
   function kasta() {
-    const m = new THREE.Mesh(geo, mat); m.castShadow = true; const g = { p: new V(), v: new V(), m, t: 0, vila: false, snurr: new V(7 + Math.random() * 6, 3, 9 + Math.random() * 5), studs: null }; utgang(g.p, g.v, vapen.T.kastData); vapen.T.kastData = null;
+    const m = new THREE.Mesh(geo, mat); m.castShadow = true; const g = { id: ++lopnr, p: new V(), v: new V(), m, t: 0, vila: false, snurr: new V(7 + Math.random() * 6, 3, 9 + Math.random() * 5), studs: null }; utgang(g.p, g.v, vapen.T.kastData); vapen.T.kastData = null;
     // soldatens egen rörelse följer med
     const yaw = blickYaw(); g.v.x += Math.sin(yaw) * R.S.v * 0.6; g.v.z += -Math.cos(yaw) * R.S.v * 0.6;
     m.position.copy(g.p); scen.add(m); lista.push(g); vid('kastad', g); return g;
@@ -65,17 +65,27 @@ export function skapaGranater(THREE, o) {
     if (avst < R0 * 1.6) { const fritt = K.fritt(fran.x, fran.y, fran.z, d.x, d.y - 0.1, d.z, 'kula') || K.fritt(fran.x, fran.y, fran.z, P.x, P.y + Math.max(0.2, P.oga * 0.5), P.z, 'kula'); if (fritt) { const k = Math.max(0, 1 - avst / R0); skadaSpelare = 170 * k * k * (R.S.stallning === 'ligg' ? 0.55 : 1); } else skyddad = avst < R0; }
     const tid = avst / 343;
     setTimeout(() => { spelare.skaka(Math.min(2.2, 9 / (avst + 2.5))); if (skadaSpelare > 1) spelare.skada(skadaSpelare, pos); }, Math.min(800, tid * 1000));
-    const fallna = soldater ? soldater.explosion(pos, R0, fran) : 0;
-    vid('explosion', { pos, avstand: avst, skyddad, fallna, underlag: ul });
+    const fallna = soldater && !g.frammande ? soldater.explosion(pos, R0, fran) : 0;
+    vid('explosion', { pos, avstand: avst, skyddad, fallna, underlag: ul, id: g.id, frammande: !!g.frammande });
+  }
+  // En granat som motspelaren har kastat (nätspel). Den flyger och studsar här på samma sätt, men smäller när motspelarens
+  // telefon säger till, och då på den plats som den telefonen anger. Kommer inget besked smäller den själv strax efter stubintiden.
+  function frammande(id, p, v, stubin) {
+    const m = new THREE.Mesh(geo, mat); m.castShadow = true; const g = { id, frammande: true, stubin: Math.min(12, Math.max(0.5, stubin || I.granatStubin)) + 1.2, p: new V(p[0], p[1], p[2]), v: new V(v[0], v[1], v[2]), m, t: 0, vila: false, snurr: new V(9, 3, 11), studs: null };
+    m.position.copy(g.p); scen.add(m); lista.push(g); return g;
+  }
+  function small(id, p) {
+    const i = lista.findIndex(g => g.frammande && g.id === id), g = i >= 0 ? lista.splice(i, 1)[0] : { id, frammande: true, m: new THREE.Object3D(), p: new V() };
+    g.p.set(p[0], p[1], p[2]); explodera(g);
   }
   function uppdatera(dt) {
     for (let i = lista.length - 1; i >= 0; i--) {
       const g = lista[i]; g.t += dt; let kvar = dt; while (kvar > 1e-5) { const s = Math.min(kvar, 0.012); steg(g, s); kvar -= s; if (g.studs) { ljud.S.studs(g.p, g.studs.styrka); g.snurr.multiplyScalar(0.5); g.studs = null; } }
       g.m.position.copy(g.p); if (!g.vila) { g.m.rotation.x += g.snurr.x * dt; g.m.rotation.z += g.snurr.z * dt; }
-      if (g.t >= I.granatStubin) { lista.splice(i, 1); explodera(g); }
+      if (g.t >= (g.frammande ? g.stubin : I.granatStubin)) { lista.splice(i, 1); explodera(g); }
     }
     if (vapen.granatVald() && vapen.T.hallerIn && !vapen.T.medTelefon && vapen.T.kast > 0.2) visaBana(true); else if (bana.visible) visaBana(false);
   }
   vapen.T.kastKlar = kasta;
-  return { uppdatera, visaBana, kasta, lista, kopplaSoldater(s) { soldater = s; }, rensa() { for (const g of lista) scen.remove(g.m); lista.length = 0; visaBana(false); } };
+  return { uppdatera, visaBana, kasta, frammande, small, lista, kopplaSoldater(s) { soldater = s; }, rensa() { for (const g of lista) scen.remove(g.m); lista.length = 0; visaBana(false); } };
 }

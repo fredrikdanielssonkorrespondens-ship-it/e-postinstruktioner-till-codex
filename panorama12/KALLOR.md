@@ -27,8 +27,9 @@ Spelet ligger därför bara som en privat sida. Red ut "vet inte"-raderna innan 
 | Händer, rödpunktsikte med zoomratt, kikarsikte, kärra, skjutmål, skyltar, brunn, lådor, himmel, gräs, markens form | `js/hander.js`, `js/sikte.js`, `js/kikarsikte.js`, `js/rekvisita.js`, `js/himmel.js`, `js/gras.js`, `js/mark.js` | Gjorda i kod för det här spelet | Din |
 | Byn: kyrktorn, ruiner, stridsvagnsvrak, höstackar, stolpar, gravkors, ammunition, rökpelare | `js/bybygge.js`, `js/rok.js` | Byggda i kod för det här spelet | Din |
 | Three.js r160 med GLTFLoader och BufferGeometryUtils | `js/vendor/` | three.js | MIT |
-| PeerJS 1.5.5 med beroenden. Används bara i nätprovet för två spelare och följer inte med i den vanliga sidan | `js/vendor/peerjs.esm.js` | npm-paketet peerjs, hopslaget till en fil med `verktyg/bunta_peerjs.mjs` | MIT, BSD-3-Clause och ISC. Alla texterna står i `js/vendor/LICENSE-peerjs.txt` och överst i filen |
-| Nätkoden: lägesmeddelanden, mjuk rörelse, mätning och vägarna mellan två spelare | `js/nat/` | Skriven för det här spelet | Din |
+| PeerJS 1.5.5 med beroenden. Används bara i duellen för två spelare och följer inte med i den vanliga sidan | `js/vendor/peerjs.esm.js` | npm-paketet peerjs, hopslaget till en fil med `verktyg/bunta_peerjs.mjs` | MIT, BSD-3-Clause och ISC. Alla texterna står i `js/vendor/LICENSE-peerjs.txt` och överst i filen |
+| Nätkoden och duellreglerna: lägesmeddelanden, mjuk rörelse, regler, mätning, felrapport och vägarna mellan två spelare | `js/nat/` | Skriven för det här spelet | Din |
+| Tjänster som duellsidan använder för att koppla ihop två telefoner. Inga filer | – | PeerJS fria mötesplats och reservserver, Googles adresstjänst | Gratis, utan konto och utan garanti. Se rapporten för vad de ser |
 
 ## Delar med licensbevis i studions egna anteckningar
 

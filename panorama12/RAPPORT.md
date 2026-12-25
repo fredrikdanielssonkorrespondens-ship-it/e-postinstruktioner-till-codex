@@ -1,47 +1,91 @@
-# Rapport – Normandie Panorama 12, provversion 7
+# Rapport – Normandie Panorama 12, provversion 7 och Duell 1
 
-Byggd av Claude på Fredriks uppdrag, 24 december 2026, efter instruktionen "del 3" och tillägget.
-Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 är inte provad på en telefon än.
+Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
+Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
 
-## Nätprov 1 – två spelare ser varandra (inte utlagt)
+## Duell 1 – två spelare skjuter på varandra
 
-Byggt 25 december 2026, efter Fredriks beställning att prova två spelare först.
-**Inget är utlagt.** Version 7 på den egna länken är orörd. Provet finns i koden och har bara körts här, i två webbläsarfönster på samma dator.
+Byggt 25 december 2026, efter Fredriks ord: "Det måste gå att skjuta på varandra" och "Gör det ordentligt istället för att skicka något som är halvklart".
+Duellen byggs som en egen sida som läggs i mappen `duell/` bredvid spelet, med samma nyckel i länken. **Version 7 på den egna länken är orörd.**
+Allt nedan är provat i två webbläsarfönster i telefonstorlek på samma dator. **Inget är provat på riktiga telefoner.**
 
 ### FUNGERAR (provat här, i två fönster på samma dator)
-- **Två spelare står i samma by och ser varandra.** De börjar på torget, tolv meter isär, vända mot varandra. Motspelaren visas som den tyska soldaten med Kar98k.
-- **Motspelaren går, smyger, springer, backar, vrider sig, siktar, går ner på knä, lägger sig och kryper**, och det syns hos den andra.
-- **Rörelsen är mjuk.** Motspelaren ritas en tiondels sekund efter verkligheten och glider mellan lägena. I provet låg figuren som mest 0,7 cm från spelarens verkliga bana, utan hack.
-- **Det tål en dålig förbindelse.** Med 80 ms fördröjning, ojämn takt och vart tjugonde meddelande tappat: som mest 2,4 cm fel och inga hack medan motspelaren gick. Figuren ritas då två tiondels sekund efter.
-- **Mätvärden på skärmen**, uppe till höger: fördröjning i millisekunder och andel tappade meddelanden. Under dem står tiden tur och retur, lägen per sekund, ojämnhet, antal hack och vilken väg meddelandena tar.
-- **Bjud in.** Knappen "Bjud in motspelare" finns på startsidan och i menyn. Den öppnar telefonens delningsruta med en länk. Startsidan visar när motspelaren är ansluten.
-- **Omstart.** Laddar någon om sidan hittar spelarna varandra igen på under en sekund, och den som bjöd in är fortfarande värd. En tredje som öppnar inbjudan får veta att platsen är upptagen.
-- **Det vanliga spelet är orört.** Den vanliga sidan innehåller ingen nätkod och går inte att slå om till nätläge med en länk. Stridsscenen, vakten och patrullen ger samma resultat som före ändringen.
+- **Bjud in med en länk.** Den som bjuder in trycker "Bjud in motspelare" och skickar länken. Den andra öppnar den och trycker Starta. Startsidan säger när motspelaren är ansluten. Inget konto och ingen inloggning.
+- **Skott syns och hörs hos båda.** Mynningsflamman syns vid motspelarens gevär och skottet hörs därifrån. Nedslaget hamnar på samma ställe hos båda. En kula som går nära viner.
+- **Träffar räknas.** Hälsan är 100. Huvudet tar 200, kroppen 75 och benen 45. Den som skjuter får beskedet "Träff i kroppen". Hinder stoppar kulor med samma kod som i det vanliga spelet.
+- **Fälld, omstart och skydd.** Båda får besked när någon fälls. Den som föll börjar om efter 4 sekunder, med full hälsa, minst 30 m bort på en plats som motspelaren inte ser. De första 3 sekunderna är man skyddad: man blinkar hos den andra och kulor gör ingen skada. Skyddet tar slut när man själv skjuter.
+- **Poäng och match.** Ställningen står uppe till höger hos båda. Först till 5 vinner. Då står det "Du vann" hos den ena och "Du förlorade" hos den andra, med samma siffror, och ingen börjar om av sig själv. Vem som helst av de två kan trycka "Ny match".
+- **Handgranater** syns i luften hos den andra, smäller på samma punkt hos båda och skadar den som står nära.
+- **Motspelaren syns** gå, smyga, springa, backa, gå ner på knä, ligga, sikta, skjuta, träffas och falla. Bär hen kulsprutan ritas kulsprutan.
+- **Alla sex vapnen går att välja.** På 86 m syns motspelaren tydligt i kikarsiktet med 10 gångers förstoring.
+- **Samma resultat hos båda, också på en dålig förbindelse.** Med 80 ms fördröjning, ojämn takt och vart tjugonde läge tappat går hela duellprovet igenom. Träffar, fällningar, poäng och granater går på en säker kanal som inte tappar något, och ställningen stäms av varannan sekund.
+- **Ladda om sidan.** Laddar någon om hittar spelarna varandra igen, och ställningen finns kvar. Den som bjöd in har kvar sitt rum. Ställningen sparas i telefonen i 12 timmar.
+- **Byta app eller släcka skärmen** (efterliknat här): man försvinner hos den andra efter 3 sekunder i stället för att stå kvar som ett lätt mål, och är skyddad en stund när man kommer tillbaka. Har förbindelsen dött görs den om av sig själv.
+- **Tjänsten som kopplar ihop telefonerna försvinner** (efterliknat här): de som redan spelar märker ingenting. Den som laddar om får beskedet "når inte mötesplatsen. Försöker igen …", ett råd och knapparna Försök igen och Kopiera felrapport. När tjänsten är tillbaka hittar de varandra, med ställningen kvar. En värd som väntar anmäler sig på nytt av sig själv.
+- **Besked på svenska** medan man väntar, vid avbrott och när det inte går. Når telefonerna inte varandra två gånger i rad kommer rådet att byta nät, till exempel wifi i stället för mobilnät.
+- **Felrapport med ett tryck.** "Kopiera felrapport" finns på startsidan och i Meny → Nätet. Texten går att klistra in i chatten. Den innehåller varken länkens nyckel, rummets kod, länken eller nätadresser.
+- **På skärmen** står fördröjningen i millisekunder och vilken väg meddelandena tar: samma nät, direkt eller via reserv.
+- **En tredje** som öppnar inbjudan får veta att någon annan redan spelar.
+- **Lättare att rita än det vanliga spelet.** På samma plats på torget ritas 120 anrop och 238 000 trianglar i duellen, mot 122 och 245 000 i det vanliga spelet. Spelets räknande tar en tiondel så lång tid, eftersom inga datorstyrda soldater är med.
+- **Det vanliga spelet är orört.** Den vanliga sidan har inget nätbibliotek och kan inte kontakta någon tjänst. Stridsscenen, vakten och patrullen går som förut.
+
+### Fel som proven hittade (rättade)
+- **Kroppen saknades i siktet.** I siktets bild ritades en soldats kropp med förra bildrutans hållning när hen stod nära. Efter en förflyttning syntes då bara geväret i en bildruta. Felet fanns också i det vanliga spelet. Rättat i `js/siktbild.js`, och duellprovet kontrollerar det.
+- **En telefon kunde tappa mötesplatsen utan att märka det.** Då gick den inte att hitta. Nu anmäler den sig på nytt när motspelaren försvinner, efter ett misslyckat försök, när sidan har varit dold och var 45:e sekund medan den väntar.
+- **Beskedet på startsidan växlade** mellan två texter medan sidan försökte igen. Nu står felet kvar tills det går.
+- **En ny match räknade en fällning för mycket.** Rättat i reglerna (`js/nat/duell.js`).
+- **Knappen Bjud in gjorde ingenting** efter en ändring. Rättat, och provet trycker på den.
 
 ### FUNGERAR INTE eller är svagt
-- **Inga skott räknas.** Skjuter man händer ingenting hos den andra. Det är nästa steg.
-- **Sidsteg** har ingen egen rörelse. Vid snabbt sidsteg ser figuren ut att gå framåt medan den glider åt sidan.
-- **Springrörelsen** passar farten ungefär, inte exakt. Fötterna kan glida lite.
-- **Krypning** är en enkel vaggning, inte en riktig kryprörelse.
-- **Motspelaren håller alltid Kar98k**, vilket vapen hen än har valt.
+- **Motspelarens gevär ritas alltid som Kar98k**, utom kulsprutan.
+- **Ingen rörelse för omladdning, granatkast eller sidsteg.** Under omladdning och kast sänker motspelaren bara geväret.
 - **Båda är samma tyska soldat.** Det finns ingen amerikansk figur i spelet än.
-- **Ett kort besked kan ligga över mätraderna** i några sekunder.
+- **Krypning** är en enkel vaggning. Springrörelsen passar farten ungefär.
+- **Ett kort besked kan ligga över raden om nätet** uppe till höger i några sekunder.
+- **Den som skjuter avgör träffen**, mot det hen ser. Med lång fördröjning kan man därför bli träffad strax efter att man har gått i skydd.
+- **Inget hindrar fusk.** Telefonerna litar på varandra. Det duger för prov med en vän, inte mot okända.
+- **Tjänsterna som kopplar ihop telefonerna är gratis och utan garanti.** Ligger PeerJS mötesplats nere går det inte att koppla ihop. Reservservern kan vara långsam.
 
 ### INTE TESTAT
-- **Två riktiga telefoner.** Allt ovan är provat i två fönster på en dator utan grafikkort.
-- **Mötesplatsen på nätet.** Telefonerna behöver en mötesplats för att hitta varandra. Miljön jag arbetar i släpper inte fram någon sådan, så jag har provat mot en mötesplats på samma dator.
-- **Olika nät.** På samma wifi bör telefonerna nå varandra direkt. Över mobilnät kan trafiken behöva gå via en mellanstation, och den vägen är inte provad.
-- **Safari på iPhone**, och vad som händer när skärmen släcks eller man byter app. Troligen står man då still hos motspelaren och försvinner efter tre sekunder.
-- **Bildflytet** med två spelare på en telefon.
+- **Två riktiga telefoner**, Safari på iPhone och mobilnät.
+- **Mötesplatsen på nätet och reservservern.** Miljön jag arbetar i släpper inte fram dem. Allt är provat mot en mötesplats på samma dator.
+- **Två olika nät.** Når telefonerna inte varandra direkt ska meddelandena gå via reservservern. Den vägen är inte provad.
+- **Riktigt appbyte och skärmlås på iPhone**, och länken öppnad inne i Messenger eller WhatsApp. Sidan visar då vägen till Safari och tar med inbjudan, men det är bara provat med en låtsad telefon.
+- **Bildflytet i bilder per sekund.** Här går det bara att räkna hur mycket som ritas. På telefonen: Meny → Inställningar → "Visa bilder per sekund".
 
-### Det här behöver Fredrik bestämma innan något läggs ut
-1. **Mötesplatsen.** Får provet använda PeerJS fria mötesplats på nätet? Den ser telefonernas nätadresser, rummets slumpade kod och sidans adress, där kontonamnet på GitHub ingår. Den ser inte vad som händer i spelet och inte länkens nyckel. Googles adresstjänst får dessutom se telefonens nätadress. Når telefonerna inte varandra direkt går trafiken krypterad via PeerJS mellanstation.
-2. **Vilka två apparater** som ska användas.
-3. **Var provsidan ska ligga.** Förslag: som en egen sida bredvid spelet, på samma adress och med samma nyckel. Version 7 rörs inte.
+### Det här har Fredrik bestämt
+- **En länk, så enkelt som möjligt** (25 december 00:05 UTC). Därför används PeerJS fria mötesplats på nätet. Den ser telefonernas nätadresser, rummets slumpade kod och sidans adress, där kontonamnet på GitHub ingår. Den ser inte vad som händer i spelet och inte länkens nyckel. Googles adresstjänst får se telefonens nätadress.
+- **Reservservern får användas** när telefonerna inte når varandra direkt (25 december 01:25 UTC, "Ja"). Då går meddelandena krypterade via PeerJS reservserver. Skärmen visar "via reserv".
+- Inga konton och inga betaltjänster.
 
-### Inställningar för nätprovet
+### Så provar du duellen
+1. Öppna duellänken i Safari. Tryck "Bjud in motspelare" och skicka länken till den du ska spela med. **Skicka den bara till hen: länken öppnar spelet.**
+2. Den andra öppnar länken i Safari. Båda trycker Starta. Ni börjar på var sin sida om byn.
+3. Uppe till höger står ställningen, fördröjningen och vilken väg meddelandena tar.
+4. Går det inte: tryck "Kopiera felrapport" på båda telefonerna och klistra in texterna i chatten.
+
+### Inställningar för duellen
 | Inställning | Värde nu | Var |
 |---|---|---|
+| Poäng som vinner matchen | 5 | `js/nat/duell.js`, `DUELLVAL.malPoang` |
+| Tid från att man fälls till att man börjar om | 4 s | `DUELLVAL.omstartTid` |
+| Skydd efter start och omstart | 3 s. Upphör när man själv skjuter | `DUELLVAL.skyddTid` |
+| Skydd när man kommer tillbaka från menyn | 1 s | `DUELLVAL.skyddKort` |
+| Avstämning av ställningen när inget händer | varannan sekund | `DUELLVAL.statusTid` |
+| Minsta avstånd till motspelaren när man börjar om | 30 m, på en plats som hen inte ser | `js/nat/duell.js`, `valjPlats` |
+| Startplatser | Sydväst om byn (den som bjöd in) och nordost om byn (den inbjudna). 85 m isär, utan fri sikt | `js/nat/natspel.js`, `NATSTART` |
+| Platser att börja om på | Nio platser runt byn | `js/nat/natspel.js`, `DUELLPLATSER` |
+| Skada per träff | Huvud 200, kropp 75, ben 45. Hälsan är 100 | `js/klippkarta.js`, `TRAFFYTOR` |
+| Ställningen sparas i telefonen | 12 timmar | `js/nat/duell.js` |
+| Rummets kod sparas i telefonen | 12 timmar | `js/nat/natspel.js` |
+| Reservservern | På. Stängs av med `&mellan=0` sist i länken, hos båda | `js/nat/natspel.js`, `lasNatval` |
+| Gästen väntar på att ett försök ska bli klart | 15 s | `js/nat/peervag.js`, `SVARSTID` |
+| Värden väntar på ett påbörjat försök | 20 s | `js/nat/peervag.js`, `VARDTID` |
+| En värd som väntar anmäler sig på nytt | var 45:e sekund | `js/nat/peervag.js`, `ANMAL_OM` |
+| Rådet att byta nät visas efter | två misslyckade försök i rad | `js/nat/peervag.js` |
+| En bruten förbindelse görs om efter | 6 s | `js/nat/peervag.js` |
+| En tyst förbindelse får ersättas av en ny efter | 2,5 s | `js/nat/peervag.js` |
+| Förbindelsen kontrolleras när sidan har varit dold längre än | 15 s | `js/nat/peervag.js` |
 | Lägen som skickas per sekund | 20 | `js/nat/lage.js`, `NATVAL.takt` |
 | Tid mellan mätningarna av fördröjning | 0,5 s | `NATVAL.pingTid` |
 | Eftersläpning när motspelaren ritas | minst 0,06 s, högst 0,4 s. Blev 0,10 s i provet | `NATVAL.buffertMin`, `buffertMax` |
@@ -50,10 +94,6 @@ Byggt 25 december 2026, efter Fredriks beställning att prova två spelare förs
 | Längre förflyttning än så visas som ett hopp | 8 m | `NATVAL.hoppLangd` |
 | Motspelaren räknas som borta efter | 3 s utan lägen | `NATVAL.bortaEfter` |
 | Mätvärdena räknas över | 10 s | `NATVAL.fonster` |
-| Startplatser | Torget, 12 m isär: värden i väster, gästen i öster | `js/nat/natspel.js`, `NATSTART` |
-| Rummets kod sparas i telefonen | 12 timmar | `js/nat/natspel.js` |
-| En tyst förbindelse får ersättas av en ny efter | 2,5 s | `js/nat/peervag.js` |
-| En bruten förbindelse stängs efter | 6 s | `js/nat/peervag.js` |
 | Figurens fart i rörelserna | Gång 1,3 m/s, smyg på knä 0,7 m/s, språng 5 m/s (ungefärligt) | `js/klippkarta.js`, `KLIPPFART` |
 | Språngrörelsen används över | 2,4 m/s | `js/soldat.js` |
 | Lägsta höjd för figurens fot över marken | 2,6 cm | `js/soldat.js`, `FOTHOJD` |

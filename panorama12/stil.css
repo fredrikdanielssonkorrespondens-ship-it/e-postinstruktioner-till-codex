@@ -55,9 +55,13 @@ button { font: inherit; color: inherit; touch-action: none; cursor: pointer; }
 #besked { position: absolute; top: calc(var(--st) + 60px + var(--kb) * 0.54); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(86vw, 460px); padding: 7px 13px; border-radius: 12px; background: rgba(10, 14, 12, 0.72); font-size: 14px; text-align: center; opacity: 0; transition: opacity 0.25s; }
 #besked.syns { opacity: 1; }
 #zoom { font-size: 13px; font-weight: 650; color: var(--gul); text-shadow: 0 1px 3px #000; font-variant-numeric: tabular-nums; }
+#uppdrag.duell { font-size: 14px; font-weight: 650; color: #fff; background: rgba(0, 0, 0, 0.5); padding: 3px 8px; border-radius: 8px; opacity: 1; }
 #uppdrag { font-size: 12px; color: var(--ljus); text-shadow: 0 1px 3px #000; white-space: nowrap; opacity: 0.9; }
 #natrad { font: 10px/1.35 ui-monospace, Menlo, monospace; background: rgba(0, 0, 0, 0.5); padding: 3px 6px; border-radius: 6px; white-space: pre; text-align: right; pointer-events: none; }
 #natrad:not(.liten) { white-space: pre-wrap; max-width: 100%; }      /* medan det står en mening där (väntar, fel) får den radbrytas */
+#nathjalp { color: var(--ljus); } #natlage { margin: 0; font-size: 15px; } #natdetalj { margin: 0; font: 12px/1.45 ui-monospace, Menlo, monospace; color: var(--dov); white-space: pre-wrap; }
+#natinfo.rapport { white-space: pre-wrap; font: 11px/1.35 ui-monospace, Menlo, monospace; user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
+#natrapporttext { user-select: text; -webkit-user-select: text; width: 100%; font: 11px/1.35 ui-monospace, Menlo, monospace; background: #101612; color: var(--ljus); border: 1px solid var(--kant); border-radius: 10px; padding: 8px; }
 #natruta { display: grid; gap: 8px; } #natruta p { margin: 0; font-size: 13px; line-height: 1.35; } #natstatus { color: var(--gul); min-height: 1.35em; }
 #fps { position: absolute; top: calc(var(--st) + 50px); left: 50%; transform: translateX(-50%); font: 11px/1.2 ui-monospace, Menlo, monospace; background: rgba(0, 0, 0, 0.5); padding: 2px 6px; border-radius: 6px; white-space: pre; }
 #mitt { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; opacity: 0.55; transition: opacity 0.12s; background:
@@ -68,6 +72,11 @@ button { font: inherit; color: inherit; touch-action: none; cursor: pointer; }
 .ratt { position: absolute; left: 0; top: 0; width: 74px; height: 116px; margin: -58px 0 0 -30px; touch-action: none; }
 #eld .granatbild { display: none; width: 62%; height: 76%; stroke-linejoin: round; } #eld.granatlage svg { display: none; } #eld.granatlage .granatbild { display: block; } #eld.granatlage { background: rgba(224, 241, 164, 0.3); border-color: var(--gul); }
 #eld.granatlage.tryckt { box-shadow: 0 0 0 7px rgba(224, 241, 164, 0.45); }
+/* duellens resultat: en liten ruta mitt på skärmen */
+#duellslut { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); min-width: 200px; padding: 14px 20px 16px; border-radius: 16px; background: rgba(10, 14, 12, 0.86); text-align: center; z-index: 6; }
+#duellslut h2 { margin: 0; font-size: 22px; }
+#duellslut p { margin: 4px 0 12px; font-size: 30px; font-weight: 700; letter-spacing: 1px; }
+#duellslut button { min-width: 150px; }
 #skada { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(160, 20, 10, 0) 45%, rgba(160, 20, 10, 0.75) 100%); opacity: 0; }
 #blixt { position: absolute; inset: 0; background: #fff8e8; opacity: 0; }
 

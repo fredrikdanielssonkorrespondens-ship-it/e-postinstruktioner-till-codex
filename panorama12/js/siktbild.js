@@ -10,6 +10,10 @@ export function skapaSiktbild(THREE, { renderer, scen, kamera }) {
       kamera.updateMatrixWorld(); kamera.matrixWorld.decompose(kam.position, kam.quaternion, kam.scale); kam.scale.set(1, 1, 1); kam.quaternion.multiply(q.setFromUnitVectors(fram, rikt));
       const fov = Math.max(0.5, 2 * Math.atan(tanHalv) * 180 / Math.PI); if (Math.abs(kam.fov - fov) > 0.001) { kam.fov = fov; kam.updateProjectionMatrix(); } kam.updateMatrixWorld();
       const syntes = dolj.visible, skugga = renderer.shadowMap.autoUpdate; dolj.visible = false; renderer.shadowMap.autoUpdate = false;       // skuggorna är redan ritade för den stora bilden
+      // Three räknar om ett skeletts leder en gång per bildruta, och håller reda på det med ett löpnummer. Skuggorna i den stora bilden
+      // gör att numret redan stämmer när siktets bild ritas, och då ritades soldaters kroppar här med förra bildrutans hållning
+      // (geväret, som inte har leder, var rätt). Stega numret, så räknas lederna om också för den här bilden.
+      renderer.info.render.frame++;
       renderer.setRenderTarget(rt); renderer.render(scen, kam); anrop = renderer.info.render.calls; trianglar = renderer.info.render.triangles; renderer.setRenderTarget(null); dolj.visible = syntes; renderer.shadowMap.autoUpdate = skugga;
     }
   };

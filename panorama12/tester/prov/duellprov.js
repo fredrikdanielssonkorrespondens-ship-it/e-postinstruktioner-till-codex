@@ -1,0 +1,128 @@
+// Duellprov i en riktig webbläsare: två fönster spelar mot varandra. Skott, träffar, skada, död, omstart, granat, hel match, ny match.
+// Kör:  node duellprov.js <utmapp> [lokal|peer]      (webbservern ska vara igång, se LAS_MIG.md)
+//   lokal = fönstren pratar med varandra i webbläsaren, utan nät (standard)
+//   peer  = fönstren kopplas ihop som två telefoner, genom en mötesplats på den egna datorn (P12_MOTESPLATS=127.0.0.1:9123)
+// NATFEL=0.08,0.04,0.05 gör förbindelsen sämre med flit: fördröjning och ojämnhet i sekunder, tapp som andel.
+// Den byggda sidan provas med P12_ADRESS=<adressen> och P12_NYCKEL=<nyckeln>. Nyckeln skrivs aldrig ut.
+// Riktiga telefoner och mobilnät provas inte här.
+const { chromium } = require('playwright'); const fs = require('fs');
+const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index.html';
+const ut = process.argv[2] || 'ut', sort = process.argv[3] || 'lokal', FEL = process.env.NATFEL || '', MOTE = process.env.P12_MOTESPLATS || '127.0.0.1:9123';
+const NYCKEL = process.env.P12_NYCKEL || '', skriv = console.log; console.log = (...a) => skriv(...a.map(x => NYCKEL && typeof x === 'string' ? x.split(NYCKEL).join('<nyckel>') : x));
+const vanta = ms => new Promise(r => setTimeout(r, ms)), SLO = FEL ? 700 : 350;      // så länge väntar provet på att ett meddelande ska hinna fram
+(async () => {
+  fs.mkdirSync(ut, { recursive: true }); let fel = 0; const ok = (v, namn, info = '') => { if (!v) fel++; console.log((v ? 'OK   ' : 'FEL  ') + namn + (info !== '' ? '  → ' + info : '')); return v; };
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-features=WebRtcHideLocalIpsWithMdns'] });
+  const direkt = sort !== 'lokal', sam = await b.newContext({ viewport: { width: 393, height: 739 }, deviceScaleFactor: 1 }), samB = direkt ? await b.newContext({ viewport: { width: 393, height: 739 }, deviceScaleFactor: 1 }) : sam;
+  const logg = [], ny = async (namn, adress, s = namn === 'B' ? samB : sam) => { const p = await s.newPage(); p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/GPU stall|GL Driver|WebGL: INVALID|Automatic fallback|favicon/.test(t)) logg.push(namn + ' ' + m.type() + ': ' + t.slice(0, 260)); }); p.on('pageerror', e => logg.push(namn + ' SIDFEL: ' + String(e.stack || e).slice(0, 400))); await p.goto(adress); await p.waitForFunction('window.__p12', null, { timeout: 120000 }); return p; };
+  const fraga = '?prov&nat=1' + (direkt ? '&natserver=' + MOTE : '&vag=lokal') + (FEL ? '&natfel=' + FEL : '');
+  const A = await ny('A', ADRESS + fraga + (NYCKEL ? '#' + NYCKEL : '')), lank = await A.evaluate(() => window.__p12.natspel.lank()), B = await ny('B', lank + (direkt ? '' : '&gast=1'));
+  // Knappen "Bjud in motspelare" på startsidan. Telefonens delningsruta finns inte i provet, så länken ska hamna i urklipp.
+  await sam.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {}); await A.bringToFront(); await A.click('#bjudin'); await vanta(500);
+  const inb = await A.evaluate(async () => ({ text: document.getElementById('natinfo').textContent, samma: (await navigator.clipboard.readText().catch(() => '')) === window.__p12.natspel.lank() }));
+  ok(/^Länken är kopierad/.test(inb.text) && inb.samma, 'knappen Bjud in motspelare kopierar inbjudan, och säger det', inb.text.slice(0, 70) + ' | rätt länk i urklipp: ' + inb.samma);
+  // Varje fönster stegar sitt eget spel i riktig tid, 60 steg i sekunden, utan att rita. Provet räknar också vad som syns och hörs.
+  const igang = p => p.evaluate(() => { const G = window.__p12; G.starta(); const R = window.__rakna = { flamma: 0, skottljud: 0, nedslag: [], vissla: 0, small: [], besked: [] };
+    const fx = G.fx, lj = G.ljud.S, f0 = fx.mynning, t0 = fx.traff, g0 = fx.granat, s0 = lj.skottFran, v0 = lj.vissla, b0 = G.hud.besked;
+    fx.mynning = (...a) => { R.flamma++; return f0(...a); }; fx.traff = (m, p, ...a) => { R.nedslag.push([m, +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2)]); return t0(m, p, ...a); }; fx.granat = (p, ...a) => { R.small.push([+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2)]); return g0(p, ...a); };
+    lj.skottFran = (...a) => { R.skottljud++; return s0(...a); }; lj.vissla = (...a) => { R.vissla++; return v0(...a); }; G.hud.besked = (text, ...a) => { R.besked.push(text); return b0(text, ...a); };
+    let forra = performance.now(), rest = 0; window.__takt = setInterval(() => { const nu = performance.now(); rest += (nu - forra) / 1000; forra = nu; let n = Math.floor(rest * 60); if (n > 6) { n = 6; rest = 0; } else rest -= n / 60; if (n > 0) G.stega(n, 1 / 60); }, 8); });
+  await igang(A); await igang(B);
+  const las = p => p.evaluate(() => { const G = window.__p12, N = G.natspel, D = N.duell, m = N.motspelare, s = N.soldat, P = G.spelare.P; return { vag: N.vag.lage, ansluten: N.ansluten, jag: { x: P.x, y: P.y, z: P.z, halsa: P.halsa, lever: P.lever, skyddad: !!P.skyddad }, mot: m && { x: m.x, z: m.z, lever: m.lever, skyddad: m.skyddad },
+    soldat: { lever: s.lever, skyddad: !!s.skyddad, syns: s.rot.visible, bas: s.bas }, d: { match: D.match, liv: D.liv, dod: D.dod, fas: D.fas, poang: D.poang, skyddad: D.skyddad, mot: { ...D.mot } }, text: N.duelltext(), hud: document.getElementById('uppdrag').textContent, slut: { syns: !document.getElementById('duellslut').hidden, rubrik: document.getElementById('duellrubrik').textContent, text: document.getElementById('duelltext').textContent }, rakna: window.__rakna, granater: G.granater.lista.length, skott: G.vapen.T.skott }; });
+  const bild = async (p, namn) => { await p.evaluate(() => window.__p12.kor(1, 1 / 60)); await p.screenshot({ path: `${ut}/${namn}.png` }); };
+  const tills = async (p, vad, sek, steg = 100) => { const t0 = Date.now(); for (;;) { const l = await las(p); if (vad(l)) return l; if (Date.now() - t0 > sek * 1000) return null; await vanta(steg); } };
+  // Ställ spelaren på en plats, vänd mot en punkt.
+  const stall = (p, x, z, motX, motZ) => p.evaluate(([x, z, mx, mz]) => { const G = window.__p12; G.R.S.vaxel = 0; G.R.sattStallning('sta'); G.stall(x, z, Math.atan2(mx - x, -(mz - z)), 0); }, [x, z, motX, motZ]);
+  // Sikta på en kroppsdel hos motspelarens soldat och skjut ett skott. Ger vad kulan skulle träffa enligt spelets egen träffräkning, före skottet.
+  const sikta = (p, del, fel = 0) => p.evaluate(([del, fel]) => { const G = window.__p12, s = G.natspel.soldat, T = G.THREE, k = new T.Vector3(); G.kamera.getWorldPosition(k);
+    const m = del === 'huvud' ? s.tp.hk.clone() : del === 'ben' ? s.tp.knaH.clone().lerp(s.tp.fotH, 0.3) : s.tp.hals.clone().lerp(s.tp.backen, 0.5); m.y += fel; const d = m.sub(k);
+    G.blick.sattRiktning(Math.atan2(d.x, -d.z), Math.atan2(d.y, Math.hypot(d.x, d.z))); G.vapen.T.sikta = true; return true; }, [del, fel]);
+  const skjut = p => p.evaluate(() => { const G = window.__p12, T = G.vapen.T; if (!T.kanSkjuta) return 'kan inte: ' + T.varfor; G.handling('eld-ner'); G.handling('eld-upp'); return 'sköt'; });
+  const skjutPa = async (p, del, fel = 0) => { await sikta(p, del, fel); await vanta(900); await sikta(p, del, fel); await vanta(120); for (let i = 0; i < 30; i++) { const s = await skjut(p); if (s === 'sköt') return s; await vanta(100); } return 'kunde inte skjuta'; };
+
+  // ---------- 1. start ----------
+  ok(await tills(A, l => l.ansluten && l.mot, 30) && await tills(B, l => l.ansluten && l.mot, 10), 'fönstren hittar varandra');
+  let a = await las(A), bb = await las(B);
+  { const avst = Math.hypot(a.jag.x - bb.jag.x, a.jag.z - bb.jag.z), ser = await A.evaluate(([x, y, z]) => { const G = window.__p12, P = G.spelare.P; return G.varld.K.fritt(P.x, P.y + 1.62, P.z, x, y + 1.62, z, 'sikt'); }, [bb.jag.x, bb.jag.y, bb.jag.z]);
+    ok(avst > 60 && !ser, 'de börjar långt ifrån varandra, utan fri sikt', avst.toFixed(0) + ' m isär'); }
+  ok(a.jag.skyddad && bb.jag.skyddad && a.soldat.skyddad, 'i början är båda skyddade', a.text);
+  await bild(A, '1_A_start'); await bild(B, '1_B_start');
+  a = await tills(A, l => !l.jag.skyddad && !l.soldat.skyddad && l.d.mot.kand && !l.d.mot.skydd, 8); bb = await tills(B, l => !l.jag.skyddad && l.d.mot.kand && !l.d.mot.skydd, 8);
+  ok(a && bb && a.hud === 'Du 0 – 0 motspelaren' && bb.hud === 'Du 0 – 0 motspelaren', 'efter några sekunder upphör skyddet och ställningen 0–0 står på skärmen', a && a.hud);
+
+  // ---------- 2. A skjuter B i kroppen: skada, ljud och flamma hos B ----------
+  await stall(A, -7, -24, 5, -24); await stall(B, 5, -24, -7, -24); await vanta(900);
+  let s = await skjutPa(A, 'kropp'); await vanta(SLO + 300); a = await las(A); bb = await las(B);
+  ok(s === 'sköt' && bb.jag.halsa === 25 && bb.jag.lever, 'A träffar B i kroppen: B förlorar 75 av 100', s + ', B har ' + bb.jag.halsa);
+  ok(bb.rakna.flamma === 1 && bb.rakna.skottljud === 1, 'B ser flamman vid A:s gevär och hör skottet därifrån', bb.rakna.flamma + ' flamma, ' + bb.rakna.skottljud + ' ljud');
+  ok(a.rakna.besked.includes('Träff i kroppen.') && Math.round(a.d.mot.halsa) === 25, 'A får veta att skottet tog', JSON.stringify(a.rakna.besked.slice(-2)));
+  await bild(B, '2_B_traffad');
+  // ---------- 3. ett skott i benet fäller B ----------
+  s = await skjutPa(A, 'ben'); bb = await tills(B, l => !l.jag.lever, 3); a = await tills(A, l => !l.soldat.lever && l.d.poang.jag === 1, 3);
+  ok(s === 'sköt' && bb && a, 'nästa träff fäller B, och A ser soldaten falla', s);
+  bb = await las(B); a = await las(A);
+  ok(a.d.poang.jag === 1 && a.d.poang.mot === 0 && bb.d.poang.jag === 0 && bb.d.poang.mot === 1, 'ställningen är 1–0 hos A och 0–1 hos B', a.hud + ' / ' + bb.hud);
+  ok(a.rakna.besked.some(t => /^Du fällde motspelaren\. Ställning 1–0\.$/.test(t)) && bb.rakna.besked.some(t => /^Du blev fälld\. Ställning 0–1\./.test(t)), 'båda får besked om det', JSON.stringify([a.rakna.besked.slice(-1), bb.rakna.besked.slice(-1)]));
+  await bild(A, '3_A_har_fallt_B'); await bild(B, '3_B_falld');
+  // ---------- 4. B börjar om på en ny plats, skyddad ----------
+  const fore = { x: bb.jag.x, z: bb.jag.z }; bb = await tills(B, l => l.jag.lever, 7); a = await tills(A, l => l.soldat.lever && l.soldat.skyddad, 3);
+  { const avst = bb ? Math.hypot(bb.jag.x - a.jag.x, bb.jag.z - a.jag.z) : 0, ser = bb && await A.evaluate(([x, y, z]) => { const G = window.__p12, P = G.spelare.P; return G.varld.K.fritt(P.x, P.y + 1.62, P.z, x, y + 1.62, z, 'sikt'); }, [bb.jag.x, bb.jag.y, bb.jag.z]);
+    ok(bb && bb.jag.halsa === 100 && Math.hypot(bb.jag.x - fore.x, bb.jag.z - fore.z) > 20 && avst > 30 && !ser, 'efter några sekunder börjar B om på en annan plats, med full hälsa, där A inte ser hen', avst.toFixed(0) + ' m från A');
+    ok(bb && bb.jag.skyddad && a && a.soldat.skyddad && /^Skyddad \d s$/.test(bb.hud), 'B är skyddad en stund, och det står på B:s skärm', bb && bb.hud); }
+  // ---------- 5. en skyddad motspelare går inte att träffa ----------
+  await stall(B, 5, -24, -7, -24); await vanta(300); s = await skjutPa(A, 'huvud'); await vanta(SLO); bb = await las(B);
+  ok(bb.jag.lever && bb.jag.halsa === 100, 'ett skott mot den skyddade B gör ingen skada', s + ', B har ' + bb.jag.halsa);
+  bb = await tills(B, l => !l.jag.skyddad, 6); a = await tills(A, l => !l.soldat.skyddad && !l.d.mot.skydd, 3); ok(bb && a, 'skyddet upphör');
+  // ---------- 6. B skjuter förbi A:s huvud: A hör kulan och ser nedslaget ----------
+  await stall(B, 5, -24, -7, -24); await vanta(400); const fa = (await las(A)).rakna; s = await skjutPa(B, 'huvud', 0.5); await vanta(SLO + 200); a = await las(A); bb = await las(B);
+  ok(s === 'sköt' && a.jag.halsa === 100 && a.rakna.vissla === fa.vissla + 1, 'B skjuter en halv meter över A:s huvud: A hör kulan vina', a.rakna.vissla - fa.vissla + ' vinande');
+  { const na = a.rakna.nedslag.slice(-1)[0], nb = bb.rakna.nedslag.slice(-1)[0]; ok(na && nb && na[0] === nb[0] && Math.hypot(na[1] - nb[1], na[2] - nb[2], na[3] - nb[3]) < 0.02, 'kulans nedslag syns på samma ställe hos båda', JSON.stringify(na) + ' / ' + JSON.stringify(nb)); }
+  // ---------- 7. B kastar en granat mot A ----------
+  await A.evaluate(() => { window.__rakna.small = []; }); await B.evaluate(() => { window.__rakna.small = []; });
+  await stall(A, -7, -24, 5, -24); await stall(B, 9, -24, -7, -24); await vanta(600);
+  const kast = await B.evaluate(() => { const G = window.__p12; G.vapen.T.sikta = false; G.blick.sattRiktning(-Math.PI / 2, 0.25); return G.granater.kasta().id; }); await vanta(SLO);
+  a = await las(A); ok(a.granater === 1, 'granaten som B kastar syns hos A', a.granater + ' granat i luften hos A');
+  a = await tills(A, l => l.rakna.small.length > 0, 9); bb = await tills(B, l => l.rakna.small.length > 0, 3);
+  ok(a && bb && Math.hypot(a.rakna.small[0][0] - bb.rakna.small[0][0], a.rakna.small[0][1] - bb.rakna.small[0][1], a.rakna.small[0][2] - bb.rakna.small[0][2]) < 0.02, 'den smäller på samma ställe hos båda', a && bb && JSON.stringify(a.rakna.small[0]) + ' / ' + JSON.stringify(bb.rakna.small[0]));
+  await vanta(1200); a = await las(A);
+  { const d = a.rakna.small[0] ? Math.hypot(a.rakna.small[0][0] - a.jag.x, a.rakna.small[0][2] - a.jag.z) : 99; ok(a.granater === 0 && (d > 9 || a.jag.halsa < 100 || !a.jag.lever), 'och skadar A om hen står nära', d.toFixed(1) + ' m från A, A har ' + Math.round(a.jag.halsa)); }
+  await bild(A, '7_A_efter_granaten');
+  console.log('RÄKNAT A:', JSON.stringify({ ...a.rakna, besked: a.rakna.besked.length, nedslag: a.rakna.nedslag.length })); console.log('BESKED B:', JSON.stringify((await las(B)).rakna.besked));
+
+  // ---------- 8. hela matchen: A fäller B tills matchen är slut ----------
+  for (let varv = 0; varv < 9; varv++) {
+    a = await las(A); if (a.d.fas === 'slut') break;
+    if (!await tills(B, l => l.jag.lever && l.d.fas === 'spel', 8)) break;
+    await stall(A, -7, -24, 5, -24); await stall(B, 5, -24, -7, -24);
+    if (!await tills(A, l => l.soldat.lever && !l.soldat.skyddad && !l.d.mot.skydd && l.jag.lever, 8)) { ok(false, 'varv ' + varv + ': B blev aldrig oskyddad'); break; }
+    const p0 = a.d.poang.jag; s = await skjutPa(A, 'huvud'); if (!await tills(A, l => l.d.poang.jag === p0 + 1, 3)) { ok(false, 'varv ' + varv + ': skottet i huvudet gav ingen poäng', s); break; }
+  }
+  a = await tills(A, l => l.d.fas === 'slut' && l.slut.syns, 3); bb = await tills(B, l => l.d.fas === 'slut' && l.slut.syns, 3);
+  ok(a && bb, 'matchen tar slut hos båda när A har fällt B fem gånger');
+  a = await las(A); bb = await las(B);
+  ok(a.slut.rubrik === 'Du vann' && bb.slut.rubrik === 'Du förlorade' && a.slut.text === bb.slut.text.split(' – ').reverse().join(' – '), 'A ser att hen vann och B att hen förlorade, med samma siffror', `A: ${a.slut.rubrik} ${a.slut.text} / B: ${bb.slut.rubrik} ${bb.slut.text}`);
+  ok(/^Matchen är slut: 5 – \d$/.test(a.hud), 'ställningen i hörnet säger att matchen är slut', a.hud);
+  await bild(A, '8_A_vann'); await bild(B, '8_B_forlorade');
+  await vanta(5000); bb = await las(B); ok(!bb.jag.lever && bb.d.poang.mot === 5, 'ingen börjar om av sig själv efter matchens slut');
+  // ---------- 9. ny match: B trycker på knappen ----------
+  await B.evaluate(() => document.getElementById('nymatch').click());
+  a = await tills(A, l => l.d.match === 2 && l.d.fas === 'spel' && !l.slut.syns, 4); bb = await tills(B, l => l.d.match === 2 && l.jag.lever && !l.slut.syns, 4);
+  ok(a && bb && a.d.poang.jag === 0 && a.d.poang.mot === 0 && bb.d.poang.jag === 0 && bb.jag.halsa === 100 && a.jag.halsa === 100, 'B trycker Ny match: båda börjar om med 0–0 och full hälsa', a && bb && a.text + ' / ' + bb.text);
+  if (a && bb) { const avst = Math.hypot(a.jag.x - bb.jag.x, a.jag.z - bb.jag.z); ok(avst > 60 && a.skott > 0, 'och står på sina startplatser igen, med laddat vapen', avst.toFixed(0) + ' m isär'); }
+  await bild(B, '9_B_ny_match');
+  // ---------- 10. siktets bild: motspelarens kropp ritas där hen står nu, inte där hen stod i förra bildrutan ----------
+  // B står nära A (inom skuggornas räckvidd) och en hel bild ritas. Sedan flyttar B 46 m bort, och bara siktets bild ritas.
+  await stall(A, -8, -24, 5, -24); await stall(B, 5, -24, -8, -24); await A.evaluate(() => { window.__p12.vapen.T.sikta = true; });
+  // Medan motspelaren är skyddad blinkar hen, och då ritas hen inte alls varannan stund: vänta tills skyddet har gått ut.
+  const framme = x => l => l.mot && Math.abs(l.mot.x - x) < 0.5 && l.soldat.syns && !l.soldat.skyddad;
+  await tills(A, framme(5), 8); await vanta(1300); await A.evaluate(() => window.__p12.kor(1, 1 / 60));
+  await stall(B, 38, -24, -8, -24); const borta = await tills(A, framme(38), 8); await vanta(300);
+  const sb = await A.evaluate(() => { const G = window.__p12, T = G.THREE, s = G.natspel.soldat; let kropp = null; s.rot.traverse(o => { if (o.isSkinnedMesh) kropp = o; });
+    const ritad = G.vapen.ritaSiktbild(), sk = kropp.skeleton, i = sk.bones.findIndex(b => /hips/i.test(b.name)), m = new T.Matrix4().multiplyMatrices(sk.bones[i].matrixWorld, sk.boneInverses[i]).elements, e = sk.boneMatrices;
+    return { ritad, led: sk.bones[i].name, syns: s.rot.visible, skyddad: !!s.skyddad, fel: Math.hypot(e[i * 16 + 12] - m[12], e[i * 16 + 13] - m[13], e[i * 16 + 14] - m[14]) }; });
+  ok(sb.ritad && sb.fel < 0.01, 'siktets bild ritar motspelarens kropp där hen står nu, direkt efter en förflyttning', `ritad ${sb.ritad}, kroppen ${sb.fel.toFixed(2)} m fel (${sb.led}), syns ${sb.syns}, skyddad ${sb.skyddad}, framme ${!!borta}`);
+  await A.evaluate(() => { window.__p12.vapen.T.sikta = false; });
+  console.log(logg.length ? 'LOGG:\n' + [...new Set(logg)].slice(0, 30).join('\n') : 'inga fel i konsolen'); console.log(fel ? fel + ' fel' : 'ALLT GICK BRA');
+  await b.close(); process.exit(fel ? 1 : 0);
+})();

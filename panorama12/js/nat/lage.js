@@ -6,7 +6,7 @@
 // Mottagaren ritar motspelaren en liten stund efter verkligheten (eftersläpningen) och glider mellan två lägen som redan
 // har kommit fram. Då syns varken hack eller hopp när ett meddelande dröjer eller försvinner.
 
-export const PROTOKOLL = 1;                      // höjs när meddelandena ändras, så att två olika versioner inte spelar ihop
+export const PROTOKOLL = 2;                      // höjs när meddelandena ändras, så att två olika versioner inte spelar ihop
 export const NATVAL = {
   takt: 20,            // lägen per sekund som skickas
   pingTid: 0.5,        // sekunder mellan mätningarna av fördröjning
@@ -27,10 +27,10 @@ const skillnad32 = (a, b) => (a - b) | 0, skillnad16 = (a, b) => ((a - b) << 16)
 
 // ---------- meddelanden ----------
 // Läge, 28 byte: typ, flaggor, löpnummer (2), tid i ms (4), x y z (3 × 4), riktning och stigning (2 × 2, radianer × 10000),
-// fart i dm/s, vapen, område, ledig.  Flaggor: bit 0–1 ställning, bit 2 siktar, bit 3 lever, bit 4 backar.
+// fart i dm/s, vapen, område, ledig.  Flaggor: bit 0–1 ställning, bit 2 siktar, bit 3 lever, bit 4 backar, bit 5 skyddad.
 export function packaLage(seq, nu, L) {
   const b = new ArrayBuffer(LANGD[LAGE]), d = new DataView(b), st = Math.max(0, STALLNINGAR.indexOf(L.stallning));
-  d.setUint8(0, LAGE); d.setUint8(1, st | (L.siktar ? 4 : 0) | (L.lever === false ? 0 : 8) | (L.backar ? 16 : 0)); d.setUint16(2, seq & 65535, true); d.setUint32(4, ms(nu), true);
+  d.setUint8(0, LAGE); d.setUint8(1, st | (L.siktar ? 4 : 0) | (L.lever === false ? 0 : 8) | (L.backar ? 16 : 0) | (L.skyddad ? 32 : 0)); d.setUint16(2, seq & 65535, true); d.setUint32(4, ms(nu), true);
   d.setFloat32(8, L.x, true); d.setFloat32(12, L.y, true); d.setFloat32(16, L.z, true);
   d.setInt16(20, Math.round(vinkel(L.riktning || 0) * 10000), true); d.setInt16(22, Math.round(klamp(L.stig || 0, -1.57, 1.57) * 10000), true);
   d.setUint8(24, klamp(Math.round((L.fart || 0) * 10), 0, 255)); d.setUint8(25, klamp(L.vapen | 0, 0, 255)); d.setUint8(26, Math.max(0, OMRADEN.indexOf(L.omrade)));
@@ -47,7 +47,7 @@ export function lasMeddelande(buf) {
   const f = d.getUint8(1), x = d.getFloat32(8, true), y = d.getFloat32(12, true), z = d.getFloat32(16, true);
   if (!(Math.abs(x) < 5000 && Math.abs(z) < 5000 && Math.abs(y) < 500) || (f & 3) > 2 || d.getUint8(26) >= OMRADEN.length) return null;
   return { typ: 'lage', seq: d.getUint16(2, true), t: d.getUint32(4, true), x, y, z, riktning: d.getInt16(20, true) / 10000, stig: d.getInt16(22, true) / 10000,
-    stallning: STALLNINGAR[f & 3], siktar: !!(f & 4), lever: !!(f & 8), backar: !!(f & 16), fart: d.getUint8(24) / 10, vapen: d.getUint8(25), omrade: OMRADEN[d.getUint8(26)] };
+    stallning: STALLNINGAR[f & 3], siktar: !!(f & 4), lever: !!(f & 8), backar: !!(f & 16), skyddad: !!(f & 32), fart: d.getUint8(24) / 10, vapen: d.getUint8(25), omrade: OMRADEN[d.getUint8(26)] };
 }
 
 // ---------- minsta värdet under de senaste sekunderna ----------
@@ -76,7 +76,7 @@ export function skapaMottagare(val = NATVAL) {
     const d = nu - mt; minst.in(nu, d); const dev = Math.max(0, d - minst.min()); jitter += (Math.min(dev, 1) - jitter) * 0.08; topp = Math.max(topp * 0.95, Math.min(dev, val.buffertMax));       // ett enstaka långt avbrott får inte styra länge
     if (ms2 > seqHog) { if (seqHog >= 0 && ko.length) { const f = ko[ko.length - 1], n = ms2 - f.seq; if (n > 0 && n < 5) intervall += (klamp((mt - f.t) / n, 0.005, 0.5) - intervall) * 0.1; } seqHog = ms2; }
     if (mt < T) { sena++; if (ko.length > 1 && i === 0) return; }                                        // kom efter att den skulle ha visats
-    ko.splice(i, 0, { seq: ms2, t: mt, x: m.x, y: m.y, z: m.z, riktning: m.riktning, stig: m.stig, stallning: m.stallning, siktar: m.siktar, lever: m.lever, backar: m.backar, fart: m.fart, vapen: m.vapen, omrade: m.omrade });
+    ko.splice(i, 0, { seq: ms2, t: mt, x: m.x, y: m.y, z: m.z, riktning: m.riktning, stig: m.stig, stallning: m.stallning, siktar: m.siktar, lever: m.lever, backar: m.backar, skyddad: m.skyddad, fart: m.fart, vapen: m.vapen, omrade: m.omrade });
     if (ko.length > 64) ko.shift();
   }
   // Motspelarens läge just nu, utjämnat. null om inget har kommit på länge.
@@ -97,7 +97,7 @@ export function skapaMottagare(val = NATVAL) {
     }
     if (nyGissar && !gissar) hack++; gissar = nyGissar;
     if (i > 1) ko.splice(0, i - 1);
-    ut.x = x; ut.y = y; ut.z = z; ut.riktning = r; ut.stig = p; ut.fart = fart; ut.stallning = k.stallning; ut.siktar = k.siktar; ut.lever = k.lever; ut.backar = k.backar; ut.vapen = k.vapen; ut.omrade = (b && f >= 1 ? b : k).omrade; ut.gissar = gissar;
+    ut.x = x; ut.y = y; ut.z = z; ut.riktning = r; ut.stig = p; ut.fart = fart; ut.stallning = k.stallning; ut.siktar = k.siktar; ut.lever = k.lever; ut.backar = k.backar; ut.skyddad = k.skyddad; ut.vapen = k.vapen; ut.omrade = (b && f >= 1 ? b : k).omrade; ut.gissar = gissar;
     return ut;
   }
   function matt(nu) {
@@ -142,6 +142,13 @@ export function skapaNatlage(val = NATVAL) {
 // av de senaste sekundernas mätvärden) och hur stor del av lägena som har tappats de senaste tio sekunderna.
 // Rad 2 ("retur"): tiden tur och retur och den längsta som har mätts. Rad 3: lägen per sekund och hur ojämnt de kommer.
 // Rad 4: hur många gånger motspelaren har stått still i väntan på lägen. Rad 5: vilken väg meddelandena tar.
+// En enda kort rad till spelskärmen: fördröjningen och vilken väg meddelandena tar. Tappas mycket står det i stället för vägen.
+// De fem raderna (nattext) visas i menyn under Nätet.
+export function natkort(m, vag = {}) {
+  if (vag.lage !== 'ansluten' || !m.finns) return nattext(m, vag);
+  const typ = String(vag.typ || ''), v = /mellanstation/.test(typ) ? 'via reserv' : /samma nät/.test(typ) ? 'samma nät' : /samma apparat/.test(typ) ? 'lokalt' : typ ? 'direkt' : '';
+  return 'Nät ' + (m.harSvar ? Math.round(m.rttMs / 2) + ' ms' : 'mäts …') + (m.tappProcent >= 3 ? ' · tapp ' + Math.round(m.tappProcent) + ' %' : v ? ' · ' + v : '');
+}
 export function nattext(m, vag = {}) {
   const tal = (v, d = 0) => v.toFixed(d).replace('.', ',');
   if (vag.lage === 'fel') return 'Nät: ' + (vag.text || 'det gick inte att koppla upp');
