@@ -15,9 +15,14 @@ const INGET = { grupp: null, fx: null }, HALM = { grupp: null, fx: 'sack' }, TRA
 // Ytor som inte räknas alls: kulan syns gå rakt igenom löv och gräs, och marken har sin egen träff.
 export const RAKNAS_INTE = /lov|blad|gras|vete|tuva|skugga|mark_/;
 export const MARKREGLER = [
-  [/halm/, HALM],
+  [/halm|_ho$/, HALM],
   [/glas|mork|kol|svart|sack|tyg/, INGET],
   [/byggdelar/, 'band'],                                              // en bild med flera sorters yta: platsen i bilden avgör (BYGGDELAR nedan)
+  [/^NO_(mur|kant|kalvarie|brunn)/, KALK],                            // Kyrkbyn: kyrkan, väderkvarnen, stenkorset och brunnen
+  [/^NO_(tra|spansk_ryttare|vagvisare|karra|strandgrind|strandstolpe|strandramp|plank)/, TRA('upp')],      // Kyrkbyn: kyrkans trä, spärren, vägvisaren och hästkärran. Stranden: hindren av stock och plank
+  [/^NB_tra/, TRA('upp')],                                            // Bron: godsvagnarna, träbron och ladan
+  [/^NO_(jeep|landstigningsbat)/, PLAT],                              // tunn plåt: jeepvraket och båtarna
+  [/^N44_(snitt|stam|stubbe)/, TRA('upp')],                           // skogen: stockar, stubbar och avsågade ändar
   [/tegel/, TEGEL],                                                   // också takpannor av tegel
   [/kalksten|gul-sten|stenmur/, KALK],                                // gul kalksten: märket får väggens ton
   [/puts|betong|omfattning|^vit$/, PUTS],
@@ -25,7 +30,7 @@ export const MARKREGLER = [
   [/trapanel|planka|dorr|lucka/, TRA('u')],                           // bilden trapanel har ådringen längs bredden
   [/gammalt-tra|^tra$|port|bjalke/, TRA('v')],                        // bilden gammalt-tra har stående brädor
   [/zink|plat|tunna|hink|ranna|korrug|rost/, PLAT],                    // tunn plåt: kulan går igenom och lämnar ett hål
-  [/jarn|stal|band|massing|vrak|pansar|metall/, JARN],                // tjockt gods: en buckla
+  [/jarn|stal|band|massing|vrak|pansar|metall|igelkott/, JARN],       // tjockt gods: en buckla
   [/sten|sockel|skiffer|tak/, STEN]
 ];
 // N44_byggdelar (miljöchattens hus på Fältet): en bild i band. v räknas uppifrån (0) och ner (1), u från vänster.

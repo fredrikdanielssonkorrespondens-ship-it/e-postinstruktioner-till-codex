@@ -91,9 +91,25 @@ export function skapaHud(o) {
     if (I.visaFps) { satt1('fpsv', true, () => { $('fps').hidden = false; }); satt1('fps', s.fpstext, v => { $('fps').textContent = v; }); } else satt1('fpsv', false, () => { $('fps').hidden = true; });
     satt1('nat', s.nattext || '', v => { const e = $('natrad'); e.hidden = !v; e.textContent = v; e.classList.toggle('liten', /^Nät \S+ ms|^Nät mäts/.test(v)); });                 // nätprov: fördröjning och tappade meddelanden
   }
+  // ---- medspelarna: en figur var i rutan uppe till höger (hur de mår), och ett litet märke över var och en i bilden ----
+  const kEl = $('kamrater'), figurer = [], marken = [];
+  // l = [{ roll: 'skytt' | 'ksp', lever, halsa 0–100, tillbaka: sekunder kvar }], eller null när spelaren är ensam.
+  function kamrater(l) {
+    satt1('kam', l ? l.map(k => k.roll + (k.lever ? 'l' + Math.ceil(k.halsa / 10) : 't' + Math.ceil(k.tillbaka))).join() : '', v => {
+      kEl.hidden = !v; if (!v) return; while (figurer.length < l.length) { const e = document.createElement('span'); e.className = 'kam'; e.innerHTML = '<i class="sym"></i><b></b><i class="kliv"><i></i></i>'; kEl.appendChild(e); figurer.push(e); }
+      figurer.forEach((e, i) => { const k = l[i]; e.hidden = !k; if (!k) return; e.classList.toggle('ksp', k.roll === 'ksp'); e.classList.toggle('nere', !k.lever); e.classList.toggle('sarad', k.lever && k.halsa < 45); e.children[1].textContent = k.lever ? '' : Math.ceil(k.tillbaka) || ''; e.children[2].firstElementChild.style.width = (k.lever ? k.halsa : 0) + '%'; });
+      const pa = l.filter(k => k.lever).length; kEl.setAttribute('aria-label', `Kamrater: ${pa} av ${l.length} på benen`);
+    });
+  }
+  // l = [{ x, y } på skärmen, eller null för den som inte ska märkas ut]
+  function kamratmarken(l) {
+    while (marken.length < l.length) { const e = document.createElement('div'); e.className = 'kammarke'; e.setAttribute('aria-hidden', 'true'); hud.insertBefore(e, hud.firstChild); marken.push(e); }
+    marken.forEach((e, i) => { const p = l[i]; if (e.hidden !== !p) e.hidden = !p; if (p) e.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`; });
+  }
   // ---- meny ----
   const delar = { huvud: $('menyHuvud'), inst: $('menyInst'), hjalp: $('menyHjalp'), gyro: $('menyGyro'), vapen: $('menyVapen'), nat: $('menyNat') };
-  function valtVapen(id) { $('vapenlista').innerHTML = Object.entries(VAPEN).map(([k, v]) => `<button data-g="vapen:${k}" type="button" class="vapenval${k === id ? ' vald' : ''}" aria-pressed="${k === id}"><b>${v.namn}</b><span>${v.under}</span></button>`).join(''); }
+  // far = vilka vapen som får väljas (null = alla). Den gäller tills en ny lämnas.
+  let vapenfar = null; function valtVapen(id, far = vapenfar) { vapenfar = far; $('vapenlista').innerHTML = Object.entries(VAPEN).filter(([k]) => !vapenfar || vapenfar(k)).map(([k, v]) => `<button data-g="vapen:${k}" type="button" class="vapenval${k === id ? ' vald' : ''}" aria-pressed="${k === id}"><b>${v.namn}</b><span>${v.under}</span></button>`).join(''); }
   valtVapen(I.vapen);
   function del(namn) { for (const k in delar) delar[k].hidden = k !== namn; }
   function byggInst() {
@@ -124,5 +140,5 @@ export function skapaHud(o) {
   function visaKanter() { hud.classList.remove('kantvisa'); void hud.offsetWidth; hud.classList.add('kantvisa'); }
   function visa(pa) { hud.hidden = !pa; }
   function fel(text) { const f = $('fel'); f.textContent = text; f.hidden = false; }
-  return { visa, besked, valtVapen, uppdatera, ratt, helsikte, malTraff, skada, blixt, oppnaMeny, stangMeny, fel, gyro, visaKanter, get menyOppen() { return !meny.hidden; }, get gyroOppen() { return !meny.hidden && !delar.gyro.hidden; }, get natOppen() { return !meny.hidden && !delar.nat.hidden; }, rensaKikare() { kikTraffar.clear(); kik.hidden = true; } };
+  return { visa, besked, valtVapen, uppdatera, kamrater, kamratmarken, ratt, helsikte, malTraff, skada, blixt, oppnaMeny, stangMeny, fel, gyro, visaKanter, get menyOppen() { return !meny.hidden; }, get gyroOppen() { return !meny.hidden && !delar.gyro.hidden; }, get natOppen() { return !meny.hidden && !delar.nat.hidden; }, rensaKikare() { kikTraffar.clear(); kik.hidden = true; } };
 }

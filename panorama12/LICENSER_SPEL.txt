@@ -1,10 +1,17 @@
 SPELET
 
-Vapenmodeller (M1 Garand och Kar 98k, och troligen också kulsprutan MG 42. Springfield och Enfield i spelet bygger på Kar 98k-modellen):
+Vapenmodeller (M1 Garand, Kar 98k, BAR och soldaternas vapen, och troligen också spelarens kulspruta MG 42. Springfield och Enfield i spelet bygger på Kar 98k-modellen):
 Gun models by TastyTony (https://sketchfab.com/TastyTony) and Pichuliru (https://www.patreon.com/Pichuliru), "Ultimate Low Poly Guns", https://opengameart.org/content/ultimate-low-poly-guns, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified.
 
 De tyska soldaterna (fyra varianter):
 This work is based on "WW2 German Wehrmacht Soldier" (https://sketchfab.com/3d-models/ww2-german-wehrmacht-soldier-8f519608b01247fbb9d7bc119ce961ff) by Tactical_Gamer (https://sketchfab.com/Tactical_Beard) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Ändrad: nytt skelett, nya ytbilder, enklare nät, egen utrustning tillagd.
+
+De amerikanska soldaterna (spelarens medspelare):
+This work is based on "WW2 US Army Ranger" (https://sketchfab.com/3d-models/dcbe89cd5de243af8e4677b769a831c6) by Tactical_Gamer (https://sketchfab.com/Tactical_Beard) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Ändrad: nytt skelett, nya ytbilder, enklare nät, annat huvud och andra händer.
+This work is based on "WW2 German Wehrmacht Soldier" (https://sketchfab.com/3d-models/ww2-german-wehrmacht-soldier-8f519608b01247fbb9d7bc119ce961ff) by Tactical_Gamer (https://sketchfab.com/Tactical_Beard) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Ändrad: huvud och händer flyttade till den amerikanska soldaten.
+
+Medspelarnas rop:
+"Sci-fi Trooper Voice Pack (54 Lines)" by Angus Macnaughton, https://opengameart.org/content/sci-fi-trooper-voice-pack-54-lines, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Ändrade: röstton, klang och eko.
 
 Figurerna på knapparna för stå, knä och ligg, och figuren vid orken (egna bilder av en soldatfigur som bygger på två modeller):
 This work is based on "WW2 US Army Ranger" (https://sketchfab.com/3d-models/dcbe89cd5de243af8e4677b769a831c6) by Tactical_Gamer (https://sketchfab.com/Tactical_Beard) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Ändrad: nytt skelett, nya ytbilder, enklare nät, annat huvud och andra händer. Av figuren är bara en förenklad siluett kvar.

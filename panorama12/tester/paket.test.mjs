@@ -1,5 +1,6 @@
 // Prov av det låsta paketet. Körs med: node tester/paket.test.mjs
-import { packa, oppna, hamta, nyNyckel, nyckelUrLank, giltigNyckel } from '../js/paket.js';
+import { packa, oppna, hamta, nyNyckel, nyckelUrLank, giltigNyckel, blasUpp } from '../js/paket.js';
+import { deflateRawSync, constants } from 'node:zlib';
 
 let fel = 0, antal = 0; const ok = (v, text) => { antal++; if (!v) { fel++; console.log('FEL:', text); } };
 const kodAv = async f => { try { await f(); return 'inget fel'; } catch (e) { return e.kod || String(e); } }, lika = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
@@ -12,6 +13,16 @@ ok(m.size === 3 && filer.every(f => lika(m.get(f.namn).data, f.data) && m.get(f.
 ok(lika(await packa(filer, nyckel), last), 'samma innehåll ger samma paket'); ok(!lika((await packa(filer.slice(0, 2), nyckel)).subarray(4, 16), last.subarray(4, 16)), 'annat innehåll ger ett annat slumptal');
 const klartext = new TextDecoder('latin1').decode(last); ok(!klartext.includes('modeller') && !klartext.includes('gltf'), 'varken namn eller typ går att läsa i det låsta paketet');
 ok(!Buffer.from(last).includes(Buffer.from(filer[1].data.subarray(0, 24))), 'inget av innehållet syns i det låsta paketet');
+
+// ---------- hopklämt ----------
+{ const klam = d => new Uint8Array(deflateRawSync(d, { level: 9 })), jamn = new Uint8Array(400000).map((_, i) => (i * 7 + (i >> 9) * 13 + (i % 5 === 0 ? i >> 3 : 0)) & 255), tal = new TextEncoder().encode(JSON.stringify(Array.from({ length: 9000 }, (_, i) => ({ x: Math.sin(i) * 40, namn: 'stenmur_' + i % 7 }))));
+  const f = [...filer, { namn: 'mur.glb', typ: 'model/gltf-binary', data: jamn }, { namn: 'platser.json', typ: 'application/json', data: tal }, { namn: 'liten.json', typ: 'application/json', data: tal.subarray(0, 90) }], h = await packa(f, nyckel, klam), utan = await packa(f, nyckel);
+  ok(h.length < utan.length - (jamn.length + tal.length) * 0.5, 'modeller och tabeller blir mycket mindre'); ok(lika(await packa(f, nyckel, klam), h), 'samma innehåll ger samma paket, även hopklämt');
+  for (const egen of [false, true]) { const m2 = await oppna(h, nyckel, { egen }); ok(m2.size === f.length && f.every(q => lika(m2.get(q.namn).data, q.data) && m2.get(q.namn).typ === q.typ), 'hopklämda filer kommer ut oförändrade' + (egen ? ' med spelets egen uppblåsare' : '')); }
+  { const d = globalThis.DecompressionStream; globalThis.DecompressionStream = undefined; const m2 = await oppna(h, nyckel); globalThis.DecompressionStream = d; ok(f.every(q => lika(m2.get(q.namn).data, q.data)), 'och i en webbläsare som inte kan själv'); }
+  { const gammalt = last.slice(); gammalt.set(new TextEncoder().encode('NPK1')); ok((await oppna(gammalt, nyckel)).size === 3, 'äldre paket går fortfarande att öppna'); }
+  let alla = true; for (const [namn, val] of [['lagrat', { level: 0 }], ['fast kod', { strategy: constants.Z_FIXED }], ['bara koder', { strategy: constants.Z_HUFFMAN_ONLY }], ['upprepning', { strategy: constants.Z_RLE }], ['snabbt', { level: 1 }], ['bäst', { level: 9 }]]) for (const d of [jamn, tal, slump(70000), new Uint8Array(100000), new Uint8Array(1), new Uint8Array(0)]) if (!lika(blasUpp(new Uint8Array(deflateRawSync(d, val)), d.length), d)) { alla = false; console.log('   ', namn, d.length); }
+  ok(alla, 'uppblåsaren klarar alla sorters block'); ok(await kodAv(async () => blasUpp(klam(tal).subarray(0, 3000), tal.length)) === 'fel-fil', 'en avklippt fil ger ett tydligt fel'); }
 
 ok(await kodAv(() => oppna(last, nyNyckel())) === 'fel-nyckel', 'fel nyckel öppnar inte'); ok(await kodAv(() => oppna(last, '')) === 'fel-nyckel', 'ingen nyckel öppnar inte');
 { const trasig = last.slice(); trasig[500] ^= 1; ok(await kodAv(() => oppna(trasig, nyckel)) === 'fel-nyckel', 'ett ändrat paket öppnas inte'); }

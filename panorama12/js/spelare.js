@@ -1,7 +1,7 @@
 // Panorama 12 – spelaren: var soldaten står, hur hög han är (stå / knä / ligg), hur han rör sig mot hinder och mark,
 // stöd för vapnet, andning och hälsa. Kameran får aldrig hamna under marken.
 import { I } from './installningar.js';
-import { hojd, stegunderlag } from './mark.js';
+import { hojd, stegunderlag, vattendjup, vadfart, LIGGDJUP, MAXDJUP } from './mark.js';
 import { START, TESTBANA, KANT } from './karta.js';
 import { farter } from './styrning.js';
 
@@ -33,7 +33,7 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
   }
   // Byt ställning. Uppåt bara om det finns plats.
   function stallning(ny) {
-    const nu = R.S.stallning; if (ny === nu || !P.lever) return true;
+    const nu = R.S.stallning; if (ny === nu || !P.lever) return true; if (ny === 'ligg' && vattendjup(P.x, P.z) > LIGGDJUP) { vid('for-djupt'); return false; }
     if (KROPP[ny] > KROPP[nu] && K.blockerad(P.x, P.z, I.spelarRadie * 0.9, P.y + 0.35, P.y + KROPP[ny])) { vid('for-lagt'); return false; }
     R.sattStallning(ny); vid('stallning', ny); return true;
   }
@@ -48,11 +48,12 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
     P.tid = t; const st = R.S.stallning; R.tick(klocka()); const S = R.uppdatera(dt);       // fingrarnas tider mäts med webbläsarens klocka, inte med speltiden
     blick.begransa(...LUTNING[st]); const b = blick.uppdatera(dt), sy = Math.sin(b.yaw), cy = Math.cos(b.yaw);
     // --- flytta med kollision (framåt/bakåt och sidled) ---
-    let dx = 0, dz = 0;
-    if (P.lever) { dx = (sy * S.v + cy * S.vs) * dt; dz = (-cy * S.v + sy * S.vs) * dt; }
+    let dx = 0, dz = 0; const djup = P.djup = vattendjup(P.x, P.z), vad = vadfart(djup) * dt, fordjupt = (x, z) => { const d = vattendjup(x, z); return d > MAXDJUP && d > djup; };
+    if (P.lever) { dx = (sy * S.v + cy * S.vs) * vad; dz = (-cy * S.v + sy * S.vs) * vad; if (st === 'ligg' && djup > LIGGDJUP + 0.05) stallning('kna'); }
     if (dx || dz) {
       const r = K.flytta(P.x, P.z, P.x + dx, P.z + dz, I.spelarRadie, P.y, KROPP[st]); let nx = r.x, nz = r.z;
       if (P.omrade === 't') { nx = Math.max(TESTBANA.x0 + 4, Math.min(TESTBANA.x1 - 4, nx)); nz = Math.max(TESTBANA.z0 + 4, Math.min(TESTBANA.z1 - 4, nz)); } else { nx = Math.max(GRANS.x0, Math.min(GRANS.x1, nx)); nz = Math.max(GRANS.z0, Math.min(GRANS.z1, nz)); }
+      if (fordjupt(nx, nz)) { if (!fordjupt(nx, P.z)) nz = P.z; else if (!fordjupt(P.x, nz)) nx = P.x; else { nx = P.x; nz = P.z; } }
       const gick = Math.hypot(nx - P.x, nz - P.z); P.fartNu = gick / dt; P.x = nx; P.z = nz;
       const f0 = Math.floor(P.fas * 2); P.fas += gick / STEGLANGD[st]; if (Math.floor(P.fas * 2) !== f0) vid('steg', { stallning: st, underlag: stegunderlag(P.x, P.z), fart: P.fartNu, sprint: st === 'sta' && R.S.vaxel === 4 });
       if (r.stott && gick < Math.hypot(dx, dz) * 0.25 && Math.abs(S.v) > 1) { R.S.v *= 0.6; }
@@ -101,7 +102,7 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
     let ky = P.y + P.oga + gy - dod * (P.oga - 0.22);
     const kx = P.x + cy * gx, kz = P.z + sy * gx;
     // aldrig under marken: titta också en bit framför ögat (viktigt i sluttningar och liggande)
-    ky = Math.max(ky, hojd(kx, kz) + 0.16, hojd(kx + sy * 0.3, kz - cy * 0.3) + 0.13, hojd(kx + sy * 0.6, kz - cy * 0.6) + 0.07);
+    ky = Math.max(ky, hojd(kx, kz) + 0.16 + (djup > 0 ? djup : 0), hojd(kx + sy * 0.3, kz - cy * 0.3) + 0.13, hojd(kx + sy * 0.6, kz - cy * 0.6) + 0.07);
     kamera.position.set(kx, ky, kz); kamera.rotation.set(b.pitch + rk.p + sky - dod * 0.5, -(b.yaw + rk.y + skx), roll + dod * 0.9, 'YXZ');
     // Omgivningen zoomar aldrig: förstoringen syns bara inne i siktet (siktbild.js). Vapnet kommer lite närmare när man siktar.
     P.hel = (P.hel || 0) + ((P.helsikte ? 1 : 0) - (P.hel || 0)) * (1 - Math.exp(-dt / 0.07)); if (P.hel < 0.003) P.hel = 0; if (P.hel > 0.997) P.hel = 1;       // helskärmssikte: vapnet förstoras tills linsen fyller skärmen

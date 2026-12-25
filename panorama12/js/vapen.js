@@ -63,7 +63,7 @@ export function skapaVapen(THREE, o) {
   function visaVapen() { D = VAPEN[id]; sikte = sikten[D.sikte]; for (const k in kropp) kropp[k].g.visible = k === (kropp[id] ? id : D.modell); for (const k in sikten) sikten[k].grupp.visible = k === D.sikte; greppH.p.set(...D.greppH); greppV.p.set(...D.greppV); POSE.sikta = [-D.oga[0], -D.oga[1], -D.oga[2], -D.lut, 0, 0]; if (D.bild) siktbild.storlek(D.bild); }
   function valj(ny) {
     if (!VAPEN[ny] || ny === id) return false; if (T.kast >= 0) avbrytKast(); lager[id] = [T.skott, T.klamrar]; id = ny; visaVapen(); [T.skott, T.klamrar] = lager[id] || [D.magasin, D.klamrar];
-    T.tom = T.skott <= 0; T.laddar = -1; T.laddKlick = T.laddBult = false; T.cykel = -1; T.laddaSnart = T.tom ? 0.6 : -1; T.sikta = false; T.ads = 0; T.bultT = 9; T.vantarGrepp = 0.5; T.byter = 1; if (I.vapen !== ny) satt('vapen', ny); ljud.S.mekanik(); return true;
+    T.tom = T.skott <= 0; T.laddar = -1; T.laddKlick = T.laddBult = false; T.cykel = -1; T.laddaSnart = T.tom ? 0.6 : -1; T.sikta = false; T.ads = 0; T.bultT = 9; T.vantarGrepp = 0.5; T.byter = 1; if (I.vapen !== ny) satt('vapen', ny); ljud.S.vapenbyte(); return true;
   }
   const lagg = (k, vikt) => { const p = POSE[k]; for (let i = 0; i < 6; i++) mal[i] += p[i] * vikt; };
   const tillVarld = (lokal, ut) => ut.set(lokal[0], lokal[1], lokal[2]).applyQuaternion(vm.quaternion).add(vm.position).multiply(rigg.scale).applyMatrix4(kamera.matrixWorld);
@@ -128,7 +128,7 @@ export function skapaVapen(THREE, o) {
       langd += L; pv.copy(slut); fart.y -= g * dtS;
     }
     if (traff) {
-      pv.set(traff.x, traff.y, traff.z); tn.set(traff.nx, traff.ny, traff.nz); fx.traff(traff.material, pv, tn, sr); ljud.S.traff(traff.material, pv);
+      pv.set(traff.x, traff.y, traff.z); tn.set(traff.nx, traff.ny, traff.nz); const yta = fx.traff(traff.material, pv, tn, sr); ljud.S.traff(traff.form && traff.form.yta || traff.material, pv, { yta, namn: traff.form && traff.form.namn, egen: true });
       if (traff.typ === 'soldat') soldater.traffad(traff.soldat, traff.del, sr);
       else if (traff.form && traff.form.mal && traff.form.mal.typ === 'plat') { const m = traff.form.mal; m.fart += 2.4 * (sr.z < 0 ? -1 : 1); vid('plat', m); }
     }
@@ -143,17 +143,18 @@ export function skapaVapen(THREE, o) {
   function slappKast() { if (T.kast < 0) return; T.haller = false; }
   function avbrytKast() { if (T.kast >= 0 && !T.kastSlappt) { T.kast = -1; T.hallerIn = false; T.vantarGrepp = 0.25; } }
   const granatVald = () => T.kast >= 0 && T.kastFas === 0 && T.haller;       // granaten är i handen och inte kastad än
-  function siktaPa(pa) { T.sikta = pa === undefined ? !T.sikta : !!pa; ljud.S.tyg(); return T.sikta; }
+  function siktaPa(pa) { T.sikta = pa === undefined ? !T.sikta : !!pa; ljud.S.sikta(T.sikta); return T.sikta; }
 
   // ---- uppdatering varje bildruta ----
   function uppdatera(dt, t) {
-    if (T.skur && T.sedanSkott > 0.12) { T.skur = false; ljud.S.skurSlut(); }      // skuren tog slut: ekot rullar ut
+    if (T.skur && T.sedanSkott > (T.eldNere && T.skott > 0 ? 0.12 : 0.03)) { T.skur = false; ljud.S.skurSlut(); }      // skuren tog slut: ekot rullar ut
     T.sedanSkott += dt; const st = R.S.stallning, ligg = st === 'ligg';
     if (T.laddaSnart >= 0) { T.laddaSnart -= dt; if (T.laddaSnart < 0 && T.tom) ladda(); }
     // omladdning
     let lad = 0, ladHand = 0, klamT = 0;
     if (T.laddar >= 0) {
       T.laddar += dt; const a = T.laddar; lad = del(a, 0, 0.3) * (1 - del(a, D.laddTid - 0.45, D.laddTid)); ladHand = del(a, 0.05, 0.35) * (1 - del(a, 1.95, 2.45)); klamT = a;
+      ljud.S.laddning(id, a - dt, a);
       if (a > 1.62 && !T.laddKlick) { T.laddKlick = true; ljud.S.mekanik(); } if (a > (D.auto ? 2.6 : 1.86) && !T.laddBult) { T.laddBult = true; ljud.S.bult(D.auto ? undefined : 'stang'); T.skott = D.magasin; T.klamrar--; T.tom = false; }
       if (a >= D.laddTid) { T.laddar = -1; T.laddKlick = T.laddBult = false; vid('laddat'); }
     }
@@ -172,7 +173,7 @@ export function skapaVapen(THREE, o) {
       if (T.kastFas === 0) { kastHand = del(T.kast, 0, 0.28); if (T.kast > 0.34 && !T.haller) { T.kastFas = 1; T.kast = 0; ljud.S.kast(); } }
       else if (T.kastFas === 1) { kastHand = 1; if (T.kast > (T.kastData ? 0.05 : 0.2) && !T.kastSlappt) { T.kastSlappt = true; T.granater--; if (T.kastKlar) T.kastKlar(); } if (T.kast > 0.36) { T.kastFas = 2; T.kast = 0; } }
       else if (T.kastFas === 2) { kastHand = 1; if (T.kast > 0.25 + I.greppFordrojning) { T.kastFas = 3; T.kast = 0; ljud.S.tyg(); } }
-      else { kastHand = 1 - del(T.kast, 0, 0.36); kast = 1 - del(T.kast, 0.1, 0.42); if (T.kast > 0.42) { T.kast = -1; kast = 0; kastHand = 0; ljud.S.mekanik(); } }
+      else { kastHand = 1 - del(T.kast, 0, 0.36); kast = 1 - del(T.kast, 0.1, 0.42); if (T.kast > 0.42) { T.kast = -1; kast = 0; kastHand = 0; ljud.S.grepp(); } }
     }
     if (T.vantarGrepp > 0) T.vantarGrepp -= dt;
     rigg.scale.set(P.vapenSkala, P.vapenSkala, 1); sparr(dt);
@@ -236,7 +237,8 @@ export function skapaVapen(THREE, o) {
       if (sida === 'h' && hogerLos > 0) { ab.lerp(v2.copy(hl).add(v3.set(0.1, -0.3, 0.22)), hogerLos); }
       arm.userData.stall(ab, hl);
     }
-    handH.visible = armH.visible = !(!D.lins && a > 0.6 && hogerLos === 0);        // kinden ligger mot kolven: den högra handen är under synfältet
+    // kinden ligger mot kolven: den högra handen är under synfältet. Och slutstyckets handtag sitter bara några centimeter från ögat: där skulle handen fylla skärmen
+    handH.visible = armH.visible = !((!D.lins && a > 0.6 && hogerLos === 0) || (cyk > 0.12 && a > 0.35));
     // får man skjuta?
     T.varfor = !P.lever ? 'död' : T.laddar >= 0 ? 'laddar' : T.kast >= 0 || T.vantarGrepp > 0 ? 'greppar' : T.tom ? 'tomt' : T.hindrad ? 'hinder' : T.cykel >= 0 || T.byter > 0 ? 'väntar' : T.spring > 0.5 ? 'springer' : T.sedanSkott < D.skottTid ? 'väntar' : '';
     T.kanSkjuta = T.varfor === '';

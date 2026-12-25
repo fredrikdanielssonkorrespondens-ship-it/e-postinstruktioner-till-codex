@@ -33,3 +33,16 @@ panorama12/ljud/ww2_explosion_mark.mp3
 
 # Adressen till den privata sidan. Behövs bara där, inte i det publika arkivet.
 panorama12/adress.json
+
+# De tyska ropen: väntar på ja, ligger bara i det låsta paketet
+panorama12/ljud/fiende_*.mp3
+
+# Banorna Skogsbrynet, Kyrkbyn, Byn, Stranden och Bron: väntar på ja, ligger bara i de låsta paketen
+panorama12/banor/skog/
+panorama12/banor/kyrkby/
+panorama12/banor/byn/
+panorama12/banor/strand/
+panorama12/banor/bron/
+
+# Bankorten på startsidan: väntar på ja, ligger bara i det låsta paketet
+panorama12/bilder/bankort/

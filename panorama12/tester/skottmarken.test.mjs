@@ -11,6 +11,12 @@ ok(g('N44_rassten') === 'sten' && g('N44_rassten_v2') === 'sten', 'rasmassor: st
 ok(g('N44_tak') === 'sten', 'skiffertaket: stenmärke');
 ok(g('N44_bark2') === 'tra:upp', 'trädstammen: trämärke med ådringen uppåt');
 for (const n of ['N44_lov2', 'N44_lov2_platt', 'N44_lovskrap', 'N44_grastuva', 'N44_vete', 'N44_mark_gras', 'N44_mark_grus', 'N44_mark_vag', 'N44_skugga']) ok(g(n) === 'räknas inte', n + ' räknas inte: kulan går igenom, eller så är det marken');
+// ---- Kyrkbyns och Skogsbrynets egna material ----
+for (const n of ['NO_mur', 'NO_kant', 'NO_kalvarie_a_0', 'NO_brunn_a_1']) ok(g(n) === 'sten+ton', n + ': stenmärke i kalkstenens ton');
+for (const n of ['NO_tra', 'NO_tra_v2', 'NO_spansk_ryttare_a_0', 'NO_vagvisare_a_1', 'NO_karra_hast_a_2', 'N44_snitt', 'N44_stam', 'N44_stubbe']) ok(g(n) === 'tra:upp', n + ': trämärke');
+ok(g('NO_tak') === 'sten' && g('NO_glas') === 'inget' && g('NO_jeep_a_vrak_1') === 'plat' && g('NO_sherman_vrak_a_0') === 'jarn' && g('NO_panzer3_a_vrak_0') === 'jarn', 'kyrkans tak får stenmärke, glaset inget, jeepens tunna plåt ett hål och stridsvagnarna en buckla');
+ok(g('NO_landstigningsbat_a_0') === 'plat' && g('NO_igelkott_a_0') === 'jarn' && g('NO_pansarvarnskanon_a_0') === 'jarn' && /^tra/.test(g('NO_strandgrind_a_0')) && /^tra/.test(g('NO_strandstolpe_a_0')) && /^tra/.test(g('NO_strandramp_a_0')) && /^tra/.test(g('NO_plank')) && g('NO_strandsten_a_0') === 'sten' && g('NO_betong') === 'puts' && g('NO_metall') === 'jarn', 'Stranden: båtar, hinder, kanon, stenar och bunkrar får rätt märke');
+ok(g('NB_tra') === 'tra:upp' && g('NB_tra_langt') === 'tra:upp' && g('NB_ho') === 'inget' && g('NB_metall') === 'jarn' && g('NB_flodsten') === 'sten' && g('NB_puts') === 'puts' && g('N44_lov2_vass') === 'räknas inte', 'Bron: vagnar och träbro får trämärke, hjulen en buckla, höet inget, vassen släpper igenom');
 // ---- husens gemensamma bild N44_byggdelar: platsen i bilden avgör ----
 ok(g('N44_byggdelar', 0.5, 0.07) === 'puts' && g('N44_byggdelar', 0.5, 0.21) === 'puts', 'byggdelar, de två översta banden: puts');
 ok(g('N44_byggdelar', 0.5, 0.35) === 'tra:u' && g('N44_byggdelar', 0.5, 0.49) === 'tra:u', 'byggdelar, plankorna (omålade och blå): trä med ådringen längs bildens bredd');

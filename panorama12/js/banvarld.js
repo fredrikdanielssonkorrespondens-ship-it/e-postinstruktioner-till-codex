@@ -6,9 +6,10 @@
 // ursprungliga filerna. Banan ställs ut av miljöchattens egen kod (js/bana/falt_ritare.js, oförändrad).
 import { skapaKollision } from './kollision.js';
 import { skapaHimmel, skapaLjus, skapaOmgivning } from './himmel.js';
-import { skapaBanmark } from './banmark.js';
+import { skapaBanmark, ytorAvSaker } from './banmark.js';
 import { sattMark } from './mark.js';
 import { skapaFormlinjer } from './formlinjer.js';
+import { skapaRok } from './rok.js';
 import { skapaFalt } from './bana/falt_ritare.js';
 import { skapaVind } from './bana/vind.js';
 import { skapaHimmelsljus, samlaFasta } from './bana/ljus.js';
@@ -25,7 +26,9 @@ const BILDSLAG = ['farg', 'normal', 'orm'];
 export async function laddaBandata(laddare, info) {
   await laddare.bana(info.namn);
   const m = info.mapp, n = info.namn, [bana, hojdnat, kollision, ytor, material] = await Promise.all(['_bana', '_hojd', '_kollision', '_ytor'].map(s => laddare.json(m + n + s + '.json')).concat(laddare.json(m + 'material.json')));
-  return bana && hojdnat && kollision && ytor && material ? { bana, hojdnat, kollision, ytor, material: material.material } : null;
+  if (!(bana && hojdnat && kollision && ytor && material)) return null;
+  const skydd = info.skydd ? await laddare.json(m + info.skydd) : null;            // färdiga skyddsplatser för de datorstyrda. Utan dem letar de själva (js/gangnat.js)
+  return { bana, hojdnat, kollision, ytor, material: material.material, skydd };
 }
 // Varje bild hämtas en gång och delas av alla modeller. halva = sänk upplösningen på ytkartorna (låg bildkvalitet: sparar minne).
 async function laddaBilder(THREE, laddare, mapp, material, halva, halvFarg = false) {
@@ -63,9 +66,9 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   try { scen.environment = skapaOmgivning(THREE, renderer, himmel); } catch (e) { console.warn('ingen omgivningsbild', e); }
 
   // ---------- mark och hinder ----------
-  const mark = skapaBanmark({ hojdnat, ytor }); sattMark(mark);            // från och med nu räknar hela spelet på banans mark
-  const K = skapaKollision({ hojd: mark.hojd });
-  for (const l of kollision.lador || []) K.laggLada(l);
+  const mark = skapaBanmark({ hojdnat, ytor: { ...ytor, ...ytorAvSaker(bana) } }); sattMark(mark);            // från och med nu räknar hela spelet på banans mark
+  const K = skapaKollision({ hojd: mark.hojd, vatten: mark.vatten, markslag: mark.markslag });
+  for (const l of kollision.lador || []) K.laggLada(/^vagn:(vägg|gavel|skjutdörr|över)/.test(l.namn || '') ? { ...l, yta: 'godsvagn' } : l);      // yta: eget träffljud (traffgrupp i ljudkarta.js)
   for (const c of kollision.cylindrar || []) K.laggCylinder(c);
   for (const l of kollision.veteLador || []) K.laggLada(l);             // vetet: skymmer den som hukar eller ligger, men stoppar varken steg eller kulor
 
@@ -82,6 +85,7 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   // Murar, väggar, tak och stenras ses ofta snett och på långt håll (kikarsiktet): sned filtrering 8, som marken redan har. Sätts här, före första bilden.
   { const an = Math.min(8, renderer.capabilities.getMaxAnisotropy()), klara = new Set(); falt.grupp.traverse(o => { const m = o.isMesh && o.material; if (!m || klara.has(m) || !/stenmur|byggdelar|tak|rassten/.test(m.name || '')) return; klara.add(m); for (const b of ['map', 'normalMap', 'roughnessMap']) if (m[b] && m[b].anisotropy < an) m[b].anisotropy = an; }); }
   const omr = { a: new THREE.Group() }; omr.a.name = 'bana-' + bana.namn; omr.a.add(falt.grupp); scen.add(omr.a);
+  const rok = (bana.brander || []).length ? skapaRok(THREE, bana.brander.map(([x, z, h, styrka]) => ({ x, y: mark.hojd(x, z) + h, z, styrka }))) : null; if (rok) omr.a.add(rok.grupp);      // brander: [x, z, höjd över marken, styrka]
 
   // ---------- platser: start, omstart i duellen och kartan ----------
   const G = bana.bana, mot = (x, z, m) => Math.atan2(m[0] - x, -(m[1] - z)), namn = info.platsnamn || {};
@@ -99,8 +103,13 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   // Det som verktyget behöver för att räkna ut himmelsljuset: alla fasta saker i sin näst finaste nivå, och rutan som ska räknas.
   function bakning() { falt.tillBakning(); scen.updateMatrixWorld(true); return { himmel: himmelsljus, fasta: samlaFasta(scen), bakval: { ...(bana.bakning || { mitt: [0, 5, 0], storlek: [G.x1 - G.x0 + 4, 14, G.z1 - G.z0 + 4] }), cell: BAKRUTA } }; }
 
+  // Vattnet: reliefbilden glider sakta åt två håll, så att ytan rör sig. Skummet vid vattenbrynet andas lite. Kostar ingenting att rita.
+  const vattenytor = [], skum = []; falt.grupp.traverse(o => { const m = o.isMesh && o.material; if (!m || !m.name) return; if (/_vatten$/.test(m.name) && m.normalMap && !vattenytor.includes(m)) vattenytor.push(m); if (/_skum$/.test(m.name) && !skum.includes(m)) skum.push(m); });
+  // En flod (bana.flod) rinner längs x åt samma håll som dess linje är ritad, ungefär tre decimeter i sekunden. Ytans bild är sex meter bred.
+  const flod = bana.flod && bana.flod.linje, strom = flod ? Math.sign(flod[flod.length - 1][0] - flod[0][0]) * 0.3 / 6 : 0;
+  const ror = t => { for (const m of vattenytor) if (strom) m.normalMap.offset.set(-(t * strom) % 1, Math.sin(t * 0.21) * 0.03); else m.normalMap.offset.set(Math.sin(t * 0.13) * 0.06 + t * 0.006, t * 0.021 % 1); for (const m of skum) m.opacity = 0.78 + 0.22 * Math.sin(t * 0.55); };
   const visaFormer = skapaFormlinjer(THREE, scen, K);
-  function uppdatera(kamPos, t, kamera) { if (vind) vind.tid(t); himmel.uppdatera(t, { position: kamPos }); ljus.folj(kamPos); if (kamera) falt.uppdatera(kamera); }
+  function uppdatera(kamPos, t, kamera) { if (vind) vind.tid(t); himmel.uppdatera(t, { position: kamPos }); if (vattenytor.length || skum.length) ror(t); ljus.folj(kamPos); if (kamera) { falt.uppdatera(kamera); if (rok) rok.uppdatera(kamera, t); } }
   // Kikarsiktet ritar världen en gång till, förstorad. Då väljs detaljnivåerna som om allt stod närmare: träd långt bort blir runda i siktet och gräset syns längre.
   // andel = hur mycket av förstoringen som räknas (inställningen siktDetalj): 1 är lika fint som på nära håll, lägre är lättare för telefonen.
   // Gräs och annat som tar slut på ett visst avstånd för blotta ögat tar slut på samma avstånd i siktet. Annars skymmer högt gräs
@@ -115,7 +124,7 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   function forvarm(kamera) { falt.allaINiva(0); try { for (const t of bilder.values()) renderer.initTexture(t); renderer.compile(scen, kamera); } catch (e) { console.warn(e); } falt.uppdatera(kamera, true); }
   return { scen, K, forrad: { x: 0, y: 0, z: 0, satt() {} }, himmel, ljus, natur: null, gras: null, omr, mal: [], falt, vind, mark, bana, himmelsljus, anslutHimmelsljus, bakning, uppdatera, forSikte, efterSikte, forvarm, bytOmrade() {}, visaFormer, get omrade() { return 'a'; },
     plats: { start: hitta(A), grans: { x0: G.x0 + 0.6, x1: G.x1 - 0.6, z0: G.z0 + 0.6, z1: G.z1 - 0.6 } },
-    duell: { platser, start: { vard: hitta(A), gast: hitta(B) } },
-    karta: { vagar: ytor.vagar || [], platser: (info.karttext || []).map(([n, x, z]) => ({ namn: n, x, z, omrade: 'a' })), omraden: { a: { x0: G.x0 - 4, x1: G.x1 + 4, z0: G.z0 - 4, z1: G.z1 + 4 } } },
+    bryn: mark.bryn(bana.vatten), duell: { platser, start: { vard: hitta(A), gast: hitta(B) } }, skyddsplatser: data.skydd || null,
+    karta: { vagar: ytor.vagar || [], placering: bana.placering || [], ytor, platser: (info.karttext || []).map(([n, x, z]) => ({ namn: n, x, z, omrade: 'a' })), omraden: { a: { x0: G.x0 - 4, x1: G.x1 + 4, z0: G.z0 - 4, z1: G.z1 + 4 } } },
     info: { modeller: falt.antal, medSlut: medSlut.length, former: K.former.length, bilder: bilder.size, ytor: Object.keys(material).length, get himmelsljus() { return himmelsljus.klar ? (anslutet ? 'på' : 'läst') : 'saknas'; } } };
 }

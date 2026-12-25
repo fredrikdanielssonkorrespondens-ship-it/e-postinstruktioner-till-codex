@@ -9,13 +9,15 @@
 // Hus, ruiner, träd, buskar, stenras, bro, häckar och bakgrundsträd ritas som instanser: ett ritanrop per modell, nivå och material, hur många de än är.
 // Löv, gräs, vete och gräsmark: inget blänk i flack vinkel. Annars får kronorna en gulvit kant och marken blir sandfärgad när man tittar mot solen.
 // Används modellerna utan den här filen: kör mattaLov(material) på varje material med alphaTest, före himmel.anslutScen.
+// Version 3: närmare än 75 cm från kameran tonas löven ut mjukt, bildpunkt för bildpunkt, och nära kameran löses kort som ses från kanten upp på samma sätt. Förut syntes det som små fyrkanter när man stod intill en buske.
 // Trädens löv (N44_lov...) får tre saker till: kort som ses från kanten löses upp löv för löv i stället för att bli långa streck, löven tunnas inte ut på håll, och löv närmare än en halv meter från kameran försvinner i stället för att bli stora och suddiga.
 const KANT = `
  #ifdef USE_MAP
  { vec3 lyta = normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ); float lk = abs( dot( lyta, normalize( vViewPosition ) ) );
    vec2 lc = floor( vMapUv * 112.0 ); float ls = fract( sin( dot( lc, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
    vec2 lx = dFdx( vMapUv ) * 1024.0, ly = dFdy( vMapUv ) * 1024.0; float lniva = max( 0.0, 0.5 * log2( max( dot( lx, lx ), dot( ly, ly ) ) ) );
-   diffuseColor.a *= step( 0.20 + 0.26 * ls, lk ) * step( 0.35 + 0.55 * ls, length( vViewPosition ) ) * ( 1.0 + 0.22 * min( lniva, 4.0 ) ); }
+   float ld = length( vViewPosition ), ln = 1.0 - smoothstep( 2.2, 4.5, ld ), lg = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
+   diffuseColor.a *= step( mix( 0.20 + 0.26 * ls, 0.26 + 0.16 * lg, ln ), lk ) * step( 0.02 + 0.98 * lg, smoothstep( 0.32, 0.75, ld ) ) * ( 1.0 + 0.22 * min( lniva, 4.0 ) ); }
  #endif
 `;
 export function mattaLov(m) {
@@ -28,27 +30,34 @@ export function mattaLov(m) {
     // de platta fjärrträden är två skivor i kors: den som ses från kanten göms
     if (platt) f = f.replace('#include <alphatest_fragment>', '{ vec3 py = normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ); diffuseColor.a *= step( 0.30, abs( dot( py, normalize( vViewPosition ) ) ) ); }\n#include <alphatest_fragment>');
     s.fragmentShader = f; };
-  m.customProgramCacheKey = () => lov ? 'mattaLov2k' : platt ? 'mattaLov2p' : 'mattaLov1'; return m;
+  m.customProgramCacheKey = () => lov ? 'mattaLov3m' : platt ? 'mattaLov2p' : 'mattaLov1'; return m;
 }
 export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45, marginal = 1.5 }) {
   // bana.skuggmodell = namn som har en gemensam enkel skuggform (rutan med skuggmodell: true) och därför inte kastar skugga själva
   const enkel = bana.skuggmodell ? new RegExp(bana.skuggmodell.join('|')) : null, kastar = namn => !/buske|stenras|trumma|^skog\//.test(namn) && !(enkel && enkel.test(namn));
   const N = bana.namn, grupp = new THREE.Group(), filer = {}, delade = new Map(), G = Math.PI / 180; grupp.name = N;
-  function dela(rot) {                                    // samma materialnamn = samma yta: behåll det första och släng kopiorna
+  // samma materialnamn = samma yta: behåll det första och släng kopiorna. Marken får eget material (den har kontaktskugga), men bilderna är alltid gemensamma
+  const KARTOR = ['map', 'normalMap', 'roughnessMap', 'aoMap', 'metalnessMap'], bilder = new Map();
+  function dela(rot, mark) {
     rot.traverse(o => {
-      if (!o.isMesh) return; const m = o.material, k = m.name + (m.vertexColors ? '|f' : '') + (o.geometry.attributes.color?.itemSize === 4 ? '4' : ''), d = delade.get(k);
-      if (!d) { delade.set(k, m); if (m.alphaTest > 0 ? !/grus/.test(m.name) : /mark_gras/.test(m.name)) mattaLov(m); if (/mark_(grus|lov)|lovskrap/.test(m.name)) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -8; }       // gruset ligger 2 cm ovanpå marken: utan det här flimrar det på långt håll
+      if (!o.isMesh) return; const m = o.material, k = m.name + (m.vertexColors ? '|f' : '') + (o.geometry.attributes.color?.itemSize === 4 ? '4' : '') + (mark ? '|m' : ''), d = delade.get(k), f = bilder.get(m.name);
+      if (!d && /slitage/.test(m.name)) {                          // fukt, rinnmärken och bandspår: det som finns under gångras med bilden, så ljus och skugga stämmer av sig själva
+        const s = new THREE.MeshBasicMaterial({ map: m.map, transparent: true, blending: THREE.MultiplyBlending, depthWrite: false, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -12 }); s.name = m.name; m.map.anisotropy = 4;
+        delade.set(k, s); bilder.set(m.name, s); m.dispose(); o.material = s; o.renderOrder = 1; return; }
+      if (d && /slitage/.test(m.name)) o.renderOrder = 1;
+      if (!d) { delade.set(k, m); if (!f) bilder.set(m.name, m); else for (const b of KARTOR) if (m[b] && f[b] && m[b] !== f[b]) { m[b].dispose(); m[b] = f[b]; }
+        if (m.alphaTest > 0 ? !/grus/.test(m.name) : /mark_gras/.test(m.name)) mattaLov(m); if (/mark_(grus|lov)|lovskrap|N44_pol/.test(m.name)) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -8; }       // gruset ligger 2 cm ovanpå marken: utan det här flimrar det på långt håll
         if (m.name.includes('mark')) for (const b of ['map', 'normalMap', 'roughnessMap']) if (m[b]) m[b].anisotropy = 8;
         if (/N44_lov2$/.test(m.name) && m.map) m.map.anisotropy = 4; }                         // skarpa löv även på kort som lutar bort från kameran
-      else if (d !== m) { for (const b of ['map', 'normalMap', 'roughnessMap', 'aoMap', 'metalnessMap']) if (m[b]) m[b].dispose(); m.dispose(); o.material = d; }
+      else if (d !== m) { for (const b of KARTOR) if (m[b] && m[b] !== d[b]) m[b].dispose(); m.dispose(); o.material = d; }
     }); return rot;
   }
-  const fil = namn => filer[namn] ||= ladda(namn).then(g => { dela(g.scene); g.scene.updateMatrixWorld(true); return g.scene; });
+  const fil = (namn, mark) => filer[namn] ||= ladda(namn).then(g => { dela(g.scene, mark); g.scene.updateMatrixWorld(true); return g.scene; });
 
   // ---------- rutor: delar med samma namn i flera nivåer
   const lodar = [];
   async function rutor(namn, nivaer, roll, { tathet = 1, kastar: murskugga = false, slut = 0, skuggmodell = false } = {}) {
-    const scener = await Promise.all(nivaer.map((_, i) => fil(`${N}/${N}_${namn}${nivaer.length > 1 ? '_lod' + i : ''}.glb`))), delar = new Map();
+    const scener = await Promise.all(nivaer.map((_, i) => fil(`${N}/${N}_${namn}${nivaer.length > 1 ? '_lod' + i : ''}.glb`, roll === 'mark'))), delar = new Map();
     scener.forEach((s, i) => { for (const o of [...s.children]) { if (!delar.has(o.name)) delar.set(o.name, []); delar.get(o.name)[i] = o; } });
     for (const [n, l] of delar) {
       const c = new THREE.Box3().setFromObject(l.find(Boolean)).getCenter(new THREE.Vector3()), lod = new THREE.LOD(); lod.autoUpdate = false; lodar.push(lod); lod.position.copy(c); lod.name = n; lod.userData.roll = roll;
@@ -66,10 +75,11 @@ export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45
   const slumpa = (x, z, k) => { const v = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
   const egenTon = (x, z) => { const l = 0.84 + 0.30 * slumpa(x, z, 1), v = 0.20 * (slumpa(x, z, 2) - 0.5); return [l * (1 + v), l, l * (1 - 1.1 * v)]; };
   const saker = [], sorter = new Map(), H = new THREE.Object3D(), skjuv = new THREE.Matrix4();
+  // skalaX och skalaZ: sträckt längs modellens egna axlar
   const lagg = (p, avstand, min, nara = skugga) => {
-    H.position.set(p.x, p.y, p.z); H.rotation.set(0, p.vridGrader * G, 0); const s = p.skala || 1, br = s * (p.bredd || 1); H.scale.set(br, s, br); H.updateMatrix(); const M = H.matrix.clone();
+    H.position.set(p.x, p.y, p.z); H.rotation.set(0, p.vridGrader * G, 0); const s = p.skala || 1, br = s * (p.bredd || 1); H.scale.set(br * (p.skalaX || 1), s, br * (p.skalaZ || 1)); H.updateMatrix(); const M = H.matrix.clone();
     if (p.lutning) M.multiply(skjuv.set(1, 0, 0, 0, p.lutning, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1));
-    saker.push({ sort: p.modell, M, x: p.x, y: p.y, z: p.z, s: p.skala || 1, ton: /^(trad|skog)\//.test(p.modell) ? egenTon(p.x, p.z, p.modell) : null, avstand, min, dolj: p.dolj || Infinity, nara: kastar(p.modell) ? nara : 0 }); const q = sorter.get(p.modell) || { antal: 0, nivaer: new Set() }; q.antal++; for (let i = min; i < avstand.length; i++) q.nivaer.add(i); sorter.set(p.modell, q);
+    saker.push({ sort: p.modell, M, x: p.x, y: p.y, z: p.z, s: p.skala || 1, ton: /^(trad|skog|hack)\//.test(p.modell) ? egenTon(p.x, p.z, p.modell).map((t, i) => t * (p.ton ? p.ton[i] : 1)) : null, avstand, min, dolj: p.dolj || Infinity, nara: kastar(p.modell) ? nara : 0 }); const q = sorter.get(p.modell) || { antal: 0, nivaer: new Set() }; q.antal++; for (let i = min; i < avstand.length; i++) q.nivaer.add(i); sorter.set(p.modell, q);
   };
   for (const p of bana.placering) lagg(p, p.avstand, 0);
   for (const p of bana.hackInre || []) lagg(p, [0, 5, 16, 44], 0, 18);
@@ -78,10 +88,10 @@ export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45
   for (const [namn, q] of sorter) {
     q.niva = []; q.sfar = new THREE.Sphere();
     for (const i of q.nivaer) {
-      const rot = await fil(`${namn}_lod${i}.glb`), attr = new THREE.InstancedBufferAttribute(new Float32Array(q.antal * 16), 16); attr.setUsage(THREE.DynamicDrawUsage); const meshar = [], ton = /^(trad|skog)\//.test(namn) ? new THREE.InstancedBufferAttribute(new Float32Array(q.antal * 3), 3) : null; ton?.setUsage(THREE.DynamicDrawUsage);
+      const rot = await fil(`${namn}_lod${i}.glb`), attr = new THREE.InstancedBufferAttribute(new Float32Array(q.antal * 16), 16); attr.setUsage(THREE.DynamicDrawUsage); const meshar = [], ton = /^(trad|skog|hack)\//.test(namn) ? new THREE.InstancedBufferAttribute(new Float32Array(q.antal * 3), 3) : null; ton?.setUsage(THREE.DynamicDrawUsage);
       rot.traverse(o => {
         if (!o.isMesh) return; const m = new THREE.InstancedMesh(o.geometry, o.material, 0); m.instanceMatrix = attr; if (ton) m.instanceColor = ton; m.count = 0; m.visible = false; m.frustumCulled = false; m.name = `${namn}_lod${i}`;
-        m.userData.kastar = m.castShadow = i < 2 && kastar(namn) && !(i && /byggdelar/.test(o.material.name)); m.receiveShadow = true; m.userData.roll = 'fast'; m.userData.himmelTathet = /buske|ormbunke|nassla|bjornbar/.test(namn) ? 0.4 : namn.startsWith('trad/') ? bana.lovTathet || 0.5 : 1; grupp.add(m); meshar.push(m);
+        m.userData.kastar = m.castShadow = i < 2 && kastar(namn) && !(i && /byggdelar/.test(o.material.name)); m.receiveShadow = true; m.userData.roll = 'fast'; m.userData.himmelTathet = /buske|hack_norm|ormbunke|nassla|bjornbar/.test(namn) ? 0.4 : namn.startsWith('trad/') ? bana.lovTathet || 0.5 : 1; grupp.add(m); meshar.push(m);
       });
       if (!meshar.length) throw Error(`falt_ritare: ${namn}_lod${i}.glb gav inget att rita`);
       q.niva[i] = { attr, ton, meshar, n: 0, rot }; const r = new THREE.Box3().setFromObject(rot).getBoundingSphere(new THREE.Sphere()); if (r.radius > q.sfar.radius) q.sfar.copy(r);

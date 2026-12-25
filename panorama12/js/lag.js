@@ -1,0 +1,135 @@
+// Panorama 12 – lag: vem som ser vem, vem som får skjuta på vem, och var kulan tar. Samma regler för spelare, medspelare och motståndare.
+// Ren räkning: inget Three.js, inget ljud. js/soldat.js ritar och låter, js/grupp.js bestämmer vad soldaterna gör.
+//
+// Mål (Mal) är det enda som soldaterna känner till om andra:
+//   { id, sida, x, y, z, oga, stallning, fart, lever, skyddad, arSpelare, soldat, skada(mangd, { fran, del, av }) }
+//   y är marken under fötterna och oga är ögats höjd över den. sida 0 är den här telefonens spelare och medspelare, sida 1 motståndarna.
+//
+//   const lag = skapaLag({ K, hojd });
+//   lag.lagg(malAvSpelare(P, { id: 'jag', sida: 0, skada }));  lag.lagg(malAvSoldat(s, { skada }));
+//   lag.uppdatera(dt)              en gång per bildruta, före soldaterna
+//   lag.se(s, dts)                 i soldatens tanksteg (var 0,16–0,24 s): fyller s.synliga
+//   lag.rikta(s, dt)               varje bildruta: soldatens inriktning på s.mal (den dolda regeln i js/inriktning.js)
+//   lag.far(s, mynning)            får han skjuta nu? Ger { mal, x, y, z } att sikta på, eller null
+//   lag.skott(s, mynning, punkt)   räknar ut skottet: { r: [x, y, z], traff, del, mangd, tr, forbi }. Skadan delas ut här.
+import { INRIKTNING, nyInriktning, stegaInriktning, egetSkott, lardeAvSkott, riktfel, varningssida, grundfel } from './inriktning.js';
+
+export const LAGVAL = {
+  oga: { sta: 1.6, kna: 1.08, ligg: 0.34 },
+  synvidd: { sta: 150, kna: 110, ligg: 62 },      // hur långt bort målet kan upptäckas, efter målets ställning
+  vaken: 1.4,                                     // den som är larmad ser längre
+  synfalt: 1.15, titta: 1.3,                      // halva synfältet i radianer: lugn, och när han håller utkik åt ett bestämt håll
+  nara: 9,                                        // så nära märks man alltid, åt vilket håll han än tittar
+  buske: { sta: 7, kna: 5, ligg: 3 },             // en buske eller hög säd gömmer på håll, men inte så här nära (efter målets ställning)
+  minns: 0.9,                                     // sekunder ett mål räknas som sett efter att strålen senast nådde fram
+  egnaFria: 0.6,                                  // så långt från skottlinjen måste de egna vara (meter)
+  tur: { spelare: [1.15, 1.7], soldat: [0.25, 0.6] },     // sekunder mellan två gevärsskott mot samma mål. Kulsprutan står utanför
+  // skada per träff. Mot spelaren som i dag. Mot soldater mer, så att striden rör sig framåt
+  skada: { spelare: { gevar: [22, 34], ksp: [6, 10], kpist: [8, 12] }, soldat: { gevar: [38, 62], ksp: [11, 19], kpist: [14, 22] } },
+  forbi: 2.2,                                     // en kula så nära en soldat får honom att ta skydd
+  // Mot en spelare gäller den dolda regeln oförändrad. Soldater syns så korta stunder att de riktas in fortare, annars träffar de aldrig varandra.
+  motSoldat: { ...INRIKTNING, tid: 2.6, traffFran: 0.22, forstaVarnar: false, felVidGrans: 2.4, felVidFull: 0.8 },
+  tryck: [0.75, 2.4],                             // understödseld: så många meter bredvid platsen går kulorna. Den träffar aldrig en spelare
+};
+const hyp = Math.hypot, vink = a => Math.atan2(Math.sin(a), Math.cos(a)), mellan = (v, s) => v[0] + (v[1] - v[0]) * s;
+const stAv = oga => oga > 1.3 ? 'sta' : oga > 0.7 ? 'kna' : 'ligg';
+
+// Ett mål som alltid visar hur det är just nu. Spelaren: P från js/spelare.js.
+export function malAvSpelare(P, { id = 'spelare', sida = 0, skada = () => {} } = {}) {
+  return { id, sida, arSpelare: true, soldat: null, skada, get x() { return P.x; }, get y() { return P.y; }, get z() { return P.z; }, get oga() { return P.oga; }, get stallning() { return stAv(P.oga); }, get fart() { return Math.abs(P.fartNu || 0); }, get lever() { return !!P.lever; }, get skyddad() { return !!P.skyddad; } };
+}
+// En soldat, egen eller styrd över nätet.
+export function malAvSoldat(s, { id = null, skada = () => {} } = {}) {
+  return { id: id || 's' + s.i, arSpelare: false, soldat: s, skada, get sida() { return s.sida; }, get x() { return s.x; }, get y() { return s.y; }, get z() { return s.z; }, get oga() { return LAGVAL.oga[s.stallning] || 1.6; }, get stallning() { return s.stallning; }, get fart() { return s.rorSig || s.styrd ? s.fart || 0 : 0; }, get lever() { return s.lever && s.synlig !== false; }, get skyddad() { return !!s.skyddad; } };
+}
+
+export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
+  const lista = [], tur = new Map(), L = { stralar: 0, tid: 0, traff: { 0: 1, 1: 1 }, takt: { 0: 1, 1: 1 }, inrikt: { 0: 1, 1: 1 }, motSoldat: { 0: 1, 1: 1 },       // svårighet per sida (motSoldat: träffsäkerheten mot en soldat jämfört med mot en spelare)
+    lugn: { 0: 0, 1: 0 } };                                  // så många sekunder är sidan ouppmärksam på långt håll (lugn början). Ett skott bryter det
+  const gauss = () => (slump() + slump() + slump() + slump() - 2) * 0.87;
+  function lagg(m) { if (!lista.includes(m)) lista.push(m); return m; }
+  function taBort(m) { const i = lista.indexOf(m); if (i >= 0) lista.splice(i, 1); tur.delete(m.id); }
+  const fiender = sida => lista.filter(m => m.sida !== sida), egna = sida => lista.filter(m => m.sida === sida);
+  // Lika för alla igen: ensamspelets svårighet gäller inte i en duell.
+  function nollstall() { for (const q of [0, 1]) { L.traff[q] = L.takt[q] = L.inrikt[q] = L.motSoldat[q] = 1; L.lugn[q] = 0; } tur.clear(); }
+  function uppdatera(dt) { L.tid += dt; L.stralar = 0; for (const q of [0, 1]) if (L.lugn[q] > 0) L.lugn[q] -= dt; for (const [id, t] of tur) if (t > 0) tur.set(id, t - dt); }
+
+  // ---------- se ----------
+  const ogon = s => s.y + val.oga[s.stallning];
+  const fri = (s, m, d = 99) => { L.stralar++; return K.fritt(s.x, ogon(s), s.z, m.x, m.y + Math.max(0.22, m.oga - 0.1), m.z, d < val.buske[m.stallning] ? 'kula' : 'sikt'); };
+  // Fyller s.synliga med de mål han ser. Högst två strålar per gång: målet han skjuter på, och ett av de andra i tur och ordning.
+  function se(s, dts) {
+    const syn = s.syn || (s.syn = new Map()), vaken = s.larm || s.vaksam > 0; s.synTur = s.synTur || 0; const kand = [];
+    for (const m of lista) {
+      if (m.sida === s.sida || !m.lever) { if (syn.has(m.id)) syn.delete(m.id); continue; }
+      const d = hyp(m.x - s.x, m.z - s.z), st = m.stallning, langst = val.synvidd[st] * (1 + 0.25 * Math.min(1, m.fart / 2)) * (vaken ? val.vaken : 1);
+      if (d > langst) { syn.delete(m.id); continue; }
+      const dv = Math.abs(vink(Math.atan2(m.x - s.x, -(m.z - s.z)) - s.riktning)); if (d > val.nara && dv > (vaken ? 2.2 : s.titta ? val.titta : val.synfalt)) continue;
+      kand.push({ m, d, langst, dv });
+    }
+    const prova = k => { const e = syn.get(k.m.id) || { t: 9, u: 0, m: k.m }; const ser = fri(s, k.m, k.d); if (ser) { e.t = 0; const nara = Math.max(0, 1 - k.d / k.langst), n = kand.length; e.u += dts * Math.min(3, Math.max(1, n - 1)) * (vaken ? 2.4 : (0.22 + 1.3 * nara * nara + 0.5 * Math.min(1, k.m.fart / 2) + (k.d < 14 ? 2.5 : 0)) * (k.m.stallning === 'ligg' ? 0.45 : k.m.stallning === 'kna' ? 0.75 : 1) * (L.lugn[s.sida] > 0 && k.d > 40 ? 0.1 : 1)); } else e.u = Math.max(0, e.u - dts * 0.5); syn.set(k.m.id, e); };
+    const nu = s.mal && kand.find(k => k.m === s.mal); if (nu) prova(nu);
+    const andra = kand.filter(k => k !== nu); if (andra.length) { prova(andra[s.synTur++ % andra.length]); if (!nu && andra.length > 1) prova(andra[s.synTur++ % andra.length]); }
+    for (const [id, e] of syn) { if (!kand.some(k => k.m.id === id)) e.t += dts; else if (!(nu && nu.m.id === id)) e.t += dts; if (e.t > 6) syn.delete(id); }
+    // sett: strålen nådde fram nyss, och han har hunnit uppfatta det (genast om han redan är larmad och har sett målet förut)
+    s.synliga = []; for (const e of syn.values()) if (e.m.lever && e.t < val.minns * Math.max(1, kand.length / 3) && (e.u >= 1 || (e.sett && vaken))) { e.sett = true; s.synliga.push(e.m); }
+    return s.synliga;
+  }
+  const serNu = (s, m) => { const e = m && s.syn && s.syn.get(m.id); return !!e && e.t < 0.5; };
+
+  // ---------- rikta in sig ----------
+  function rikta(s, dt) {
+    const m = s.mal || null; if (!s.inr) s.inr = nyInriktning(); if (m !== s.inrMal) { s.inr = nyInriktning(); s.inrMal = m; s.osedd = 0; s.malT = 0; if (m) s.nastaSkott = Math.max(s.nastaSkott || 0, (0.45 + slump() * 0.55) * L.takt[s.sida]); }
+    if (!m) { s.serNu = false; return; } s.malT += dt; const ser = m.lever && serNu(s, m); s.serNu = ser; s.osedd = ser ? 0 : (s.osedd || 0) + dt;
+    stegaInriktning(s.inr, dt, { ser, osedd: s.osedd, egetSkydd: !!s.eldForbud, x: m.x, z: m.z, avstand: hyp(m.x - s.x, m.z - s.z), fart: m.fart, stallning: m.stallning, takt: L.inrikt[s.sida] }, m.arSpelare ? INRIKTNING : val.motSoldat);
+  }
+  // Någon sköt: de soldater på andra sidan som ser honom riktar in sig fortare (mynningsflamman), och alla hör det.
+  function hordes(av, x, z, langst = 240) { for (const m of lista) { const s = m.soldat; if (!s || !m.lever || s.styrd || m.sida === av.sida) continue; const d = hyp(m.x - x, m.z - z); if (d > langst) continue; if (s.mal === av && s.serNu) egetSkott(s.inr); s.vaksam = 10; s.hort = { x, z, t: L.tid, d }; } }
+
+  // ---------- skjuta ----------
+  // Går linjen från a till b förbi alla egna? (inte skytten själv, och bara dem som står före målet)
+  function friFranEgna(s, a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L2 = dx * dx + dy * dy + dz * dz, LL = Math.sqrt(L2) || 1;
+    for (const m of lista) { if (m.sida !== s.sida || !m.lever || m.soldat === s) continue; const px = m.x - a.x, pz = m.z - a.z, t = (px * dx + pz * dz) / (dx * dx + dz * dz || 1); if (t <= 0 || t >= 1 - 0.6 / LL) continue; const sida = hyp(px - dx * t, pz - dz * t); if (sida < val.egnaFria) { const y = a.y + dy * t; if (y > m.y - 0.1 && y < m.y + m.oga + 0.35) return false; } }
+    return true;
+  }
+  // Mot en soldat siktar han på det som sticker upp: bröstet, axlarna eller huvudet. Mot spelaren alltid på bröstet, så att en mur skyddar bra.
+  // Ger null när inget av soldaten går att träffa från mynningen.
+  function siktHojd(a, m) { let mitt = m.y + m.oga * 0.62; if (K.vatten !== null && K.vatten !== undefined && mitt < K.vatten + 0.06) mitt = Math.min(m.y + m.oga - 0.02, K.vatten + 0.1); if (m.arSpelare || m.stallning === 'ligg') return mitt; for (const y of [mitt, m.y + m.oga * 0.82, m.y + m.oga - 0.02]) if (K.fritt(a.x, a.y, a.z, m.x, y, m.z, 'kula')) return y; return null; }
+  // Vad han siktar på nu: målet, eller platsen där det senast syntes (understödseld). Ger null om han inte får skjuta.
+  function far(s, a) {
+    if (!s.lever || s.eldForbud || s.rorSig || s.laddar) return null; const m = s.mal; let p = null;
+    if (m && m.lever && !m.skyddad && s.serNu) p = { mal: m, x: m.x, y: siktHojd(a, m) ?? m.y + m.oga * 0.82, z: m.z }; else if (s.eldMot) p = { mal: null, x: s.eldMot.x, y: s.eldMot.y, z: s.eldMot.z }; if (!p) return null;
+    if (s.roll !== 'ksp' && !(s.kpist && s.skur) && p.mal && (tur.get(m.id) || 0) > 0) return null;
+    if (!friFranEgna(s, a, p)) { s.vanIVagen = (s.vanIVagen || 0) + 1; s.nastaSkott = 0.25; return null; }
+    // Ögat ser målet, men pekar pipan in i något? Skydd nära målet får skotten gå i. Tar det emot nära skytten själv siktar han på det av spelaren
+    // som syns, annars blir det inget skott och han byter plats.
+    const dx = p.x - a.x, dz = p.z - a.z, soldat = p.mal && !p.mal.arSpelare, fri = y => { const dy = y - a.y, d = hyp(dx, dy, dz) || 1, langd = soldat ? d - (s.roll === 'ksp' ? 4 : 0.6) : Math.min(d * 0.5, d - 8); return !K.strale(a.x, a.y, a.z, dx / d, dy / d, dz / d, Math.min(Math.max(2.5, langd), d - 0.5), 'kula'); };
+    if (!fri(p.y)) { const hogre = p.mal && !soldat ? [0.82, 0.96].map(k => m.y + m.oga * k).find(fri) : undefined; if (hogre === undefined) { s.skymd = (s.skymd || 0) + 1; s.nastaSkott = 0.5; return null; } p.y = hogre; }
+    return p;
+  }
+  // Skottet. Den dolda regeln gäller alla mål: innan han har riktat in sig går skotten med flit bredvid.
+  function skott(s, a, p) {
+    const m = p.mal, ksp = s.roll === 'ksp', foljd = !!s.kpist && s.skur > 0, dx = p.x - a.x, dy = p.y - a.y, dz = p.z - a.z, d = hyp(dx, dy, dz) || 1, r = [dx / d, dy / d, dz / d], h = hyp(r[0], r[2]) || 1, sx = -r[2] / h, sz = r[0] / h; let rf = null, sida = 0, upp = 0;
+    if (m) {
+      const R = m.arSpelare ? INRIKTNING : val.motSoldat; rf = riktfel(s.inr, { avstand: d }, slump, R); if (!foljd) s.skurVarn = rf.varning; else if (s.skurVarn && !rf.varning) rf = { varning: true, forbi: R.varning[1] * (0.75 + slump() * 0.5) };      // en kort skur går som sitt första skott
+      const fel = (foljd ? 1.5 : 1) * grundfel({ forsta: s.forstaSkott, fart: m.fart, skadad: s.halsa < 60, ksp, traff: L.traff[s.sida] * (s.traffMot ? s.traffMot(m) : 1) * (m.arSpelare ? 1 : L.motSoldat[s.sida]) }) * (rf.varning ? 0.35 : rf.faktor);
+      if (rf.varning) { sida = (slump() < 0.5 ? -1 : 1) * varningssida(rf, gauss() * fel * 2 * d); upp = slump() * 0.7 - 0.15 + gauss() * fel * 1.4 * d; } else { sida = gauss() * fel * 2 * d; upp = gauss() * fel * 1.4 * d; } if (!foljd) { lardeAvSkott(s.inr); s.forstaSkott = false; }
+      if (!ksp && !foljd) tur.set(m.id, mellan(m.arSpelare ? val.tur.spelare : val.tur.soldat, slump()) * L.takt[s.sida]);
+    } else { sida = (slump() < 0.5 ? -1 : 1) * mellan(val.tryck, slump()); upp = slump() * 0.8 - 0.3; }
+    let rx = r[0] * d + sx * sida, ry = r[1] * d + upp, rz = r[2] * d + sz * sida; const q = hyp(rx, ry, rz); rx /= q; ry /= q; rz /= q; if (!foljd) s.skott = (s.skott || 0) + 1;
+    const tr = K.strale(a.x, a.y, a.z, rx, ry, rz, d + 60, 'kula'), stopp = tr ? tr.t : d + 60; let traff = null, tt = 1e9; const forbi = [];
+    for (const o of lista) { if (o.sida === s.sida || !o.lever) continue;       // vem är närmast kulans bana?
+      const px = o.x - a.x, pz = o.z - a.z, t = (px * rx + pz * rz) / (rx * rx + rz * rz || 1); if (t < 0.5 || t > stopp + (o.soldat && o.soldat.golv !== undefined ? 1.6 : 0.3)) continue;      // den som står i ett fönster märker kulorna i väggen intill
+      const h2 = hyp(px - rx * t, pz - rz * t), y = a.y + ry * t, dyy = Math.max(0, o.y + 0.1 - y, y - (o.y + o.oga + 0.08)), av = hyp(h2, dyy);
+      if (t <= stopp + 0.3 && av < (o.oga < 0.6 ? 0.3 : 0.27) && !(rf && rf.varning) && !(!m && o.arSpelare) && !o.skyddad) { if (t < tt) { tt = t; traff = o; } } else if (av < 8) forbi.push({ mal: o, avst: av, t }); }
+    let mangd = 0, del = null; if (traff) { mangd = mellan(val.skada[traff.arSpelare ? 'spelare' : 'soldat'][ksp ? 'ksp' : s.kpist ? 'kpist' : 'gevar'], slump()); del = 'kropp'; traff.skada(mangd, { fran: { x: s.x, y: s.y, z: s.z }, del, av: s }); }
+    // de som kulan går nära, eller som sitter precis bakom det den tog i, märker det
+    for (const f of forbi) if (f.mal.soldat && !f.mal.soldat.styrd && f.avst < val.forbi && f.t < tt) f.mal.soldat.beskjuten = (f.mal.soldat.beskjuten || 0) + (ksp || foljd ? (slump() < 0.4 ? 1 : 0) : 1);
+    if (traff && traff.soldat && !traff.soldat.styrd) traff.soldat.beskjuten = (traff.soldat.beskjuten || 0) + 1;
+    return { r: [rx, ry, rz], traff, del, mangd, tr: tr && tr.t < tt - 0.3 ? tr : null, stoppT: Math.min(stopp, tt), forbi, varning: !!(rf && rf.varning) };
+  }
+  // Spelarens egen kula: vilka soldater går den nära? (De egna bryr sig inte.)
+  function forbi(sida, o, r, tmax) { for (const m of lista) { const s = m.soldat; if (!s || !m.lever || s.styrd || m.sida === sida) continue; const cx = m.x - o.x, cy = m.y + m.oga * 0.55 - o.y, cz = m.z - o.z, tm = cx * r.x + cy * r.y + cz * r.z; if (tm < 2 || tm > tmax + 1.2) continue; if (cx * cx + cy * cy + cz * cz - tm * tm < val.forbi * val.forbi) s.beskjuten = (s.beskjuten || 0) + 1; } }
+  return { lista, lagg, taBort, fiender, egna, uppdatera, nollstall, se, serNu, rikta, far, skott, forbi, hordes, friFranEgna, tur, L, val };
+}

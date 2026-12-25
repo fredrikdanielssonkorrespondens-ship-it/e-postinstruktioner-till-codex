@@ -32,7 +32,29 @@ export const SCENARIER = {
     trog: { traff: 0.85, inrikt: 0.8, upptackt: 0.7, takt: 1.4 }, antal: 3,
     poster: [[-2, 6], [-13, 22], [26.2, 40.1], [24.3, 19.1], [-39.7, -22], [-54, -20], [54, 18], [-8, -28]] },
   anfall: { namn: 'anfall', titel: 'Anfall', bana: 'falt', rad: 'Två grupper rycker fram mot byn, en på var sida om vägen. De turas om: en grupp springer medan den andra skjuter.', mal: 'Stoppa anfallet: fäll alla. De kommer norrifrån.', start: 'A',
-    antal: 6, anfaller: true, grupper: [{ x: -30, z: -42, sida: -14 }, { x: 22, z: -42, sida: 14 }] }
+    antal: 6, anfaller: true, grupper: [{ x: -30, z: -42, sida: -14 }, { x: 22, z: -42, sida: 14 }] },
+  // grupp: true = uppdraget sköts av js/gruppstrid.js: spelaren har tre medspelare, och båda sidor har grupper med egen ledare (js/grupp.js).
+  //   fiender: hur många tyskar på varje svårighet.  samtidigt: högst så många levande på en gång (telefonen ska orka).
+  //   tillbaka: sekunder tills en fälld medspelare kommer tillbaka.  grupper: samlingsplats, uppgift och från vilket håll de kommer.
+  //   vantar: gruppen kommer först när så många har fallit, eller efter så många sekunder.
+  gruppstrid: { namn: 'gruppstrid', titel: 'Gruppstrid', bana: 'falt', grupp: true, start: 'A', rad: 'Du och tre kamrater mot flera tyska grupper. Kamraterna följer dig, tar skydd och täcker dig. En av dem har kulspruta.', mal: 'Fäll alla. Dina tre kamrater följer dig.',
+    fiender: { latt: 8, normal: 10, svar: 16 }, fonster: { latt: 1, normal: 2, svar: 3 }, samtidigt: 12, tillbaka: { latt: 20, normal: 30, svar: 45 },
+    grupper: [{ x: 18, z: -62, sida: 1, lage: 'anfall' }, { x: -30, z: -45, sida: -1, lage: 'anfall' }, { x: 9, z: 2, sida: 0, lage: 'forsvar' }, { x: 2, z: -84, sida: 1, lage: 'anfall', vantar: { fallna: 5, tid: 100 } }] },
+  bystrid: { namn: 'bystrid', titel: 'Strid i byn', bana: 'byn', grupp: true, start: 'A', rad: 'Du och tre kamrater mot tyska grupper bland husen. Korta håll: gå från knut till knut.', mal: 'Fäll alla. De finns i byn.',
+    fiender: { latt: 8, normal: 10, svar: 16 }, fonster: { latt: 1, normal: 2, svar: 3 }, samtidigt: 12, tillbaka: { latt: 20, normal: 30, svar: 45 },
+    grupper: [{ x: 22, z: -50, sida: 1, lage: 'anfall' }, { x: -1, z: -30, sida: 0, lage: 'forsvar' }, { x: -40, z: -56, sida: -1, lage: 'anfall', vantar: { fallna: 4, tid: 90 } }, { x: 41, z: -24, sida: 1, lage: 'anfall', vantar: { fallna: 8, tid: 200 } }] },
+  skogsstrid: { namn: 'skogsstrid', titel: 'Skogsstrid', bana: 'skog', grupp: true, start: 'A', rad: 'Du och tre kamrater mot tyska grupper i skogen, på ängen och vid gården. Korta håll bland stammarna, långa över ängen.', mal: 'Fäll alla. De finns i skogen, vid gården och på andra sidan ängen.',
+    fiender: { latt: 8, normal: 10, svar: 16 }, fonster: { latt: 1, normal: 2, svar: 3 }, skarpa: { svar: 1.35 }, samtidigt: 12, tillbaka: { latt: 20, normal: 30, svar: 45 },
+    grupper: [{ x: 4, z: -60, sida: 1, lage: 'anfall' }, { x: -35, z: -40, sida: -1, lage: 'anfall' }, { x: 40, z: 3, sida: 0, lage: 'forsvar' }, { x: -5, z: -82, sida: 1, lage: 'anfall', vantar: { fallna: 5, tid: 100 } }] },
+  kyrkstrid: { namn: 'kyrkstrid', titel: 'Strid vid kyrkan', bana: 'kyrkby', grupp: true, start: 'A', rad: 'Du och tre kamrater mot tyska grupper runt kyrkan. Korta håll längs bygatan, långa över åkrarna.', mal: 'Fäll alla. De finns på kyrkogården, vid torget och i norr.',
+    fiender: { latt: 8, normal: 10, svar: 16 }, fonster: { latt: 1, normal: 2, svar: 3 }, samtidigt: 12, tillbaka: { latt: 20, normal: 30, svar: 45 },
+    grupper: [{ x: -12.6, z: -64.6, sida: -1, lage: 'anfall' }, { x: 25, z: 9, sida: 0, lage: 'forsvar' }, { x: 36.6, z: -73.6, sida: 1, lage: 'anfall', vantar: { fallna: 4, tid: 110 } }, { x: -20, z: -83, sida: -1, lage: 'anfall', vantar: { fallna: 7, tid: 220 } }] },
+  strandstrid: { namn: 'strandstrid', titel: 'Upp från stranden', bana: 'strand', grupp: true, start: 'A', rad: 'Du och tre kamrater går i land. Ta skydd i groparna och bakom stenvallen, och rensa skyttegravarna och bunkrarna däruppe.', mal: 'Fäll alla. De finns i skyttegravarna, vid bunkrarna och på gården.',
+    fiender: { latt: 8, normal: 10, svar: 16 }, gluggar: { latt: 1, normal: 1, svar: 2 }, fonster: { latt: 0, normal: 0, svar: 1 }, skarpa: { svar: 1.35 }, samtidigt: 12, tillbaka: { latt: 20, normal: 30, svar: 45 },      // gluggar: kulsprutor i bunkrarna
+    grupper: [{ x: -36, z: -19, sida: -1, lage: 'forsvar' }, { x: 34, z: -18, sida: 1, lage: 'forsvar' }, { x: -30, z: -43, sida: -1, lage: 'anfall', vantar: { fallna: 4, tid: 150 } }, { x: 30, z: -45, sida: 1, lage: 'anfall', vantar: { fallna: 8, tid: 280 } }] },
+  brostrid: { namn: 'brostrid', titel: 'Över floden', bana: 'bron', grupp: true, start: 'A', rad: 'Du och tre kamrater ska över floden. Välj väg: stenbron i mitten, träbron i väster eller vadstället i öster.', mal: 'Fäll alla. De håller broarna, vadstället och gården.',
+    fiender: { latt: 8, normal: 10, svar: 16 }, fonster: { latt: 0, normal: 1, svar: 2 }, samtidigt: 12, tillbaka: { latt: 20, normal: 30, svar: 45 },
+    grupper: [{ x: 9, z: -20, sida: 0, lage: 'forsvar' }, { x: 41, z: -22, sida: 1, lage: 'anfall' }, { x: -40, z: -22, sida: -1, lage: 'anfall', vantar: { fallna: 4, tid: 110 } }, { x: -14, z: -62, sida: 0, lage: 'anfall', vantar: { fallna: 8, tid: 220 } }] }
 };
 
 // Valet står i adressen efter # (bredvid nyckeln, så det skickas aldrig till webbservern):  ensam=anfall&niva=svar
