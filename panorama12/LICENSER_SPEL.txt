@@ -10,6 +10,10 @@ Figurerna på knapparna för stå, knä och ligg, och figuren vid orken (egna bi
 This work is based on "WW2 US Army Ranger" (https://sketchfab.com/3d-models/dcbe89cd5de243af8e4677b769a831c6) by Tactical_Gamer (https://sketchfab.com/Tactical_Beard) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Ändrad: nytt skelett, nya ytbilder, enklare nät, annat huvud och andra händer. Av figuren är bara en förenklad siluett kvar.
 This work is based on "WW2 German Wehrmacht Soldier" (https://sketchfab.com/3d-models/ww2-german-wehrmacht-soldier-8f519608b01247fbb9d7bc119ce961ff) by Tactical_Gamer (https://sketchfab.com/Tactical_Beard) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Ändrad: huvud och händer flyttade till den amerikanska soldaten.
 
+Fåglarna på Fältet (kråka, höna och tupp). Alla tre är CC0, alltså fria utan krav, men upphovspersonerna ska ha tack:
+"Raven" by Teh_Bucket, https://opengameart.org/content/raven-0
+"Chicken (animated)" and "Rooster (Animated)" by Čestmír Dammer (CDmir), https://opengameart.org/content/chicken-animated and https://opengameart.org/content/rooster-animated
+
 Three.js r160: MIT License, Copyright 2010-2023 three.js authors.
 
 Allt annat som hör till spelet står i KALLOR.md i spelets arkiv.
