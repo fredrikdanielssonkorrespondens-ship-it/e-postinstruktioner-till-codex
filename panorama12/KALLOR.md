@@ -19,9 +19,9 @@ Spelet ligger därför bara som en privat sida. Red ut "vet inte"-raderna innan 
 | Springfield och Enfield | `js/vapenlista.js`, `js/kikarsikte.js` | Kar 98k-modellen i annan färg, med sikten byggda i kod | Som Kar98k |
 | Tysk soldat med 16 rörelser | `modeller/soldat_tysk.glb` | `gyro-range/form/verkstad/data/enheter/tysk_infanterist` | Vet inte |
 | Sandsäckar | `modeller/sandsackar.glb` | `gyro-range/panorama/modeller/sack_trench.glb` | Vet inte |
-| Skott och mantelrörelse | `ljud/kar98k_skott.mp3`, `kar98k_bult.mp3`, `springfield_skott.mp3`, `bult_cykel.mp3`, `enfield_skott.mp3`, `mg42_salva.mp3` | `gyro-range/panorama/ljud` (Panorama från 16 november) | Vet inte |
-| Vind, hylsor, träffar, explosioner och klick | `ljud/vind_loop.mp3`, `hylsor.mp3`, `traff_mark.mp3`, `traff_metall.mp3`, `skada_egen.mp3`, `klick_brytare.mp3`, `explosion_nara.mp3`, `explosion_fjarran.mp3` | `gyro-range/rotor/ljud` (Rotor Strike). Filerna är exakt desamma. | CC0 enligt studions förteckning, med källa för varje ljud (se listan nedan). Inte kontrollerat av mig mot källsidorna. |
-| Explosion och mekanik | `ljud/uppladdad_*.mp3`, `ww2_explosion_mark.mp3` | `gyro-range/vagn-test/ljud` | Vet inte |
+| Skott, slutstycke, hylsor, steg, krypning, träffar, explosioner, vind, fåglar och strid långt borta (71 ljud) | Filerna som räknas upp i `js/ljudkarta.js` | Ljudchattens leverans 25 december 2026 (ljudkarta version 6). Alla är godkända av Fredrik. | Fria att använda: CC0, allmän egendom eller egna. Källa för varje ljud står i listan nedan. Källsidorna är kontrollerade av ljudchatten 25 december 2026, inte av mig. |
+| Klick och egen skada | `ljud/klick_brytare.mp3`, `skada_egen.mp3` | `gyro-range/rotor/ljud` (Rotor Strike). Filerna är exakt desamma. | CC0 enligt studions förteckning, med källa för varje ljud (se listan nedan). Inte kontrollerat av mig mot källsidorna. |
+| Kort mekaniskt ljud (vapenbyte, omladdning, grepp) | `ljud/uppladdad_mekanik_kort.mp3` | `gyro-range/vagn-test/ljud` | Vet inte |
 | Titelbilden | `bilder/titel.webp` | Duell-projektets `normandie.webp` | Vet inte |
 | Ikonen för hemskärmen | `bilder/ikon.png` | Ritad i kod för det här spelet | Egen, fri att använda |
 | Händer, rödpunktsikte med zoomratt, kikarsikte, kärra, skjutmål, skyltar, brunn, lådor, himmel, gräs, markens form | `js/hander.js`, `js/sikte.js`, `js/kikarsikte.js`, `js/rekvisita.js`, `js/himmel.js`, `js/gras.js`, `js/mark.js` | Gjorda i kod för det här spelet | Din |
@@ -37,17 +37,40 @@ Spelet ligger därför bara som en privat sida. Red ut "vet inte"-raderna innan 
 - Poly Haven: castle_wall_slates, clay_plaster, medieval_wood, red_slate_roof_tiles_01, roof_slates_02, thatch_roof_angled, white_plaster_rough_02, white_sandstone_blocks_02, yellow_stone_wall
 - ambientCG: Bricks059, Bricks075A, Concrete034, Concrete042A, Wood049
 
-**Ljud** (`ljud/`), enligt `gyro-range/rotor/ljud/KALLOR.md`. Alla är inspelningar från Freesound med licensen CC0 1.0, bearbetade för Rotor Strike.
+**Klick och egen skada** (`ljud/`), enligt `gyro-range/rotor/ljud/KALLOR.md`. Inspelningar från Freesound med licensen CC0 1.0, bearbetade för Rotor Strike.
 
 | Fil | Källa | Av |
 |---|---|---|
-| `vind_loop.mp3` | [Wind - Low Frequency, Warm and Strong](https://freesound.org/people/bassimat/sounds/861757/) | bassimat |
-| `hylsor.mp3` | [Bouncing Shell Casings (Various Sizes)](https://freesound.org/people/GryffDavid/sounds/318964/) | GryffDavid |
-| `explosion_nara.mp3`, `explosion_fjarran.mp3` | [Explosion](https://freesound.org/people/qubodup/sounds/182429/) | qubodup |
-| `traff_metall.mp3` | [Hitting metal surface with stick](https://freesound.org/people/gabytoledosci/sounds/398269/) | gabytoledosci |
-| `traff_mark.mp3` | [Single Rock hit Dirt](https://freesound.org/people/worthahep88/sounds/319222/) | worthahep88 |
-| `skada_egen.mp3` | Samma två inspelningar som `traff_metall.mp3` och `hylsor.mp3` | gabytoledosci och GryffDavid |
+| `skada_egen.mp3` | [Hitting metal surface with stick](https://freesound.org/people/gabytoledosci/sounds/398269/) och [Bouncing Shell Casings (Various Sizes)](https://freesound.org/people/GryffDavid/sounds/318964/) | gabytoledosci och GryffDavid |
 | `klick_brytare.mp3` | [Toggle Switch](https://freesound.org/people/pillwave/sounds/423957/) | pillwave |
+
+**Ljuden från ljudchatten** (`ljud/`), enligt ljudchattens `LICENSER.md` och `ljudkarta.json` från 25 december 2026. Ingen källa kräver att
+upphovspersonen nämns, men de står här ändå. "Eget" betyder att ljudet är räknat fram med studions egna skript, utan inspelningar.
+Flera ljud är hopsatta av mer än en källa.
+
+| Ljud (filnamnets början) | Används till | Källa | Av | Licens |
+|---|---|---|---|---|
+| `vapen_b_nara` | Garand, skott | "Gunshots" (Black Powder), opengameart.org/content/gunshots | kurt | CC0 |
+| `vapen_c_nara` | Enfield, skott | "Gunshots" (22 Magnum), opengameart.org/content/gunshots | kurt | CC0 |
+| `repetergevar_nara_b` | Springfield och Kar 98k, skott | "Gunshots" (Unkown), opengameart.org/content/gunshots | kurt | CC0 |
+| `kulspruta_nara_a`, `kulspruta_fjarran_a` | MG 42, nära och på håll | Eget | Studion | Egen |
+| `skott_eko_a` | Ekot efter ett skott | Eget | Studion | Egen |
+| `gevar_fjarran_b` | Gevärsskott på håll | Wikimedia Commons, "Norwegian Telemark Battalion Live Fire Exercise.webm" | Natochannel | Allmän egendom, släppt av upphovspersonen, enligt sidan |
+| `slutstycke_oppna_b`, `slutstycke_stang_b` | Slutstycket | "Gun reload sounds", opengameart.org/content/gun-reload-sounds | SpringySpringo | CC0 |
+| `hylsa_grus_b` | Tomhylsa mot marken | "80 CC0 RPG SFX", opengameart.org/content/80-cc0-rpg-sfx | rubberduck | CC0 |
+| `utrustning` | Utrustning som skramlar | RPG Audio | Kenney | CC0 |
+| `explosion_granat_nara_b` | Explosion nära | Wikimedia Commons, "L16 81mm mortar fired by JGSDF soldiers during Orient Shield 2012, -31 Oct. 2012 a.webm", och "100 CC0 SFX #2", opengameart.org/content/100-cc0-sfx-2 | Daniel K. Johnson (U.S. Army) och rubberduck | Allmän egendom (USA:s federala stat) och CC0 |
+| `explosion_granat_mellan_a` | Explosion på 25–100 m | Eget | Studion | Egen |
+| `explosion_granat_fjarran_b` | Explosion långt borta | "Muffled Distant Explosion", opengameart.org/content/muffled-distant-explosion, och "100 CC0 SFX #2" | NenadSimic och rubberduck | CC0 |
+| `jordregn_b` | Jord som regnar ner | "80 CC0 RPG SFX" och Impact Sounds 1.0 | rubberduck och Kenney | CC0 |
+| `steg_grus`, `steg_jord` | Steg | Impact Sounds 1.0 och "80 CC0 RPG SFX" | Kenney och rubberduck | CC0 |
+| `steg_gras` | Steg på gräs | Impact Sounds 1.0 och eget | Kenney och studion | CC0 och egen |
+| `kryp_gras`, `kryp_grus` | Krypning | Impact Sounds 1.0, RPG Audio och "80 CC0 RPG SFX" | Kenney och rubberduck | CC0 |
+| `traff_sten`, `traff_jord` | Kula i sten och jord | Impact Sounds 1.0, "80 CC0 RPG SFX" och eget | Kenney, rubberduck och studion | CC0 och egen |
+| `traff_tra`, `traff_metall`, `traff_sack` | Kula i trä, metall, sandsäck och kropp | Impact Sounds 1.0 och eget | Kenney och studion | CC0 och egen |
+| `kula_forbi` | Kula som viner förbi | Eget | Studion | Egen |
+| `bakgrund_vind_a`, `bakgrund_strid_a` | Vind och strid långt borta | Eget | Studion | Egen |
+| `bakgrund_faglar_b` | Fåglar | "Ambient Bird Sounds", opengameart.org/content/ambient-bird-sounds, och "Bird chirping sounds", opengameart.org/content/bird-chirping-sounds | isaiah658 och syncopika | CC0 |
 
 ## Vad som inte kom med
 - **Frontlinje-soldaten (Elias)** och de detaljerade soldaterna: filerna var för stora för mig att hämta. Fienden är därför den enklare tyska soldaten.

@@ -23,9 +23,9 @@ const vanta = ms => new Promise(r => setTimeout(r, ms)), SLO = FEL ? 700 : 350; 
   ok(/^Länken är kopierad/.test(inb.text) && inb.samma, 'knappen Bjud in motspelare kopierar inbjudan, och säger det', inb.text.slice(0, 70) + ' | rätt länk i urklipp: ' + inb.samma);
   // Varje fönster stegar sitt eget spel i riktig tid, 60 steg i sekunden, utan att rita. Provet räknar också vad som syns och hörs.
   const igang = p => p.evaluate(() => { const G = window.__p12; G.starta(); const R = window.__rakna = { flamma: 0, skottljud: 0, nedslag: [], vissla: 0, small: [], besked: [] };
-    const fx = G.fx, lj = G.ljud.S, f0 = fx.mynning, t0 = fx.traff, g0 = fx.granat, s0 = lj.skottFran, v0 = lj.vissla, b0 = G.hud.besked;
+    const fx = G.fx, lj = G.ljud.S, f0 = fx.mynning, t0 = fx.traff, g0 = fx.granat, s0 = lj.skott, v0 = lj.vissla, b0 = G.hud.besked;
     fx.mynning = (...a) => { R.flamma++; return f0(...a); }; fx.traff = (m, p, ...a) => { R.nedslag.push([m, +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2)]); return t0(m, p, ...a); }; fx.granat = (p, ...a) => { R.small.push([+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2)]); return g0(p, ...a); };
-    lj.skottFran = (...a) => { R.skottljud++; return s0(...a); }; lj.vissla = (...a) => { R.vissla++; return v0(...a); }; G.hud.besked = (text, ...a) => { R.besked.push(text); return b0(text, ...a); };
+    lj.skott = (namn, pos, ...a) => { if (pos) R.skottljud++; return s0(namn, pos, ...a); }; lj.vissla = (...a) => { R.vissla++; return v0(...a); }; G.hud.besked = (text, ...a) => { R.besked.push(text); return b0(text, ...a); };
     let forra = performance.now(), rest = 0; window.__takt = setInterval(() => { const nu = performance.now(); rest += (nu - forra) / 1000; forra = nu; let n = Math.floor(rest * 60); if (n > 6) { n = 6; rest = 0; } else rest -= n / 60; if (n > 0) G.stega(n, 1 / 60); }, 8); });
   await igang(A); await igang(B);
   const las = p => p.evaluate(() => { const G = window.__p12, N = G.natspel, D = N.duell, m = N.motspelare, s = N.soldat, P = G.spelare.P; return { vag: N.vag.lage, ansluten: N.ansluten, jag: { x: P.x, y: P.y, z: P.z, halsa: P.halsa, lever: P.lever, skyddad: !!P.skyddad }, mot: m && { x: m.x, z: m.z, lever: m.lever, skyddad: m.skyddad },

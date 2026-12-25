@@ -1,7 +1,7 @@
 // Panorama 12 – spelaren: var soldaten står, hur hög han är (stå / knä / ligg), hur han rör sig mot hinder och mark,
 // stöd för vapnet, andning och hälsa. Kameran får aldrig hamna under marken.
 import { I } from './installningar.js';
-import { hojd, underlag } from './mark.js';
+import { hojd, stegunderlag } from './mark.js';
 import { START, TESTBANA, KANT } from './karta.js';
 import { farter } from './styrning.js';
 
@@ -42,7 +42,7 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}) {
       const r = K.flytta(P.x, P.z, P.x + dx, P.z + dz, I.spelarRadie, P.y, KROPP[st]); let nx = r.x, nz = r.z;
       if (P.omrade === 't') { nx = Math.max(TESTBANA.x0 + 4, Math.min(TESTBANA.x1 - 4, nx)); nz = Math.max(TESTBANA.z0 + 4, Math.min(TESTBANA.z1 - 4, nz)); } else { nx = Math.max(-KANT, Math.min(KANT, nx)); nz = Math.max(-KANT, Math.min(KANT + 3, nz)); }
       const gick = Math.hypot(nx - P.x, nz - P.z); P.fartNu = gick / dt; P.x = nx; P.z = nz;
-      const f0 = Math.floor(P.fas * 2); P.fas += gick / STEGLANGD[st]; if (Math.floor(P.fas * 2) !== f0) vid('steg', { stallning: st, underlag: underlag(P.x, P.z), fart: P.fartNu, sprint: st === 'sta' && R.S.vaxel === 4 });
+      const f0 = Math.floor(P.fas * 2); P.fas += gick / STEGLANGD[st]; if (Math.floor(P.fas * 2) !== f0) vid('steg', { stallning: st, underlag: stegunderlag(P.x, P.z), fart: P.fartNu, sprint: st === 'sta' && R.S.vaxel === 4 });
       if (r.stott && gick < Math.hypot(dx, dz) * 0.25 && Math.abs(S.v) > 1) { R.S.v *= 0.6; }
     } else P.fartNu = 0;
     P.y = hojd(P.x, P.z);

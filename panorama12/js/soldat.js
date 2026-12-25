@@ -191,8 +191,8 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
       if (!stoppad && RS.d < 3.2) vid('nara', new V().copy(a).addScaledVector(b, RS.t));
     }
     fx.mynning(a, b); if (!ksp) { s.forstaSkott = false; tur = I.fiendeTakt * (0.8 + Math.random() * 0.4); }
-    if (ksp) { if (!s.skur) { ljud.S.salva(a.clone()); larmaNara(s); } s.skur = (s.skur || 0) + 1; s.rekyl = 0.35; if (s.skur >= 12) { s.skur = 0; s.forstaSkott = false; s.nastaSkott = 2.8 + Math.random() * 1.8; } else s.nastaSkott = 0.08; return; }
-    ljud.S.skott(false, a.clone()); s.rekyl = 1; s.bult = 0.55 + Math.random() * 0.2; s.nastaSkott = 1.55 + Math.random(); larmaNara(s);
+    if (ksp) { ljud.S.skott('skott_mg42', a.clone(), !s.skur); if (!s.skur) larmaNara(s); s.skur = (s.skur || 0) + 1; s.rekyl = 0.35; if (s.skur >= 12) { s.skur = 0; ljud.S.skurSlut(a.clone()); s.forstaSkott = false; s.nastaSkott = 2.8 + Math.random() * 1.8; } else s.nastaSkott = 0.08; return; }
+    ljud.S.skott('skott_kar98k', a.clone()); s.rekyl = 1; s.bult = 0.55 + Math.random() * 0.2; s.nastaSkott = 1.55 + Math.random(); larmaNara(s);
   }
 
   // ---------- träffad och fallen ----------
@@ -251,10 +251,10 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     if (!m.lever && s.lever) fall(s);
     else if (m.lever && !s.lever) { Object.assign(s, { lever: true, klar: false, halsa: 100, ik: 1, dodT: 0, sikt: 0, rekyl: 0, bas: null }); s.mixer.stopAllAction(); bytBas(s, s.stallning, 0); s.gevar.visible = true; }
   }
-  // Motspelaren sköt: flamma vid soldatens egen mynning, rekyl och ljud därifrån. riktning = [x, y, z]. Ger mynningens plats.
-  function styrdSkott(s, riktning, ljudnamn) {
+  // Motspelaren sköt: flamma vid soldatens egen mynning, rekyl och ljud därifrån. riktning = [x, y, z]. forst = första skottet i en skur. Ger mynningens plats.
+  function styrdSkott(s, riktning, ljudnamn, forst) {
     if (!s.lever || s.synlig === false || s.omrade !== P.omrade) return null;
-    a.copy(s.def.ksp ? KSP_MYN : MYN).applyQuaternion(s.gq).add(s.gp); b.set(riktning[0], riktning[1], riktning[2]); fx.mynning(a, b); s.rekyl = 1; if (ljudnamn) ljud.S.skottFran(ljudnamn, a.clone()); return a;
+    a.copy(s.def.ksp ? KSP_MYN : MYN).applyQuaternion(s.gq).add(s.gp); b.set(riktning[0], riktning[1], riktning[2]); fx.mynning(a, b); s.rekyl = 1; if (ljudnamn) ljud.S.skott(ljudnamn, a.clone(), forst); return a;
   }
   // Jag träffade motspelaren, och träffen räknades: hen rycker till.
   function styrdTraff(s) { if (s.lever && s.akt.traffad && s.stallning === 'sta') s.akt.traffad.reset().setEffectiveWeight(0.85).fadeOut(0.45).play(); }

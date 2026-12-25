@@ -24,7 +24,7 @@ De här delarna väntar tills rätten att sprida dem är utredd:
 
 - `panorama12/modeller/` – natur, soldat, gevär och sandsäckar
 - `panorama12/texturer/natur/`, `panorama12/texturer/mark/` och `panorama12/texturer/fx/`
-- tio ljud i `panorama12/ljud/` – skott, mantelrörelse och fyra ljud utan känd källa
+- ett ljud i `panorama12/ljud/`: `uppladdad_mekanik_kort.mp3`, som saknar känd källa
 - `panorama12/bilder/titel.webp`
 - `panorama12/adress.json` – den egna länken med nyckeln. Utan den visas inte knappen "Kopiera länken till Safari".
 
@@ -79,6 +79,7 @@ Delar som är tänkta att användas i fler spel:
 | Överblickskarta | `js/oversikt.js` |
 | Granatkast med telefonen | `js/kastsving.js` |
 | Inställningar | `js/installningar.js` |
+| Ljudkarta: vilka filer som hör till varje händelse, slumpval, övergång efter avstånd och blandning | `js/ljudkarta.js`, `js/ljud.js` |
 | Soldatens rörelselista | `js/klippkarta.js` |
 | Två spelare över nätet: lägen, mjuk rörelse och mätning (ren matematik, utan webbläsare) | `js/nat/lage.js` |
 | Vägar mellan två spelare: två fönster på samma dator, eller direkt mellan två telefoner | `js/nat/vag.js`, `js/nat/peervag.js` |
@@ -111,6 +112,7 @@ node panorama12/tester/kastsving.test.mjs
 node panorama12/tester/provscen.test.mjs
 node panorama12/tester/nat.test.mjs
 node panorama12/tester/duell.test.mjs
+node panorama12/tester/ljud.test.mjs
 ```
 
 Prov i en riktig webbläsare beskrivs i [panorama12/tester/prov/LAS_MIG.md](panorama12/tester/prov/LAS_MIG.md).

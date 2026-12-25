@@ -3,6 +3,7 @@ import * as THREE from './vendor/three.module.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { skapaLaddare, KVALITET } from './laddare.js';
 import { I, las as lasInstallningar } from './installningar.js';
+import { MIX } from './ljudkarta.js';
 import { skapaVarld } from './varld.js';
 import { skapaRorelse, kantzon, vridning, VRID_MAX } from './styrning.js';
 import { skapaBlick } from './blick.js';
@@ -199,8 +200,8 @@ function rorelseHandelse(typ, S) {
   if (typ === 'vrid') { const ny = Math.max(-VRID_MAX, Math.min(VRID_MAX, vridTot + vridning(S.vridDx, S.vridFart, innerWidth, innerHeight, S.v))); blick.vrid((ny - vridTot) * Math.PI / 180, -S.vridDy / innerHeight * I.lutGrader * Math.PI / 180); vridTot = ny; }
 }
 function spelarHandelse(typ, d) {
-  if (typ === 'steg') { if (d.stallning === 'ligg') ljud.S.kryp(d.underlag, 0.6 + d.fart * 6); else ljud.S.steg(d.underlag, d.sprint ? 1.25 : d.stallning === 'kna' ? 0.55 : 0.5 + Math.min(0.5, d.fart * 0.25)); }
-  else if (typ === 'stallning') ljud.S.tyg();
+  if (typ === 'steg') { if (d.stallning === 'ligg') ljud.S.kryp(d.underlag, 0.6 + d.fart * 6); else { ljud.S.steg(d.underlag, d.sprint ? 1.25 : d.stallning === 'kna' ? 0.55 : 0.5 + Math.min(0.5, d.fart * 0.25)); if (d.sprint && --skrammel <= 0) { skrammel = MIX.skrammelSteg[0] + Math.floor(Math.random() * (MIX.skrammelSteg[1] - MIX.skrammelSteg[0] + 1)); ljud.S.utrustning(); } } }
+  else if (typ === 'stallning') { ljud.S.tyg(); if (d === 'ligg') ljud.S.utrustning(1.3); }
   else if (typ === 'for-lagt') hud.besked('Här är för lågt i tak för att resa sig.', 2);
   else if (typ === 'traffad') { hud.skada(0.85); ljud.S.skadad(); knack(40); }
   else if (typ === 'dod') { if (natspel) return; dodT = 3.2; hud.besked('Du blev träffad. Du börjar om strax …', 3); }       // i en duell sköter duellens regler omstarten
@@ -281,10 +282,12 @@ function visaSlut(h) {
 }
 // Motspelaren sköt: flamma och ljud vid hens soldat, nedslaget där kulan tog, och ett vinande om kulan gick nära mitt huvud.
 const mEv = new THREE.Vector3(), mNv = new THREE.Vector3(), mRv = new THREE.Vector3(), mKv = new THREE.Vector3();
-let motSalva = null, motSalvaT = -9, motSenast = -9;
+let ljudOmrade = '';                           // området bakgrundsljudet är ställt för
+let skrammel = 3;                              // språngsteg kvar tills utrustningen skramlar
+let motSkur = null, motSenast = -9;          // motspelarens kulspruta: var skuren hörs ifrån, och när senaste skottet kom
 function motSkott(h) {
-  const def = VAPEN[h.vapen] || {}, myn = soldater.styrdSkott(h.soldat, h.riktning, def.auto ? '' : def.ljud || 'springfield_skott'); if (!myn) return;
-  if (def.auto) { if (!motSalva || t - motSalvaT > 1.05) { if (motSalva) motSalva.stopp(); motSalva = ljud.S.salva(myn.clone()); motSalvaT = t; } motSenast = t; }
+  const def = VAPEN[h.vapen] || {}, myn = soldater.styrdSkott(h.soldat, h.riktning, def.ljud || 'skott_garand', !!def.auto && !motSkur); if (!myn) return;
+  if (def.auto) { motSkur = myn.clone(); motSenast = t; }
   mEv.set(h.slut[0], h.slut[1], h.slut[2]); mRv.set(h.riktning[0], h.riktning[1], h.riktning[2]);
   if (h.material === 'kropp') return;                                                      // kulan tog i mig: skadan kommer som en träff
   if (h.material && h.normal) { mNv.set(h.normal[0], h.normal[1], h.normal[2]); fx.traff(h.material, mEv, mNv, mRv); ljud.S.traff(h.material, mEv.clone()); }
@@ -305,7 +308,7 @@ function bytBana(namn) { soldater.lugna(); varld.bytOmrade(namn); spelare.tillOm
 function borjaOm() { soldater.nollstall(); uppdrag.nollstall(); varld.forrad.satt(true); forsenat = []; P.bas = NAT.pa ? natStart() : null; bytBana(P.omrade); hud.besked('Börjar om.', 1.6); }
 function tillampaInstallningar(id) {
   sattKantzon();
-  ljud.volym(I.volym); renderer.shadowMap.enabled = !!I.skuggorPa; if (varld) { varld.visaFormer(!!I.visaFormer); if (varld.gras) varld.gras.mesh.visible = !!I.grasPa; if (varld.ljus && varld.ljus.sol) varld.ljus.sol.castShadow = !!I.skuggorPa; }
+  ljud.volym(I.volym); ljud.bakgrund(); renderer.shadowMap.enabled = !!I.skuggorPa; if (varld) { varld.visaFormer(!!I.visaFormer); if (varld.gras) varld.gras.mesh.visible = !!I.grasPa; if (varld.ljus && varld.ljus.sol) varld.ljus.sol.castShadow = !!I.skuggorPa; }
   if (vapen && I.vapen !== vapen.id) { vapen.valj(I.vapen); hud.valtVapen(I.vapen); }
   if (id === 'kvalitet') hud.besked('Bildkvaliteten ändras helt när du laddar om sidan.', 3.5);
 }
@@ -353,9 +356,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { if 
 let provStyrd = false, fpsJamn = 60, trogT = 0, snabbT = 0, fpsText = '', fpsT = 0;
 function steg(dt) {
   t += dt;
-  spelare.uppdatera(dt, t); granatSteg(dt); vapen.uppdatera(dt, t); if (vapen.D.auto && vapen.T.eldNere && vapen.T.kanSkjuta) { vapen.skjut(soldater, varld.mal); knack(6); } granater.uppdatera(dt); if (natspel) { natspel.uppdatera(dt, true); if (motSalva && t - motSenast > 0.2) { motSalva.stopp(); motSalva = null; } } soldater.uppdatera(dt, t); fx.uppdatera(dt); varld.uppdatera(kamera.position, t, kamera); smallar(dt);
+  spelare.uppdatera(dt, t); granatSteg(dt); vapen.uppdatera(dt, t); if (vapen.D.auto && vapen.T.eldNere && vapen.T.kanSkjuta) { vapen.skjut(soldater, varld.mal); knack(6); } granater.uppdatera(dt); if (natspel) { natspel.uppdatera(dt, true); if (motSkur && t - motSenast > 0.2) { ljud.S.skurSlut(motSkur); motSkur = null; } } soldater.uppdatera(dt, t); fx.uppdatera(dt); varld.uppdatera(kamera.position, t, kamera); smallar(dt);
   for (const m of varld.mal) if (m.typ === 'plat' && (m.fart || m.sving)) { m.fart += (-m.sving * 38 - m.fart * 1.5) * dt; m.sving += m.fart * dt; m.arm.rotation.x = m.sving; if (Math.abs(m.sving) < 0.002 && Math.abs(m.fart) < 0.01) m.sving = m.fart = 0; }
-  ljud.lyssnare(kamera.position.x, kamera.position.y, kamera.position.z, blick.B.yaw); oversikt.uppdatera(P.x, P.z, blick.B.yaw, P.omrade);
+  ljud.lyssnare(kamera.position.x, kamera.position.y, kamera.position.z, blick.B.yaw); if (P.omrade !== ljudOmrade) { ljudOmrade = P.omrade; ljud.bakgrund({ strid: P.omrade !== 't' }); } oversikt.uppdatera(P.x, P.z, blick.B.yaw, P.omrade);
   if (dodT > 0) { dodT -= dt; if (dodT <= 0) { dodT = -1; bytBana(P.omrade); hud.besked('Försök igen. Använd skydd och kryp nära.', 3); } }
   // vilken gyroaxel som rör sig mest just nu (visas i gyrolådan)
   const rs = blick.raSida(), rh = blick.raHojd(), ds = Math.abs(rs - forraRa[0]), dh = Math.abs(rh - forraRa[1]); forraRa = [rs, rh]; axelT -= dt; if (axelT <= 0 && (ds > 0.05 || dh > 0.05)) { const ny = ds > dh * 1.3 ? 'sida' : dh > ds * 1.3 ? 'hojd' : aktivAxel; if (ny !== aktivAxel) { aktivAxel = ny; axelT = 0.5; } }

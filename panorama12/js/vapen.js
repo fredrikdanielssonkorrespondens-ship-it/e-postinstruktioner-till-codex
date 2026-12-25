@@ -104,7 +104,6 @@ export function skapaVapen(THREE, o) {
   const siktRiktning = ut => ut.set(0, Math.tan(D.lut), -1).applyQuaternion(vm.quaternion).multiply(rigg.scale).normalize();      // siktlinjen i kamerans mått
   const oga = new V(), rikt = new V(), fart = new V(), slut = new V(), sr = new V(), tn = new V(), uppK = new V();
   function kastaHylsa() { kamera.getWorldQuaternion(qK); hoger.set(1, 0, 0).applyQuaternion(qK); uppK.set(0, 1, 0).applyQuaternion(qK); v2.set(0, 0, -1).applyQuaternion(qK); tillVarld(D.hylsport, v3); fx.hylsa(v3, hoger, uppK, v2); ljud.S.hylsa(); }
-  function stoppaSalva() { if (T.salva && T.salva.stopp) T.salva.stopp(); T.salva = null; }
   function skjut(soldater, malLista) {
     if (!T.kanSkjuta) { if (T.tom && T.laddar < 0 && T.sedanSkott > 0.25) { ljud.S.torrklick(); T.sedanSkott = 0; if (T.klamrar > 0) ladda(); } else if (T.hindrad && T.sedanSkott > 0.4) { T.sedanSkott = 0; vid('sparrad', T.hindTyp); } return false; }
     T.skott--; T.sedanSkott = 0; T.kick = D.auto ? 0.45 : 1; T.bultT = 0; spelare.rekyl(D.rekyl ? D.rekyl * (P.stod ? 0.45 : 1) : 1); P.hallerAndan && (P.luft = Math.max(0, P.luft - 0.08));
@@ -114,7 +113,7 @@ export function skapaVapen(THREE, o) {
     hoger.set(1, 0, 0).applyQuaternion(qK); uppK.set(0, 1, 0).applyQuaternion(qK);
     rikt.addScaledVector(uppK, traffvinkel(D.v0) * (0.3 + 0.7 * a)).normalize();
     // mynningsflamma, ljud och hylsa
-    tillVarld(D.mynning, M); fx.mynning(M, rikt); if (D.auto) { if (!T.salva || T.salvaT > 1.05) { stoppaSalva(); T.salva = ljud.S.salva(); T.salvaT = 0; } } else ljud.S.skott(D.ljud); if (D.repeter) { T.cykel = T.skott > 0 ? 0 : -1; T.utkast = false; } else kastaHylsa();
+    tillVarld(D.mynning, M); fx.mynning(M, rikt); ljud.S.skott(D.ljud); if (D.auto) T.skur = true; if (D.repeter) { T.cykel = T.skott > 0 ? 0 : -1; T.utkast = false; } else kastaHylsa();
     // kulbanan i korta raka bitar (kulan faller)
     const g = I.kulfall ? 9.81 : 0, dtS = 22 / D.v0; fart.copy(rikt).multiplyScalar(D.v0); pv.copy(oga); let langd = 0, traff = null; const passerat = [];
     for (let i = 0; i < 60 && !traff; i++) {
@@ -146,14 +145,14 @@ export function skapaVapen(THREE, o) {
 
   // ---- uppdatering varje bildruta ----
   function uppdatera(dt, t) {
-    T.salvaT = (T.salvaT || 0) + dt; if (T.salva && T.sedanSkott > 0.12) stoppaSalva();
+    if (T.skur && T.sedanSkott > 0.12) { T.skur = false; ljud.S.skurSlut(); }      // skuren tog slut: ekot rullar ut
     T.sedanSkott += dt; const st = R.S.stallning, ligg = st === 'ligg';
     if (T.laddaSnart >= 0) { T.laddaSnart -= dt; if (T.laddaSnart < 0 && T.tom) ladda(); }
     // omladdning
     let lad = 0, ladHand = 0, klamT = 0;
     if (T.laddar >= 0) {
       T.laddar += dt; const a = T.laddar; lad = del(a, 0, 0.3) * (1 - del(a, D.laddTid - 0.45, D.laddTid)); ladHand = del(a, 0.05, 0.35) * (1 - del(a, 1.95, 2.45)); klamT = a;
-      if (a > 1.62 && !T.laddKlick) { T.laddKlick = true; ljud.S.mekanik(); } if (a > (D.auto ? 2.6 : 1.86) && !T.laddBult) { T.laddBult = true; ljud.S.bult(); T.skott = D.magasin; T.klamrar--; T.tom = false; }
+      if (a > 1.62 && !T.laddKlick) { T.laddKlick = true; ljud.S.mekanik(); } if (a > (D.auto ? 2.6 : 1.86) && !T.laddBult) { T.laddBult = true; ljud.S.bult(D.auto ? undefined : 'stang'); T.skott = D.magasin; T.klamrar--; T.tom = false; }
       if (a >= D.laddTid) { T.laddar = -1; T.laddKlick = T.laddBult = false; vid('laddat'); }
     }
     // slutstycket på Kar 98k: handen till handtaget, upp, bak (hylsan ut), fram, ner, tillbaka till greppet

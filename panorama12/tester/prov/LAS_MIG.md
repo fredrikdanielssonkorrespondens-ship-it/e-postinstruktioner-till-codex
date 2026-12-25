@@ -30,6 +30,7 @@ Ligger spelet på en annan adress: sätt `P12_ADRESS`, till exempel `P12_ADRESS=
 | `krypfarter.json` | De tre krypfarterna i centimeter per sekund |
 | `ovningssoldater.json` | Övningssoldaterna och deras träffytor |
 | `upprett_bilder.json` | Spelbilden med telefonen upprätt, och att inget på skärmen ligger över något annat |
+| `ljud.json` | Att alla ljudfiler avkodas i webbläsaren, och att skott, steg, krypning, granat och bakgrund spelar filer och inte reservljud |
 
 ## Den låtsade telefonen (`gyro_kant.js`)
 | Läge | Vad det visar |

@@ -1,7 +1,82 @@
-# Rapport – Normandie Panorama 12, provversion 7 och Duell 1
+# Rapport – Normandie Panorama 12: version 7, Duell 1 och Ljud 2
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Ljud 2 – nya ljud från ljudchatten
+
+Byggt 25 december 2026. De 71 ljud som Fredrik har godkänt hos ljudchatten (ljudkarta version 6) är inlagda i spelets kod.
+**Ljud 2 är sparat i arkivet men inte utlagt på länkarna.** Version 7 och Duell 1 har kvar de gamla ljuden tills en ny version läggs ut.
+
+### FUNGERAR (provat här)
+- **Skott.** Varje vapen har flera inspelade skott som slumpas, aldrig samma två gånger i rad. Tonhöjd och styrka skiftar lite för varje skott.
+- **Kulsprutan** spelar ett ljud per skott. Ekot rullar ut en gång när skuren tar slut.
+- **Andras skott** låter olika på olika håll: nära ljud under 60 meter, ett dovt ljud över 150 meter, och en mjuk övergång däremellan.
+- **Slutstycket** öppnas och stängs med två egna ljud. Tomhylsan klirrar mot marken.
+- **Steg** låter olika på grus, jord och gräs. Krypning har egna ljud. Utrustningen skramlar när man springer och när man lägger sig.
+- **Träffar** låter olika i sten, trä, jord, metall och sandsäck. Kulor som går nära viner förbi.
+- **Handgranaten** har tre ljud efter avstånd, och jord som regnar ner efter en smäll nära.
+- **Bakgrund:** vind, fåglar och strid långt bort. Fåglarna tystnar vid skott och smällar inom 100 meter och kommer tillbaka efter en stund. På övningsbanan hörs ingen strid.
+- **Ljudbegränsaren** är ändrad så att den bara tar topparna. Den gamla tryckte ner de nya, skarpare ljuden 5–8 dB.
+- Saknas en ljudfil spelas det gamla konstgjorda ljudet i stället, så det blir aldrig tyst.
+- Prov: `tester/ljud.test.mjs` (152 kontroller) och scenen `tester/prov/scener/ljud.json` i en riktig webbläsare: alla 74 filer avkodas, inget reservljud behövs och konsolen är utan fel. Stridsscenerna, uppdragen och duellprovet (27 av 27) går igenom som förut.
+
+### Mätt styrka, gammalt mot nytt
+Mätt genom spelets egen ljudkedja. Siffran är den starkaste tredjedels sekunden, i dB under full styrka. Närmare 0 är starkare.
+
+| Händelse | Gammalt | Nytt |
+|---|---|---|
+| Eget skott, Garand | −14,7 | −17,2 |
+| Eget skott, Kar 98k | −17,0 | −16,2 |
+| Eget skott, Enfield | −24,6 | −17,8 |
+| Egen kulspruta, tio skott | −21,0 | −14,5 |
+| Fiendens skott på 30 m | −13,1 | −14,2 |
+| Fiendens skott på 100 m | −16,9 | −18,8 |
+| Fiendens skott på 250 m | −22,9 | −24,5 |
+| Handgranat på 8 m | −9,7 | −11,7 |
+| Handgranat på 50 m | −14,8 | −13,7 |
+| Handgranat på 200 m | −16,6 | −16,4 |
+| Träff i sten på 5 m | −24,5 | −27,9 |
+| Träff i metall på 5 m | −18,5 | −25,7 |
+
+Ingen topp går över −1,1 dB, så inget klipper.
+
+### FUNGERAR INTE eller är svagt
+- **Ingen har hört blandningen.** Jag kan inte lyssna. Nivåerna är satta efter mätning, så att de ligger nära de gamla. Om något är för starkt, för svagt eller låter fel vet bara den som lyssnar.
+- Gevären låter inte som de riktiga vapnen. Ljuden kommer från fria inspelningar av andra vapen. Inspelningar av riktiga gevär väntar på att Fredrik lyssnar.
+- Omladdningen har kvar de gamla konstgjorda ljuden. Egna ljud för Garandens klämma och kulsprutans band väntar på godkännande.
+- Motspelarens och fiendernas steg hörs inte.
+- Ljudet inomhus är samma som utomhus.
+
+### INTE TESTAT
+- En telefon. Det gäller hur det låter, om 74 filer hinner laddas och avkodas, och om minnet räcker.
+- Hörlurar mot telefonens högtalare.
+- Källsidorna för ljuden har ljudchatten kontrollerat, inte jag. Se `KALLOR.md`.
+
+### Inställningar för ljudet
+I menyn:
+- Ljudvolym: 0,8 ×
+- Bakgrundsljud (vind, fåglar och strid långt bort): 1 × (ny)
+
+I filen `js/ljudkarta.js`, under `MIX`:
+
+| Värde | Nu | Vad det styr |
+|---|---|---|
+| `nara` | 60 m | Hit hörs bara det nära skottljudet |
+| `fjarran` | 150 m | Härifrån hörs bara det dova skottljudet |
+| `andras` | 1,5 × | Andras skott jämfört med egna |
+| `explosion` | 18, 32, 85 och 115 m | Var granatens tre ljud går över i varandra |
+| `jordregn` | 0,35 s | Hur långt efter smällen jorden regnar ner |
+| `langtBorta` | 0,45 × | Styrkan på smällar långt borta i bakgrunden |
+| `bultStang` | 0,4 s | Tiden mellan att slutstycket öppnas och stängs |
+| `faglarTystnar` | 0,5 s | Hur fort fåglarna tystnar |
+| `faglarTysta` | 6 s | Hur länge de är tysta |
+| `faglarAter` | 25 s | Hur lång tid det tar innan de hörs fullt igen |
+| `faglarInom` | 100 m | Skott och smällar närmare än så tystar fåglarna |
+| `skrammelSteg` | vart 4–6 steg | Hur ofta utrustningen skramlar i språng |
+| `begransare` | tröskel −6 dB, 12 gånger | Ljudbegränsaren som tar topparna |
+
+Styrkan för varje ljudgrupp står i samma fil under `GRUPPER` (`volym`), och bakgrunden under `SLINGOR`.
 
 ## Duell 1 – två spelare skjuter på varandra
 
@@ -319,7 +394,7 @@ Alla tre hade sett rätt ut i en rapport som bara byggde på automatiska prov. D
 
 ## Alla värden du kan ändra (Meny → Inställningar)
 
-59 värden. Startvärden:
+60 värden. Startvärden:
 
 **Rörelse**
 - Springfart (maxfart): 3,6 m/s
@@ -396,4 +471,5 @@ Alla tre hade sett rätt ut i en rapport som bara byggde på automatiska prov. D
 - Gräs nära spelaren: på
 - Skuggor: på
 - Ljudvolym: 0,8 ×
+- Bakgrundsljud: vind, fåglar och strid långt bort: 1 × (ny i Ljud 2)
 - Visa bilder per sekund: av

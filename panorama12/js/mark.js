@@ -56,6 +56,11 @@ export function underlag(x, z) {
   for (const p of PLANER) if (Math.hypot(x - p.x, z - p.z) < p.radie) return 'grus';
   return avstandTillVag(x, z).d < 0 ? 'grus' : 'jord';
 }
+// Underlaget för stegljud: grus på vägar och planer, jord under häckar och där marken är grävd, annars gräs.
+export function stegunderlag(x, z) {
+  if (underlag(x, z) === 'grus') return 'grus'; if (x > 240) return 'gras';
+  return tillHack(x, z) < 2.2 || gravt(x, z).k > 0.5 ? 'jord' : 'gras';
+}
 // Avstånd till närmaste häck (utan hänsyn till gluggar) – för förna under häckarna.
 const HACKRUTOR = HACKAR.map(hk => { const xs = hk.punkter.map(p => p[0]), zs = hk.punkter.map(p => p[1]); return [Math.min(...xs) - 5, Math.max(...xs) + 5, Math.min(...zs) - 5, Math.max(...zs) + 5]; });
 function tillHack(x, z) { let b = 99; for (let i = 0; i < HACKAR.length; i++) { const r = HACKRUTOR[i]; if (x < r[0] || x > r[1] || z < r[2] || z > r[3]) continue; const d = avstandTillLinje(x, z, HACKAR[i].punkter).d; if (d < b) b = d; } return b; }
