@@ -14,7 +14,7 @@ button{font:inherit;color:#0b0e10;background:#9fc46a;border:0;border-radius:8px;
 </style></head><body><main><div><h1 id="rub">Typhoon</h1><p id="txt">Hämtar spelet …</p><div id="rad"><div id="fyll"></div></div><p id="knapp" hidden style="margin-top:16px"><button onclick="location.reload()">Försök igen</button></p></div></main>
 <script>
 (function(){
-  var MINNE='flyg36:nyckel',FIL='spel.bin?v=0e64152d59',STORLEK=1624197;
+  var MINNE='flyg36:nyckel',FIL='spel.bin?v=c966a3d75b',STORLEK=1624938;
   function nyckelUr(s){var m=/^#?([A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])/.exec(String(s||''));return m?m[1]:'';}
   function stopp(rub,txt){document.getElementById('rub').textContent=rub;document.getElementById('txt').textContent=txt;document.getElementById('rad').hidden=true;document.getElementById('knapp').hidden=false;}
   var minne='';try{minne=localStorage.getItem(MINNE)||'';}catch(e){}
