@@ -13,7 +13,7 @@ import * as R from './rekvisita.js';
 import * as BY from './bybygge.js';
 import { skapaRok } from './rok.js';
 import { skapaFormlinjer } from './formlinjer.js';
-import { siktZoom } from './sikteniva.js';
+import { SIKTNIVA, siktZoom, grasISikte } from './sikteniva.js';
 
 export function skapaVarld(THREE, renderer, res, kval) {
   const scen = new THREE.Scene(), himmel = skapaHimmel(THREE); scen.add(himmel.kupol);
@@ -171,8 +171,14 @@ export function skapaVarld(THREE, renderer, res, kval) {
   bytOmrade('a');
   function uppdatera(kamPos, t, kamera) { if (kamera && aktivt === 'a') rok.uppdatera(kamera, t); himmel.uppdatera(t, { position: kamPos }); ljus.folj(kamPos); N.uppdatera(kamPos.x, kamPos.z, t); if (gras) gras.uppdatera(kamPos, t); }
   // Kikarsiktet: byns träd och häckar väljs efter avståndet delat med förstoringen, som på Fältet (se natur.js och sikteniva.js). andel = inställningen siktDetalj.
-  let siktRutor = 0;
-  function forSikte(siktkamera, forstoring, andel = 1) { const e = siktkamera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; siktRutor = N.forSikte(e[12], e[14], -e[8] / l, -e[10] / l, Math.tan(siktkamera.fov * Math.PI / 360) * Math.max(1, siktkamera.aspect), siktZoom(forstoring, andel)); }
-  function efterSikte() { N.efterSikte(); }
-  return { scen, K, forrad, himmel, ljus, natur: N, gras, omr, mal, uppdatera, forSikte, efterSikte, get siktRutor() { return siktRutor; }, bytOmrade, visaFormer, get omrade() { return aktivt; }, info: { natur: naturInfo, former: K.former.length } };
+  // andel 0 (inställningen siktDetalj på 0) = träd och häckar som för blotta ögat. Gräset närmast spelaren ritas inte i siktbilden när siktet inte kan se det:
+  // det är 105 000 trianglar i mellanläget och 240 000 i det höga, som annars skickas till grafikkortet en gång till för ingenting.
+  let siktRutor = 0, grasDolt = false, grasSparat = 0;
+  function forSikte(siktkamera, forstoring, andel = 1) {
+    const e = siktkamera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1, th = Math.tan(siktkamera.fov * Math.PI / 360);
+    siktRutor = andel > 0 ? N.forSikte(e[12], e[14], -e[8] / l, -e[10] / l, th * Math.max(1, siktkamera.aspect), siktZoom(forstoring, andel)) : 0;
+    if (gras && gras.mesh.visible && aktivt === 'a' && !grasISikte(e[12], e[13], e[14], -e[8], -e[9], -e[10], th * Math.max(1, siktkamera.aspect), kval.grasRadie, hojd)) { gras.mesh.visible = false; grasDolt = true; grasSparat++; }
+  }
+  function efterSikte() { N.efterSikte(); if (grasDolt) { gras.mesh.visible = true; grasDolt = false; } }
+  return { scen, K, forrad, himmel, ljus, natur: N, gras, omr, mal, uppdatera, forSikte, efterSikte, siktPaVapnet: SIKTNIVA.paVapnetBy, get siktRutor() { return siktRutor; }, get grasSparat() { return grasSparat; }, bytOmrade, visaFormer, get omrade() { return aktivt; }, info: { natur: naturInfo, former: K.former.length } };
 }

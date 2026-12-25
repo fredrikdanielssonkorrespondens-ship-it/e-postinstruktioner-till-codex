@@ -1,0 +1,29 @@
+{
+ "forklaring": "Byn med kikarsiktet på vapnet: vad som ritas i världen, i skuggorna och i siktbilden, uppdelat på de tyngsta delarna.",
+ "w": 393,
+ "h": 852,
+ "dpr": 3,
+ "touch": true,
+ "steg": [
+  {
+   "namn": "start",
+   "gor": "G.I.ododlig = true; G.I.fiendeTraff = 0; G.I.andningPa = false; G.spelare.P.utanSvaj = true; G.valjVapen('enfield'); G.stega(90, 1 / 60); window.rittid = (n = 3) => { const gl = G.renderer.getContext(), px = new Uint8Array(4), las = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); G.kor(1); las(); const t = performance.now(); let r = null; for (let i = 0; i < n; i++) { r = G.kor(1); las(); } return { ms: +((performance.now() - t) / n).toFixed(0), anrop: r.calls, tri: r.triangles }; }; window.matt = (x, z, mx, mz, hel, detalj) => { G.R.stanna(); G.R.sattStallning('sta'); G.I.enfieldZoom = 10; G.I.siktDetalj = detalj; G.stall(x, z, Math.atan2(mx - x, -(mz - z)), 0); G.vapen.siktaPa(true); G.stega(60, 1 / 60); G.vapen.T.helVill = !!hel; G.stega(30, 1 / 60); const b = window.rittid(), bild = G.siktbild.textur.image, k = G.renderer.getPixelRatio(); return { hel: !!G.vapen.T.hel, detalj, msPerBild: b.ms, varlden: [b.anrop, b.tri], siktet: [G.siktbild.anrop, G.siktbild.trianglar], bytta_rutor: G.varld.siktRutor, siktbild: bild.width, pixelkvot: +k.toFixed(2) }; }; const an = {}; G.varld.scen.traverse(o => { const m = o.isMesh && o.material; if (m && m.map && m.name && !(m.name in an) && Object.keys(an).length < 40) an[m.name] = m.map.anisotropy; }); return { bana: G.BANA, storstaSnedFiltrering: G.renderer.capabilities.getMaxAnisotropy(), snedFiltrering: an };"
+  },
+  {
+   "namn": "gatan_norrut_matt",
+   "gor": "return window.matt(4, 96, -4, -60, false, 1);"
+  },
+  {
+   "namn": "gatan_norrut_uppdelning",
+   "gor": "const rak = { varld: {}, sikte: {}, skugga: {} }, anrop = { varld: 0, sikte: 0, skugga: 0 }; const tri = (o, g, grupp) => { let n = grupp ? grupp.count : (g.index ? g.index.count : g.attributes.position.count); if (!grupp && g.drawRange && isFinite(g.drawRange.count)) n = Math.min(n, g.drawRange.count); n /= 3; if (o.isInstancedMesh) n *= o.count; else if (g.isInstancedBufferGeometry && isFinite(g.instanceCount)) n *= g.instanceCount; return n; }; const gamla = []; G.varld.scen.traverse(o => { if (!o.isMesh && !o.isPoints && !o.isLine) return; gamla.push([o, o.onAfterRender]); o.onAfterRender = (r, s, kam, g, m, grupp) => { const p = kam === G.kamera ? 'varld' : kam.isPerspectiveCamera ? 'sikte' : 'skugga'; let f = o, vag = []; while (f && vag.length < 3) { if (f.name) vag.unshift(f.name); f = f.parent; } const k = (vag.join('>') || o.type) + ' | ' + ((m && m.name) || '?'); rak[p][k] = (rak[p][k] || 0) + tri(o, g, grupp); anrop[p]++; }; }); const r = G.kor(1); for (const [o, f] of gamla) o.onAfterRender = f; const topp = p => Object.entries(rak[p]).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, v]) => Math.round(v / 1000) + 'k ' + k), sum = p => Math.round(Object.values(rak[p]).reduce((a, b) => a + b, 0)); return { kvalitet: (G.kval && G.kval.namn) || null, ritarensTal: { anrop: r.calls, trianglar: r.triangles }, siktbild: { anrop: G.siktbild.anrop, trianglar: G.siktbild.trianglar }, summa: { varld: sum('varld'), skugga: sum('skugga'), sikte: sum('sikte') }, anrop, varld: topp('varld'), skugga: topp('skugga'), sikte: topp('sikte') };"
+  },
+  {
+   "namn": "snett_over_byn_matt",
+   "gor": "return window.matt(61, -82, -40, 60, false, 1);"
+  },
+  {
+   "namn": "snett_over_byn_uppdelning",
+   "gor": "const rak = { varld: {}, sikte: {}, skugga: {} }, anrop = { varld: 0, sikte: 0, skugga: 0 }; const tri = (o, g, grupp) => { let n = grupp ? grupp.count : (g.index ? g.index.count : g.attributes.position.count); if (!grupp && g.drawRange && isFinite(g.drawRange.count)) n = Math.min(n, g.drawRange.count); n /= 3; if (o.isInstancedMesh) n *= o.count; else if (g.isInstancedBufferGeometry && isFinite(g.instanceCount)) n *= g.instanceCount; return n; }; const gamla = []; G.varld.scen.traverse(o => { if (!o.isMesh && !o.isPoints && !o.isLine) return; gamla.push([o, o.onAfterRender]); o.onAfterRender = (r, s, kam, g, m, grupp) => { const p = kam === G.kamera ? 'varld' : kam.isPerspectiveCamera ? 'sikte' : 'skugga'; let f = o, vag = []; while (f && vag.length < 3) { if (f.name) vag.unshift(f.name); f = f.parent; } const k = (vag.join('>') || o.type) + ' | ' + ((m && m.name) || '?'); rak[p][k] = (rak[p][k] || 0) + tri(o, g, grupp); anrop[p]++; }; }); const r = G.kor(1); for (const [o, f] of gamla) o.onAfterRender = f; const topp = p => Object.entries(rak[p]).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, v]) => Math.round(v / 1000) + 'k ' + k), sum = p => Math.round(Object.values(rak[p]).reduce((a, b) => a + b, 0)); return { kvalitet: (G.kval && G.kval.namn) || null, ritarensTal: { anrop: r.calls, trianglar: r.triangles }, siktbild: { anrop: G.siktbild.anrop, trianglar: G.siktbild.trianglar }, summa: { varld: sum('varld'), skugga: sum('skugga'), sikte: sum('sikte') }, anrop, varld: topp('varld'), skugga: topp('skugga'), sikte: topp('sikte') };"
+  }
+ ]
+}

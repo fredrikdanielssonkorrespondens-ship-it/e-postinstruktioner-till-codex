@@ -1,0 +1,818 @@
+[
+ {
+  "namn": "N44_bark2_farg",
+  "slag": "farg",
+  "w": 512,
+  "h": 512,
+  "alfa": false,
+  "original": 95542,
+  "u": {
+   "byte": 345302,
+   "psnr": 44.3,
+   "nivaer": 10,
+   "alfaIFilen": false,
+   "sort": "UASTC"
+  },
+  "e": {
+   "byte": 78827,
+   "psnr": 29.5,
+   "nivaer": 10,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_bark2_normal",
+  "slag": "normal",
+  "w": 512,
+  "h": 512,
+  "alfa": false,
+  "original": 127136,
+  "u": {
+   "byte": 322088,
+   "psnr": 33.8,
+   "nivaer": 10,
+   "alfaIFilen": false,
+   "sort": "UASTC"
+  },
+  "e": {
+   "byte": 83062,
+   "psnr": 25.4,
+   "nivaer": 10,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_bark2_orm",
+  "slag": "orm",
+  "w": 512,
+  "h": 512,
+  "alfa": false,
+  "original": 54612,
+  "u": {
+   "byte": 272112,
+   "psnr": 37.2,
+   "nivaer": 10,
+   "alfaIFilen": false,
+   "sort": "UASTC"
+  },
+  "e": {
+   "byte": 73951,
+   "psnr": 29.2,
+   "nivaer": 10,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_byggdelar_farg",
+  "slag": "farg",
+  "w": 1024,
+  "h": 1024,
+  "alfa": false,
+  "original": 233626,
+  "u": {
+   "byte": 1108410,
+   "psnr": 41.9,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "UASTC"
+  },
+  "e": {
+   "byte": 229600,
+   "psnr": 33.8,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_byggdelar_normal",
+  "slag": "normal",
+  "w": 1024,
+  "h": 1024,
+  "alfa": false,
+  "original": 442567,
+  "u": {
+   "byte": 1012149,
+   "psnr": 34.9,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "UASTC"
+  },
+  "e": {
+   "byte": 225697,
+   "psnr": 25.6,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_byggdelar_orm",
+  "slag": "orm",
+  "w": 1024,
+  "h": 1024,
+  "alfa": false,
+  "original": 166661,
+  "u": {
+   "byte": 912553,
+   "psnr": 40.1,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "UASTC"
+  },
+  "e": {
+   "byte": 211842,
+   "psnr": 30.4,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_grastuva_farg",
+  "slag": "farg",
+  "w": 512,
+  "h": 512,
+  "alfa": true,
+  "original": 101894,
+  "u": {
+   "byte": 239731,
+   "psnr": 39.9,
+   "psnrAlfa": 37.2,
+   "nivaer": 10,
+   "alfaIFilen": true,
+   "sort": "UASTC"
+  },
+  "e": {
+   "byte": 91210,
+   "psnr": 36.8,
+   "psnrAlfa": 32.3,
+   "nivaer": 10,
+   "alfaIFilen": true,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_grastuva_normal",
+  "slag": "normal",
+  "w": 512,
+  "h": 512,
+  "alfa": false,
+  "original": 3359,
+  "u": {
+   "byte": 685,
+   "psnr": 99,
+   "nivaer": 10,
+   "alfaIFilen": false,
+   "sort": "UASTC"
+  },
+  "e": {
+   "byte": 966,
+   "psnr": 49.9,
+   "nivaer": 10,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_grastuva_orm",
+  "slag": "orm",
+  "w": 512,
+  "h": 512,
+  "alfa": false,
+  "original": 18393,
+  "u": {
+   "byte": 112090,
+   "psnr": 43.4,
+   "nivaer": 10,
+   "alfaIFilen": false,
+   "sort": "UASTC"
+  },
+  "e": {
+   "byte": 37723,
+   "psnr": 37.2,
+   "nivaer": 10,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_lov2_farg",
+  "slag": "farg",
+  "w": 1024,
+  "h": 1024,
+  "alfa": true,
+  "original": 394716,
+  "u": {
+   "byte": 999447,
+   "psnr": 38.5,
+   "psnrAlfa": 35.3,
+   "nivaer": 11,
+   "alfaIFilen": true,
+   "sort": "UASTC"
+  },
+  "e": {
+   "byte": 298204,
+   "psnr": 32.3,
+   "psnrAlfa": 29,
+   "nivaer": 11,
+   "alfaIFilen": true,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_lov2_normal",
+  "slag": "normal",
+  "w": 1024,
+  "h": 1024,
+  "alfa": false,
+  "original": 306160,
+  "u": {
+   "byte": 977342,
+   "psnr": 36.7,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "UASTC"
+  },
+  "e": {
+   "byte": 209168,
+   "psnr": 28.9,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_lov2_orm",
+  "slag": "orm",
+  "w": 1024,
+  "h": 1024,
+  "alfa": false,
+  "original": 62387,
+  "u": {
+   "byte": 520323,
+   "psnr": 46.3,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "UASTC"
+  },
+  "e": {
+   "byte": 117663,
+   "psnr": 41.6,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_lov2_platt_farg",
+  "slag": "farg",
+  "w": 1024,
+  "h": 1024,
+  "alfa": true,
+  "original": 174488,
+  "u": {
+   "byte": 841664,
+   "psnr": 44.4,
+   "psnrAlfa": 46.4,
+   "nivaer": 11,
+   "alfaIFilen": true,
+   "sort": "UASTC"
+  },
+  "e": {
+   "byte": 221421,
+   "psnr": 36.9,
+   "psnrAlfa": 37.6,
+   "nivaer": 11,
+   "alfaIFilen": true,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_lov2_platt_normal",
+  "slag": "normal",
+  "w": 1024,
+  "h": 1024,
+  "alfa": false,
+  "original": 273097,
+  "u": {
+   "byte": 833107,
+   "psnr": 37.1,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "UASTC"
+  },
+  "e": {
+   "byte": 190353,
+   "psnr": 27.2,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_lov2_platt_orm",
+  "slag": "orm",
+  "w": 1024,
+  "h": 1024,
+  "alfa": false,
+  "original": 61629,
+  "u": {
+   "byte": 509193,
+   "psnr": 46.8,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "UASTC"
+  },
+  "e": {
+   "byte": 124156,
+   "psnr": 43,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_lovskrap_farg",
+  "slag": "farg",
+  "w": 512,
+  "h": 512,
+  "alfa": true,
+  "original": 74306,
+  "u": {
+   "byte": 217111,
+   "psnr": 41.2,
+   "psnrAlfa": 39.8,
+   "nivaer": 10,
+   "alfaIFilen": true,
+   "sort": "UASTC"
+  },
+  "e": {
+   "byte": 78982,
+   "psnr": 38.1,
+   "psnrAlfa": 35,
+   "nivaer": 10,
+   "alfaIFilen": true,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_lovskrap_normal",
+  "slag": "normal",
+  "w": 512,
+  "h": 512,
+  "alfa": false,
+  "original": 24976,
+  "u": {
+   "byte": 92967,
+   "psnr": 45.2,
+   "nivaer": 10,
+   "alfaIFilen": false,
+   "sort": "UASTC"
+  },
+  "e": {
+   "byte": 26439,
+   "psnr": 36.6,
+   "nivaer": 10,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_lovskrap_orm",
+  "slag": "orm",
+  "w": 512,
+  "h": 512,
+  "alfa": false,
+  "original": 1823,
+  "u": {
+   "byte": 678,
+   "psnr": 99,
+   "nivaer": 10,
+   "alfaIFilen": false,
+   "sort": "UASTC"
+  },
+  "e": {
+   "byte": 965,
+   "psnr": 46.9,
+   "nivaer": 10,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_mark_gras_farg",
+  "slag": "farg",
+  "w": 1024,
+  "h": 1024,
+  "alfa": false,
+  "original": 306396,
+  "u": {
+   "byte": 1365768,
+   "psnr": 41.5,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "UASTC"
+  },
+  "e": {
+   "byte": 246913,
+   "psnr": 29.3,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_mark_gras_normal",
+  "slag": "normal",
+  "w": 1024,
+  "h": 1024,
+  "alfa": false,
+  "original": 923837,
+  "u": {
+   "byte": 1362379,
+   "psnr": 25,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "UASTC"
+  },
+  "e": {
+   "byte": 298647,
+   "psnr": 16.8,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_mark_gras_orm",
+  "slag": "orm",
+  "w": 1024,
+  "h": 1024,
+  "alfa": false,
+  "original": 300494,
+  "u": {
+   "byte": 1291078,
+   "psnr": 34.7,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "UASTC"
+  },
+  "e": {
+   "byte": 248217,
+   "psnr": 28,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_mark_grus_farg",
+  "slag": "farg",
+  "w": 512,
+  "h": 512,
+  "alfa": true,
+  "original": 321006,
+  "u": {
+   "byte": 331659,
+   "psnr": 35.1,
+   "psnrAlfa": 31.4,
+   "nivaer": 10,
+   "alfaIFilen": true,
+   "sort": "UASTC"
+  },
+  "e": {
+   "byte": 129029,
+   "psnr": 28.9,
+   "psnrAlfa": 26.6,
+   "nivaer": 10,
+   "alfaIFilen": true,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_mark_grus_normal",
+  "slag": "normal",
+  "w": 512,
+  "h": 512,
+  "alfa": false,
+  "original": 142769,
+  "u": {
+   "byte": 335631,
+   "psnr": 31.8,
+   "nivaer": 10,
+   "alfaIFilen": false,
+   "sort": "UASTC"
+  },
+  "e": {
+   "byte": 80130,
+   "psnr": 24.4,
+   "nivaer": 10,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_mark_grus_orm",
+  "slag": "orm",
+  "w": 512,
+  "h": 512,
+  "alfa": false,
+  "original": 50126,
+  "u": {
+   "byte": 315420,
+   "psnr": 39.9,
+   "nivaer": 10,
+   "alfaIFilen": false,
+   "sort": "UASTC"
+  },
+  "e": {
+   "byte": 74197,
+   "psnr": 33.7,
+   "nivaer": 10,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_mark_vag_farg",
+  "slag": "farg",
+  "w": 1024,
+  "h": 1024,
+  "alfa": false,
+  "original": 275263,
+  "e": {
+   "byte": 247423,
+   "psnr": 30.9,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_mark_vag_normal",
+  "slag": "normal",
+  "w": 1024,
+  "h": 1024,
+  "alfa": false,
+  "original": 746653,
+  "e": {
+   "byte": 285512,
+   "psnr": 18.9,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_mark_vag_orm",
+  "slag": "orm",
+  "w": 1024,
+  "h": 1024,
+  "alfa": false,
+  "original": 238350,
+  "e": {
+   "byte": 244361,
+   "psnr": 29.8,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_rassten_farg",
+  "slag": "farg",
+  "w": 1024,
+  "h": 1024,
+  "alfa": false,
+  "original": 205838,
+  "e": {
+   "byte": 219491,
+   "psnr": 31.8,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_rassten_normal",
+  "slag": "normal",
+  "w": 1024,
+  "h": 1024,
+  "alfa": false,
+  "original": 355070,
+  "e": {
+   "byte": 258387,
+   "psnr": 25.2,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_rassten_orm",
+  "slag": "orm",
+  "w": 1024,
+  "h": 1024,
+  "alfa": false,
+  "original": 38433,
+  "e": {
+   "byte": 107596,
+   "psnr": 42.8,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_rassten_v2_farg",
+  "slag": "farg",
+  "w": 1024,
+  "h": 1024,
+  "alfa": false,
+  "original": 267753,
+  "e": {
+   "byte": 219222,
+   "psnr": 31.5,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_rassten_v2_normal",
+  "slag": "normal",
+  "w": 1024,
+  "h": 1024,
+  "alfa": false,
+  "original": 518566,
+  "e": {
+   "byte": 258230,
+   "psnr": 24.9,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_rassten_v2_orm",
+  "slag": "orm",
+  "w": 1024,
+  "h": 1024,
+  "alfa": false,
+  "original": 56789,
+  "e": {
+   "byte": 113812,
+   "psnr": 42.6,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_stenmur_farg",
+  "slag": "farg",
+  "w": 1024,
+  "h": 1024,
+  "alfa": false,
+  "original": 276089,
+  "e": {
+   "byte": 247818,
+   "psnr": 32.7,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_stenmur_normal",
+  "slag": "normal",
+  "w": 1024,
+  "h": 1024,
+  "alfa": false,
+  "original": 476308,
+  "e": {
+   "byte": 273050,
+   "psnr": 28.3,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_stenmur_orm",
+  "slag": "orm",
+  "w": 1024,
+  "h": 1024,
+  "alfa": false,
+  "original": 149556,
+  "e": {
+   "byte": 221256,
+   "psnr": 36.9,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_tak_farg",
+  "slag": "farg",
+  "w": 512,
+  "h": 512,
+  "alfa": false,
+  "original": 62426,
+  "u": {
+   "byte": 309551,
+   "psnr": 42.3,
+   "nivaer": 10,
+   "alfaIFilen": false,
+   "sort": "UASTC"
+  },
+  "e": {
+   "byte": 72328,
+   "psnr": 35.3,
+   "nivaer": 10,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_tak_normal",
+  "slag": "normal",
+  "w": 512,
+  "h": 512,
+  "alfa": false,
+  "original": 133818,
+  "e": {
+   "byte": 80120,
+   "psnr": 26.6,
+   "nivaer": 10,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_tak_orm",
+  "slag": "orm",
+  "w": 512,
+  "h": 512,
+  "alfa": false,
+  "original": 42281,
+  "e": {
+   "byte": 70161,
+   "psnr": 32.1,
+   "nivaer": 10,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_vete_farg",
+  "slag": "farg",
+  "w": 1024,
+  "h": 512,
+  "alfa": true,
+  "original": 281864,
+  "e": {
+   "byte": 200611,
+   "psnr": 33.7,
+   "psnrAlfa": 31.1,
+   "nivaer": 11,
+   "alfaIFilen": true,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_vete_normal",
+  "slag": "normal",
+  "w": 1024,
+  "h": 512,
+  "alfa": false,
+  "original": 185699,
+  "e": {
+   "byte": 123786,
+   "psnr": 23.5,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ },
+ {
+  "namn": "N44_vete_orm",
+  "slag": "orm",
+  "w": 1024,
+  "h": 512,
+  "alfa": false,
+  "original": 71575,
+  "e": {
+   "byte": 103393,
+   "psnr": 33.6,
+   "nivaer": 11,
+   "alfaIFilen": false,
+   "sort": "ETC1S"
+  }
+ }
+]

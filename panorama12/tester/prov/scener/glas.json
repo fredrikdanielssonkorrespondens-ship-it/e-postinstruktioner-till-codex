@@ -1,0 +1,74 @@
+{
+ "forklaring": "Glasrutor som går sönder (kommentar 44): en kula i ett fönster slår hål, nästa krossar rutan, skärvor faller, en granat krossar många. Väggen bredvid ska bete sig som förut. Banan måste ha en egen rutlista.",
+ "fraga": "&bana=falt",
+ "w": 844,
+ "h": 390,
+ "steg": [
+  {
+   "namn": "start",
+   "gor": "G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; const g = G.glas; if (!g) return { hoppasOver: 'banan har inget glas (ingen rutlista i banans fil)' }; const F = {}; g.rutor.forEach((r, i) => { const n = r.fonster === 'dorr' ? 'dorr' + Math.round(r.mitt[0]) + '_' + Math.round(r.mitt[2]) : r.fonster; (F[n] = F[n] || []).push(i); }); window.F = F; window.oga = () => { const v = new G.THREE.Vector3(); G.kamera.getWorldPosition(v); return v; }; window.siktaPa = (x, z, mx, my, mz) => { G.stall(x, z, Math.atan2(mx - x, -(mz - z)), 0); G.stega(2); const o = window.oga(); G.stall(x, z, Math.atan2(mx - o.x, -(mz - o.z)), Math.atan2(my - o.y, Math.hypot(mx - o.x, mz - o.z))); G.stega(2); }; window.fri = () => { let n = 0; while ((G.vapen.T.hindrad || !G.vapen.T.kanSkjuta) && n < 300) { G.stega(1); n++; } return n; }; window.ingang = (sx, sz, r) => { const sy = G.markhojd(sx, sz) + 1.6, L = Math.hypot(r.mitt[0] - sx, r.mitt[1] - sy, r.mitt[2] - sz), tr = G.varld.K.strale(sx, sy, sz, (r.mitt[0] - sx) / L, (r.mitt[1] - sy) / L, (r.mitt[2] - sz) / L, L + 1, 'kula'); return tr ? { x: sx + (r.mitt[0] - sx) / L * tr.t, z: sz + (r.mitt[2] - sz) / L * tr.t, kvar: L - tr.t } : null; }; window.lagen = lista => lista.map(i => g.lage(i)[0] === 'h' ? (g.lage(i) === 'hel' ? 'H' : 'o') : 'X').join(''); const kand = []; for (const [n, lista] of Object.entries(F)) { if (lista.length < 6 || n.startsWith('dorr')) continue; const hela = lista.filter(i => g.lage(i) === 'hel'); if (hela.length < 4) continue; const c = lista.reduce((a, i) => [a[0] + g.rutor[i].mitt[0] / lista.length, a[1] + g.rutor[i].mitt[1] / lista.length, a[2] + g.rutor[i].mitt[2] / lista.length], [0, 0, 0]); if (c[1] > 2.4) continue; const r = g.rutor[lista[0]], nx = r.riktning[0], nz = r.riktning[1]; for (const av of [9, 7, 12]) { const sx = c[0] + nx * av, sz = c[2] + nz * av, sy = G.markhojd(sx, sz) + 1.6, d = Math.hypot(c[0] - sx, c[1] - sy, c[2] - sz); if (Math.abs(sx) > 56 || Math.abs(sz) > 97) continue; if (G.varld.K.blockerad(sx, sz, 0.4, sy - 1.4, sy + 0.2, 'ga')) continue; const tr = G.varld.K.strale(sx, sy, sz, (c[0] - sx) / d, (c[1] - sy) / d, (c[2] - sz) / d, d + 1, 'kula'); if (!tr || tr.t < d - 0.6) continue; kand.push({ n, lista, hela: hela.length, c, nx, nz, sx, sz, av, vagg: +(d - tr.t).toFixed(2) }); break; } } kand.sort((a, b) => a.av - b.av || b.hela - a.hela); window.K0 = kand[0]; window.K1 = kand[1] || kand[0]; const T = g.tillstand(); return { rutor: g.antal, fonster: Object.keys(F).length, hindradVidStart: !!G.vapen.T.hindrad, hindTyp: G.vapen.T.hindTyp || '', ytorForSkottmarken: G.marken ? G.marken.ytor : null, lagen: T, kandidater: kand.length, valt: kand[0] && { namn: kand[0].n, avstand: kand[0].av, hela: kand[0].hela, andra: kand[1] && kand[1].n, rutor: kand[0].lista.length, mitt: kand[0].c.map(v => +v.toFixed(2)), vaggenFramforRutan: kand[0].vagg }, ritanropGlas: g.grupp.children.length };"
+  },
+  {
+   "namn": "fonster_helt",
+   "gor": "if (!G.glas || !window.K0) return { hoppasOver: 'banan har inget glas, eller inget fönster med fri väg' }; const k = window.K0; if (!k) return { fel: 'hittade inget fönster med fri väg' }; G.valjVapen('garand'); G.vapen.rigg.visible = false; window.siktaPa(k.sx, k.sz, k.c[0], k.c[1], k.c[2]); G.kor(2); return { star: [+k.sx.toFixed(1), +k.sz.toFixed(1)], lagen: window.lagen(k.lista) };",
+   "bild": "glas_1_helt"
+  },
+  {
+   "namn": "ritkostnad",
+   "gor": "if (!G.glas || !window.K0) return { hoppasOver: 'banan har inget glas, eller inget fönster med fri väg' }; const tal = () => { const r = G.kor(1); return { anrop: r.calls, tri: r.triangles }; }; const med = tal(); G.glas.satt(false); const utan = tal(); G.glas.satt(true); const igen = tal(); return { med, utan, fler: { anrop: med.anrop - utan.anrop, tri: med.tri - utan.tri }, sammaIgen: igen.anrop === med.anrop };"
+  },
+  {
+   "namn": "forsta_skottet",
+   "gor": "if (!G.glas || !window.K0) return { hoppasOver: 'banan har inget glas, eller inget fönster med fri väg' }; const k = window.K0, g = G.glas, fore = window.lagen(k.lista), m0 = G.marken ? G.marken.lagda : null; G.vapen.rigg.visible = true; const i0 = k.lista.filter(i => g.lage(i) === 'hel').sort((a, b) => Math.hypot(g.rutor[a].mitt[0] - k.c[0], g.rutor[a].mitt[1] - k.c[1], g.rutor[a].mitt[2] - k.c[2]) - Math.hypot(g.rutor[b].mitt[0] - k.c[0], g.rutor[b].mitt[1] - k.c[1], g.rutor[b].mitt[2] - k.c[2]))[0], r = g.rutor[i0]; window.I0 = i0; window.siktaPa(k.sx, k.sz, r.mitt[0], r.mitt[1], r.mitt[2]); G.stega(70); const vantade = window.fri(); const skott0 = G.vapen.T.skott; G.handling('eld'); G.stega(3); const efter = window.lagen(k.lista), T = g.tillstand(); G.vapen.rigg.visible = false; G.kor(1); return { siktadRuta: i0, vantadePaVapnet: vantade, skottAvlossat: G.vapen.T.skott !== skott0, rutansLage: g.lage(i0), fore, efter, andradeRutor: [...efter].filter((c, i) => c !== fore[i]).length, skarvor: T.skarvor, nyaSkottmarken: m0 === null ? null : G.marken.lagda - m0, andraFonster: Object.entries(window.F).filter(([n, l]) => n !== k.n && l.some(i => g.lage(i) === 'hal')).length };",
+   "bild": "glas_2_kulhal"
+  },
+  {
+   "namn": "andra_skottet",
+   "gor": "if (!G.glas || !window.K0) return { hoppasOver: 'banan har inget glas, eller inget fönster med fri väg' }; const k = window.K0, g = G.glas, fore = window.lagen(k.lista); G.stega(50); G.vapen.rigg.visible = true; window.fri(); G.handling('eld'); G.stega(4); const T = g.tillstand(), efter = window.lagen(k.lista); G.vapen.rigg.visible = false; G.kor(1); return { rutansLage: g.lage(window.I0), fore, efter, skarvorSomFaller: T.faller, skarvor: T.skarvor };",
+   "bild": "glas_3_krossad_skarvor_faller"
+  },
+  {
+   "namn": "skarvorna_landar",
+   "gor": "if (!G.glas || !window.K0) return { hoppasOver: 'banan har inget glas, eller inget fönster med fri väg' }; const g = G.glas; G.stega(200, 1 / 60); const T = g.tillstand(), L = g.skarvor.filter(s => s.lage === 2); let overMark = 0, inne = 0; for (const s of L) { overMark = Math.max(overMark, Math.abs(s.y - G.markhojd(s.x, s.z))); if (G.varld.K.blockerad(s.x, s.z, 0.02, s.y + 0.05, s.y + 0.3, 'kula')) inne++; } const k = window.K0; window.siktaPa(k.sx, k.sz, k.c[0], G.markhojd(k.c[0] + k.nx * 0.8, k.c[2] + k.nz * 0.8) + 0.5, k.c[2]); G.kor(1); return { faller: T.faller, ligger: L.length, storstaAvstandTillMarken: +overMark.toFixed(3), inneINagotHinder: inne };",
+   "bild": "glas_4_skarvor_pa_marken"
+  },
+  {
+   "namn": "tredje_skottet",
+   "gor": "if (!G.glas || !window.K0) return { hoppasOver: 'banan har inget glas, eller inget fönster med fri väg' }; const k = window.K0, g = G.glas, r = g.rutor[window.I0], m0 = G.marken ? G.marken.lagda : null, fore = window.lagen(k.lista); window.siktaPa(k.sx, k.sz, r.mitt[0], r.mitt[1], r.mitt[2]); G.stega(60); G.vapen.rigg.visible = true; window.fri(); G.handling('eld'); G.stega(4); return { fore, efter: window.lagen(k.lista), nyaSkottmarken: m0 === null ? null : G.marken.lagda - m0 };"
+  },
+  {
+   "namn": "vaggen_bredvid",
+   "gor": "if (!G.glas || !window.K0) return { hoppasOver: 'banan har inget glas, eller inget fönster med fri väg' }; const k = window.K0, g = G.glas, f = [...new Set(k.lista)].map(i => g.rutor[i]), y1 = Math.max(...f.map(r => r.mitt[1] + r.hojd / 2)), m0 = G.marken ? G.marken.lagda : null, fore = window.lagen(k.lista), T0 = g.tillstand(); window.siktaPa(k.sx, k.sz, k.c[0], y1 + 0.45, k.c[2]); G.stega(60); window.fri(); G.handling('eld'); G.stega(4); const T1 = g.tillstand(); G.vapen.rigg.visible = false; G.kor(1); return { siktar: 'i väggen 45 cm över fönstret', fore, efter: window.lagen(k.lista), glasetOrort: T0.hal === T1.hal && T0.krossad === T1.krossad, nyaSkottmarken: m0 === null ? null : G.marken.lagda - m0 };",
+   "bild": "glas_5_vaggen_over_fonstret"
+  },
+  {
+   "namn": "snett_fran_sidan",
+   "gor": "if (!G.glas || !window.K0) return { hoppasOver: 'banan har inget glas, eller inget fönster med fri väg' }; const k = window.K1, g = G.glas; if (!k) return { fel: 'inget andra fönster' }; const n0 = g.rutor[k.lista[0]], us = k.lista.map(i => g.rutor[i].mitt[0] * k.nz - g.rutor[i].mitt[2] * k.nx), bh = g.rutor[k.lista[0]].bredd / 2, u0 = Math.min(...us) - bh, u1 = Math.max(...us) + bh; let bast = null, samst = null; for (const grader of [50, -50, 40, -40]) for (const av of [9, 7]) { const a = grader * Math.PI / 180, dx = k.nx * Math.cos(a) - k.nz * Math.sin(a), dz = k.nz * Math.cos(a) + k.nx * Math.sin(a); for (const i of k.lista) { if (g.lage(i) !== 'hel') continue; const r = g.rutor[i], sx = r.mitt[0] + dx * av, sz = r.mitt[2] + dz * av, sy = G.markhojd(sx, sz) + 1.6; if (Math.abs(sx) > 56 || Math.abs(sz) > 97 || G.varld.K.blockerad(sx, sz, 0.4, sy - 1.4, sy + 0.2, 'ga')) continue; const e = window.ingang(sx, sz, r); if (!e || e.kvar > 1.2) continue; const u = e.x * k.nz - e.z * k.nx, marg = Math.min(u - u0, u1 - u), v = { i, sx, sz, grader, av, marg: +marg.toFixed(2) }; if (!bast || marg > bast.marg) bast = v; if (!samst || marg < samst.marg) samst = v; } } if (!bast) return { fel: 'ingen fri plats snett framför' }; const ut = { fonster: k.n, oppning: +(u1 - u0).toFixed(2) }; G.vapen.rigg.visible = true; const skjut = v => { const r = g.rutor[v.i], fore = window.lagen(k.lista), m0 = G.marken ? G.marken.lagda : null; window.siktaPa(v.sx, v.sz, r.mitt[0], r.mitt[1], r.mitt[2]); G.stega(60); window.fri(); const s0 = G.vapen.T.skott; G.handling('eld'); G.stega(4); const efter = window.lagen(k.lista); return { vinkel: v.grader, avstand: v.av, ingangenInomOppningen: v.marg, skott: G.vapen.T.skott !== s0, ruta: v.i, rutansLage: g.lage(v.i), fore, efter }; }; if (samst.marg < -0.08) ut.iStenenBredvid = skjut(samst); ut.genomOppningen = skjut(bast); G.vapen.rigg.visible = false; G.kor(1); return ut;",
+   "bild": "glas_6_snett_fran_sidan"
+  },
+  {
+   "namn": "granat",
+   "gor": "if (!G.glas || !window.K0) return { hoppasOver: 'banan har inget glas, eller inget fönster med fri väg' }; const k = window.K1, g = G.glas, fore = window.lagen(k.lista), T0 = g.tillstand(); const p = new G.THREE.Vector3(k.c[0] + k.nx * 3, G.markhojd(k.c[0] + k.nx * 3, k.c[2] + k.nz * 3) + 0.2, k.c[2] + k.nz * 3); const nya = g.explosion(p); G.stega(3); const T1 = g.tillstand(); window.siktaPa(k.c[0] + k.nx * 9, k.c[2] + k.nz * 9, k.c[0], k.c[1], k.c[2]); G.kor(1); return { small: '3 m framför fönstret', andradeRutor: nya, fore, efter: window.lagen(k.lista), krossadeFore: T0.krossad, krossadeEfter: T1.krossad, skarvor: T1.skarvor };",
+   "bild": "glas_7_efter_granat"
+  },
+  {
+   "namn": "riktig_granat",
+   "gor": "if (!G.glas || !window.K0) return { hoppasOver: 'banan har inget glas, eller inget fönster med fri väg' }; const g = G.glas; g.nollstall(); G.stega(2); const k = window.K0, T0 = g.tillstand(), x = k.c[0] + k.nx * 3.5, z = k.c[2] + k.nz * 3.5; G.valjVapen('garand'); G.vapen.rigg.visible = false; window.siktaPa(k.sx, k.sz, k.c[0], k.c[1], k.c[2]); G.granater.small(9001, [x, G.markhojd(x, z) + 0.15, z]); G.stega(5); const T1 = g.tillstand(); G.kor(1); return { smallen: 'en riktig granat 3,5 m framför fönstret', krossadeFore: T0.krossad, krossadeEfter: T1.krossad, halEfter: T1.hal, fonstret: window.lagen(k.lista), skarvor: T1.skarvor };",
+   "bild": "glas_7b_riktig_granat"
+  },
+  {
+   "namn": "ny_omgang",
+   "gor": "if (!G.glas || !window.K0) return { hoppasOver: 'banan har inget glas, eller inget fönster med fri väg' }; const g = G.glas; g.nollstall(); G.stega(3); const T = g.tillstand(), k = window.K0; window.siktaPa(k.sx, k.sz, k.c[0], k.c[1], k.c[2]); G.kor(1); return { lagen: T, fonstret: window.lagen(k.lista) };",
+   "bild": "glas_8_efter_ny_omgang"
+  },
+  {
+   "namn": "avstangt",
+   "gor": "if (!G.glas || !window.K0) return { hoppasOver: 'banan har inget glas, eller inget fönster med fri väg' }; const g = G.glas, k = window.K0, r = g.rutor[window.I0]; G.I.glasPa = false; g.satt(false); window.siktaPa(k.sx, k.sz, r.mitt[0], r.mitt[1], r.mitt[2]); G.vapen.rigg.visible = true; G.stega(60); const m0 = G.marken ? G.marken.lagda : null; G.handling('eld'); G.stega(4); const ut = { rutansLage: g.lage(window.I0), ritas: g.grupp.visible, nyaSkottmarken: m0 === null ? null : G.marken.lagda - m0 }; G.I.glasPa = true; g.satt(true); return ut;"
+  },
+  {
+   "namn": "i_kikaren",
+   "gor": "if (!G.glas || !window.K0) return { hoppasOver: 'banan har inget glas, eller inget fönster med fri väg' }; const g = G.glas, k = window.K0; g.nollstall(); const sx = k.c[0] + k.nx * 40, sz = k.c[2] + k.nz * 40; let fri = null; for (const d of [40, 30, 22, 15, 12, 9]) { const x = k.c[0] + k.nx * d, z = k.c[2] + k.nz * d, y = G.markhojd(x, z) + 1.6, L = Math.hypot(k.c[0] - x, k.c[1] - y, k.c[2] - z); const tr = G.varld.K.strale(x, y, z, (k.c[0] - x) / L, (k.c[1] - y) / L, (k.c[2] - z) / L, L + 1, 'sikt'); if (tr && tr.t > L - 0.6 && Math.abs(x) < 56 && Math.abs(z) < 97) { fri = [x, z, d]; break; } } if (!fri) return { fel: 'ingen fri plats längre bort' }; G.valjVapen('enfield'); G.I.enfieldZoom = 6; G.vapen.rigg.visible = true; window.siktaPa(fri[0], fri[1], k.c[0], k.c[1], k.c[2]); G.vapen.siktaPa(true); G.stega(40, 1 / 60); G.vapen.T.helVill = true; G.stega(24, 1 / 60); window.siktaPa(fri[0], fri[1], k.c[0], k.c[1], k.c[2]); G.kor(1); return { avstand: fri[2] };",
+   "bild": "glas_9_i_kikaren"
+  }
+ ]
+}

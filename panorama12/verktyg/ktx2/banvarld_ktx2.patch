@@ -1,0 +1,48 @@
+--- a/js/banvarld.js
++++ b/js/banvarld.js
+@@ -28,14 +28,24 @@
+   return bana && hojdnat && kollision && ytor && material ? { bana, hojdnat, kollision, ytor, material: material.material } : null;
+ }
+ // Varje bild hämtas en gång och delas av alla modeller. halva = sänk upplösningen på ytkartorna (låg bildkvalitet: sparar minne).
+-async function laddaBilder(THREE, laddare, mapp, material, halva, halvFarg = false) {
++// PROV MED KOMPRIMERADE BILDER (bara i provkopian): ?ktx2=u (UASTC), e (ETC1S) eller m (normalkartor UASTC, resten ETC1S).
++const KTX2VAL = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('ktx2') : null;
++let ktx2Laddare = null;
++async function ktx2Bild(renderer, mapp, fil, slag) {
++  if (!ktx2Laddare) ktx2Laddare = import('./vendor/ktx2/KTX2Loader.js').then(m => new m.KTX2Loader().setTranscoderPath(new URL('./vendor/ktx2/basis/', import.meta.url).href).detectSupport(renderer));   // en enda laddare och en enda grupp av arbetare
++  const v = KTX2VAL === 'm' ? (slag === 'normal' ? 'u' : 'e') : KTX2VAL;
++  return (await ktx2Laddare).loadAsync(mapp + 'bilder_ktx2_' + v + '/' + fil.replace(/\.[a-z]+$/i, '.ktx2'));
++}
++async function laddaBilder(THREE, laddare, mapp, material, halva, halvFarg = false, renderer = null) {
++  const bildT0 = performance.now(), medKtx2 = !!(KTX2VAL && renderer);
+   const slag = new Map(), ut = new Map(); for (const rad of Object.values(material)) for (const s of BILDSLAG) if (rad[s]) slag.set(rad[s], s);
+   await Promise.all([...slag].map(async ([fil, s]) => {
+-    const t = await laddare.textur(mapp + 'bilder/' + fil); t.name = fil; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = s === 'farg' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
++    const t = medKtx2 ? await ktx2Bild(renderer, mapp, fil, s) : await laddare.textur(mapp + 'bilder/' + fil); t.name = fil; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = s === 'farg' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+     const b = t.image, liten = s === 'farg' ? halvFarg && !/\.webp$/i.test(fil) : halva;       // genomskinliga bilder (webp) halveras aldrig: kanterna blir mörka
+-    if (liten && b && b.width > 512 && typeof document !== 'undefined') { const c = document.createElement('canvas'); c.width = b.width >> 1; c.height = b.height >> 1; c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); t.image = c; }
++    if (liten && b && b.width > 512 && typeof document !== 'undefined' && !t.isCompressedTexture) { const c = document.createElement('canvas'); c.width = b.width >> 1; c.height = b.height >> 1; c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); t.image = c; }
+     t.needsUpdate = true; ut.set(fil, t);
+   }));
++  globalThis.__p12bildtid = { variant: medKtx2 ? KTX2VAL : 'vanliga', antal: ut.size, hamtaOchAvkodaMs: Math.round(performance.now() - bildT0) };
+   return ut;
+ }
+ // En yta per namn och sorts form (med eller utan hörnfärger), precis som GLTFLoader delar upp dem.
+@@ -70,7 +80,7 @@
+   for (const l of kollision.veteLador || []) K.laggLada(l);             // vetet: skymmer den som hukar eller ligger, men stoppar varken steg eller kulor
+ 
+   // ---------- ytor och modeller ----------
+-  const bilder = await laddaBilder(THREE, laddare, mapp, material, kval.banbilder < 1, kval.banfarg < 1), yta = skapaYtor(THREE, bilder, material);
++  const bilder = await laddaBilder(THREE, laddare, mapp, material, kval.banbilder < 1, kval.banfarg < 1, renderer), yta = skapaYtor(THREE, bilder, material);
+   async function ladda(fil) {
+     const g = await laddare.glb(mapp + fil); if (!g) throw new Error('banans fil ' + fil + ' gick inte att hämta');
+     g.scene.traverse(o => { if (!o.isMesh) return; const m = yta(o.material.name, o.geometry); if (m) { o.material.dispose(); o.material = m; } }); return g;
+@@ -112,7 +122,7 @@
+   }
+   function efterSikte(kamera) { falt.uppdatera(kamera); }
+   // Före första bilden: alla modeller visas en gång och alla bilder lämnas till grafikkortet. Annars hackar det första gången man vänder sig om.
+-  function forvarm(kamera) { falt.allaINiva(0); try { for (const t of bilder.values()) renderer.initTexture(t); renderer.compile(scen, kamera); } catch (e) { console.warn(e); } falt.uppdatera(kamera, true); }
++  function forvarm(kamera) { falt.allaINiva(0); try { const u0 = performance.now(); for (const t of bilder.values()) renderer.initTexture(t); if (globalThis.__p12bildtid) globalThis.__p12bildtid.tillGrafikkortetMs = Math.round(performance.now() - u0); renderer.compile(scen, kamera); } catch (e) { console.warn(e); } falt.uppdatera(kamera, true); }
+   return { scen, K, forrad: { x: 0, y: 0, z: 0, satt() {} }, himmel, ljus, natur: null, gras: null, omr, mal: [], falt, vind, mark, bana, himmelsljus, anslutHimmelsljus, bakning, uppdatera, forSikte, efterSikte, forvarm, bytOmrade() {}, visaFormer, get omrade() { return 'a'; },
+     plats: { start: hitta(A), grans: { x0: G.x0 + 0.6, x1: G.x1 - 0.6, z0: G.z0 + 0.6, z1: G.z1 - 0.6 } },
+     duell: { platser, start: { vard: hitta(A), gast: hitta(B) } },
