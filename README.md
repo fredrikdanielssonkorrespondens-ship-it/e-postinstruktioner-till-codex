@@ -44,6 +44,8 @@ node bygg_lank.mjs <utmapp> <sidans adress>
 
 Lägg sedan innehållet i `<utmapp>` i mappen `panorama12` på grenen `gh-pages`.
 
+Med `--nat` sist på raden byggs i stället provsidan för två spelare, se [Nätprov för två spelare](#nätprov-för-två-spelare). Utan `--nat` följer ingen nätkod med.
+
 ## Så är det uppbyggt
 
 | Mapp | Innehåll |
@@ -51,7 +53,8 @@ Lägg sedan innehållet i `<utmapp>` i mappen `panorama12` på grenen `gh-pages`
 | `panorama12/index.html`, `stil.css` | Sidan |
 | `panorama12/js/` | Spelet, en fil per del |
 | `panorama12/js/delat/` | Studions egna delar (gyrorutan, sensor, vibration, effekter), oförändrade |
-| `panorama12/js/vendor/` | three.js r160 (MIT) |
+| `panorama12/js/nat/` | Nätprov för två spelare: lägesmeddelanden, mjuk rörelse, mätning och vägen mellan telefonerna |
+| `panorama12/js/vendor/` | three.js r160 (MIT) och PeerJS 1.5.5 (MIT med flera, se `LICENSE-peerjs.txt`) |
 | `panorama12/tester/` | Automatiska prov, och prov i en riktig webbläsare under `prov/` |
 | `panorama12/provscen/` | Gemensam provscen: visar en modell eller ett effektark i spelets ljus och kontrollerar filen mot standarden. Se [LAS_MIG.md](panorama12/provscen/LAS_MIG.md) |
 | `panorama12/verktyg/` | Packar modeller ur biblioteket till lätta filer, och bygger den egna webbsidan |
@@ -77,6 +80,8 @@ Delar som är tänkta att användas i fler spel:
 | Granatkast med telefonen | `js/kastsving.js` |
 | Inställningar | `js/installningar.js` |
 | Soldatens rörelselista | `js/klippkarta.js` |
+| Två spelare över nätet: lägen, mjuk rörelse och mätning (ren matematik, utan webbläsare) | `js/nat/lage.js` |
+| Vägar mellan två spelare: två fönster på samma dator, eller direkt mellan två telefoner | `js/nat/vag.js`, `js/nat/peervag.js` |
 
 De räknas som återanvändbara först när de har fungerat i ett spel till.
 
@@ -102,9 +107,43 @@ node panorama12/tester/tillsafari.test.mjs
 node panorama12/tester/paket.test.mjs
 node panorama12/tester/kastsving.test.mjs
 node panorama12/tester/provscen.test.mjs
+node panorama12/tester/nat.test.mjs
 ```
 
 Prov i en riktig webbläsare beskrivs i [panorama12/tester/prov/LAS_MIG.md](panorama12/tester/prov/LAS_MIG.md).
+
+## Nätprov för två spelare
+
+Ett första steg mot att två telefoner spelar i samma värld. Spelarna ser varandra gå, springa, backa, vrida sig, sikta och stå, knäa och ligga. Inga skott räknas än.
+**Provet är inte utlagt.** Det har bara körts i två fönster på samma dator, aldrig på två telefoner. Se rapporten.
+
+Så provar du på en dator, utan att något lämnar den. Starta en webbserver i arkivets rot:
+
+```
+python3 -m http.server 8765 --bind 127.0.0.1
+```
+
+Öppna sedan två fönster i samma webbläsare:
+
+- `http://127.0.0.1:8765/panorama12/index.html?nat=1&vag=lokal` (den som bjuder in)
+- `http://127.0.0.1:8765/panorama12/index.html?nat=1&vag=lokal&gast=1` (den som är inbjuden)
+
+| Fil | Vad den gör |
+|---|---|
+| `js/nat/lage.js` | Packar läget i 28 byte, gör motspelarens rörelse mjuk och mäter fördröjning och tapp. Här ligger inställningarna (`NATVAL`) |
+| `js/nat/vag.js` | Vägen mellan två fönster i samma webbläsare, och en väg som görs dålig med flit för prov |
+| `js/nat/peervag.js` | Vägen direkt mellan två telefoner (WebRTC, med biblioteket PeerJS) |
+| `js/nat/natspel.js` | Kopplar ihop nätet med spelet: startplatser (`NATSTART`), inbjudan, roller och spärren nedan |
+
+Bra att veta:
+
+- **Spärr.** Den vanliga sidan innehåller ingen nätkod och går inte att slå om till nätläge med en länk. Direkt ur källkoden går nätläget bara att slå på mot den egna datorn (`vag=lokal` eller `natserver=127.0.0.1:<port>`).
+- **Provsidan byggs med `--nat`:** `node bygg_lank.mjs <utmapp> <sidans adress> --nat`. En sådan sida kontaktar en mötesplats på nätet så fort den öppnas, eftersom telefonerna måste hitta varandra. Anges inget annat är det PeerJS fria mötesplats.
+- **Vad mötesplatsen ser:** telefonernas nätadresser, rummets slumpade kod och adressen till sidan. Den ser inte vad som händer i spelet och inte länkens nyckel. Spelets meddelanden går sedan direkt mellan telefonerna, krypterade.
+- **Lägg inte ut en provsida utan att ägaren har sagt ja.**
+- **Inbjudan innehåller länkens nyckel.** Skicka den bara till den du ska spela med.
+
+## Modeller för Claudes sidvisare
 
 Modellerna laddas som `.glb`. Claudes sidvisare behöver dessutom kopior som `.glb.json`. De sparas inte här utan skapas med:
 

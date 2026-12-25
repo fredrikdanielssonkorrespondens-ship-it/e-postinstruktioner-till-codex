@@ -3,6 +3,61 @@
 Byggd av Claude på Fredriks uppdrag, 24 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 är inte provad på en telefon än.
 
+## Nätprov 1 – två spelare ser varandra (inte utlagt)
+
+Byggt 25 december 2026, efter Fredriks beställning att prova två spelare först.
+**Inget är utlagt.** Version 7 på den egna länken är orörd. Provet finns i koden och har bara körts här, i två webbläsarfönster på samma dator.
+
+### FUNGERAR (provat här, i två fönster på samma dator)
+- **Två spelare står i samma by och ser varandra.** De börjar på torget, tolv meter isär, vända mot varandra. Motspelaren visas som den tyska soldaten med Kar98k.
+- **Motspelaren går, smyger, springer, backar, vrider sig, siktar, går ner på knä, lägger sig och kryper**, och det syns hos den andra.
+- **Rörelsen är mjuk.** Motspelaren ritas en tiondels sekund efter verkligheten och glider mellan lägena. I provet låg figuren som mest 0,7 cm från spelarens verkliga bana, utan hack.
+- **Det tål en dålig förbindelse.** Med 80 ms fördröjning, ojämn takt och vart tjugonde meddelande tappat: som mest 2,4 cm fel och inga hack medan motspelaren gick. Figuren ritas då två tiondels sekund efter.
+- **Mätvärden på skärmen**, uppe till höger: fördröjning i millisekunder och andel tappade meddelanden. Under dem står tiden tur och retur, lägen per sekund, ojämnhet, antal hack och vilken väg meddelandena tar.
+- **Bjud in.** Knappen "Bjud in motspelare" finns på startsidan och i menyn. Den öppnar telefonens delningsruta med en länk. Startsidan visar när motspelaren är ansluten.
+- **Omstart.** Laddar någon om sidan hittar spelarna varandra igen på under en sekund, och den som bjöd in är fortfarande värd. En tredje som öppnar inbjudan får veta att platsen är upptagen.
+- **Det vanliga spelet är orört.** Den vanliga sidan innehåller ingen nätkod och går inte att slå om till nätläge med en länk. Stridsscenen, vakten och patrullen ger samma resultat som före ändringen.
+
+### FUNGERAR INTE eller är svagt
+- **Inga skott räknas.** Skjuter man händer ingenting hos den andra. Det är nästa steg.
+- **Sidsteg** har ingen egen rörelse. Vid snabbt sidsteg ser figuren ut att gå framåt medan den glider åt sidan.
+- **Springrörelsen** passar farten ungefär, inte exakt. Fötterna kan glida lite.
+- **Krypning** är en enkel vaggning, inte en riktig kryprörelse.
+- **Motspelaren håller alltid Kar98k**, vilket vapen hen än har valt.
+- **Båda är samma tyska soldat.** Det finns ingen amerikansk figur i spelet än.
+- **Ett kort besked kan ligga över mätraderna** i några sekunder.
+
+### INTE TESTAT
+- **Två riktiga telefoner.** Allt ovan är provat i två fönster på en dator utan grafikkort.
+- **Mötesplatsen på nätet.** Telefonerna behöver en mötesplats för att hitta varandra. Miljön jag arbetar i släpper inte fram någon sådan, så jag har provat mot en mötesplats på samma dator.
+- **Olika nät.** På samma wifi bör telefonerna nå varandra direkt. Över mobilnät kan trafiken behöva gå via en mellanstation, och den vägen är inte provad.
+- **Safari på iPhone**, och vad som händer när skärmen släcks eller man byter app. Troligen står man då still hos motspelaren och försvinner efter tre sekunder.
+- **Bildflytet** med två spelare på en telefon.
+
+### Det här behöver Fredrik bestämma innan något läggs ut
+1. **Mötesplatsen.** Får provet använda PeerJS fria mötesplats på nätet? Den ser telefonernas nätadresser, rummets slumpade kod och sidans adress, där kontonamnet på GitHub ingår. Den ser inte vad som händer i spelet och inte länkens nyckel. Googles adresstjänst får dessutom se telefonens nätadress. Når telefonerna inte varandra direkt går trafiken krypterad via PeerJS mellanstation.
+2. **Vilka två apparater** som ska användas.
+3. **Var provsidan ska ligga.** Förslag: som en egen sida bredvid spelet, på samma adress och med samma nyckel. Version 7 rörs inte.
+
+### Inställningar för nätprovet
+| Inställning | Värde nu | Var |
+|---|---|---|
+| Lägen som skickas per sekund | 20 | `js/nat/lage.js`, `NATVAL.takt` |
+| Tid mellan mätningarna av fördröjning | 0,5 s | `NATVAL.pingTid` |
+| Eftersläpning när motspelaren ritas | minst 0,06 s, högst 0,4 s. Blev 0,10 s i provet | `NATVAL.buffertMin`, `buffertMax` |
+| Så länge gissas rörelsen framåt när lägen uteblir | 0,25 s | `NATVAL.gissaMax` |
+| Så fort får eftersläpningen minska och öka | 12 % och 25 % | `NATVAL.ikapp`, `bromsa` |
+| Längre förflyttning än så visas som ett hopp | 8 m | `NATVAL.hoppLangd` |
+| Motspelaren räknas som borta efter | 3 s utan lägen | `NATVAL.bortaEfter` |
+| Mätvärdena räknas över | 10 s | `NATVAL.fonster` |
+| Startplatser | Torget, 12 m isär: värden i väster, gästen i öster | `js/nat/natspel.js`, `NATSTART` |
+| Rummets kod sparas i telefonen | 12 timmar | `js/nat/natspel.js` |
+| En tyst förbindelse får ersättas av en ny efter | 2,5 s | `js/nat/peervag.js` |
+| En bruten förbindelse stängs efter | 6 s | `js/nat/peervag.js` |
+| Figurens fart i rörelserna | Gång 1,3 m/s, smyg på knä 0,7 m/s, språng 5 m/s (ungefärligt) | `js/klippkarta.js`, `KLIPPFART` |
+| Språngrörelsen används över | 2,4 m/s | `js/soldat.js` |
+| Lägsta höjd för figurens fot över marken | 2,6 cm | `js/soldat.js`, `FOTHOJD` |
+
 ## Version 7 – ny bana, sex vapen och figurer på knapparna
 
 ### FUNGERAR (provat här)

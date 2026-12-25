@@ -71,6 +71,7 @@ export function skapaHud(o) {
     satt1('up', s.uppdrag, v => { $('uppdrag').textContent = v; });
     satt1('zo', s.ads > 0.85 ? s.zoomtext : '', v => { $('zoom').hidden = !v; $('zoom').textContent = v; });
     if (I.visaFps) { satt1('fpsv', true, () => { $('fps').hidden = false; }); satt1('fps', s.fpstext, v => { $('fps').textContent = v; }); } else satt1('fpsv', false, () => { $('fps').hidden = true; });
+    satt1('nat', s.nattext || '', v => { const e = $('natrad'); e.hidden = !v; e.textContent = v; e.classList.toggle('liten', /^Nät \S+ ms|^Nät mäts/.test(v)); });                 // nätprov: fördröjning och tappade meddelanden
   }
   // ---- meny ----
   const delar = { huvud: $('menyHuvud'), inst: $('menyInst'), hjalp: $('menyHjalp'), gyro: $('menyGyro'), vapen: $('menyVapen') };

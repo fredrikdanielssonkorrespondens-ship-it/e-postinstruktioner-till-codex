@@ -6,11 +6,16 @@ export const KLIPP = {
   kna: ['Launcher_Fire_Kneel', 'Crouch_Idle'],      // knästående skjutställning
   ligg: ['Prone_Fire', 'Prone_Idle'],               // liggande skjutställning
   ga: ['Walk'],                                     // patrullgång
-  spring: ['Jog_Rifle', 'Sprint'],
+  knaGa: ['Crouch_Walk'],                           // går hukad
+  spring: ['Sprint', 'Jog_Rifle'],                  // Sprint först: i Jog_Rifle rör sig fötterna som i 8 m/s och sjunker 11 cm ner i marken
   traffad: ['Hit'],
   faller: ['Death', 'Q_Death'],
   fallerSnabbt: ['Q_Death', 'Death']
 };
+// Hur fort figuren rör sig i klippet, meter per sekund. Används när en soldat följer en annan spelare: stegen spelas
+// fortare eller långsammare så att fötterna inte glider. Mätt på fötternas rörelse i klippen med tester/prov/klippfart.js.
+// Gång och hukad gång är jämna klipp och värdena är säkra. Springklippet är ojämnt (4–6 m/s), så där är värdet ungefärligt.
+export const KLIPPFART = { ga: 1.3, spring: 5, knaGa: 0.7 };
 // Klipp som ska stå stilla på en bestämd bild (andel av klippets längd) – armarna och geväret sköts ändå av spelet.
 export const FRYS = { kna: 0.25, ligg: 0.3 };
 // Skelettets leder. Familj C: gevärssoldaten med 63 leder. I viloläget tittar figuren mot +z och vänster arm ligger längs +x.

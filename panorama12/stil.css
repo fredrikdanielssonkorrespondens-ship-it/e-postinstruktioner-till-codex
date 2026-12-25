@@ -56,6 +56,9 @@ button { font: inherit; color: inherit; touch-action: none; cursor: pointer; }
 #besked.syns { opacity: 1; }
 #zoom { font-size: 13px; font-weight: 650; color: var(--gul); text-shadow: 0 1px 3px #000; font-variant-numeric: tabular-nums; }
 #uppdrag { font-size: 12px; color: var(--ljus); text-shadow: 0 1px 3px #000; white-space: nowrap; opacity: 0.9; }
+#natrad { font: 10px/1.35 ui-monospace, Menlo, monospace; background: rgba(0, 0, 0, 0.5); padding: 3px 6px; border-radius: 6px; white-space: pre; text-align: right; pointer-events: none; }
+#natrad:not(.liten) { white-space: pre-wrap; max-width: 100%; }      /* medan det står en mening där (väntar, fel) får den radbrytas */
+#natruta { display: grid; gap: 8px; } #natruta p { margin: 0; font-size: 13px; line-height: 1.35; } #natstatus { color: var(--gul); min-height: 1.35em; }
 #fps { position: absolute; top: calc(var(--st) + 50px); left: 50%; transform: translateX(-50%); font: 11px/1.2 ui-monospace, Menlo, monospace; background: rgba(0, 0, 0, 0.5); padding: 2px 6px; border-radius: 6px; white-space: pre; }
 #mitt { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; opacity: 0.55; transition: opacity 0.12s; background:
   linear-gradient(#fff, #fff) 50% 0 / 1.5px 6px no-repeat, linear-gradient(#fff, #fff) 50% 100% / 1.5px 6px no-repeat, linear-gradient(#fff, #fff) 0 50% / 6px 1.5px no-repeat, linear-gradient(#fff, #fff) 100% 50% / 6px 1.5px no-repeat; filter: drop-shadow(0 0 1px #000); }

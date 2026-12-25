@@ -45,6 +45,34 @@ Ligger spelet på en annan adress: sätt `P12_ADRESS`, till exempel `P12_ADRESS=
 
 Telefonens svar och rörelser är påhittade i provet. Det visar att sidan gör rätt med dem, inte hur en riktig iPhone svarar.
 
+## Nätprovet för två spelare (`natprov.js`)
+
+Provet öppnar spelet i två fönster. Den ena spelaren går, springer, backar, knäar, lägger sig, vrider sig och siktar, och provet mäter vad den andra ser.
+Det kontrollerar också inbjudan, rollerna, startplatserna och raderna med mätvärden. Inget lämnar datorn.
+
+| Kör | Vad det provar |
+|---|---|
+| `node natprov.js <utmapp> lokal` | Två fönster i samma webbläsare. Ingen mötesplats behövs |
+| `NATFEL=0.08,0.04,0.05 node natprov.js <utmapp> lokal` | Samma prov med en förbindelse som görs dålig med flit: 80 ms fördröjning, 40 ms ojämnhet och 5 % tappade meddelanden |
+| `P12_MOTESPLATS=127.0.0.1:9123 node natprov.js <utmapp> peer` | Den riktiga vägen mellan två telefoner (WebRTC), mot en mötesplats på den egna datorn |
+| `P12_MOTESPLATS=127.0.0.1:9123 node natprov.js <utmapp> omstart` | Gästen laddar om, värden laddar om, en tredje apparat försöker komma in, och gästen stänger och öppnar igen |
+
+Mötesplatsen på den egna datorn är npm-paketet `peer`. Starta den i en egen mapp:
+
+```
+npm install peer@1.0.2
+node_modules/.bin/peerjs --port 9123 --path / --host 127.0.0.1
+```
+
+Den byggda provsidan (`verktyg/bygg_lank.mjs <utmapp> --nat`) provas med `P12_ADRESS=<adressen till index.html>` och `P12_NYCKEL=<nyckeln>`. Nyckeln skrivs aldrig ut.
+
+Proven visar inte hur två riktiga telefoner på olika nät hittar varandra. Mötesplatsen på nätet, mobilnät och Safari på iPhone är inte provade.
+
+## Hur fort figuren går i en rörelse (`klippfart.js`)
+
+`node klippfart.js` mäter hur fort fötterna rör sig i soldatens gång-, smyg- och springrörelser. Värdena förs in för hand i `KLIPPFART` i `js/klippkarta.js`.
+Då tar en figur som styrs av en annan spelare stegen i rätt takt, och fötterna glider inte.
+
 ## Bra att veta
 - Utan grafikkort går webbläsaren mycket långsamt. Stega därför spelet med `G.stega(n)` i scenerna i stället för att vänta i verklig tid.
 - Rörelser med fingret måste skickas som en snabb följd, annars blir ett drag till ett långt tryck.

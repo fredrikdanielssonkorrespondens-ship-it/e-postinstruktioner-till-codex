@@ -1,5 +1,8 @@
 // Bygger sidan med egen länk: hela spelet i fem filer som kan ligga på en vanlig webbplats. Inget Claude-konto behövs för att öppna den.
-//   node bygg_lank.mjs <utmapp> [adressen till sidan, t.ex. https://exempel.github.io/arkiv/panorama12/]
+//   node bygg_lank.mjs <utmapp> [adressen till sidan, t.ex. https://exempel.github.io/arkiv/panorama12/] [--nat]
+//
+// --nat bygger sidan som nätprov för två spelare. Utan --nat följer nätbiblioteket inte med, och nätet går inte att slå på
+// från länken (se lasNatval i js/nat/natspel.js). Ett nätprov läggs aldrig ut utan att ägaren har sagt ja.
 //
 // Alla modeller, bilder och ljud läggs i ett låst paket (se js/paket.js), eftersom några saknar licensbevis och webbplatsen är öppen.
 // Nyckeln läses ur länken i ../adress.json. Finns den inte skapas en ny. Filen adress.json sparas aldrig i arkivet.
@@ -11,7 +14,9 @@ import { createHash } from 'node:crypto';
 import { build } from 'esbuild';
 import { packa, oppna, nyNyckel, nyckelUrLank } from '../js/paket.js';
 
-const rot = join(dirname(fileURLToPath(import.meta.url)), '..'), ut = process.argv[2], adress = process.argv[3] || '';
+const flaggor = process.argv.slice(2).filter(a => a.startsWith('--')), [ut, adress = ''] = process.argv.slice(2).filter(a => !a.startsWith('--')), NAT = flaggor.includes('--nat');
+const rot = join(dirname(fileURLToPath(import.meta.url)), '..');
+if (flaggor.some(f => f !== '--nat')) { console.error('Okänd flagga: ' + flaggor.join(' ')); process.exit(1); }
 if (!ut) { console.error('Ange en utmapp.'); process.exit(1); }
 const TYPER = { '.glb': 'model/gltf-binary', '.json': 'application/json', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
 const alla = m => readdirSync(join(rot, m), { withFileTypes: true }).flatMap(d => d.isDirectory() ? alla(join(m, d.name)) : [join(m, d.name)]);
@@ -32,7 +37,8 @@ if ((await oppna(paket, nyckel)).size !== filer.length) throw new Error('Paketet
 
 // ---- koden ----
 const gemensamt = { bundle: true, format: 'iife', minify: true, charset: 'utf8', target: ['safari15.4', 'chrome100'], write: false, logLevel: 'error' };
-const spel = (await build({ ...gemensamt, entryPoints: [join(rot, 'js/huvud.js')], define: { 'import.meta.url': '__SIDA__' }, banner: { js: 'var __SIDA__=new URL("js/",document.baseURI).href;' }, legalComments: 'eof' })).outputFiles[0].text;
+const spel = (await build({ ...gemensamt, entryPoints: [join(rot, 'js/huvud.js')], define: { 'import.meta.url': '__SIDA__' }, banner: { js: 'var __SIDA__=new URL("js/",document.baseURI).href;' + (NAT ? 'var P12NAT=true;' : '') }, external: NAT ? [] : [join(rot, 'js/vendor/peerjs.esm.js')], legalComments: 'eof' })).outputFiles[0].text;
+if (!NAT && /RTCPeerConnection/.test(spel)) throw new Error('Nätbiblioteket följde med i ett vanligt bygge.');
 const forst = (await build({ ...gemensamt, entryPoints: [join(rot, 'js/egenlank.js')], legalComments: 'none' })).outputFiles[0].text;
 const css = async f => (await build({ entryPoints: [join(rot, f)], minify: true, charset: 'utf8', target: ['safari15.4', 'chrome100'], write: false, logLevel: 'error' })).outputFiles[0].text;
 let stil = await css('stil.css') + await css('js/delat/gyrobox.css'); stil = en(stil, /url\("?bilder\/titel\.webp"?\)/.exec(stil)[0], 'var(--titel,linear-gradient(#2b3226,#12160f))');
@@ -47,4 +53,4 @@ sida = en(sida, '<script type="module" src="js/huvud.js"></script>', '<script>va
 if (existsSync(ut)) rmSync(ut, { recursive: true }); mkdirSync(ut, { recursive: true });
 writeFileSync(join(ut, 'index.html'), sida); writeFileSync(join(ut, 'spel.js'), spel); writeFileSync(join(ut, 'start.bin'), start); writeFileSync(join(ut, 'paket.bin'), paket); writeFileSync(join(ut, 'ikon.png'), readFileSync(join(rot, 'bilder/ikon.png')));
 const kb = n => Math.round(n / 1024) + ' kB';
-console.log(`${filer.length} filer i paketet, ${kb(paket.length)} | titelbild ${kb(start.length)} | kod ${kb(spel.length)} | sida ${kb(sida.length)} | nyckel: ${ny ? 'ny' : 'samma som förut'}${adress ? ' | länken står i ' + relative(process.cwd(), adressfil) : ''}`);
+console.log(`${filer.length} filer i paketet, ${kb(paket.length)} | titelbild ${kb(start.length)} | kod ${kb(spel.length)} | sida ${kb(sida.length)} | nätprov: ${NAT ? 'JA' : 'nej'} | nyckel: ${ny ? 'ny' : 'samma som förut'}${adress ? ' | länken står i ' + relative(process.cwd(), adressfil) : ''}`);
