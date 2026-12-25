@@ -24,7 +24,8 @@ export function skapaLaddare(THREE, GLTFLoader, vidFramsteg = () => {}, paket = 
   }
   const tolka = (buf, sokvag) => new Promise((ok, inte) => gl.parse(buf, adress(sokvag).replace(/[^/]*$/, ''), ok, inte));       // packar upp en hämtad modell
   // hämtar en modell utan att packa upp den: den tar bara filens storlek i minnet tills den behövs
-  async function packad(sokvag) { totalt++; try { if (paket) await paket.redo; const buf = await glbBuffert(sokvag); if (!buf) throw new Error('filen gick inte att hämta'); return buf; } catch (e) { fel.push(sokvag); console.warn('Kunde inte ladda', sokvag, e); return null; } finally { steg(); } }
+  // På sidan med egen länk kan filen ligga i ett eget litet paket (ett vapen), som hämtas först nu. Går det inte ges null utan att filen räknas som saknad: det går att försöka igen.
+  async function packad(sokvag) { totalt++; try { const iDel = paket && paket.del ? await paket.del(sokvag) : null; if (iDel === false) return null; if (paket && iDel === null) await paket.redo; const buf = await glbBuffert(sokvag); if (!buf) throw new Error('filen gick inte att hämta'); return buf; } catch (e) { fel.push(sokvag); console.warn('Kunde inte ladda', sokvag, e); return null; } finally { steg(); } }
   async function glb(sokvag) {
     totalt++;
     try { if (paket) await paket.redo; const buf = await glbBuffert(sokvag); if (!buf) throw new Error('filen gick inte att hämta'); return await tolka(buf, sokvag); }
@@ -34,7 +35,7 @@ export function skapaLaddare(THREE, GLTFLoader, vidFramsteg = () => {}, paket = 
   async function buffert(sokvag) { totalt++; try { if (paket) await paket.redo; const r = await fetch(adress(sokvag)); if (!r.ok) throw new Error(r.status); return await r.arrayBuffer(); } catch (e) { fel.push(sokvag); return null; } finally { steg(); } }
   // En bana från miljöchatten har ett eget paket på sidan med egen länk. Det hämtas först när banan ska spelas.
   async function bana(namn) { if (paket && paket.bana) await paket.bana(namn); }
-  return { laddaTextur, textur, glb, packad, tolka, json, buffert, bana, adress, fel, get andel() { const a = totalt ? klara / totalt : 0; return paket ? paket.andel * 0.85 + a * 0.15 : a; }, get klara() { return klara; }, get totalt() { return totalt; } };
+  return { laddaTextur, textur, glb, packad, tolka, json, buffert, bana, adress, fel, get delat() { return !!(paket && paket.delat); }, get andel() { const a = totalt ? klara / totalt : 0; return paket ? paket.andel * 0.85 + a * 0.15 : a; }, get klara() { return klara; }, get totalt() { return totalt; } };
 }
 // Bildkvalitet: hur mycket som ritas. Väljs i menyn; "mellan" är tänkt för en vanlig iPhone.
 // banbilder: skala på ytkartorna (normal och blankhet) på banor från miljöchatten. 0.5 = halva upplösningen, en fjärdedel av minnet.

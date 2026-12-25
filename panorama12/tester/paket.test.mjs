@@ -1,5 +1,5 @@
 // Prov av det låsta paketet. Körs med: node tester/paket.test.mjs
-import { packa, oppna, hamta, nyNyckel, nyckelUrLank, giltigNyckel } from '../js/paket.js';
+import { packa, oppna, hamta, nyNyckel, nyckelUrLank, giltigNyckel, skapaDelar } from '../js/paket.js';
 
 let fel = 0, antal = 0; const ok = (v, text) => { antal++; if (!v) { fel++; console.log('FEL:', text); } };
 const kodAv = async f => { try { await f(); return 'inget fel'; } catch (e) { return e.kod || String(e); } }, lika = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
@@ -24,4 +24,16 @@ const svar = (data, bitar = 5) => ({ ok: true, body: new ReadableStream({ start(
 { const steg = [], b = await hamta('x', last.length, a => steg.push(a), { fetch: async () => svar(last), vanta }); ok(lika(new Uint8Array(b), last) && steg.length === 5 && steg.at(-1) === 1 && steg.every((v, i) => !i || v > steg[i - 1]), 'hämtningen säger hur långt den kommit'); }
 { let n = 0; const b = await hamta('x', last.length, () => {}, { fetch: async () => { n++; if (n === 1) throw new Error('nätet'); return n === 2 ? svar(last.slice(0, 900)) : svar(last); }, vanta }); ok(n === 3 && b.byteLength === last.length, 'avbruten eller ofullständig hämtning görs om'); }
 { let n = 0; ok(await kodAv(() => hamta('x', 10, () => {}, { fetch: async () => { n++; return { ok: false, status: 404 }; }, vanta })) === 'natet' && n === 3, 'efter tre försök sägs det till'); }
+// ---------- delar: egna små paket som hämtas först när de behövs (ett per vapen) ----------
+{
+  const lista = { vapen_a: ['a.bin?v=1', 10, ['modeller/nya/a.glb', 'modeller/nya/a_hander.glb']], vapen_b: ['b.bin?v=2', 20, ['modeller/nya/b.glb']] }, hamtade = []; let svek = 0;
+  const D = skapaDelar(lista, async (namn, d) => { hamtade.push(namn + ' ' + d[0] + ' ' + d[1]); if (svek > 0) { svek--; throw new Error('nätet'); } });
+  ok(D.delat === true && skapaDelar(undefined, async () => {}).delat === false && skapaDelar({}, async () => {}).delat === false, 'sidan vet om vapnen ligger i egna paket');
+  ok(await D.del('modeller/soldat.glb') === null && hamtade.length === 0, 'en fil som inte ligger i någon del hämtar ingenting');
+  const [x, y] = await Promise.all([D.del('modeller/nya/a.glb'), D.del('modeller/nya/a_hander.glb')]); ok(x === true && y === true && hamtade.join() === 'vapen_a a.bin?v=1 10', 'två filer i samma del hämtar delen en enda gång');
+  ok(await D.del('modeller/nya/a.glb') === true && hamtade.length === 1, 'en hämtad del hämtas inte igen');
+  svek = 1; ok(await D.del('modeller/nya/b.glb') === false && hamtade.length === 2, 'går delen inte att hämta sägs det till, utan fel');
+  ok(await D.del('modeller/nya/b.glb') === true && hamtade.length === 3 && hamtade[2] === 'vapen_b b.bin?v=2 20', 'och nästa försök hämtar på nytt');
+  ok(await skapaDelar(lista, () => { throw new Error('direkt'); }).del('modeller/nya/b.glb') === false, 'även ett fel som kastas direkt ger bara false');
+}
 console.log(fel ? `PAKET: ${fel} FEL av ${antal}` : `PAKET: alla ${antal} prov godkända`); process.exit(fel ? 1 : 0);

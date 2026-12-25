@@ -77,14 +77,14 @@ export function skapaDuell({ val = DUELLVAL, rum = '', minne = null, nu = () => 
       if (b.t === 'st') tagStatus(b);
       else if (b.t === 'ny') { if ((b.m | 0) > match) bytMatch(b.m | 0, false); }
       else if (b.t === 'tr') {
-        if ((b.m | 0) === match && (b.l | 0) === liv && lever && !skyddad() && fas === 'spel') handelser.push({ typ: 'traffad', del: DELAR.includes(b.del) ? b.del : 'kropp', fran: punkt(b.p), flyg: klamp(+b.f || 0, 0, 2) });
+        if ((b.m | 0) === match && (b.l | 0) === liv && lever && !skyddad() && fas === 'spel') handelser.push({ typ: 'traffad', del: DELAR.includes(b.del) ? b.del : 'kropp', fran: punkt(b.p), flyg: klamp(+b.f || 0, 0, 2), vapen: klamp(b.v | 0, 0, 255) });
         else brattom = true;                                                                // träffen gällde inte: skicka mitt läge så att motspelaren ser varför
       }
     },
-    // Jag träffade motspelaren. del = 'huvud' | 'kropp' | 'ben', fran = var jag stod, flyg = kulans tid i luften (s).
-    traff(del, fran = null, flyg = 0) {
+    // Jag träffade motspelaren. del = 'huvud' | 'kropp' | 'ben', fran = var jag stod, flyg = kulans tid i luften (s), vapen = vapnets nummer i listan.
+    traff(del, fran = null, flyg = 0, vapen = 0) {
       if (fas !== 'spel' || !mot.kand || mot.match !== match || !mot.lever || mot.skydd) return false;
-      ut.push({ t: 'tr', m: match, l: mot.liv, del: DELAR.includes(del) ? del : 'kropp', p: punkt(fran), f: Math.round(klamp(flyg, 0, 2) * 1000) / 1000 }); return true;
+      ut.push({ t: 'tr', m: match, l: mot.liv, del: DELAR.includes(del) ? del : 'kropp', p: punkt(fran), f: Math.round(klamp(flyg, 0, 2) * 1000) / 1000, v: klamp(vapen | 0, 0, 255) }); return true;
     },
     // Jag sköt: skyddet efter omstart upphör.
     skot() { if (skydd > 0) { skydd = 0; brattom = true; } },

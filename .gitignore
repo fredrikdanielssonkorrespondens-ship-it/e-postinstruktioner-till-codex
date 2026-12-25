@@ -33,3 +33,6 @@ panorama12/ljud/ww2_explosion_mark.mp3
 
 # Adressen till den privata sidan. Behövs bara där, inte i det publika arkivet.
 panorama12/adress.json
+
+# Vapenmenyns bilder är ritade av vapenmodellerna. De ska bara finnas i det låsta paketet.
+panorama12/texturer/vapenmeny/

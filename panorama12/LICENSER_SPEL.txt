@@ -1,7 +1,10 @@
 SPELET
 
-Vapenmodeller (M1 Garand och Kar 98k, och troligen också kulsprutan MG 42. Springfield och Enfield i spelet bygger på Kar 98k-modellen):
+Vapenmodeller (M1 Garand, Kar 98k, Gewehr 43, BAR, Thompson, M1 Carbine, Colt M1911 och Walther P38, och troligen också kulsprutan MG 42, Springfield och Lee-Enfield):
 Gun models by TastyTony (https://sketchfab.com/TastyTony) and Pichuliru (https://www.patreon.com/Pichuliru), "Ultimate Low Poly Guns", https://opengameart.org/content/ultimate-low-poly-guns, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified.
+Bilderna i vapenmenyn är ritade av samma modeller.
+
+Spelarens händer och ärmar: händerna bygger på Godot XR Tools och MakeHuman (CC0), tyget på ambientCG Fabric043 (CC0) och träet på Poly Haven walnut_veneer_02 (CC0). Kikarsiktena är byggda för spelet.
 
 De tyska soldaterna (fyra varianter):
 This work is based on "WW2 German Wehrmacht Soldier" (https://sketchfab.com/3d-models/ww2-german-wehrmacht-soldier-8f519608b01247fbb9d7bc119ce961ff) by Tactical_Gamer (https://sketchfab.com/Tactical_Beard) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Ändrad: nytt skelett, nya ytbilder, enklare nät, egen utrustning tillagd.

@@ -1,0 +1,68 @@
+{
+ "forklaring": "Knapparna, livrutan och vapenmenyn i telefonstorlek: vapenknappen öppnar menyn, ett vapen väljs i menyn, omladdningen sker av sig själv, och bilder av varje läge.",
+ "fraga": "&nat=1&vag=lokal&bana=falt&ensam=uppvarmning",
+ "w": 852,
+ "h": 393,
+ "dpr": 2,
+ "touch": true,
+ "steg": [
+  {
+   "namn": "start",
+   "gor": "G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; window.klar = async () => { for (let i = 0; i < 40 && !G.vapen.T.kanSkjuta; i++) { await G.vapen.nya.vantaKlar(); G.stega(20); } }; G.stega(90); await klar(); return { vapen: G.vapen.id, lage: document.getElementById('meny').hidden ? 'spel' : 'meny', knapp: document.getElementById('vapenknapp').textContent, ladda: getComputedStyle(document.getElementById('ladda')).display, gyroav: !!document.getElementById('gyroav'), uppdrag: document.getElementById('uppdrag').textContent };",
+   "kor": 2,
+   "bild": "01_spelbild"
+  },
+  {
+   "namn": "vapenknappen öppnar menyn",
+   "gor": "const k = document.getElementById('vapenknapp'), r = k.getBoundingClientRect(); for (const t of ['pointerdown', 'pointerup']) k.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 7, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); await new Promise(r => setTimeout(r, 150)); return { menyOppen: G.hud.menyOppen, vapenOppen: G.hud.vapenOppen, rubrik: document.querySelector('.vnamn h2').textContent, rutor: [...document.querySelectorAll('.vdata div')].map(d => d.textContent.trim().replace(/\\s+/g, ' ')), antalVapen: document.querySelectorAll('.vlista button').length, knapp: document.querySelector('.vvalj').textContent };",
+   "vanta": 400,
+   "bild": "02_vapenmeny",
+   "ra": true
+  },
+  {
+   "namn": "visa Thompson",
+   "gor": "document.querySelector('[data-visa=thompson]').click(); await new Promise(r => setTimeout(r, 100)); return { rubrik: document.querySelector('.vnamn h2').textContent, rutor: [...document.querySelectorAll('.vdata div')].map(d => d.textContent.trim().replace(/\\s+/g, ' ')), knapp: document.querySelector('.vvalj').textContent, iMinnet: 'se nästa steg' };",
+   "vanta": 300,
+   "bild": "03_thompson_kort",
+   "ra": true
+  },
+  {
+   "namn": "välj Thompson",
+   "gor": "document.querySelector('.vvalj').click(); const direkt = document.querySelector('.vvalj') ? document.querySelector('.vvalj').textContent : ''; for (let i = 0; i < 100 && G.hud.menyOppen; i++) await new Promise(r => setTimeout(r, 50)); G.stega(30); await klar(); G.stega(40); return { knappDirekt: direkt, menyStangd: !G.hud.menyOppen, vapen: G.vapen.id, nyModell: G.vapen.nya.pa, skott: G.vapen.T.skott, knapp: document.getElementById('vapenknapp').textContent, sparat: JSON.parse(localStorage.getItem('panorama12:installningar:v1') || '{}').vapen };",
+   "kor": 2,
+   "bild": "04_thompson_i_spel"
+  },
+  {
+   "namn": "automatisk omladdning",
+   "gor": "const T = G.vapen.T, a = T.skott; G.handling('eld-ner'); let n = 0; while (T.skott > 0 && n++ < 600) G.stega(2); G.handling('eld-upp'); const tomt = T.skott; let m = 0; while (T.skott < G.vapen.D.magasin && m++ < 900) G.stega(2); return { fore: a, tomt, efter: T.skott, sekunderTillFullt: +(m * 2 / 60).toFixed(1), kanSkjuta: T.kanSkjuta };"
+  },
+  {
+   "namn": "tryck på ammunitionen laddar om",
+   "gor": "const T = G.vapen.T; await klar(); G.handling('eld-ner'); G.stega(20); G.handling('eld-upp'); G.stega(10); const fore = T.skott; const k = document.getElementById('ammo'), r = k.getBoundingClientRect(); for (const t of ['pointerdown', 'pointerup']) k.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 8, clientX: r.x + 5, clientY: r.y + 5 })); G.stega(10); const laddar = T.laddar >= 0; let m = 0; while (T.skott < G.vapen.D.magasin && m++ < 900) G.stega(2); await klar(); return { fore, laddarEfterTryck: laddar, efter: T.skott, menyOppen: G.hud.menyOppen };"
+  },
+  {
+   "namn": "sikta",
+   "gor": "G.handling('sikta'); G.stega(70); return { ads: +G.vapen.T.ads.toFixed(2) };",
+   "kor": 1,
+   "bild": "05_thompson_sikte"
+  },
+  {
+   "namn": "granatläge",
+   "gor": "G.handling('sikta'); G.stega(50); G.handling('granat'); G.stega(60); return { granatVald: G.vapen.granatVald(), text: document.getElementById('granatText').textContent };",
+   "kor": 1,
+   "bild": "06_granatlage"
+  },
+  {
+   "namn": "tillbaka och kikarsikte",
+   "gor": "G.handling('granat'); G.stega(60); G.valjVapen('kar98k'); G.stega(20); await klar(); G.stega(60); G.handling('sikta'); G.stega(80); return { vapen: G.vapen.id, ads: +G.vapen.T.ads.toFixed(2), siktaOppet: document.getElementById('sikta').classList.contains('oppet') };",
+   "kor": 1,
+   "bild": "07_kar98k_sikte"
+  },
+  {
+   "namn": "skadad och trött",
+   "gor": "G.handling('sikta'); G.stega(40); G.I.ododlig = false; G.spelare.skada(55); G.spelare.P.ork = 0.22; G.stega(30); return { halsa: document.getElementById('lageHalsa').textContent, ork: document.getElementById('lageOrk').textContent, farg: document.getElementById('liv').style.color };",
+   "kor": 20,
+   "bild": "08_skadad"
+  }
+ ]
+}

@@ -134,7 +134,7 @@ export function skapaVapen(THREE, o) {
     }
     if (traff) {
       pv.set(traff.x, traff.y, traff.z); tn.set(traff.nx, traff.ny, traff.nz); fx.traff(traff.material, pv, tn, sr); ljud.S.traff(traff.material, pv);
-      if (traff.typ === 'soldat') soldater.traffad(traff.soldat, traff.del, sr);
+      if (traff.typ === 'soldat') soldater.traffad(traff.soldat, traff.del, sr, D.skada || 1);
       else if (traff.form && traff.form.mal && traff.form.mal.typ === 'plat') { const m = traff.form.mal; m.fart += 2.4 * (sr.z < 0 ? -1 : 1); vid('plat', m); }
     }
     if (passerat.length) vid('mal', passerat.find(p => p.traff) || passerat.reduce((a, b) => Math.hypot(b.dx, b.dy) / b.mal.avstand < Math.hypot(a.dx, a.dy) / a.mal.avstand ? b : a));     // bara tavlan man siktade på

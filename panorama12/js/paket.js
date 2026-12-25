@@ -46,3 +46,15 @@ export async function hamta(adress, storlek = 0, vid = () => {}, o = {}) {
     } catch (e) { if (forsok >= 3) throw new PaketFel('natet'); await vanta(700 * forsok); }
   }
 }
+// Delar: filer som ligger i egna små paket och hämtas först när de behövs (ett paket per vapen). delar = { namn: [adress, storlek, [filer]] }.
+// hamtaDel(namn, [adress, storlek, filer]) ska hämta och öppna paketet. del(sokvag) ger null om filen inte ligger i någon del,
+// true när delen är hämtad och false om det inte gick. Ett misslyckat försök glöms, så att nästa försöker igen. En del hämtas bara en gång.
+export function skapaDelar(delar, hamtaDel) {
+  const av = new Map(), lofte = new Map(); for (const [namn, d] of Object.entries(delar || {})) for (const f of d[2] || []) av.set(f, namn);
+  function del(sokvag) {
+    const namn = av.get(sokvag); if (!namn) return Promise.resolve(null);
+    if (!lofte.has(namn)) lofte.set(namn, Promise.resolve().then(() => hamtaDel(namn, delar[namn])).then(() => true, () => { lofte.delete(namn); return false; }));
+    return lofte.get(namn);
+  }
+  return { delat: av.size > 0, del };
+}

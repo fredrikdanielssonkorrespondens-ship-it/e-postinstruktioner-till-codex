@@ -1,10 +1,10 @@
 // Panorama 12 – egenlank: startar sidan med egen länk. Läggs in i sidan av verktyg/bygg_lank.mjs och körs före spelet.
 // Läser nyckeln ur länken, hämtar det låsta paketet och lämnar över filerna till laddaren (globalThis.P12PAKET).
-import { nyckelUrLank, oppna, hamta, PaketFel } from './paket.js';
+import { nyckelUrLank, oppna, hamta, skapaDelar, PaketFel } from './paket.js';
 import { lasBana } from './bana.js';
 import { forvalEnsam } from './ensam.js';
 
-const MINNE = 'panorama12:nyckel', filer = globalThis.P12FILER;                // P12FILER fylls i av bygget: { start: [adress, storlek], paket: [adress, storlek], banor: { namn: [adress, storlek] } }
+const MINNE = 'panorama12:nyckel', filer = globalThis.P12FILER;                // P12FILER fylls i av bygget: { start: [adress, storlek], paket: [adress, storlek], banor: { namn: [adress, storlek] }, delar: { namn: [adress, storlek, [filer]] } }
 const paket = globalThis.P12PAKET = { karta: new Map(), andel: 0, vid: () => {}, redo: null, bana: () => Promise.resolve() };
 const minne = { las() { try { return localStorage.getItem(MINNE) || ''; } catch (e) { return ''; } }, spara(n) { try { localStorage.setItem(MINNE, n); } catch (e) { /* lagring avstängd */ } } };
 const TEXT = {
@@ -47,4 +47,6 @@ else {
     return banor.get(namn);
   };
   if (lasBana() !== 'by') paket.bana(lasBana());
+  // Varje vapen har ett eget litet paket. Det hämtas först när vapnet väljs (js/laddare.js, packad). Går det inte att hämta visas ingen stoppsida: spelaren behåller vapnet hen har.
+  const delar = skapaDelar(filer.delar, (namn, d) => hamta(adress(d[0]), d[1]).then(lasUpp).then(tillAdresser)); paket.del = delar.del; paket.delat = delar.delat;
 }

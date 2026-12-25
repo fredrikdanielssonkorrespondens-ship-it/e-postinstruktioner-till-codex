@@ -55,17 +55,25 @@ export function hindersank(drag, vinkel, ligg) {
 // Ger { handytor, granat, skaftgranat, packat: { enfield: { gevar, hander, sikte }, … }, tolka, start } med bara det som gick att hämta helt.
 export async function hamtaNya(laddare, vald = null, vilka = Object.keys(NYA)) {
   const ut = { packat: {}, tolka: laddare.tolka, start: null }, ytor = laddare.glb(MAPP + HANDYTOR);
+  const senare = id => { let p = null; return () => p || (p = hamta(id).then(g => { if (!g) p = null; return g; })); };       // hämtas när någon ber om det. Ett misslyckat försök glöms, så att nästa försöker igen
   const hamta = async id => { const f = NYA[id], namn = Object.keys(f), g = await Promise.all(namn.map(n => laddare[GEVAR(id) ? 'packad' : 'glb'](MAPP + f[n]))); return g.every(Boolean) ? Object.fromEntries(namn.map((n, i) => [n, g[i]])) : null; };
   await Promise.all(vilka.map(async id => {
-    if (GEVAR(id) && vald && id !== filnamnFor(vald)) { let p = null; ut.packat[id] = () => p || (p = hamta(id)); return; }       // hämtas i bakgrunden när spelet har startat, eller direkt om spelaren väljer det
-    const g = await hamta(id); if (g) (GEVAR(id) ? ut.packat : ut)[id] = g;
+    if (GEVAR(id) && vald && id !== filnamnFor(vald)) { ut.packat[id] = senare(id); return; }       // hämtas i bakgrunden när spelet har startat, eller direkt om spelaren väljer det
+    const g = await hamta(id); if (g) (GEVAR(id) ? ut.packat : ut)[id] = g; else if (GEVAR(id) && laddare.delat) ut.packat[id] = senare(id);       // nätet svek: går att försöka igen
   }));
-  ut.resten = async () => { for (const id of Object.keys(ut.packat)) await hamtaKlart(ut, id); };
+  // laddare.delat: varje vapen ligger i en egen fil på nätet (sidan med egen länk). Då hämtas ett vapen först när det väljs, inte i bakgrunden.
+  ut.resten = async () => { if (laddare.delat) return; for (const id of Object.keys(ut.packat)) await hamtaKlart(ut, id); };
+  // Finns vapnets filer redan här? (Ett vapen utan nya filer räknas som att det finns: då används den gamla modellen.)
+  ut.iMinnet = id => typeof ut.packat[filnamnFor(id)] !== 'function';
+  // Hämtar vapnets filer om de inte redan är här. Ger false om nätet svek och det går att försöka igen (bara när vapnen ligger i egna filer).
+  ut.hamta = async id => { const fil = filnamnFor(id), p = ut.packat[fil]; if (typeof p !== 'function') return true; const g = await p().catch(() => null); if (ut.packat[fil] === p) { if (g) ut.packat[fil] = g; else if (!laddare.delat) delete ut.packat[fil]; } return !!g || !laddare.delat; };
   const y = await ytor; if (!y) return {}; ut.handytor = y;       // utan handbilderna blir händerna grå: använd då de gamla gevären
-  const fil = filnamnFor(vald); if (ut.packat[fil]) { const f = await packaUpp(ut, fil); if (f) ut.start = { fil, f }; }
+  const fil = filnamnFor(vald); if (ut.packat[fil] && typeof ut.packat[fil] !== 'function') { const f = await packaUpp(ut, fil); if (f) ut.start = { fil, f }; }
   return ut;
 }
 const GEVAR = id => Object.keys(MATT).some(k => filnamnFor(k) === id), filnamnFor = id => MATT[id] ? MATT[id].fil || id : id;
+// Filerna som hör till varje vapen: { garand: ['modeller/nya/garand.glb', …], … }. Bygget (verktyg/bygg_lank.mjs) lägger varje vapen i ett eget paket efter den här listan.
+export const vapenpaket = () => Object.fromEntries(Object.keys(NYA).filter(GEVAR).map(fil => [fil, Object.values(NYA[fil]).map(n => MAPP + n)]));
 async function hamtaKlart(filer, fil) {       // ser till att filerna ligger i minnet. Saknas någon tas vapnet bort ur listan, och den gamla modellen används
   const p = filer.packat[fil]; if (typeof p !== 'function') return p; const g = await p().catch(() => null);
   if (filer.packat[fil] === p) { if (g) filer.packat[fil] = g; else delete filer.packat[fil]; } return g;

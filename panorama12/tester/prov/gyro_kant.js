@@ -43,6 +43,8 @@ const LAGEN = {
   const bild = n => p.screenshot({ path: `${ut}/${namn}${upp ? '_upp' : ''}_${n}.png` });
   const txt = id => p.evaluate(i => { const e = document.getElementById(i); return e ? e.textContent.trim() : null; }, id);
   const syns = id => p.evaluate(i => { const e = document.getElementById(i); return !!e && !e.hidden && e.offsetParent !== null; }, id);
+  // Knappen uppe till vänster heter Nollställ gyro. Är gyrot av sätter den på det (förr fanns en egen knapp, Gyro av).
+  const nollknapp = () => p.evaluate(() => { const k = document.querySelector('.gyrobox-noll'); return k && k.offsetParent !== null ? k.textContent : 'syns inte'; });
   const m = () => p.evaluate(() => ({ vard: window.__m.vard, begar: window.__m.begar, telefon: window.__m.telefon, hantera: window.__m.hantera }));
   // vinklar så som en telefon lämnar dem när man tittar åt hållet (yaw, pitch) i grader – samma räkning som i tester/gyro.test.mjs
   const D = Math.PI / 180, q1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), zee = new THREE.Vector3(0, 0, 1);
@@ -64,18 +66,18 @@ const LAGEN = {
 
   if (namn === 'forsta' || namn === 'nej') {
     await p.tap('#starta'); await vanta(900); console.log('efter Starta:', JSON.stringify(await m()), '| knappen:', await txt('starta'), '| avstängd:', await p.evaluate(() => document.getElementById('starta').disabled), '| text:', await txt('startfot')); await bild('2_efter_starta');
-    if (namn === 'nej') { await startaSpelet(); console.log('spelet igång utan gyro:', JSON.stringify(await spel()), '| Gyro av-knappen syns:', await syns('gyroav'), '| anrop:', JSON.stringify(await m())); await bild('3_spel'); }
+    if (namn === 'nej') { await startaSpelet(); console.log('spelet igång utan gyro:', JSON.stringify(await spel()), '| knappen uppe till vänster:', await nollknapp(), '| anrop:', JSON.stringify(await m())); await bild('3_spel'); }
   } else if (namn === 'app') {
     console.log('startsidan: Safari-knappen syns:', await syns('startsafari'), '| andra knappen:', await txt('starta')); await p.tap('#startsafari'); await vanta(700); console.log('efter tryck på startsidan, urklipp:', await urklipp(), '| text:', await txt('startfot')); await bild('1b_start_efter');
     await p.evaluate(() => navigator.clipboard.writeText('tomt'));
-    await startaSpelet(); console.log('besked i spelet:', await txt('besked'), '| Gyro av-knappen syns:', await syns('gyroav'), '| anrop:', JSON.stringify(await m())); await bild('2_spel');
-    await p.tap('#gyroav'); await vanta(1900); console.log('gyrokontrollen öppen:', await syns('menyGyro'), '| råd:', await txt('gyrosvar')); console.log('rader:', await p.evaluate(() => [...document.querySelectorAll('#gyrolista dt')].map(d => d.textContent + ': ' + d.nextElementSibling.textContent + (d.nextElementSibling.className ? ' [' + d.nextElementSibling.className + ']' : '')).join(' | '))); await bild('3_gyrokontroll');
+    await startaSpelet(); console.log('besked i spelet:', await txt('besked'), '| knappen uppe till vänster:', await nollknapp(), '| anrop:', JSON.stringify(await m())); await bild('2_spel');
+    await p.tap('.gyrobox-noll'); await vanta(1900); console.log('gyrokontrollen öppen:', await syns('menyGyro'), '| råd:', await txt('gyrosvar')); console.log('rader:', await p.evaluate(() => [...document.querySelectorAll('#gyrolista dt')].map(d => d.textContent + ': ' + d.nextElementSibling.textContent + (d.nextElementSibling.className ? ' [' + d.nextElementSibling.className + ']' : '')).join(' | '))); await bild('3_gyrokontroll');
     console.log('i rutan: Kopiera länken syns:', await syns('gyrosafari'), '| Prova gyro igen syns:', await syns('gyroprova'), '| stegen syns:', await syns('safaristeg')); await p.tap('#gyrosafari'); await vanta(900); console.log('efter tryck i rutan, urklipp:', await urklipp(), '| råd:', await txt('gyrosvar'), '| länken visas:', await syns('safarilank'), await txt('safarilank')); await bild('4_gyrokontroll_efter');
   } else if (namn === 'visare') {
-    await startaSpelet(); console.log('besked i spelet:', await txt('besked'), '| Gyro av-knappen syns:', await syns('gyroav')); await p.tap('#gyroav'); await vanta(150); console.log('direkt efter tryck:', await txt('besked')); await p.waitForFunction(() => { const e = document.getElementById('gyrosafari'); return e && e.offsetParent; }, null, { timeout: 25000 }).catch(() => {});
+    await startaSpelet(); console.log('besked i spelet:', await txt('besked'), '| knappen uppe till vänster:', await nollknapp()); await p.tap('.gyrobox-noll'); await vanta(150); console.log('direkt efter tryck:', await txt('besked')); await p.waitForFunction(() => { const e = document.getElementById('gyrosafari'); return e && e.offsetParent; }, null, { timeout: 25000 }).catch(() => {});
     console.log('gyrokontrollen öppen:', await syns('menyGyro'), '| råd:', await txt('gyrosvar'), '| Kopiera länken syns:', await syns('gyrosafari')); await p.tap('#gyrosafari'); await vanta(900); const u = await urklipp(); console.log('efter tryck: rätt länk i urklipp:', u === await p.evaluate(() => location.href), '| råd:', await txt('gyrosvar')); await bild('2_gyrokontroll');
   } else if (namn === 'safari' || namn === 'kant' || namn === 'lank' || namn === 'kast') {
-    await startaSpelet(); console.log('besked i spelet:', await txt('besked'), '| Gyro av-knappen syns:', await syns('gyroav'), '| anrop:', JSON.stringify(await m()));
+    await startaSpelet(); console.log('besked i spelet:', await txt('besked'), '| knappen uppe till vänster:', await nollknapp(), '| anrop:', JSON.stringify(await m()));
     await p.evaluate(() => { window.__p12.bana('t'); window.__p12.I.ododlig = true; }); await vanta(1500); await hall(0, 0); await vanta(700);
     const a = await spel(); await bild('2_rakt_fram');
     if (namn === 'kast') {

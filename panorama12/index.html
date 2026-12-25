@@ -18,19 +18,19 @@
   <div id="kantV" class="kant" aria-hidden="true"><i>‹</i></div>
   <div id="kantH" class="kant hoger" aria-hidden="true"><i>›</i></div>
   <div id="topprad" aria-hidden="true"></div>
+  <div id="uppdrag"></div>
   <button id="menyknapp" class="rund liten" type="button" aria-label="Meny"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <div id="fps" hidden></div>
   <div id="mitt" aria-hidden="true"></div>
-  <div id="ammo" role="button" aria-label="Ammunition. Tryck för att byta gevär."><b id="ammoSkott">8</b><span id="ammoKlamrar">11</span></div>
+  <div id="ammo" role="button" aria-label="Ammunition. Tryck för att ladda om."><b id="ammoSkott">8</b><span id="ammoKlamrar">11</span></div>
   <canvas id="karta" role="img" aria-label="Karta. Tryck för att göra den stor, tryck igen för att fälla ner den."></canvas>
   <div id="status">
-    <div id="lage"><b id="lageStallning">Står</b><span id="lageFart">Står still</span><b id="lageProcent"></b><i id="stod" hidden>Stöd</i>
-      <div id="ork" role="img" aria-label="Ork 100 procent"><span id="orkNamn" aria-hidden="true">Ork</span><span id="orkSym" aria-hidden="true"></span><span id="orkStapel" aria-hidden="true"><span></span></span><b id="lageOrk" aria-hidden="true">100 %</b></div></div>
-    <div id="halsa" hidden><i></i></div>
+    <div id="lage">
+      <div id="liv" role="img" aria-label="Hälsa 100 procent"><span id="hjarta" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21C6 16.4 2.5 13.1 2.5 8.9 2.5 6 4.7 4 7.3 4c1.9 0 3.6 1 4.7 2.8C13.1 5 14.8 4 16.7 4c2.6 0 4.8 2 4.8 4.9 0 4.200-3.5 7.500-9.5 12.100z"/></svg></span><canvas id="pulslinje" width="180" height="52" aria-hidden="true"></canvas><b id="lageHalsa" aria-hidden="true">100 %</b></div>
+      <div id="ork" role="img" aria-label="Ork 100 procent"><span id="orkSym" aria-hidden="true"></span><span id="orkStapel" aria-hidden="true"><span></span></span><b id="lageOrk" aria-hidden="true">100 %</b></div>
+      <div id="rorelse"><i id="stod" hidden>Stöd</i><span id="lageFart">Står still</span><b id="lageProcent"></b></div></div>
     <div id="luft" hidden><i></i></div>
-    <div id="uppdrag"></div>
     <div id="zoom" hidden></div>
-    <button id="gyroav" type="button" hidden>Gyro av · tryck här</button>
     <div id="natrad" hidden></div>
   </div>
   <div id="besked" role="status" aria-live="polite"></div>
@@ -44,9 +44,10 @@
     <button id="ligg" class="rund figur" type="button" aria-label="Lägg dig ner"><span class="sym" aria-hidden="true"></span></button>
     <button id="stopp" class="rund" type="button" aria-label="Stanna"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg><small>Stopp</small></button>
   </div>
+  <button id="vapenknapp" type="button" aria-label="Byt vapen"></button>
   <div id="knapparH">
     <button id="andas" class="rund" type="button" hidden><small>Håll andan</small></button>
-    <button id="ladda" class="rund" type="button"><small>Ladda</small></button>
+    <button id="ladda" class="rund" type="button" hidden><small>Ladda</small></button>
     <button id="granat" class="rund" type="button"><small id="granatText">Granat</small><b id="granatAntal">4</b></button>
     <button id="sikta" class="rund" type="button"><small>Sikta</small></button>
     <button id="eld" class="rund stor" type="button" aria-label="Skjut"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>
@@ -96,7 +97,6 @@
     <div id="menyHuvud">
       <h2>Paus</h2>
       <button class="primar" data-g="fortsatt" type="button">Fortsätt</button>
-      <button data-g="vapen" type="button">Välj gevär</button>
       <button data-g="bjudin" type="button" hidden>Bjud in motspelare</button>
       <button data-g="nat" type="button" id="menyNatKnapp" hidden>Nätet</button>
       <button data-g="hjalp" type="button">Så spelar du</button>
@@ -112,13 +112,14 @@
       <button data-g="aterstall" type="button">Återställ alla värden</button>
     </div>
     <div id="menyVapen" hidden>
-      <div class="menytopp"><button data-g="tillbaka" type="button">‹ Tillbaka</button><h2>Välj gevär</h2></div>
+      <div class="menytopp"><h2>Välj vapen</h2><button data-g="fortsatt" type="button" aria-label="Stäng">×</button></div>
       <div id="vapenlista"></div>
     </div>
     <div id="menyHjalp" hidden>
       <div class="menytopp"><button data-g="tillbaka" type="button">‹ Tillbaka</button><h2>Så spelar du</h2></div>
       <button class="primar" data-g="ovning" type="button">Öva på rörelserna</button>
       <dl id="hjalplista"></dl>
+      <p class="fot" id="kallrad">Vapenmodeller: TastyTony och Pichuliru, ”Ultimate Low Poly Guns”, CC BY 4.0, omarbetade. <a href="LICENSER.txt" target="_blank" rel="noopener">Alla källor och licenser</a></p>
     </div>
     <div id="menyNat" hidden>
       <div class="menytopp"><button data-g="tillbaka" type="button">‹ Tillbaka</button><h2>Nätet</h2></div>

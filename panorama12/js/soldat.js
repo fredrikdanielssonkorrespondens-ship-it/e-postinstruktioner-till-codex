@@ -258,8 +258,9 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     else { const namn = s.akt.fallerSnabbt && Math.random() < 0.4 ? 'fallerSnabbt' : 'faller', ak = s.akt[namn]; if (ak) { ak.reset().setEffectiveWeight(1); if (s.stallning === 'kna') ak.time = ak.getClip().duration * 0.24; ak.play(); if (s.akt[s.bas]) ak.crossFadeFrom(s.akt[s.bas], 0.18, false); s.dodLangd = ak.getClip().duration - ak.time; s.bas = namn; } }
     vid('fallen', s);
   }
-  function traffad(s, del) {
-    if (!s.lever || s.styrd) return; s.beskjuten = (s.beskjuten || 0) + 1; s.halsa -= (TRAFFYTOR[del] || TRAFFYTOR.kropp).skada;           // en motspelare över nätet äger sin egen hälsa: träffen skickas till hen (js/nat/natspel.js)
+  // faktor = hur hårt vapnets kula slår (1 = gevär, se skada i js/vapenlista.js)
+  function traffad(s, del, riktning, faktor = 1) {
+    if (!s.lever || s.styrd) return; s.beskjuten = (s.beskjuten || 0) + 1; s.halsa -= (TRAFFYTOR[del] || TRAFFYTOR.kropp).skada * faktor;           // en motspelare över nätet äger sin egen hälsa: träffen skickas till hen (js/nat/natspel.js)
     if (s.halsa <= 0) return fall(s);
     if (s.akt.traffad && s.stallning === 'sta') s.akt.traffad.reset().setEffectiveWeight(0.85).fadeOut(0.45).play();
     larma(s, a.set(P.x, P.y, P.z)); s.nastaSkott = Math.max(s.nastaSkott, 1.1 + Math.random()); larmaNara(s);

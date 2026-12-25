@@ -111,6 +111,7 @@ export function skapaLjud(laddare) {
     skurSlut(pos) { spela(SVANS, { pos: pos || null, ref: 70, volym: pos ? 1 : 0.6 }); },
     fjarran(pos) { grupp('explosion_fjarran', { pos, volym: MIX.langtBorta, reserv: () => puff({ frekvens: 300, frekvens2: 50, langd: 1.4, volym: 0.4, typ: 'lowpass', pos, ref: 160 }) }); },
     ping() { ton(2640, 0.55, 0.16, { eko: 0.2 }); ton(4170, 0.4, 0.09); ton(6240, 0.22, 0.045); puff({ frekvens: 5200, langd: 0.05, volym: 0.2, q: 3 }); },
+    avtryckare() { puff({ frekvens: 2900, langd: 0.014, volym: 0.16, q: 5, anslag: 0.001 }); ton(1250, 0.012, 0.03); },       // det lilla klicket när skjutknappen trycks in
     torrklick() { spela('klick_brytare', { volym: 0.6, reserv: () => puff({ frekvens: 2600, langd: 0.03, volym: 0.4, q: 4 }) }); },
     rattklick() { puff({ frekvens: 3400, langd: 0.022, volym: 0.34, q: 6, anslag: 0.001 }); ton(1900, 0.02, 0.05); },
     // Slutstycket öppnas och stängs strax efter. del = 'stang' ger bara stängningen, som efter en omladdning.

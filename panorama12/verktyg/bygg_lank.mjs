@@ -1,4 +1,4 @@
-// Bygger sidan med egen länk: hela spelet i fem filer som kan ligga på en vanlig webbplats. Inget Claude-konto behövs för att öppna den.
+// Bygger sidan med egen länk: hela spelet i några få filer som kan ligga på en vanlig webbplats. Inget Claude-konto behövs för att öppna den.
 //   node bygg_lank.mjs <utmapp> [adressen till sidan, t.ex. https://exempel.github.io/arkiv/panorama12/] [--nat]
 //
 // --nat bygger duellsidan för två spelare. Utan --nat följer nätbiblioteket inte med, och sidan kan inte kontakta någon tjänst
@@ -6,6 +6,8 @@
 // Duellsidan läggs bredvid spelet (mappen duell) och har samma nyckel. Därför rörs adress.json aldrig av ett bygge med --nat.
 //
 // Alla modeller, bilder och ljud läggs i ett låst paket (se js/paket.js), eftersom några saknar licensbevis och webbplatsen är öppen.
+// Varje vapen får ett eget litet paket (vapen_<namn>.bin) med sin modell och sina händer. Sidan hämtar ett vapen först när det väljs,
+// så att ingen behöver hämta alla vapen för att börja spela.
 // Varje bana i mappen banor får ett eget paket (bana_<namn>.bin), som sidan hämtar först när banan ska spelas. Banornas licenstexter
 // läggs öppet bredvid sidan i LICENSER.txt: de ska följa med materialet.
 // Nyckeln läses ur länken i ../adress.json. Finns den inte skapas en ny. Filen adress.json sparas aldrig i arkivet.
@@ -16,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { build } from 'esbuild';
 import { packa, oppna, nyNyckel, nyckelUrLank } from '../js/paket.js';
+import { vapenpaket } from '../js/vapenhander.js';
 
 const flaggor = process.argv.slice(2).filter(a => a.startsWith('--')), [ut, adress = ''] = process.argv.slice(2).filter(a => !a.startsWith('--')), NAT = flaggor.includes('--nat');
 const rot = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -36,7 +39,16 @@ if (NAT && ny) { console.error('Det finns ingen nyckel än. Bygg den vanliga sid
 if (adress && !NAT) writeFileSync(adressfil, JSON.stringify({ lank: new URL(adress).href.replace(/#.*$/, '') + '#' + nyckel }) + '\n');
 
 // ---- paketen ----
-const filer = ['modeller', 'texturer', 'ljud'].flatMap(alla).filter(n => TYPER[extname(n)] && !n.endsWith('.glb.json')).sort().map(las);
+const allaFiler = ['modeller', 'texturer', 'ljud'].flatMap(alla).filter(n => TYPER[extname(n)] && !n.endsWith('.glb.json')).sort().map(las);
+// Vapnens paket. Ett vapen som saknar alla sina filer får inget paket (då används den gamla modellen). Saknas bara några är något fel, och bygget stoppas.
+const VP = vapenpaket(), iDel = new Map(), delar = {}; for (const [n, l] of Object.entries(VP)) for (const s of l) iDel.set(s, n);
+for (const [n, l] of Object.entries(VP)) {
+  const f = allaFiler.filter(x => iDel.get(x.namn) === n); if (!f.length) continue;
+  if (f.length !== l.length) throw new Error('Vapnet ' + n + ' saknar filer: ' + l.filter(s => !f.some(x => x.namn === s)).join(', '));
+  const p = await packa(f, nyckel); if ((await oppna(p, nyckel)).size !== f.length) throw new Error('Vapnets paket gick inte att öppna igen: ' + n);
+  delar['vapen_' + n] = { data: p, filer: f.map(x => x.namn) };
+}
+const filer = allaFiler.filter(x => !delar['vapen_' + iDel.get(x.namn)]);
 // Startpaketet: titelbilden och figurerna på knapparna. Det är litet och öppnas först, så att startsidan blir klar direkt.
 const SYMBOLER = ['sta', 'kna', 'ligg', 'springer'].map(n => 'bilder/symboler/symbol_' + n + '.png');
 const start = await packa([las('bilder/titel.webp'), ...SYMBOLER.map(n => ({ namn: n, typ: 'image/png', data: new Uint8Array(readFileSync(join(rot, n))) }))], nyckel), paket = await packa(filer, nyckel);
@@ -62,7 +74,8 @@ let figurer = 0; stil = stil.replace(/url\(["']?bilder\/symboler\/[a-z_]+\.png["
 if (figurer !== SYMBOLER.length || /bilder\/symboler\//.test(stil)) throw new Error('Figurerna i stil.css stämmer inte med startpaketet (' + figurer + ' av ' + SYMBOLER.length + ').');
 
 // ---- sidan ----
-const P12FILER = { start: ['start.bin?v=' + marke(start), start.length], paket: ['paket.bin?v=' + marke(paket), paket.length], banor: Object.fromEntries(Object.entries(banor).map(([n, b]) => [n, ['bana_' + n + '.bin?v=' + marke(b.data), b.data.length]])) };
+const P12FILER = { start: ['start.bin?v=' + marke(start), start.length], paket: ['paket.bin?v=' + marke(paket), paket.length], banor: Object.fromEntries(Object.entries(banor).map(([n, b]) => [n, ['bana_' + n + '.bin?v=' + marke(b.data), b.data.length]])),
+  delar: Object.fromEntries(Object.entries(delar).map(([n, d]) => [n, [n + '.bin?v=' + marke(d.data), d.data.length, d.filer]])) };
 let sida = readFileSync(join(rot, 'index.html'), 'utf8');
 sida = en(sida, /<meta name="claude:search"[^>]*>/.exec(sida)[0], '<meta name="robots" content="noindex, nofollow">\n<meta name="referrer" content="no-referrer">\n<link rel="apple-touch-icon" href="ikon.png">\n<link data-gyrobox>');
 sida = en(sida, '<link rel="stylesheet" href="stil.css">', '<style>' + stil + '</style>');
@@ -71,8 +84,9 @@ sida = en(sida, '<script type="module" src="js/huvud.js"></script>', '<script>va
 if (existsSync(ut)) rmSync(ut, { recursive: true }); mkdirSync(ut, { recursive: true });
 writeFileSync(join(ut, 'index.html'), sida); writeFileSync(join(ut, 'spel.js'), spel); writeFileSync(join(ut, 'start.bin'), start); writeFileSync(join(ut, 'paket.bin'), paket); writeFileSync(join(ut, 'ikon.png'), readFileSync(join(rot, 'bilder/ikon.png')));
 for (const [n, b] of Object.entries(banor)) writeFileSync(join(ut, 'bana_' + n + '.bin'), b.data);
+for (const [n, d] of Object.entries(delar)) writeFileSync(join(ut, n + '.bin'), d.data);
 // Spelets egna källrader (LICENSER_SPEL.txt) står först: material med licensen CC BY kräver att källan anges där det sprids.
 { const spel = join(rot, 'LICENSER_SPEL.txt'); if (existsSync(spel)) licenser.unshift(readFileSync(spel, 'utf8').trim()); }
 if (licenser.length) writeFileSync(join(ut, 'LICENSER.txt'), 'Licenser och källor för Normandie Panorama 12\n\n' + licenser.join('\n\n') + '\n');
 const kb = n => Math.round(n / 1024) + ' kB';
-console.log(`${filer.length} filer i paketet, ${kb(paket.length)}${Object.entries(banor).map(([n, b]) => ` | bana ${n}: ${b.antal} filer, ${kb(b.data.length)}`).join('')} | titelbild ${kb(start.length)} | kod ${kb(spel.length)} | sida ${kb(sida.length)} | nätprov: ${NAT ? 'JA' : 'nej'} | nyckel: ${ny ? 'ny' : 'samma som förut'}${adress && !NAT ? ' | länken står i ' + relative(process.cwd(), adressfil) : NAT ? ' | adress.json är orörd' : ''}`);
+console.log(`${filer.length} filer i paketet, ${kb(paket.length)} | ${Object.keys(delar).length} vapenpaket, ${kb(Object.values(delar).reduce((s, d) => s + d.data.length, 0))} (störst ${kb(Math.max(0, ...Object.values(delar).map(d => d.data.length)))})${Object.entries(banor).map(([n, b]) => ` | bana ${n}: ${b.antal} filer, ${kb(b.data.length)}`).join('')} | titelbild ${kb(start.length)} | kod ${kb(spel.length)} | sida ${kb(sida.length)} | nätprov: ${NAT ? 'JA' : 'nej'} | nyckel: ${ny ? 'ny' : 'samma som förut'}${adress && !NAT ? ' | länken står i ' + relative(process.cwd(), adressfil) : NAT ? ' | adress.json är orörd' : ''}`);

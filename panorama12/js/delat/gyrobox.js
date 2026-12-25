@@ -218,7 +218,7 @@ export function monteraGyrobox(spec) {
   meter.append(el('i', 'gyrobox-thumb'));
   chipRad.append(meter, chipTal);
   chip.append(chipText, chipRad);
-  const nollKnapp = el('button', 'gyrobox-noll', 'Nollställ');
+  const nollKnapp = el('button', 'gyrobox-noll', spec.nollText || 'Nollställ');
   nollKnapp.type = 'button';
   nollKnapp.title = 'Sätt den här lutningen som noll';
 
