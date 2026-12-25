@@ -12,6 +12,8 @@ function harkors(THREE, typ) {
   g.strokeStyle = g.fillStyle = '#080807'; g.lineWidth = 7; for (const [a, b, d, e] of [[0, 256, 176, 256], [336, 256, 512, 256]]) { g.beginPath(); g.moveTo(a, b); g.lineTo(d, e); g.stroke(); }
   g.fillRect(252, 300, 8, 212); g.beginPath(); g.moveTo(256, 256); g.lineTo(260, 302); g.lineTo(252, 302); g.fill();          // spetsen på den nedre stolpen är siktpunkten
   g.lineWidth = 1.6; g.beginPath(); g.moveTo(176, 256); g.lineTo(244, 256); g.moveTo(268, 256); g.lineTo(336, 256); g.stroke();
+  } else if (typ === 'm84') {       // lodrät stolpe och en vågrät tråd. Stolpens topp är siktpunkten
+    g.fillStyle = g.strokeStyle = '#080807'; g.fillRect(249, 256, 14, 256); g.lineWidth = 2.6; g.beginPath(); g.moveTo(0, 256); g.lineTo(512, 256); g.stroke();
   } else {        // tunna hårkors: 'm1903' har korta streck utåt, 'mil' har tätare streck på båda axlarna
     const linje = (x0, y0, x1, y1) => { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }, mil = typ === 'mil', steg = mil ? 22 : 40;
     for (const [bredd, farg] of [[mil ? 5.5 : 6.5, 'rgba(235,235,225,0.3)'], [mil ? 3 : 3.8, '#070706']]) {

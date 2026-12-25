@@ -1,0 +1,4 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { SLAG, slagPose, slagKamera } from '../js/kolvslag.js';
+const bas = [0.1, -0.2, -0.5, 0, 0.2, 0];
+test('kolvslaget börjar och slutar exakt i vapnets eget läge', () => { for (const l of [false, true]) for (const t of [-1, 0, SLAG.tid, 9]) assert.deepEqual(slagPose(t, bas, [], l), bas); assert.deepEqual(slagKamera(0), [0, 0]); });
+test('inga hopp under slaget, och kolven är vriden framåt vid träffen', () => { for (const l of [false, true]) { let f = [...bas]; for (let t = 0; t <= SLAG.tid + 0.01; t += 1 / 120) { const p = slagPose(t, bas, [], l); p.forEach((x, i) => { assert.ok(Number.isFinite(x)); assert.ok(Math.abs(x - f[i]) < 0.16, `hopp ${i} vid ${t}`); }); f = [...p]; } assert.ok(slagPose(SLAG.traff, bas, [], l)[4] > 1.1); } });

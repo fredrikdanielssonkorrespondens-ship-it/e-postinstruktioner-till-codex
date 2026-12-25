@@ -13,6 +13,7 @@ import { skapaBlick } from './blick.js';
 import { skapaTillSafari } from './tillsafari.js';
 import { skapaSpelare } from './spelare.js';
 import { skapaVapen } from './vapen.js';
+import { hamtaNya } from './vapenhander.js';
 import { skapaSiktbild } from './siktbild.js';
 import { VAPEN } from './vapenlista.js';
 import { skapaGranater } from './granat.js';
@@ -74,6 +75,7 @@ ljud.hamta();
 const iByn = (sort, fil) => BY ? laddare[sort](fil) : Promise.resolve(null);       // byns egna filer hämtas inte på andra banor
 const resurser = Promise.all([iByn('glb', 'modeller/natur.glb'), iByn('json', 'modeller/natur.json'), iByn('glb', 'modeller/sandsackar.glb'), laddare.glb('modeller/garand.glb'), laddare.glb('modeller/soldater_tyska.glb'), laddare.glb('modeller/kar98k.glb'),
   iByn('textur', 'texturer/mark/ang.webp'), iByn('textur', 'texturer/mark/grus.webp'), iByn('textur', 'texturer/mark/forna.webp'), laddare.textur('texturer/fx/fx_atlas.webp'), laddare.glb('modeller/garand.glb'), laddare.glb('modeller/kar98k.glb'), laddare.glb('modeller/kar98k.glb'), laddare.glb('modeller/kar98k.glb'), laddare.glb('modeller/mg42.glb'), laddare.glb('modeller/mg42.glb'), laddare.textur('texturer/marken/skotthal_a_1024.webp'), laddare.json('texturer/marken/skotthal_a.json')]);      // de sex före skottmärkena: egna exemplar till spelaren, och kulsprutan i nästet. Sist: arket med skottmärken och dess mått
+const nyaVapen = hamtaNya(laddare, I.vapen);       // vapenchattens gevär och händer. Bara det valda geväret packas upp
 const banfiler = BY ? Promise.resolve(null) : laddaBandata(laddare, BANINFO); banfiler.catch(() => {});      // felet tas om hand i bygg()
 // Fåglarna på Fältet (kråka, höna, tupp). Saknas en fil blir det inga fåglar, och spelet går som vanligt.
 const fagelfiler = BANA === 'falt' ? Promise.all(['kraka_a', 'hona_a', 'tupp_a'].map(n => laddare.glb('modeller/faglar/' + n + '.glb').catch(() => null))) : Promise.resolve(null);
@@ -107,7 +109,7 @@ async function bygg() {
     fx.ytan = marken.traff;
   }
   siktbild = skapaSiktbild(THREE, { renderer, scen, kamera });
-  vapen = skapaVapen(THREE, { siktbild, kamera, K: varld.K, spelare, R, blick, modeller: { garand, garandjarn, kar98k: egenKar, springfield, enfield, mg42 }, fx, ljud, vid: vapenHandelse });
+  vapen = skapaVapen(THREE, { siktbild, kamera, K: varld.K, spelare, R, blick, modeller: { garand, garandjarn, kar98k: egenKar, springfield, enfield, mg42 }, nya: await nyaVapen, fx, ljud, vid: vapenHandelse });
   granater = skapaGranater(THREE, { scen, kamera, K: varld.K, spelare, R, vapen, fx, ljud, vid: granatHandelse });
   soldater = skapaSoldater(THREE, { scen, K: varld.K, spelare, gltf: soldat, gevar: kar98k, kulspruta: nastet, fx, ljud, vid: soldatHandelse, fiender: !NAT.pa && BY }); granater.kopplaSoldater(soldater);
   { const fm = await fagelfiler; if (fm && fm.every(Boolean)) faglar = skapaFaglar(THREE, { scen, K: varld.K, modeller: { kraka: fm[0], hona: fm[1], tupp: fm[2] }, bana: BANA, pa: !!I.faglarPa, vid: fagelHandelse });
@@ -454,7 +456,7 @@ addEventListener('keydown', e => {
   switch (e.code) {
     case 'KeyW': case 'ArrowUp': R.framat(); break; case 'KeyS': case 'ArrowDown': if (R.S.vaxel > 0 && !R.S.back) R.sakta(); else R.bakat(); break; case 'Space': R.stanna(); e.preventDefault(); break;
     case 'KeyA': case 'ArrowLeft': case 'KeyD': case 'ArrowRight': R.sida(tangentSida()); break; case 'KeyC': handling('ner'); break; case 'KeyX': handling('upp'); break; case 'KeyF': handling('sikta'); break;
-    case 'Digit1': valjVapen('garand'); break; case 'Digit2': valjVapen('kar98k'); break; case 'Digit3': valjVapen('garandjarn'); break; case 'Digit4': valjVapen('springfield'); break; case 'Digit5': valjVapen('enfield'); break; case 'Digit6': valjVapen('mg42'); break;
+    case 'Digit1': valjVapen('garand'); break; case 'Digit2': valjVapen('kar98k'); break; case 'Digit3': valjVapen('garandjarn'); break; case 'Digit4': valjVapen('springfield'); break; case 'Digit5': valjVapen('enfield'); break; case 'Digit6': valjVapen('mg42'); break; case 'Digit7': valjVapen('g43'); break; case 'Digit8': valjVapen('thompson'); break; case 'Digit9': valjVapen('carbine'); break; case 'Digit0': valjVapen('bar'); break;
     case 'KeyR': handling('ladda'); break; case 'KeyG': handling('granat-ner'); break; case 'ShiftLeft': handling('andas', true); break; case 'Enter': handling('eld'); break; case 'Escape': oppnaMeny(); break;
   }
 });
