@@ -1,30 +1,30 @@
 {
  "forklaring": "Skapad av verktyg/packa_bana.py. Vad som packades, och hur mycket lättare det blev.",
  "bana": "falt",
- "kalla": "tigerspelets-miljo-och-grafik, gren chatt2-miljo-gatubit, commit 7b1f242",
+ "kalla": "tigerspelets-miljo-och-grafik, gren chatt2-miljo-gatubit, commit 23c95bb (falt_2 och trad_2 ovanpå falt och trad)",
  "summa": {
-  "modeller": 64,
-  "bilder": 36,
-  "kb_fore": 107552,
-  "kb_modeller": 12495,
-  "kb_bilder": 8201,
-  "kb_bilder_fore": 10992
+  "modeller": 76,
+  "bilder": 42,
+  "kb_fore": 124136,
+  "kb_modeller": 14430,
+  "kb_bilder": 8832,
+  "kb_bilder_fore": 11582
  },
  "modeller": [
   {
    "fil": "falt/falt_grus_lod0.glb",
-   "trianglar": 13016,
-   "kb_fore": 1334,
-   "kb": 354,
+   "trianglar": 15962,
+   "kb_fore": 1416,
+   "kb": 436,
    "material": [
     "N44_mark_grus"
    ]
   },
   {
    "fil": "falt/falt_grus_lod1.glb",
-   "trianglar": 3676,
-   "kb_fore": 1085,
-   "kb": 105,
+   "trianglar": 4676,
+   "kb_fore": 1116,
+   "kb": 136,
    "material": [
     "N44_mark_grus"
    ]
@@ -78,28 +78,56 @@
    ]
   },
   {
+   "fil": "falt/falt_skugga.glb",
+   "trianglar": 346,
+   "kb_fore": 24,
+   "kb": 24,
+   "material": [
+    "N44_skugga"
+   ]
+  },
+  {
+   "fil": "falt/falt_smatt.glb",
+   "trianglar": 4514,
+   "kb_fore": 991,
+   "kb": 195,
+   "material": [
+    "N44_rassten",
+    "N44_lovskrap"
+   ]
+  },
+  {
    "fil": "falt/falt_tuvor_mitt.glb",
-   "trianglar": 23080,
-   "kb_fore": 1222,
-   "kb": 950,
+   "trianglar": 23600,
+   "kb_fore": 1243,
+   "kb": 971,
    "material": [
     "N44_grastuva"
    ]
   },
   {
    "fil": "falt/falt_tuvor_norr.glb",
-   "trianglar": 61616,
-   "kb_fore": 2806,
-   "kb": 2533,
+   "trianglar": 41264,
+   "kb_fore": 1968,
+   "kb": 1696,
+   "material": [
+    "N44_grastuva"
+   ]
+  },
+  {
+   "fil": "falt/falt_tuvor_norr_2.glb",
+   "trianglar": 25912,
+   "kb_fore": 1338,
+   "kb": 1066,
    "material": [
     "N44_grastuva"
    ]
   },
   {
    "fil": "falt/falt_tuvor_syd.glb",
-   "trianglar": 46464,
-   "kb_fore": 2184,
-   "kb": 1912,
+   "trianglar": 53432,
+   "kb_fore": 2470,
+   "kb": 2198,
    "material": [
     "N44_grastuva"
    ]
@@ -168,6 +196,105 @@
    "material": [
     "N44_stenmur",
     "N44_byggdelar"
+   ]
+  },
+  {
+   "fil": "falt/stenhus_b_lod0.glb",
+   "trianglar": 3812,
+   "kb_fore": 2179,
+   "kb": 239,
+   "material": [
+    "N44_stenmur",
+    "N44_byggdelar",
+    "N44_tak"
+   ]
+  },
+  {
+   "fil": "falt/stenhus_b_lod1.glb",
+   "trianglar": 672,
+   "kb_fore": 1979,
+   "kb": 39,
+   "material": [
+    "N44_stenmur",
+    "N44_byggdelar",
+    "N44_tak"
+   ]
+  },
+  {
+   "fil": "falt/stenhus_b_lod2.glb",
+   "trianglar": 160,
+   "kb_fore": 1953,
+   "kb": 14,
+   "material": [
+    "N44_stenmur",
+    "N44_byggdelar",
+    "N44_tak"
+   ]
+  },
+  {
+   "fil": "falt/stenhus_c_lod0.glb",
+   "trianglar": 2626,
+   "kb_fore": 2095,
+   "kb": 156,
+   "material": [
+    "N44_stenmur",
+    "N44_byggdelar",
+    "N44_tak"
+   ]
+  },
+  {
+   "fil": "falt/stenhus_c_lod1.glb",
+   "trianglar": 568,
+   "kb_fore": 1974,
+   "kb": 34,
+   "material": [
+    "N44_stenmur",
+    "N44_byggdelar",
+    "N44_tak"
+   ]
+  },
+  {
+   "fil": "falt/stenhus_c_lod2.glb",
+   "trianglar": 164,
+   "kb_fore": 1954,
+   "kb": 14,
+   "material": [
+    "N44_stenmur",
+    "N44_byggdelar",
+    "N44_tak"
+   ]
+  },
+  {
+   "fil": "falt/stenhus_d_lod0.glb",
+   "trianglar": 3760,
+   "kb_fore": 2174,
+   "kb": 234,
+   "material": [
+    "N44_stenmur",
+    "N44_byggdelar",
+    "N44_tak"
+   ]
+  },
+  {
+   "fil": "falt/stenhus_d_lod1.glb",
+   "trianglar": 722,
+   "kb_fore": 1982,
+   "kb": 42,
+   "material": [
+    "N44_stenmur",
+    "N44_byggdelar",
+    "N44_tak"
+   ]
+  },
+  {
+   "fil": "falt/stenhus_d_lod2.glb",
+   "trianglar": 167,
+   "kb_fore": 1954,
+   "kb": 14,
+   "material": [
+    "N44_stenmur",
+    "N44_byggdelar",
+    "N44_tak"
    ]
   },
   {
@@ -332,7 +459,7 @@
    "kb_fore": 854,
    "kb": 30,
    "material": [
-    "N44_rassten"
+    "N44_rassten_v2"
    ]
   },
   {
@@ -341,7 +468,7 @@
    "kb_fore": 834,
    "kb": 10,
    "material": [
-    "N44_rassten"
+    "N44_rassten_v2"
    ]
   },
   {
@@ -350,7 +477,7 @@
    "kb_fore": 831,
    "kb": 6,
    "material": [
-    "N44_rassten"
+    "N44_rassten_v2"
    ]
   },
   {
@@ -359,7 +486,7 @@
    "kb_fore": 1001,
    "kb": 177,
    "material": [
-    "N44_rassten"
+    "N44_rassten_v2"
    ]
   },
   {
@@ -368,7 +495,7 @@
    "kb_fore": 882,
    "kb": 58,
    "material": [
-    "N44_rassten"
+    "N44_rassten_v2"
    ]
   },
   {
@@ -377,7 +504,7 @@
    "kb_fore": 839,
    "kb": 15,
    "material": [
-    "N44_rassten"
+    "N44_rassten_v2"
    ]
   },
   {
@@ -386,7 +513,7 @@
    "kb_fore": 932,
    "kb": 108,
    "material": [
-    "N44_rassten"
+    "N44_rassten_v2"
    ]
   },
   {
@@ -395,7 +522,7 @@
    "kb_fore": 859,
    "kb": 35,
    "material": [
-    "N44_rassten"
+    "N44_rassten_v2"
    ]
   },
   {
@@ -404,237 +531,237 @@
    "kb_fore": 833,
    "kb": 9,
    "material": [
-    "N44_rassten"
+    "N44_rassten_v2"
    ]
   },
   {
-   "fil": "trad/appel_a_lod0.glb",
-   "trianglar": 2200,
-   "kb_fore": 2179,
-   "kb": 88,
+   "fil": "trad/appel_b_lod0.glb",
+   "trianglar": 2236,
+   "kb_fore": 2023,
+   "kb": 152,
    "material": [
-    "N44_bark",
-    "N44_lovtrad"
+    "N44_bark2",
+    "N44_lov2"
    ]
   },
   {
-   "fil": "trad/appel_a_lod1.glb",
-   "trianglar": 1488,
-   "kb_fore": 1879,
-   "kb": 61,
+   "fil": "trad/appel_b_lod1.glb",
+   "trianglar": 844,
+   "kb_fore": 1659,
+   "kb": 60,
    "material": [
-    "N44_lovtrad"
+    "N44_lov2"
    ]
   },
   {
-   "fil": "trad/appel_a_lod2.glb",
-   "trianglar": 520,
-   "kb_fore": 1840,
+   "fil": "trad/appel_b_lod2.glb",
+   "trianglar": 300,
+   "kb_fore": 1621,
    "kb": 22,
    "material": [
-    "N44_lovtrad"
+    "N44_lov2"
    ]
   },
   {
    "fil": "trad/ask_a_lod0.glb",
-   "trianglar": 5420,
-   "kb_fore": 2306,
-   "kb": 215,
+   "trianglar": 3884,
+   "kb_fore": 2119,
+   "kb": 248,
    "material": [
-    "N44_bark",
-    "N44_lovtrad"
+    "N44_bark2",
+    "N44_lov2"
    ]
   },
   {
    "fil": "trad/ask_a_lod1.glb",
-   "trianglar": 1906,
-   "kb_fore": 1895,
-   "kb": 77,
+   "trianglar": 1530,
+   "kb_fore": 1703,
+   "kb": 103,
    "material": [
-    "N44_lovtrad"
+    "N44_lov2"
    ]
   },
   {
    "fil": "trad/ask_a_lod2.glb",
-   "trianglar": 656,
-   "kb_fore": 1846,
-   "kb": 28,
+   "trianglar": 506,
+   "kb_fore": 1635,
+   "kb": 36,
    "material": [
-    "N44_lovtrad"
+    "N44_lov2"
    ]
   },
   {
    "fil": "trad/ask_a_lod3.glb",
    "trianglar": 8,
-   "kb_fore": 1163,
+   "kb_fore": 1178,
    "kb": 2,
    "material": [
-    "N44_lovtrad_platt"
+    "N44_lov2_platt"
    ]
   },
   {
    "fil": "trad/buske_a_lod0.glb",
-   "trianglar": 2068,
-   "kb_fore": 2176,
-   "kb": 85,
+   "trianglar": 1416,
+   "kb_fore": 1973,
+   "kb": 102,
    "material": [
-    "N44_bark",
-    "N44_lovtrad"
+    "N44_bark2",
+    "N44_lov2"
    ]
   },
   {
    "fil": "trad/buske_a_lod1.glb",
-   "trianglar": 708,
-   "kb_fore": 1849,
-   "kb": 30,
+   "trianglar": 536,
+   "kb_fore": 1640,
+   "kb": 40,
    "material": [
-    "N44_lovtrad"
+    "N44_lov2"
    ]
   },
   {
    "fil": "trad/buske_a_lod2.glb",
-   "trianglar": 240,
-   "kb_fore": 1829,
-   "kb": 11,
+   "trianglar": 168,
+   "kb_fore": 1613,
+   "kb": 14,
    "material": [
-    "N44_lovtrad"
+    "N44_lov2"
    ]
   },
   {
    "fil": "trad/buske_a_lod3.glb",
    "trianglar": 8,
-   "kb_fore": 1163,
+   "kb_fore": 1178,
    "kb": 2,
    "material": [
-    "N44_lovtrad_platt"
+    "N44_lov2_platt"
    ]
   },
   {
    "fil": "trad/buske_b_lod0.glb",
-   "trianglar": 1880,
-   "kb_fore": 2169,
-   "kb": 78,
+   "trianglar": 1384,
+   "kb_fore": 1972,
+   "kb": 101,
    "material": [
-    "N44_bark",
-    "N44_lovtrad"
+    "N44_bark2",
+    "N44_lov2"
    ]
   },
   {
    "fil": "trad/buske_b_lod1.glb",
-   "trianglar": 668,
-   "kb_fore": 1847,
-   "kb": 29,
+   "trianglar": 496,
+   "kb_fore": 1637,
+   "kb": 37,
    "material": [
-    "N44_lovtrad"
+    "N44_lov2"
    ]
   },
   {
    "fil": "trad/buske_b_lod2.glb",
-   "trianglar": 224,
-   "kb_fore": 1829,
-   "kb": 10,
+   "trianglar": 160,
+   "kb_fore": 1613,
+   "kb": 13,
    "material": [
-    "N44_lovtrad"
+    "N44_lov2"
    ]
   },
   {
    "fil": "trad/buske_b_lod3.glb",
    "trianglar": 8,
-   "kb_fore": 1163,
+   "kb_fore": 1178,
    "kb": 2,
    "material": [
-    "N44_lovtrad_platt"
+    "N44_lov2_platt"
    ]
   },
   {
    "fil": "trad/ek_a_lod0.glb",
-   "trianglar": 5600,
-   "kb_fore": 2313,
-   "kb": 222,
+   "trianglar": 3784,
+   "kb_fore": 2109,
+   "kb": 239,
    "material": [
-    "N44_bark",
-    "N44_lovtrad"
+    "N44_bark2",
+    "N44_lov2"
    ]
   },
   {
    "fil": "trad/ek_a_lod1.glb",
-   "trianglar": 1986,
-   "kb_fore": 1898,
-   "kb": 80,
+   "trianglar": 1530,
+   "kb_fore": 1702,
+   "kb": 103,
    "material": [
-    "N44_lovtrad"
+    "N44_lov2"
    ]
   },
   {
    "fil": "trad/ek_a_lod2.glb",
-   "trianglar": 676,
-   "kb_fore": 1847,
-   "kb": 28,
+   "trianglar": 506,
+   "kb_fore": 1635,
+   "kb": 36,
    "material": [
-    "N44_lovtrad"
+    "N44_lov2"
    ]
   },
   {
    "fil": "trad/ek_a_lod3.glb",
    "trianglar": 8,
-   "kb_fore": 1163,
+   "kb_fore": 1178,
    "kb": 2,
    "material": [
-    "N44_lovtrad_platt"
+    "N44_lov2_platt"
    ]
   },
   {
    "fil": "trad/poppel_a_lod0.glb",
-   "trianglar": 4912,
-   "kb_fore": 2286,
-   "kb": 195,
+   "trianglar": 3132,
+   "kb_fore": 2074,
+   "kb": 203,
    "material": [
-    "N44_bark",
-    "N44_lovtrad"
+    "N44_bark2",
+    "N44_lov2"
    ]
   },
   {
    "fil": "trad/poppel_a_lod1.glb",
-   "trianglar": 1728,
-   "kb_fore": 1888,
-   "kb": 70,
+   "trianglar": 1306,
+   "kb_fore": 1690,
+   "kb": 90,
    "material": [
-    "N44_lovtrad"
+    "N44_lov2"
    ]
   },
   {
    "fil": "trad/poppel_a_lod2.glb",
-   "trianglar": 606,
-   "kb_fore": 1844,
-   "kb": 26,
+   "trianglar": 436,
+   "kb_fore": 1631,
+   "kb": 32,
    "material": [
-    "N44_lovtrad"
+    "N44_lov2"
    ]
   },
   {
    "fil": "trad/poppel_a_lod3.glb",
    "trianglar": 8,
-   "kb_fore": 1163,
+   "kb_fore": 1178,
    "kb": 2,
    "material": [
-    "N44_lovtrad_platt"
+    "N44_lov2_platt"
    ]
   }
  ],
  "bilder": [
   {
-   "bild": "N44_bark_farg",
-   "fil": "N44_bark_farg.jpg",
+   "bild": "N44_bark2_farg",
+   "fil": "N44_bark2_farg.jpg",
    "bredd": 512,
    "hojd": 512,
    "genomskinlig": false,
-   "kb_fore": 94,
-   "kb": 94,
-   "sha256_kalla": "a84896103dd10670a921f4bb29b7801397b721461f593a1bc8eda186d9ce73a1"
+   "kb_fore": 93,
+   "kb": 93,
+   "sha256_kalla": "5ac6090959a8ad11684b5f520dcc3a9f7c90734a609ef633d70f9d4ba0b42c29"
   },
   {
-   "bild": "N44_bark_normal",
-   "fil": "N44_bark_normal.jpg",
+   "bild": "N44_bark2_normal",
+   "fil": "N44_bark2_normal.jpg",
    "bredd": 512,
    "hojd": 512,
    "genomskinlig": false,
@@ -643,8 +770,8 @@
    "sha256_kalla": "89ff52005e8f195df6abfbb7b0db700c0d3ea82d7d045dc4ce72d9b5e28e077e"
   },
   {
-   "bild": "N44_bark_orm",
-   "fil": "N44_bark_orm.jpg",
+   "bild": "N44_bark2_orm",
+   "fil": "N44_bark2_orm.jpg",
    "bredd": 512,
    "hojd": 512,
    "genomskinlig": false,
@@ -713,64 +840,94 @@
    "sha256_kalla": "267bbf0deaf12e3a17c3f5295a3fbce4a5ea813f6011f8cc18032a5b73ba23df"
   },
   {
-   "bild": "N44_lovtrad_farg",
-   "fil": "N44_lovtrad_farg.webp",
+   "bild": "N44_lov2_farg",
+   "fil": "N44_lov2_farg.webp",
    "bredd": 1024,
    "hojd": 1024,
    "genomskinlig": true,
-   "kb_fore": 1349,
-   "kb": 356,
-   "sha256_kalla": "c437a809171c1f067b140cf6b8d82196f69868254e1fb0f202c2fa37017b5b85"
+   "kb_fore": 1238,
+   "kb": 385,
+   "sha256_kalla": "0cfa9c9c5ddf8198608a9845619a6feed919c477072a4d6054e12e4964657f6c"
   },
   {
-   "bild": "N44_lovtrad_normal",
-   "fil": "N44_lovtrad_normal.jpg",
+   "bild": "N44_lov2_normal",
+   "fil": "N44_lov2_normal.jpg",
    "bredd": 1024,
    "hojd": 1024,
    "genomskinlig": false,
-   "kb_fore": 349,
-   "kb": 349,
-   "sha256_kalla": "3a67f5d06446f17e9ba5e2d4fbde68fa098ca78dbd13622fa04b0d2b4263b7ec"
+   "kb_fore": 299,
+   "kb": 299,
+   "sha256_kalla": "184909693303d480da7a2900ad64be340f9e59aebe6d4dc17d0b2501cc106d97"
   },
   {
-   "bild": "N44_lovtrad_orm",
-   "fil": "N44_lovtrad_orm.jpg",
+   "bild": "N44_lov2_orm",
+   "fil": "N44_lov2_orm.jpg",
    "bredd": 1024,
    "hojd": 1024,
    "genomskinlig": false,
-   "kb_fore": 120,
-   "kb": 120,
-   "sha256_kalla": "4686400a10146a42a8f6c5c89a00439fb7079b6aa98da14dbd479c69f390c6f6"
+   "kb_fore": 61,
+   "kb": 61,
+   "sha256_kalla": "8f12407a4d6e9594eee4880e969631c3114e7b5555677394e90528a209ad3ebc"
   },
   {
-   "bild": "N44_lovtrad_platt_farg",
-   "fil": "N44_lovtrad_platt_farg.webp",
+   "bild": "N44_lov2_platt_farg",
+   "fil": "N44_lov2_platt_farg.webp",
    "bredd": 1024,
    "hojd": 1024,
    "genomskinlig": true,
-   "kb_fore": 838,
-   "kb": 148,
-   "sha256_kalla": "d39d9bfc1fe5d77f023e36de7ae61582af3c4ffcf77fcf06cf07e8ee2ad9f40c"
+   "kb_fore": 849,
+   "kb": 170,
+   "sha256_kalla": "873ec75910c8cbf2a7d1b4258f0b94352c9a187f8afa731654a761d22f255e0f"
   },
   {
-   "bild": "N44_lovtrad_platt_normal",
-   "fil": "N44_lovtrad_platt_normal.jpg",
+   "bild": "N44_lov2_platt_normal",
+   "fil": "N44_lov2_platt_normal.jpg",
    "bredd": 1024,
    "hojd": 1024,
    "genomskinlig": false,
-   "kb_fore": 248,
-   "kb": 248,
-   "sha256_kalla": "398418515bfc6a2a068ce3931861781079dc7ee4922c48124fafde716fde66d4"
+   "kb_fore": 267,
+   "kb": 267,
+   "sha256_kalla": "e90eab3a0995df5f51baa4b0ab087cf64009e76d612925eecb9bdc37823dfbd3"
   },
   {
-   "bild": "N44_lovtrad_platt_orm",
-   "fil": "N44_lovtrad_platt_orm.jpg",
+   "bild": "N44_lov2_platt_orm",
+   "fil": "N44_lov2_platt_orm.jpg",
    "bredd": 1024,
    "hojd": 1024,
    "genomskinlig": false,
-   "kb_fore": 74,
-   "kb": 74,
-   "sha256_kalla": "cf3085ceacda0663c49899929a0bc964f3e84f63e54072bee7b9b7c46f35298c"
+   "kb_fore": 60,
+   "kb": 60,
+   "sha256_kalla": "8d409f8711e87c7cf0288acdd60ce60382d38ff06f2a28b4d10ab3cfc7554a01"
+  },
+  {
+   "bild": "N44_lovskrap_farg",
+   "fil": "N44_lovskrap_farg.webp",
+   "bredd": 512,
+   "hojd": 512,
+   "genomskinlig": true,
+   "kb_fore": 183,
+   "kb": 73,
+   "sha256_kalla": "28d2fe67759b54e78e39322fef869e627d08cf7e53e6ce1508b2843435624411"
+  },
+  {
+   "bild": "N44_lovskrap_normal",
+   "fil": "N44_lovskrap_normal.jpg",
+   "bredd": 512,
+   "hojd": 512,
+   "genomskinlig": false,
+   "kb_fore": 24,
+   "kb": 24,
+   "sha256_kalla": "370ab1981d8733ff6acf70f7b288fa03d0e4602dbd663972b720b30976cf3698"
+  },
+  {
+   "bild": "N44_lovskrap_orm",
+   "fil": "N44_lovskrap_orm.jpg",
+   "bredd": 512,
+   "hojd": 512,
+   "genomskinlig": false,
+   "kb_fore": 2,
+   "kb": 2,
+   "sha256_kalla": "5a1380caa8bd6698ad669486627de3c67db5d4673fd39713362a9e4ee86e8ad8"
   },
   {
    "bild": "N44_mark_gras_farg",
@@ -868,13 +1025,43 @@
    "bredd": 1024,
    "hojd": 1024,
    "genomskinlig": false,
+   "kb_fore": 201,
+   "kb": 201,
+   "sha256_kalla": "6d7987a81dec16e18db52d0cfdf2418fd32e301a32954bf1a40f066887777a88"
+  },
+  {
+   "bild": "N44_rassten_normal",
+   "fil": "N44_rassten_normal.jpg",
+   "bredd": 1024,
+   "hojd": 1024,
+   "genomskinlig": false,
+   "kb_fore": 347,
+   "kb": 347,
+   "sha256_kalla": "af143dcdbfe3a8d22eaf01edeee4bdca65b961081ee7f2e92459b71746c1c7c9"
+  },
+  {
+   "bild": "N44_rassten_orm",
+   "fil": "N44_rassten_orm.jpg",
+   "bredd": 1024,
+   "hojd": 1024,
+   "genomskinlig": false,
+   "kb_fore": 38,
+   "kb": 38,
+   "sha256_kalla": "ff04de4de5b446ae184ebdec5907cf7eed8c63c7e71564c7934fda4f8fc70f86"
+  },
+  {
+   "bild": "N44_rassten_v2_farg",
+   "fil": "N44_rassten_v2_farg.jpg",
+   "bredd": 1024,
+   "hojd": 1024,
+   "genomskinlig": false,
    "kb_fore": 261,
    "kb": 261,
    "sha256_kalla": "6338f8a788700239b3fde8487562c1495fa5f1e627b86a1831b8459710bfeb43"
   },
   {
-   "bild": "N44_rassten_normal",
-   "fil": "N44_rassten_normal.jpg",
+   "bild": "N44_rassten_v2_normal",
+   "fil": "N44_rassten_v2_normal.jpg",
    "bredd": 1024,
    "hojd": 1024,
    "genomskinlig": false,
@@ -883,8 +1070,8 @@
    "sha256_kalla": "7849b7693a556127dc917fb5ff10d6cf7ca1914f4bf7a8a5d03846f2986ffd27"
   },
   {
-   "bild": "N44_rassten_orm",
-   "fil": "N44_rassten_orm.jpg",
+   "bild": "N44_rassten_v2_orm",
+   "fil": "N44_rassten_v2_orm.jpg",
    "bredd": 1024,
    "hojd": 1024,
    "genomskinlig": false,

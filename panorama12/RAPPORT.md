@@ -46,6 +46,10 @@ murar, en ruin på en kulle och två små byar, 120 × 200 meter. Byn är kvar o
 Miljöchattens leverans var 107 MB. Ompackad väger banan 21 MB: modellerna har bara sin form, och varje bild ligger en gång.
 Mätt i datorn från åtta platser: 64–121 ritanrop och 86 000–137 000 trianglar per bild (gränserna att börja med är 150 och 300 000).
 
+### Version 2 av fältet (i arkivet, inte utlagd än)
+Arkivet har nu den godkända version 2 av fältet: fyra sorters hus, nya träd, nytt gräs, rätt detaljnivå i kikarsiktet och vete som skymmer sikten för den som hukar.
+Provat i datorn: hinderprovet (180 000 steg), hel match 30 av 30 och bilder från åtta platser. Sidan med provversionen har version 1 tills nästa utläggning.
+
 ### Bilder från kontrollen
 - `dokument/falt_telefon.jpg`: sex platser på Fältet i telefonens storlek (liggande).
 - `dokument/falt_sikte_155m.jpg`: motspelaren på 155 meters håll genom kikarsiktet.

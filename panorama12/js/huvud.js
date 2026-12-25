@@ -378,6 +378,11 @@ document.addEventListener('visibilitychange', () => { if (vakt) { if (document.h
 
 // ---------- spelets gång ----------
 let provStyrd = false, fpsJamn = 60, trogT = 0, snabbT = 0, fpsText = '', fpsT = 0;
+// Kikarsiktets bild. På en bana med egna detaljnivåer (Fältet) väljs de först efter siktets kamera och förstoring, och sedan tillbaka efter den vanliga kameran.
+function ritaSikte() {
+  const medNiva = !!varld.forSikte && I.siktDetalj > 0;
+  if (vapen.ritaSiktbild(medNiva ? (k, f) => varld.forSikte(k, f, I.siktDetalj) : null) && medNiva) varld.efterSikte(kamera);
+}
 function steg(dt) {
   t += dt;
   spelare.uppdatera(dt, t); granatSteg(dt); vapen.uppdatera(dt, t); if (vapen.D.auto && vapen.T.eldNere && vapen.T.kanSkjuta) { vapen.skjut(soldater, varld.mal); knack(6); } granater.uppdatera(dt); if (natspel) { natspel.uppdatera(dt, true); if (motSkur && t - motSenast > 0.2) { ljud.S.skurSlut(motSkur); motSkur = null; } } soldater.uppdatera(dt, t); fx.uppdatera(dt); varld.uppdatera(kamera.position, t, kamera); smallar(dt);
@@ -394,7 +399,7 @@ function steg(dt) {
 function bild(ms) {
   requestAnimationFrame(bild); const dtR = (ms - forraMs) / 1000; forraMs = ms; if (natspel && redo && dtR > 0 && lage !== 'spel') { natspel.uppdatera(Math.min(0.05, dtR), false); natUtanfor(); }       // i paus står man still för motspelaren
   if (lage !== 'spel' || !redo || !(dtR > 0) || provStyrd) return;
-  steg(Math.min(0.05, dtR)); vapen.ritaSiktbild(); renderer.render(scen, kamera);
+  steg(Math.min(0.05, dtR)); ritaSikte(); renderer.render(scen, kamera);
   // håll bildhastigheten: sänk upplösningen om det går trögt, höj den igen när det finns marginal
   fpsJamn += (1 / Math.max(0.001, dtR) - fpsJamn) * 0.05; if (fpsJamn < 33) { trogT += dtR; snabbT = 0; } else if (fpsJamn > 52) { snabbT += dtR; trogT = 0; } else { trogT = 0; snabbT = 0; }
   if (trogT > 2 && skalning > 0.55) { skalning = Math.max(0.55, skalning * 0.86); trogT = 0; storlek(); } else if (snabbT > 6 && skalning < 1) { skalning = Math.min(1, skalning * 1.1); snabbT = 0; storlek(); }
@@ -405,6 +410,6 @@ requestAnimationFrame(ms => { forraMs = ms; requestAnimationFrame(bild); });
 // ---------- provkrokar (bara med ?prov i adressen): används för automatiska prov och bilder ----------
 function provkrokar() {
   window.__p12 = { THREE, siktbild, valjVapen, renderer, kamera, R, blick, ljud, laddare, I, hud, handling, sving, get varld() { return varld; }, get spelare() { return spelare; }, get vapen() { return vapen; }, get granater() { return granater; }, uppdrag, get soldater() { return soldater; }, get fx() { return fx; }, get t() { return t; },
-    starta() { harBorjat = true; provStyrd = true; startaSpel(); }, kor(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) steg(dt); vapen.ritaSiktbild(); renderer.render(scen, kamera); return renderer.info.render; }, stega(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) steg(dt); },
+    starta() { harBorjat = true; provStyrd = true; startaSpel(); }, kor(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) steg(dt); ritaSikte(); renderer.render(scen, kamera); return renderer.info.render; }, stega(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) steg(dt); },
     stall(x, z, yaw = 0, pitch = 0) { P.x = x; P.z = z; blick.sattRiktning(yaw, pitch); }, bana(n) { bytBana(n); }, NAT, BANA, vakt, kval, get natspel() { return natspel; }, fri(pa = true) { provStyrd = !pa; } };
 }

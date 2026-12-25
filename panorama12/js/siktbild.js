@@ -6,14 +6,15 @@ export function skapaSiktbild(THREE, { renderer, scen, kamera }) {
   return {
     textur: rt.texture, storlek(px) { if (rt.width !== px) rt.setSize(px, px); }, get anrop() { return anrop; }, get trianglar() { return trianglar; }, get fov() { return kam.fov; },
     // rikt = siktets riktning i kamerans mått (längd 1). tanHalv = linsens halva synvinkel (tangens) delad med förstoringen. dolj = det som inte ska synas (vapnet).
-    rita(rikt, tanHalv, dolj) {
+    // fore(siktkamera) körs precis innan bilden ritas: där kan banan välja detaljnivå efter siktets kamera och förstoring.
+    rita(rikt, tanHalv, dolj, fore = null) {
       kamera.updateMatrixWorld(); kamera.matrixWorld.decompose(kam.position, kam.quaternion, kam.scale); kam.scale.set(1, 1, 1); kam.quaternion.multiply(q.setFromUnitVectors(fram, rikt));
       const fov = Math.max(0.5, 2 * Math.atan(tanHalv) * 180 / Math.PI); if (Math.abs(kam.fov - fov) > 0.001) { kam.fov = fov; kam.updateProjectionMatrix(); } kam.updateMatrixWorld();
       const syntes = dolj.visible, skugga = renderer.shadowMap.autoUpdate; dolj.visible = false; renderer.shadowMap.autoUpdate = false;       // skuggorna är redan ritade för den stora bilden
       // Three räknar om ett skeletts leder en gång per bildruta, och håller reda på det med ett löpnummer. Skuggorna i den stora bilden
       // gör att numret redan stämmer när siktets bild ritas, och då ritades soldaters kroppar här med förra bildrutans hållning
       // (geväret, som inte har leder, var rätt). Stega numret, så räknas lederna om också för den här bilden.
-      renderer.info.render.frame++;
+      renderer.info.render.frame++; if (fore) fore(kam);
       renderer.setRenderTarget(rt); renderer.render(scen, kam); anrop = renderer.info.render.calls; trianglar = renderer.info.render.triangles; renderer.setRenderTarget(null); dolj.visible = syntes; renderer.shadowMap.autoUpdate = skugga;
     }
   };

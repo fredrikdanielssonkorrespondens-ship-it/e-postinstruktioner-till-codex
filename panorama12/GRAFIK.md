@@ -59,10 +59,13 @@ Mätt i datorn, från de åtta kameraplatserna (hela bildrutan, med skuggor och 
 
 | | Fältet | Gräns att börja med |
 |---|---|---|
-| Ritanrop | 64–121 | 150 |
-| Trianglar | 86 000–137 000 | 300 000 |
-| Bilder i grafikminnet | 47 stycken, ungefär 143 MB för banans 36 | 200 MB |
-| Att hämta | 22 MB för banan, utöver spelets 9 MB | – |
+| Ritanrop | 68–123 | 150 |
+| Trianglar | 89 000–128 000 | 300 000 |
+| Trianglar med kikarsiktet uppe (vanliga bilden och siktets bild tillsammans, 10 gångers förstoring, fyra platser) | 204 000–283 000 | 300 000 |
+| Bilder i grafikminnet | 53 stycken, ungefär 164 MB för banans 42 | 200 MB |
+| Att hämta | 24 MB för banan, utöver spelets 9 MB | – |
+
+Siffrorna gäller version 2 av fältet (fyra sorters hus, nya träd, nytt gräs). Version 1 hade 64–121 ritanrop, 86 000–137 000 trianglar och 143 MB bilder.
 
 ## Av och på
 
@@ -70,17 +73,28 @@ Mätt i datorn, från de åtta kameraplatserna (hela bildrutan, med skuggor och 
 |---|---|---|
 | Mjukt himmelsljus (Fältet) | Meny → Inställningar → Bild och ljud → Mjukt himmelsljus. Slår av det i bilden direkt. Kostnaden försvinner först när sidan laddas om med inställningen av | Inte mätt på telefon |
 | Solskuggor | Meny → Inställningar → Bild och ljud → Skuggor | Inte mätt på telefon |
+| Detaljer långt bort i kikarsiktet (Fältet) | Meny → Inställningar → Bild och ljud → Detaljer långt bort i kikarsiktet. 0,6 är förvalt. 0 ritar siktets bild med samma nivåer som den vanliga bilden (platta träd bortom 40 m) | I datorn: 10 000–90 000 trianglar mer i siktets bild än med 0. Inte mätt på telefon |
 | Ytkartor i full upplösning (Fältet) | Bildkvalitet Låg halverar normal- och blankhetskartorna (en fjärdedel av minnet) och skuggkartan | Inte mätt på telefon |
 
 **Minnesvakten** (`minnesvakt` i `js/bana.js`) sänker själv, utan att någon behöver göra något. Dör sidan medan Fältet är framme
 (till exempel för att telefonens minne tar slut) laddas banan lättare nästa gång: steg 1 halverar ytkartorna (bildminnet går från
-ungefär 143 till 80 MB), steg 2 halverar också färgbilderna (ungefär 59 MB, de genomskinliga bilderna rörs inte). Spelaren får ett besked på skärmen. Steget ligger kvar
+ungefär 164 till 92 MB), steg 2 halverar också färgbilderna (ungefär 67 MB, de genomskinliga bilderna rörs inte). Spelaren får ett besked på skärmen. Steget ligger kvar
 tills bildkvaliteten ändras i menyn. Provat med en låtsad krasch i `tester/prov/minnesvakt.js`, inte på en telefon.
+
+## Kikarsiktet på Fältet
+
+Siktets bild är världen ritad en gång till, förstorad. Banan väljer då detaljnivå som om allt stod närmare (`forSikte` i `js/banvarld.js`,
+som använder miljöchattens `uppdatera(kamera, tvinga, zoom)`), och går tillbaka till den vanliga kamerans nivåer före den vanliga bilden.
+Två saker att känna till:
+
+- **Gräset slutar på samma avstånd i siktet som för ögat** (44 m). Annars ritas högt gräs långt bort bara i siktet och döljer den man siktar på.
+  Det hände i första försöket: på 155 m syntes motspelaren utan sikte men inte i siktet. Matchprovet mäter därför sikten med siktets nivåer.
+- **Stenras** ritas inte bortom 80 m för ögat, men syns i siktet. De är hinder för kulor på alla avstånd.
 
 ## Avsteg från metoden
 
 - **Spelets eget ljus används**, inte metodens `skapaGrundljus`. Fältet får metodens värden för eftermiddag (solstyrka 4,4, himmel 0,55, dis från 60 till 420 m) genom spelets egen kod, så att vapen, soldater och effekter fungerar som förut. Himlen har spelets moln i stället för metodens släta himmel.
-- **Banans filer är ompackade** (`verktyg/packa_bana.py`): modellerna har bara sin form, och varje bild ligger en gång. Leveransen var 107 MB, i spelet 21 MB. Ytorna sätts ihop igen i `js/banvarld.js`, på samma sätt som laddaren skulle ha gjort. Bilderna är inte omkodade, utom fem genomskinliga som blev WebP.
+- **Banans filer är ompackade** (`verktyg/packa_bana.py`): modellerna har bara sin form, och varje bild ligger en gång. Leveransen är 124 MB, i spelet 24 MB. Ytorna sätts ihop igen i `js/banvarld.js`, på samma sätt som laddaren skulle ha gjort. Bilderna är inte omkodade, utom de genomskinliga som blev WebP. Två bilder med samma namn men olika innehåll får var sitt namn (`_v2`).
 - **Blobbskuggor** under soldaterna är inte inlagda.
 - **Byn** följer inte metoden alls (den byggdes före den).
 
@@ -90,6 +104,5 @@ tills bildkvaliteten ändras i menyn. Provat med en låtsad krasch i `tester/pro
 |---|---|---|
 | Finare händer och ärmar | Görs om av vapenchatten | Spelets äldre händer |
 | Lee-Enfield No. 4 (T) med kikare | Godkänd hos vapenchatten, inte inlagd än | Spelets Enfield med kikare |
-| Finare nivåer i kikarsiktet på långt håll | Önskas av miljöchatten i nästa version av banan: banan väljer nivå efter avstånd och vet inte att siktet förstorar | Träd blir platta bortom 40–44 m, grästuvor ritas inte bortom 44 m, hus förenklas bortom 70 m |
 | Kratrar, och att kunna krypa under bron och i trummorna | Saknas i banan | – |
 | Datorstyrda soldater på Fältet | Inte byggt än | Fältet har inga fiender utanför duellen |

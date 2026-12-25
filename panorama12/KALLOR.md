@@ -73,22 +73,22 @@ Flera ljud är hopsatta av mer än en källa.
 | `bakgrund_faglar_b` | Fåglar | "Ambient Bird Sounds", opengameart.org/content/ambient-bird-sounds, och "Bird chirping sounds", opengameart.org/content/bird-chirping-sounds | isaiah658 och syncopika | CC0 |
 
 ## Banan Fältet (`banor/falt`)
-Banan är byggd av miljöchatten och godkänd av Fredrik den 25 december. Uppgifterna om källor och licenser nedan kommer från
+Banan är byggd av miljöchatten. Fredrik godkände den första versionen och sedan version 2 (fyra sorters hus, nya träd och nytt gräs) den 25 december. Spelet har version 2. Uppgifterna om källor och licenser nedan kommer från
 miljöchattens leverans (`LAS_MIG.md` i varje mapp där). **Jag har inte själv kontrollerat dem mot utgivarnas sidor.**
 Enligt leveransen får allt i fältet ligga öppet. Mappen `skogsbryn` i leveransen får inte det, och den är inte med här.
 
 | Del | Fil i spelet | Kommer ifrån | Licens |
 |---|---|---|---|
 | Träd, buskar, häckar och fruktträd: grenar och kronform | `banor/falt/trad/` | Trädgeneratorn EZ-Tree, paketet `@dgreenheck/ez-tree` 1.1.0. Nivåer, lövklasar och platta bilder gjorda av miljöchatten | MIT (Daniel Greenheck, 2024). **Licenstexten måste följa med:** `banor/falt/LICENSER.txt`, och `LICENSER.txt` bredvid den utlagda sidan |
-| Trädens bark | `banor/falt/bilder/N44_bark_*` | EZ-Tree-paketets ekbark. Paketet anger Poly Haven `bark_brown_02` | CC0 |
-| Trädens löv | `banor/falt/bilder/N44_lovtrad_*` | EZ-Tree-paketets lövbilder | MIT, samma text som ovan |
+| Trädens bark | `banor/falt/bilder/N44_bark2_*` | EZ-Tree-paketets ekbark. Paketet anger Poly Haven `bark_brown_02` | CC0 |
+| Trädens löv | `banor/falt/bilder/N44_lov2_*` | EZ-Tree-paketets lövbilder, omfärgade och hopsatta av miljöchatten (ek, ask och poppel). Äppelträdens ovala löv är ritade i kod av miljöchatten | MIT, samma text som ovan. De ovala löven: din |
 | Murad gråsten (hus och murar) | `banor/falt/bilder/N44_stenmur_*` | Poly Haven `castle_wall_slates`, ur studions bibliotek | CC0 |
 | Tak av skiffer | `banor/falt/bilder/N44_tak_*` | Poly Haven `roof_slates_02`, ur studions bibliotek, omfärgat | CC0 |
 | Byggdelar: huggen sten, puts, trä, fönster, plåt | `banor/falt/bilder/N44_byggdelar_*` | Eget arbete, plus trä ur Poly Haven `medieval_wood` och sten ur `castle_wall_slates`. Tegel ur ambientCG `Bricks059` eller `Bricks075A` (leveransen anger inte vilken) | Eget arbete och CC0 |
 | Mark: äng, väg och grus | `banor/falt/bilder/N44_mark_*` | Poly Haven `brown_mud`, ambientCG `Gravel022` och `Grass004`, ur studions bibliotek. Normal och råhet är uträknade ur färgbilden | CC0 |
-| Stenras | `banor/falt/stenras/`, `banor/falt/bilder/N44_rassten_*` | Poly Haven `rock_moss_set_02` av Kless Gyzen. Gruset: ambientCG `Gravel022` | CC0 |
+| Stenras och småsten | `banor/falt/stenras/`, `banor/falt/falt/falt_smatt.glb`, `banor/falt/bilder/N44_rassten_*` | Poly Haven `rock_moss_set_02` av Kless Gyzen. Gruset: ambientCG `Gravel022`. (Småstenen och stenrasen har var sin bild med samma namn i leveransen: i spelet heter stenrasens `N44_rassten_v2_*`) | CC0 |
 | Hus, ruin, uthus, murar, grindar, bro och trummor (formerna) | `banor/falt/gatubit/`, `banor/falt/falt/` | Byggda av miljöchatten för studion | Din |
-| Vete, grästuvor och blommor | `banor/falt/bilder/N44_vete_*`, `N44_grastuva_*` | Ritade av miljöchatten för studion | Din |
+| Vete, grästuvor, blommor och löv på marken | `banor/falt/bilder/N44_vete_*`, `N44_grastuva_*`, `N44_lovskrap_*` | Ritade av miljöchatten för studion | Din |
 | Banans uppställning, höjder och hinder | `banor/falt/falt_*.json` | Miljöchattens ritning, packad med `verktyg/packa_bana.py` | Din |
 | Koden som ställer ut banan | `js/bana/falt_ritare.js`, `js/bana/falt_hojd.js` | Miljöchattens kod, **oförändrad kopia** | Din |
 | Mjukt himmelsljus | `js/bana/ljus.js`, `banor/falt/falt_himmel.bin` | Studions byggmetod (`bygg-krigsbana`), **oförändrad kopia**. Filen är uträknad med `verktyg/baka_himmel.sh` | Din |

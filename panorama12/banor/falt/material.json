@@ -73,6 +73,60 @@
    "blandad": false,
    "dubbel": false
   },
+  "N44_skugga": {
+   "farg": null,
+   "normal": null,
+   "orm": null,
+   "fargtal": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metall": 1.0,
+   "strav": 1.0,
+   "normalskala": 1.0,
+   "skugga": 0,
+   "urklipp": 0,
+   "blandad": false,
+   "dubbel": false
+  },
+  "N44_rassten": {
+   "farg": "N44_rassten_farg.jpg",
+   "normal": "N44_rassten_normal.jpg",
+   "orm": "N44_rassten_orm.jpg",
+   "fargtal": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metall": 1.0,
+   "strav": 1.0,
+   "normalskala": 1.0,
+   "skugga": 1.0,
+   "urklipp": 0,
+   "blandad": false,
+   "dubbel": false
+  },
+  "N44_lovskrap": {
+   "farg": "N44_lovskrap_farg.webp",
+   "normal": "N44_lovskrap_normal.jpg",
+   "orm": "N44_lovskrap_orm.jpg",
+   "fargtal": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metall": 1.0,
+   "strav": 1.0,
+   "normalskala": 1.0,
+   "skugga": 1.0,
+   "urklipp": 0.5,
+   "blandad": false,
+   "dubbel": false
+  },
   "N44_grastuva": {
    "farg": "N44_grastuva_farg.webp",
    "normal": "N44_grastuva_normal.jpg",
@@ -145,10 +199,10 @@
    "blandad": false,
    "dubbel": false
   },
-  "N44_rassten": {
-   "farg": "N44_rassten_farg.jpg",
-   "normal": "N44_rassten_normal.jpg",
-   "orm": "N44_rassten_orm.jpg",
+  "N44_rassten_v2": {
+   "farg": "N44_rassten_v2_farg.jpg",
+   "normal": "N44_rassten_v2_normal.jpg",
+   "orm": "N44_rassten_v2_orm.jpg",
    "fargtal": [
     1.0,
     1.0,
@@ -163,10 +217,10 @@
    "blandad": false,
    "dubbel": false
   },
-  "N44_bark": {
-   "farg": "N44_bark_farg.jpg",
-   "normal": "N44_bark_normal.jpg",
-   "orm": "N44_bark_orm.jpg",
+  "N44_bark2": {
+   "farg": "N44_bark2_farg.jpg",
+   "normal": "N44_bark2_normal.jpg",
+   "orm": "N44_bark2_orm.jpg",
    "fargtal": [
     1.0,
     1.0,
@@ -181,10 +235,10 @@
    "blandad": false,
    "dubbel": false
   },
-  "N44_lovtrad": {
-   "farg": "N44_lovtrad_farg.webp",
-   "normal": "N44_lovtrad_normal.jpg",
-   "orm": "N44_lovtrad_orm.jpg",
+  "N44_lov2": {
+   "farg": "N44_lov2_farg.webp",
+   "normal": "N44_lov2_normal.jpg",
+   "orm": "N44_lov2_orm.jpg",
    "fargtal": [
     1.0,
     1.0,
@@ -197,12 +251,12 @@
    "skugga": 1.0,
    "urklipp": 0.4,
    "blandad": false,
-   "dubbel": false
+   "dubbel": true
   },
-  "N44_lovtrad_platt": {
-   "farg": "N44_lovtrad_platt_farg.webp",
-   "normal": "N44_lovtrad_platt_normal.jpg",
-   "orm": "N44_lovtrad_platt_orm.jpg",
+  "N44_lov2_platt": {
+   "farg": "N44_lov2_platt_farg.webp",
+   "normal": "N44_lov2_platt_normal.jpg",
+   "orm": "N44_lov2_platt_orm.jpg",
    "fargtal": [
     1.0,
     1.0,

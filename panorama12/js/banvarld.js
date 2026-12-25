@@ -65,6 +65,7 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   const K = skapaKollision({ hojd: mark.hojd });
   for (const l of kollision.lador || []) K.laggLada(l);
   for (const c of kollision.cylindrar || []) K.laggCylinder(c);
+  for (const l of kollision.veteLador || []) K.laggLada(l);             // vetet: skymmer den som hukar eller ligger, men stoppar varken steg eller kulor
 
   // ---------- ytor och modeller ----------
   const bilder = await laddaBilder(THREE, laddare, mapp, material, kval.banbilder < 1, kval.banfarg < 1), yta = skapaYtor(THREE, bilder, material);
@@ -93,11 +94,21 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
 
   const visaFormer = skapaFormlinjer(THREE, scen, K);
   function uppdatera(kamPos, t, kamera) { himmel.uppdatera(t, { position: kamPos }); ljus.folj(kamPos); if (kamera) falt.uppdatera(kamera); }
+  // Kikarsiktet ritar världen en gång till, förstorad. Då väljs detaljnivåerna som om allt stod närmare: träd långt bort blir runda i siktet och gräset syns längre.
+  // andel = hur mycket av förstoringen som räknas (inställningen siktDetalj): 1 är lika fint som på nära håll, lägre är lättare för telefonen.
+  // Gräs och annat som tar slut på ett visst avstånd för blotta ögat tar slut på samma avstånd i siktet. Annars skymmer högt gräs
+  // långt bort den man siktar på, fast gräset inte finns där utan sikte: då vore siktet sämre än ögat, och de två spelarna såg olika saker.
+  const medSlut = falt.grupp.children.filter(o => o.isLOD && o.levels.length > 1 && (q => !q.isMesh && !q.children.length)(o.levels[o.levels.length - 1].object));
+  function forSikte(siktkamera, forstoring, andel = 1) {
+    falt.uppdatera(siktkamera, false, Math.max(1, Math.min(12, forstoring * andel))); const e = siktkamera.matrixWorld.elements;
+    for (const l of medSlut) { const sist = l.levels[l.levels.length - 1]; if (Math.hypot(l.position.x - e[12], l.position.y - e[13], l.position.z - e[14]) >= sist.distance) for (const q of l.levels) q.object.visible = q === sist; }
+  }
+  function efterSikte(kamera) { falt.uppdatera(kamera); }
   // Före första bilden: alla modeller visas en gång och alla bilder lämnas till grafikkortet. Annars hackar det första gången man vänder sig om.
   function forvarm(kamera) { falt.allaINiva(0); try { for (const t of bilder.values()) renderer.initTexture(t); renderer.compile(scen, kamera); } catch (e) { console.warn(e); } falt.uppdatera(kamera, true); }
-  return { scen, K, forrad: { x: 0, y: 0, z: 0, satt() {} }, himmel, ljus, natur: null, gras: null, omr, mal: [], falt, mark, bana, himmelsljus, anslutHimmelsljus, bakning, uppdatera, forvarm, bytOmrade() {}, visaFormer, get omrade() { return 'a'; },
+  return { scen, K, forrad: { x: 0, y: 0, z: 0, satt() {} }, himmel, ljus, natur: null, gras: null, omr, mal: [], falt, mark, bana, himmelsljus, anslutHimmelsljus, bakning, uppdatera, forSikte, efterSikte, forvarm, bytOmrade() {}, visaFormer, get omrade() { return 'a'; },
     plats: { start: hitta(A), grans: { x0: G.x0 + 0.6, x1: G.x1 - 0.6, z0: G.z0 + 0.6, z1: G.z1 - 0.6 } },
     duell: { platser, start: { vard: hitta(A), gast: hitta(B) } },
     karta: { vagar: ytor.vagar || [], platser: (info.karttext || []).map(([n, x, z]) => ({ namn: n, x, z, omrade: 'a' })), omraden: { a: { x0: G.x0 - 4, x1: G.x1 + 4, z0: G.z0 - 4, z1: G.z1 + 4 } } },
-    info: { modeller: falt.antal, former: K.former.length, bilder: bilder.size, ytor: Object.keys(material).length, get himmelsljus() { return himmelsljus.klar ? (anslutet ? 'på' : 'läst') : 'saknas'; } } };
+    info: { modeller: falt.antal, medSlut: medSlut.length, former: K.former.length, bilder: bilder.size, ytor: Object.keys(material).length, get himmelsljus() { return himmelsljus.klar ? (anslutet ? 'på' : 'läst') : 'saknas'; } } };
 }

@@ -236,7 +236,7 @@ export function skapaVapen(THREE, o) {
   }
   // Bilden i siktet: ritas bara när man siktar genom ett sikte med lins.
   const sikV = new V();
-  function ritaSiktbild() { if (!D.lins || T.ads < 0.75) return false; const z = I[sikte.zoomId], avst = D.oga[2] - D.lins[0]; siktbild.rita(siktRiktning(sikV), D.lins[1] * P.vapenSkala / avst / (1 + (z - 1) * T.ads), rigg); return true; }
+  function ritaSiktbild(fore = null) { if (!D.lins || T.ads < 0.75) return false; const z = I[sikte.zoomId], f = 1 + (z - 1) * T.ads, avst = D.oga[2] - D.lins[0]; siktbild.rita(siktRiktning(sikV), D.lins[1] * P.vapenSkala / avst / f, rigg, fore ? k => fore(k, f) : null); return true; }      // fore(siktkamera, förstoring): se siktbild.js
   function zooma(klick) { if (!sikte.zoomId) return false; const fore = I[sikte.zoomId]; satt(sikte.zoomId, Math.round((fore + klick * (D.sikte.startsWith('kikare') ? 0.2 : 0.1)) * 10) / 10); return I[sikte.zoomId] !== fore; }
   const zoomtext = () => sikte.zoomId ? `Zoom ${I[sikte.zoomId].toFixed(1).replace('.', ',')}×` : '';
   // var zoomratten syns på skärmen (för tryckytan)

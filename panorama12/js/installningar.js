@@ -68,6 +68,7 @@ export const SCHEMA = [
   { id: 'grasPa', grupp: 'Bild och ljud', namn: 'Gräs nära spelaren', varde: true, typ: 'bool' },
   { id: 'skuggorPa', grupp: 'Bild och ljud', namn: 'Skuggor', varde: true, typ: 'bool' },
   { id: 'himmelsljusPa', grupp: 'Bild och ljud', namn: 'Mjukt himmelsljus (Fältet)', varde: true, typ: 'bool' },
+  { id: 'siktDetalj', grupp: 'Bild och ljud', namn: 'Detaljer långt bort i kikarsiktet (Fältet). 0 = som utan sikte', varde: 0.6, min: 0, max: 1, steg: 0.1, enhet: '×' },
   { id: 'volym', grupp: 'Bild och ljud', namn: 'Ljudvolym', varde: 0.8, min: 0, max: 1, steg: 0.05, enhet: '×' },
   { id: 'bakgrund', grupp: 'Bild och ljud', namn: 'Bakgrundsljud: vind, fåglar och strid långt bort', varde: 1, min: 0, max: 2, steg: 0.1, enhet: '×' },
   { id: 'visaFps', grupp: 'Bild och ljud', namn: 'Visa bilder per sekund', varde: false, typ: 'bool' }

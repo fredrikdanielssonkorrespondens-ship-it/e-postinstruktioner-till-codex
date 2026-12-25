@@ -163,11 +163,14 @@ const vanta = ms => new Promise(r => setTimeout(r, ms)), SLO = FEL ? 700 : 350; 
     const dar = await tills(A, l => l.mot && Math.hypot(l.mot.x - LB[0], l.mot.z - LB[1]) < 0.6 && l.soldat.syns && !l.soldat.skyddad && !l.d.mot.skydd, 10); await vanta(1500);
     const fore = (await las(B)).jag.halsa; await sikta(A, 'kropp'); await vanta(1200); await sikta(A, 'kropp'); await vanta(200);
     // Mäts i det som ritas, inte i hinderkartan: strålar från ögat till sex höjder på motspelaren, mot allt som syns i bilden (vete, löv, hus, mark).
+    // Banan ställs först som den ritas i siktets bild (detaljnivåer efter förstoringen): högt gräs som bara finns i siktet ska också räknas.
     const syn = await A.evaluate(() => { const G = window.__p12, T = G.THREE, s = G.natspel.soldat, k = new T.Vector3(), d = new T.Vector3(), rc = new T.Raycaster(), lista = []; G.kamera.getWorldPosition(k);
+      const medNiva = !!G.varld.forSikte && G.I.siktDetalj > 0, isikte = medNiva && G.vapen.ritaSiktbild((kam, f) => G.varld.forSikte(kam, f, G.I.siktDetalj));
       G.varld.scen.traverse(x => { if (!x.isMesh || !x.visible || (x.isInstancedMesh && !x.count)) return; for (let f = x; f; f = f.parent) if (!f.visible || f === G.kamera || f === s.rot) return;
         if (x.isInstancedMesh) x.boundingSphere = null; if (!x.geometry.boundingSphere) x.geometry.computeBoundingSphere(); if (x.geometry.boundingSphere.radius > 400 && x.material && x.material.side === T.BackSide) return; lista.push(x); });
       const fot = s.rot.position, skymd = []; let fria = 0; for (const h of [0.3, 0.6, 0.9, 1.2, 1.45, 1.65]) { d.set(fot.x, fot.y + h, fot.z).sub(k); const l = d.length(); rc.set(k, d.normalize()); rc.near = 1.2; rc.far = l - 0.4; const t = rc.intersectObjects(lista, false); if (t.length) skymd.push(h + ' m: ' + (t[0].object.name || '?').slice(0, 20)); else fria++; }
-      return { fria, skymd, zoom: G.I.enfieldZoom, syns: s.rot.visible, ritad: G.vapen.ritaSiktbild(), vapen: G.vapen.id }; });
+      if (medNiva) G.varld.efterSikte(G.kamera);
+      return { fria, skymd, zoom: G.I.enfieldZoom, syns: s.rot.visible, ritad: G.vapen.ritaSiktbild(), vapen: G.vapen.id, siktniva: isikte, detalj: G.I.siktDetalj }; });
     await A.evaluate(() => { window.__p12.spelare.P.utanSvaj = true; }); await vanta(250); await sikta(A, 'kropp'); await vanta(250); await bild(A, '11_A_langt_hall_i_siktet'); await A.evaluate(() => { window.__p12.spelare.P.utanSvaj = false; }); await vanta(300);
     ok(!!dar && syn.fria >= 5 && syn.syns && syn.vapen === 'enfield', `på ${langt.toFixed(0)} m håll syns motspelaren i kikarsiktet (mätt i bilden: minst 5 av 6 höjder på kroppen fria)`, JSON.stringify(syn));
     // Stående svajar siktet ±0,4 m på det här avståndet. Provet gör som en spelare: håller andan och skjuter sedan.

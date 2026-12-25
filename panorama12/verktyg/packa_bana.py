@@ -45,11 +45,25 @@ def skriv_glb(sokvag, j, b):
     return 28 + len(t) + len(b)
 
 
+PLATSHALLARE = set()      # pyttesmå bilder utan riktigt namn (skuggformen har en): ytan får då inga bilder alls
+
+
 def bildnamn(j, t):
     return j['images'][j['textures'][t['index']]['source']].get('name') or ''
 
 
-def materialrad(j, m):
+def variant(lista, innehall, namn, slag=''):
+    """Samma namn med annat innehåll får ett eget namn: N44_x, N44_x_v2, N44_x_v3 ... (för bilder står _v2 före _farg, _normal och _orm)."""
+    for gammalt, slutnamn in lista:
+        if gammalt == innehall:
+            return slutnamn
+    bas = namn[:-len(slag)] if slag else namn
+    slutnamn = namn if not lista else f'{bas}_v{len(lista) + 1}{slag}'
+    lista.append((innehall, slutnamn))
+    return slutnamn
+
+
+def materialrad(j, m, omdopt):
     """Materialets inställningar, med bildernas namn i stället för nummer."""
     pb = m.get('pbrMetallicRoughness', {}); rad = {'farg': None, 'normal': None, 'orm': None}
     okanda = set(m) - {'name', 'pbrMetallicRoughness', 'normalTexture', 'occlusionTexture', 'alphaMode', 'alphaCutoff', 'doubleSided', 'extras'}
@@ -60,9 +74,11 @@ def materialrad(j, m):
         if t:
             if set(t) - {'index', 'scale', 'strength', 'texCoord'} or t.get('texCoord', 0) != 0:
                 raise SystemExit(f"materialet {m.get('name')}: bilden {nyckel} har inställningar som verktyget inte känner till")
-            rad[nyckel] = bildnamn(j, t)
+            rad[nyckel] = None if bildnamn(j, t) in PLATSHALLARE else omdopt[bildnamn(j, t)]
     ao = m.get('occlusionTexture')
-    if ao and bildnamn(j, ao) != rad['orm']:
+    if ao and bildnamn(j, ao) in PLATSHALLARE:
+        ao = None
+    if ao and omdopt[bildnamn(j, ao)] != rad['orm']:
         raise SystemExit(f"materialet {m.get('name')}: skuggbilden är en annan än ytkartan, det klarar verktyget inte")
     rad.update(fargtal=pb.get('baseColorFactor', [1, 1, 1, 1]), metall=pb.get('metallicFactor', 1), strav=pb.get('roughnessFactor', 1),
                normalskala=(m.get('normalTexture') or {}).get('scale', 1), skugga=(ao or {}).get('strength', 1) if ao else 0,
@@ -123,27 +139,31 @@ def main():
     os.makedirs(ut, exist_ok=True)
     for gammal in glob.glob(f'{ut}/**/*.glb', recursive=True) + glob.glob(f'{ut}/bilder/*.webp') + glob.glob(f'{ut}/bilder/*.jpg'):
         os.remove(gammal)
-    material = {}; bilder = {}; rader = []; fore = efter = 0
+    material = {}; bilder = {}; rader = []; fore = efter = 0; bildvarianter = {}; matvarianter = {}
     for f in filer:
         j, b, storlek = las_glb(f); fore += storlek; rel = os.path.relpath(f, lev)
         if j.get('extensionsRequired'):
             raise SystemExit(f'{rel}: kräver tillägg som spelet inte läser: {j["extensionsRequired"]}')
+        omdopt = {}
         for i, im in enumerate(j.get('images', [])):
             v = j['bufferViews'][im['bufferView']]; data = b[v.get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']]
             h = hashlib.sha256(data).hexdigest(); n = im.get('name') or ''
+            if n and n.rsplit('_', 1)[-1] not in BILDSLAG and len(data) < 1024:
+                PLATSHALLARE.add(n); continue
             if not n or n.rsplit('_', 1)[-1] not in BILDSLAG:
                 raise SystemExit(f'{rel}: bilden {n!r} följer inte namnregeln <material>_farg, _normal eller _orm')
-            if n in bilder and bilder[n][0] != h:
-                raise SystemExit(f'{rel}: bilden {n} har ett annat innehåll än i en tidigare fil')
-            bilder.setdefault(n, (h, data))
+            slut = variant(bildvarianter.setdefault(n, []), h, n, '_' + n.rsplit('_', 1)[-1]); omdopt[n] = slut
+            if slut != n and slut not in bilder:
+                print(f'{rel}: bilden {n} har ett annat innehåll än i en tidigare fil och heter {slut} i spelet')
+            bilder.setdefault(slut, (h, data))
+        matnamn = []
         for m in j.get('materials', []):
-            rad = materialrad(j, m)
-            if m['name'] in material and material[m['name']] != rad:
-                raise SystemExit(f"{rel}: materialet {m['name']} är inställt på ett annat sätt än i en tidigare fil")
-            material[m['name']] = rad
+            rad = materialrad(j, m, omdopt); slut = variant(matvarianter.setdefault(m['name'], []), rad, m['name']); matnamn.append(slut); material[slut] = rad
         ny, data = bara_form(j, b); mal = f'{ut}/{rel}'; os.makedirs(os.path.dirname(mal), exist_ok=True)
+        for m, slut in zip(ny.get('materials', []), matnamn):
+            m['name'] = slut
         n = skriv_glb(mal, ny, data); efter += n
-        rader.append({'fil': rel, 'trianglar': trianglar(j), 'kb_fore': round(storlek / 1024), 'kb': round(n / 1024), 'material': [m['name'] for m in j.get('materials', [])]})
+        rader.append({'fil': rel, 'trianglar': trianglar(j), 'kb_fore': round(storlek / 1024), 'kb': round(n / 1024), 'material': matnamn})
     os.makedirs(f'{ut}/bilder', exist_ok=True); bildrader = []; bildfil = {}; bildfore = bildefter = 0
     for n, (h, data) in sorted(bilder.items()):
         im = Image.open(io.BytesIO(data)); alfa = im.mode == 'RGBA'

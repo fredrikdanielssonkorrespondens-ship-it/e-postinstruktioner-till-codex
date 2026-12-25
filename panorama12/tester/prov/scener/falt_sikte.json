@@ -1,0 +1,100 @@
+{
+ "forklaring": "Kikarsiktet på Fältet: hur tung bilden blir med och utan detaljnivåer efter siktets förstoring (inställningen siktDetalj), från fyra platser. Enfield med 10 gångers förstoring.",
+ "fraga": "&bana=falt",
+ "w": 844,
+ "h": 390,
+ "dpr": 2,
+ "steg": [
+  {
+   "namn": "start",
+   "gor": "G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; G.valjVapen('enfield'); return { bana: G.BANA, zoom: G.I.enfieldZoom, detalj: G.I.siktDetalj };",
+   "kor": 3
+  },
+  {
+   "namn": "langs_faltet_utan_sikte",
+   "gor": "G.vapen.T.sikta = false; G.R.sattStallning('sta'); G.stall(-17, 72, Math.atan2(-3 - (-17), -(-82 - (72))), 0); G.kor(40); const r = G.kor(1); return { plats: 'langs_faltet', ritanrop: r.calls, trianglar: r.triangles };",
+   "kor": 2
+  },
+  {
+   "namn": "langs_faltet_detalj_0",
+   "gor": "G.I.siktDetalj = 0; G.vapen.T.sikta = true; G.kor(50); const r = G.kor(1); return { plats: 'langs_faltet', detalj: 0, ads: +G.vapen.T.ads.toFixed(2), bild: { ritanrop: r.calls, trianglar: r.triangles }, sikte: { ritanrop: G.siktbild.anrop, trianglar: G.siktbild.trianglar }, tillsammans: r.triangles + G.siktbild.trianglar };",
+   "kor": 2,
+   "bild": "langs_faltet_0"
+  },
+  {
+   "namn": "langs_faltet_detalj_0.6",
+   "gor": "G.I.siktDetalj = 0.6; G.vapen.T.sikta = true; G.kor(50); const r = G.kor(1); return { plats: 'langs_faltet', detalj: 0.6, ads: +G.vapen.T.ads.toFixed(2), bild: { ritanrop: r.calls, trianglar: r.triangles }, sikte: { ritanrop: G.siktbild.anrop, trianglar: G.siktbild.trianglar }, tillsammans: r.triangles + G.siktbild.trianglar };",
+   "kor": 2,
+   "bild": "langs_faltet_06"
+  },
+  {
+   "namn": "langs_faltet_detalj_1",
+   "gor": "G.I.siktDetalj = 1; G.vapen.T.sikta = true; G.kor(50); const r = G.kor(1); return { plats: 'langs_faltet', detalj: 1, ads: +G.vapen.T.ads.toFixed(2), bild: { ritanrop: r.calls, trianglar: r.triangles }, sikte: { ritanrop: G.siktbild.anrop, trianglar: G.siktbild.trianglar }, tillsammans: r.triangles + G.siktbild.trianglar };",
+   "kor": 2,
+   "bild": "langs_faltet_1"
+  },
+  {
+   "namn": "langs_vagen_utan_sikte",
+   "gor": "G.vapen.T.sikta = false; G.R.sattStallning('sta'); G.stall(2, 84, Math.atan2(2 - (2), -(-60 - (84))), 0); G.kor(40); const r = G.kor(1); return { plats: 'langs_vagen', ritanrop: r.calls, trianglar: r.triangles };",
+   "kor": 2
+  },
+  {
+   "namn": "langs_vagen_detalj_0",
+   "gor": "G.I.siktDetalj = 0; G.vapen.T.sikta = true; G.kor(50); const r = G.kor(1); return { plats: 'langs_vagen', detalj: 0, ads: +G.vapen.T.ads.toFixed(2), bild: { ritanrop: r.calls, trianglar: r.triangles }, sikte: { ritanrop: G.siktbild.anrop, trianglar: G.siktbild.trianglar }, tillsammans: r.triangles + G.siktbild.trianglar };",
+   "kor": 2
+  },
+  {
+   "namn": "langs_vagen_detalj_0.6",
+   "gor": "G.I.siktDetalj = 0.6; G.vapen.T.sikta = true; G.kor(50); const r = G.kor(1); return { plats: 'langs_vagen', detalj: 0.6, ads: +G.vapen.T.ads.toFixed(2), bild: { ritanrop: r.calls, trianglar: r.triangles }, sikte: { ritanrop: G.siktbild.anrop, trianglar: G.siktbild.trianglar }, tillsammans: r.triangles + G.siktbild.trianglar };",
+   "kor": 2
+  },
+  {
+   "namn": "langs_vagen_detalj_1",
+   "gor": "G.I.siktDetalj = 1; G.vapen.T.sikta = true; G.kor(50); const r = G.kor(1); return { plats: 'langs_vagen', detalj: 1, ads: +G.vapen.T.ads.toFixed(2), bild: { ritanrop: r.calls, trianglar: r.triangles }, sikte: { ritanrop: G.siktbild.anrop, trianglar: G.siktbild.trianglar }, tillsammans: r.triangles + G.siktbild.trianglar };",
+   "kor": 2
+  },
+  {
+   "namn": "over_vetet_utan_sikte",
+   "gor": "G.vapen.T.sikta = false; G.R.sattStallning('sta'); G.stall(-40, 20, Math.atan2(30 - (-40), -(-40 - (20))), 0); G.kor(40); const r = G.kor(1); return { plats: 'over_vetet', ritanrop: r.calls, trianglar: r.triangles };",
+   "kor": 2
+  },
+  {
+   "namn": "over_vetet_detalj_0",
+   "gor": "G.I.siktDetalj = 0; G.vapen.T.sikta = true; G.kor(50); const r = G.kor(1); return { plats: 'over_vetet', detalj: 0, ads: +G.vapen.T.ads.toFixed(2), bild: { ritanrop: r.calls, trianglar: r.triangles }, sikte: { ritanrop: G.siktbild.anrop, trianglar: G.siktbild.trianglar }, tillsammans: r.triangles + G.siktbild.trianglar };",
+   "kor": 2
+  },
+  {
+   "namn": "over_vetet_detalj_0.6",
+   "gor": "G.I.siktDetalj = 0.6; G.vapen.T.sikta = true; G.kor(50); const r = G.kor(1); return { plats: 'over_vetet', detalj: 0.6, ads: +G.vapen.T.ads.toFixed(2), bild: { ritanrop: r.calls, trianglar: r.triangles }, sikte: { ritanrop: G.siktbild.anrop, trianglar: G.siktbild.trianglar }, tillsammans: r.triangles + G.siktbild.trianglar };",
+   "kor": 2
+  },
+  {
+   "namn": "over_vetet_detalj_1",
+   "gor": "G.I.siktDetalj = 1; G.vapen.T.sikta = true; G.kor(50); const r = G.kor(1); return { plats: 'over_vetet', detalj: 1, ads: +G.vapen.T.ads.toFixed(2), bild: { ritanrop: r.calls, trianglar: r.triangles }, sikte: { ritanrop: G.siktbild.anrop, trianglar: G.siktbild.trianglar }, tillsammans: r.triangles + G.siktbild.trianglar };",
+   "kor": 2
+  },
+  {
+   "namn": "mot_byn_i_norr_utan_sikte",
+   "gor": "G.vapen.T.sikta = false; G.R.sattStallning('sta'); G.stall(-15, -30, Math.atan2(10 - (-15), -(-88 - (-30))), 0); G.kor(40); const r = G.kor(1); return { plats: 'mot_byn_i_norr', ritanrop: r.calls, trianglar: r.triangles };",
+   "kor": 2
+  },
+  {
+   "namn": "mot_byn_i_norr_detalj_0",
+   "gor": "G.I.siktDetalj = 0; G.vapen.T.sikta = true; G.kor(50); const r = G.kor(1); return { plats: 'mot_byn_i_norr', detalj: 0, ads: +G.vapen.T.ads.toFixed(2), bild: { ritanrop: r.calls, trianglar: r.triangles }, sikte: { ritanrop: G.siktbild.anrop, trianglar: G.siktbild.trianglar }, tillsammans: r.triangles + G.siktbild.trianglar };",
+   "kor": 2,
+   "bild": "mot_byn_i_norr_0"
+  },
+  {
+   "namn": "mot_byn_i_norr_detalj_0.6",
+   "gor": "G.I.siktDetalj = 0.6; G.vapen.T.sikta = true; G.kor(50); const r = G.kor(1); return { plats: 'mot_byn_i_norr', detalj: 0.6, ads: +G.vapen.T.ads.toFixed(2), bild: { ritanrop: r.calls, trianglar: r.triangles }, sikte: { ritanrop: G.siktbild.anrop, trianglar: G.siktbild.trianglar }, tillsammans: r.triangles + G.siktbild.trianglar };",
+   "kor": 2,
+   "bild": "mot_byn_i_norr_06"
+  },
+  {
+   "namn": "mot_byn_i_norr_detalj_1",
+   "gor": "G.I.siktDetalj = 1; G.vapen.T.sikta = true; G.kor(50); const r = G.kor(1); return { plats: 'mot_byn_i_norr', detalj: 1, ads: +G.vapen.T.ads.toFixed(2), bild: { ritanrop: r.calls, trianglar: r.triangles }, sikte: { ritanrop: G.siktbild.anrop, trianglar: G.siktbild.trianglar }, tillsammans: r.triangles + G.siktbild.trianglar };",
+   "kor": 2,
+   "bild": "mot_byn_i_norr_1"
+  }
+ ]
+}
