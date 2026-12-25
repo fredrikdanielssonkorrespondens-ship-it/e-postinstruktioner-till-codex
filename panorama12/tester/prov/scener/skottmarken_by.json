@@ -1,0 +1,20 @@
+{
+ "fraga": "",
+ "w": 1300,
+ "h": 650,
+ "steg": [
+  {
+   "namn": "start",
+   "gor": "\nconst T = G.THREE; G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true;\nwindow.sikta = (tx, ty, tz) => { const k = G.kamera, o = new T.Vector3(), v = new T.Vector3(); G.stega(1); k.getWorldPosition(o); const d = new T.Vector3(tx - o.x, ty - o.y, tz - o.z).normalize();\n  for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { G.blick.sattRiktning(a * Math.atan2(-d.x, -d.z), b * Math.asin(d.y)); G.stega(2); k.getWorldDirection(v); if (v.dot(d) > 0.9998) return true; } return false; };\nwindow.skott = () => { const M = G.marken, K = G.varld.K, f = M.lagda, s = M.sokta, o = new T.Vector3(), v = new T.Vector3(); G.vapen.T.skott = 8; G.stega(45); G.kamera.updateWorldMatrix(true, true); G.kamera.getWorldPosition(o); G.kamera.getWorldDirection(v);\n  const k = K.strale(o.x, o.y, o.z, v.x, v.y, v.z, 150, 'kula'), gick = G.vapen.skjut(G.soldater, G.varld.mal); G.stega(12); const m = M.sokta > s ? M.senaste : undefined;\n  return { gick, varfor: gick ? '' : G.vapen.T.varfor, kollision: k ? (k.mark ? 'marken' : (k.form && k.form.namn) || '?') + '/' + k.material : 'inget', nytt: M.lagda - f, sokt: M.sokta - s, yta: m ? m.yta : m === null ? '(ingen yta)' : '(ingen sökning)', grupp: m ? m.grupp : null, fx: m ? m.fx : null,\n    flyttad: m ? +m.flyttad.toFixed(2) : null, plats: m ? m.plats.map(v => +v.toFixed(2)) : null, normal: m ? m.normal.map(v => +v.toFixed(2)) : null }; };\nreturn { ytor: G.marken.ytor, bana: G.BANA || 'byn', former: G.varld.K.former.length };"
+  },
+  {
+   "namn": "byns_ytor",
+   "gor": "const K = G.varld.K, P = G.spelare.P, ut = {}, sedda = {}; if (!G.vapen.T.sikta) G.handling('sikta'); G.stega(60); const fri = (x, z, y) => !K.blockerad(x, z, 0.4, y + 0.3, y + 1.7, 'ga'); const nara = K.former.filter(f => ['sten', 'tra', 'metall', 'tak'].includes(f.material) && !/häckträd|^träd$|måltavla|stålplatta/.test(String(f.namn || ''))).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z)); let prov = 0; for (const f of nara) { const nyckel = f.material + ':' + String(f.namn || '?').replace(/[0-9_]+$/, ''); if (sedda[nyckel] || prov >= 30) continue; let gjort = null; const mitt = ((f.y0 ?? 0) + (f.y1 ?? 2)) / 2, hojd = Math.min(mitt, (f.y0 ?? 0) + 1.2), r = (f.bx ? Math.max(f.bx, f.bz) : f.r || 0.3) + 5; for (let a = 0; a < 8 && !gjort; a++) { const x = f.x + Math.sin(a * 0.785) * r, z = f.z + Math.cos(a * 0.785) * r; if (!fri(x, z, f.y0 ?? P.y)) continue; G.stall(x, z, 0, 0); G.stega(12); if (!window.sikta(f.x, hojd, f.z)) continue; const s = window.skott(); if (s.gick && s.nytt && !window.bildplats && /^(hus|bostadshus|lada|stall)$/.test(String(f.namn)) && s.yta.startsWith('vagg')) window.bildplats = { x, z, tx: s.plats[0], ty: s.plats[1], tz: s.plats[2], hus: f.namn }; if (s.gick && s.kollision.startsWith(String(f.namn))) gjort = s.yta + ' → ' + (s.grupp || 'inget märke') + (s.fx ? ' (' + s.fx + ')' : '') + ', flyttad ' + s.flyttad; } sedda[nyckel] = 1; prov++; ut[nyckel] = gjort || 'gick inte att träffa'; } return { provade: prov, lagda: G.marken.lagda, ut };"
+  },
+  {
+   "namn": "bild",
+   "gor": "const b = window.bildplats; if (!b) return { fel: 'ingen husvägg fick ett märke' }; const dx = b.tx - b.x, dz = b.tz - b.z, l = Math.hypot(dx, dz) || 1, sx = -dz / l, sz = dx / l, ut = []; G.stall(b.tx - dx / l * 4.5, b.tz - dz / l * 4.5, 0, 0); G.kor(6); for (const [a, h] of [[-0.9, 0.5], [-0.35, -0.2], [0.3, 0.35], [0.85, -0.1]]) { if (!window.sikta(b.tx + sx * a, b.ty + h, b.tz + sz * a)) { ut.push('sikte gick inte'); continue; } const s = window.skott(); ut.push(s.yta + ' → ' + (s.grupp || 'inget')); } window.sikta(b.tx, b.ty + 0.1, b.tz); G.kor(3); return { hus: b.hus, skott: ut, lagda: G.marken.lagda, iBild: G.marken.nat.count };",
+   "bild": "by_sista"
+  }
+ ]
+}

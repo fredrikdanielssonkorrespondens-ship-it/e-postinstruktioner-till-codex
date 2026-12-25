@@ -10,7 +10,7 @@ import { skapaYtsok } from './ytsok.js';
 // Första mönstret som passar materialets namn gäller. grupp = vilket märke (null = ytan stoppar kulan men får inget märke: glas, halm).
 // adring: åt vilket håll träets ådring går. 'u' och 'v' = längs ytbildens bredd eller höjd, 'upp' = rakt upp.
 // fx: vilken sorts damm och flisor träffen ger (namnen i js/effekter.js). null = som kollisionen säger.
-const STEN = { grupp: 'sten', fx: 'sten' }, KALK = { grupp: 'sten', ton: 0xfff0d2, fx: 'sten' }, PUTS = { grupp: 'puts', fx: 'sten' }, TEGEL = { grupp: 'tegel', fx: 'tak' }, PLAT = { grupp: 'plat', fx: 'metall' };
+const STEN = { grupp: 'sten', fx: 'sten' }, KALK = { grupp: 'sten', ton: 0xfff0d2, fx: 'sten' }, PUTS = { grupp: 'puts', fx: 'sten' }, TEGEL = { grupp: 'tegel', fx: 'tak' }, PLAT = { grupp: 'plat', fx: 'metall' }, JARN = { grupp: 'jarn', fx: 'metall' };
 const INGET = { grupp: null, fx: null }, HALM = { grupp: null, fx: 'sack' }, TRA = adring => ({ grupp: 'tra', adring, fx: 'tra' });
 // Ytor som inte räknas alls: kulan syns gå rakt igenom löv och gräs, och marken har sin egen träff.
 export const RAKNAS_INTE = /lov|blad|gras|vete|tuva|skugga|mark_/;
@@ -24,7 +24,8 @@ export const MARKREGLER = [
   [/bark|karm|takfot/, TRA('upp')],
   [/trapanel|planka|dorr|lucka/, TRA('u')],                           // bilden trapanel har ådringen längs bredden
   [/gammalt-tra|^tra$|port|bjalke/, TRA('v')],                        // bilden gammalt-tra har stående brädor
-  [/jarn|stal|rost|tunna|plat|band|massing|vrak|metall/, PLAT],
+  [/zink|plat|tunna|hink|ranna|korrug|rost/, PLAT],                    // tunn plåt: kulan går igenom och lämnar ett hål
+  [/jarn|stal|band|massing|vrak|pansar|metall/, JARN],                // tjockt gods: en buckla
   [/sten|sockel|skiffer|tak/, STEN]
 ];
 // N44_byggdelar (miljöchattens hus på Fältet): en bild i band. v räknas uppifrån (0) och ner (1), u från vänster.
@@ -64,17 +65,21 @@ export function skapaSkottmarken(THREE, { scen, bild, data, max = 96, storlek = 
   mat.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 ruta;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = ruta.xy + vec2( uv.x, 1.0 - uv.y ) * ruta.zw;'); };
   const nat = new THREE.InstancedMesh(geo, mat, max); nat.name = 'skottmarken'; nat.frustumCulled = false; nat.count = 0; nat.renderOrder = 2; nat.receiveShadow = true; nat.castShadow = false; nat.userData.roll = 'effekt';
   nat.setColorAt(0, new THREE.Color(0xffffff)); scen.add(nat);
-  const GRUPP = { sten: ['sten', 'sten_flisa'], puts: ['puts', 'puts_flisa'], tegel: ['tegel', 'tegel_flisa'], tra: ['tra_in'], plat: ['plat_buckla'] };
-  // Nyslagen sten och puts är ljusare än den vittrade väggen runt om. Utan det här försvinner märket bland fogarna på en stenmur i skugga.
-  // ljus = hur mycket ljusare än bilden (1 = som bilden). stor = hur mycket större än bildens eget mått.
-  const UTSEENDE = { sten: { ljus: 1.7, stor: 1.15 }, puts: { ljus: 1.35, stor: 1 }, tegel: { ljus: 1.2, stor: 1 }, tra: { ljus: 1, stor: 1 }, plat: { ljus: 1, stor: 1 } };
+  // Vilka rutor i arket varje sorts yta får: [grupp i arket, hur ofta, storlek mot bildens eget mått].
+  // Sten: arkets rena stenmärken är ljusa flisor utan mörk grop. På en stenmur med ljusa fogar syns de knappt (provat i banan).
+  // Därför är hälften av märkena i sten den sort som har en mörk grop i mitten och en ljus krans: den syns på både mörk och ljus sten.
+  const GRUPP = { sten: [['puts', 0.5, 1], ['sten', 0.25, 1.15], ['sten_flisa', 0.25, 1.2]], puts: [['puts', 0.65, 1], ['puts_flisa', 0.35, 1]], tegel: [['tegel', 0.65, 1], ['tegel_flisa', 0.35, 1]],
+    tra: [['tra_in', 1, 1]], plat: [['plat', 1, 1]], jarn: [['plat_buckla', 1, 1]] };
+  // Nyslagen sten och puts är ljusare än den vittrade väggen runt om. ljus = hur mycket ljusare än bilden (1 = som bilden).
+  const LJUS = { sten: 1.35, puts: 1.25, tegel: 1.15 };
+  const valj = lista => { let t = Math.random(); for (const v of lista) { t -= v[1]; if (t <= 0) return v; } return lista[0]; };
   const z = new THREE.Vector3(), x = new THREE.Vector3(), y = new THREE.Vector3(), xr = new THREE.Vector3(), yr = new THREE.Vector3(), p = new THREE.Vector3(), M = new THREE.Matrix4(), farg = new THREE.Color();
   let nasta = 0, forra = -1, lagda = 0, senaste = null, sokta = 0;
   // Ett märke. punkt och normal i världens mått. o.upp = ådringens riktning (trä), o.ton = färgton, o.skala, o.ruta (bestämd ruta, för prov)
   function lagg(grupp, punkt, normal, o = {}) {
-    const namn = GRUPP[grupp] || GRUPP.sten, g = data.grupper[namn[namn.length > 1 && Math.random() < 0.35 ? 1 : 0]]; if (!g) return -1;
+    const val = valj(GRUPP[grupp] || GRUPP.sten), g = data.grupper[val[0]]; if (!g) return -1;
     let r = o.ruta ?? g.rutor[Math.floor(Math.random() * g.rutor.length)]; if (o.ruta === undefined && g.rutor.length > 1 && r === forra) r = g.rutor[(g.rutor.indexOf(r) + 1) % g.rutor.length]; forra = r;      // inte samma ruta två gånger i rad
-    const ut = UTSEENDE[grupp] || UTSEENDE.sten, st = g.storlek_m * ut.stor * (o.skala ?? 1) * storlek() * (0.9 + Math.random() * 0.2);
+    const st = g.storlek_m * val[2] * (o.skala ?? 1) * storlek() * (0.9 + Math.random() * 0.2);
     z.copy(normal).normalize(); const adring = o.upp && o.upp.lengthSq() > 1e-6;
     if (adring) y.copy(o.upp).addScaledVector(z, -o.upp.dot(z)); else y.set(0, 0, 0);
     if (y.lengthSq() < 1e-6) { if (Math.abs(z.y) > 0.9) y.set(1, 0, 0); else y.set(0, 1, 0); y.addScaledVector(z, -y.dot(z)); }
@@ -84,7 +89,7 @@ export function skapaSkottmarken(THREE, { scen, bild, data, max = 96, storlek = 
     xr.copy(x).multiplyScalar(c).addScaledVector(y, s).multiplyScalar(st); yr.copy(y).multiplyScalar(c).addScaledVector(x, -s).multiplyScalar(st);
     p.copy(punkt).addScaledVector(z, 0.004); M.makeBasis(xr, yr, z).setPosition(p);
     const i = nasta; nasta = (nasta + 1) % max; nat.count = Math.max(nat.count, i + 1); lagda++;
-    nat.setMatrixAt(i, M); nat.instanceMatrix.needsUpdate = true; nat.setColorAt(i, farg.set(o.ton ?? 0xffffff).multiplyScalar(ut.ljus)); nat.instanceColor.needsUpdate = true;
+    nat.setMatrixAt(i, M); nat.instanceMatrix.needsUpdate = true; nat.setColorAt(i, farg.set(o.ton ?? 0xffffff).multiplyScalar(LJUS[grupp] ?? 1)); nat.instanceColor.needsUpdate = true;
     ruta.setXYZW(i, (r % data.kolumner) / data.kolumner, Math.floor(r / data.kolumner) / data.rader, 1 / data.kolumner, 1 / data.rader); ruta.needsUpdate = true;
     return i;
   }

@@ -74,6 +74,7 @@ Siffrorna gäller version 2 av fältet (fyra sorters hus, nya träd, nytt gräs)
 | Mjukt himmelsljus (Fältet) | Meny → Inställningar → Bild och ljud → Mjukt himmelsljus. Slår av det i bilden direkt. Kostnaden försvinner först när sidan laddas om med inställningen av | Inte mätt på telefon |
 | Solskuggor | Meny → Inställningar → Bild och ljud → Skuggor | Inte mätt på telefon |
 | Detaljer långt bort i kikarsiktet (Fältet) | Meny → Inställningar → Bild och ljud → Detaljer långt bort i kikarsiktet. 0,6 är förvalt. 0 ritar siktets bild med samma nivåer som den vanliga bilden (platta träd bortom 40 m) | I datorn: 10 000–90 000 trianglar mer i siktets bild än med 0. Inte mätt på telefon |
+| Skottmärken (båda banorna) | Meny → Inställningar → Förbättringar → Skottmärken i väggar, murar, trä och plåt. Storlek och högsta antal står på raderna under | I datorn: ett ritanrop till, hur många märken som än ligger kvar (högst 96). Inte mätt på telefon |
 | Dovare färger (båda banorna) | Meny → Inställningar → Bild och ljud → Dovare färger: Av, Lite, Mellan (förvalt i provversionen), Mycket. Gäller nästa gång spelet startas | I datorn: ingen mätbar skillnad i rittid, samma antal ritanrop. Inte mätt på telefon |
 | Ytkartor i full upplösning (Fältet) | Bildkvalitet Låg halverar normal- och blankhetskartorna (en fjärdedel av minnet) och skuggkartan | Inte mätt på telefon |
 
@@ -81,6 +82,17 @@ Siffrorna gäller version 2 av fältet (fyra sorters hus, nya träd, nytt gräs)
 (till exempel för att telefonens minne tar slut) laddas banan lättare nästa gång: steg 1 halverar ytkartorna (bildminnet går från
 ungefär 164 till 92 MB), steg 2 halverar också färgbilderna (ungefär 67 MB, de genomskinliga bilderna rörs inte). Spelaren får ett besked på skärmen. Steget ligger kvar
 tills bildkvaliteten ändras i menyn. Provat med en låtsad krasch i `tester/prov/minnesvakt.js`, inte på en telefon.
+
+## Skottmärken (25 december)
+
+- Ett märke är en liten platta som läggs på den riktiga ytan där kulan träffar. Spelet räknar träffar mot enkla osynliga former, så märket letar själv upp
+  närmaste riktiga yta längs skottet (`js/ytsok.js`) och lägger sig där. Dammet flyttas till samma plats.
+- Alla märken ritas i ett enda ritanrop (`js/skottmarken.js`): 96 platser som fylls i tur och ordning, och det äldsta märket byts ut. Bilden är effektchattens
+  `texturer/marken/skotthal_a_1024.webp` med åtta rutor. Vilken yta som får vilken ruta står i `MARKREGLER`, `BYGGDELAR` och `GRUPP`.
+- För att hitta Fältets fasta ytor har miljöchattens ritare fått ett tillägg, `fasta(cb)` i `js/bana/falt_ritare.js`. Det ändrar ingenting i hur banan ritas.
+- Sten och puts på Fältets stenras är ljusa, och ett ljust märke syntes inte där. Därför blandas putsens mörkare rutor in på sten, och märkena ritas lite ljusare på sten, puts och tegel (`LJUS`).
+- Känd brist: ett skott strax över en takås träffar husets osynliga form men ingen riktig yta. Då blir det damm i luften och inget märke.
+- Provat i datorn: 62 ritanrop med märken mot 61 utan, från samma plats. Inte mätt på telefon.
 
 ## Färgtonen
 

@@ -1,7 +1,61 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3b)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 3b – skottmärken, snällare ork och ett rättat besked
+
+**Inte utlagd än.** Koden är sparad i `main` 25 december 2026. Den läggs på provlänken när den byggda sidan är provad, och då skrivs det in här.
+Här ligger svaret på kommentar 42 (skottmärken) och två små ändringar efter provversion 3. Vinden (41) och skärpan i kikarsiktet kommer i nästa provversion.
+
+### FUNGERAR (provat här, i dator)
+- **Skottmärken (kommentar 42).** En kula som träffar en husvägg, en mur, ett tak, en stolpe, en trädstam, en låda, en tunna eller ett vrak lämnar ett märke.
+  Märket sitter på den riktiga ytan, inte på den osynliga lådan som spelet räknar träffar mot, och dammet flyttas dit också.
+  Sten och puts får en mörk grop med ljus kant, trä ett hål med flisor, tunn plåt ett hål och tjockt järn en buckla.
+  Marken, löv, glas och soldater får inget märke. Fiendens kulor lämnar samma märken som spelarens
+  (provat: 14 skott från en soldat som siktar fel gav 4 märken i väggen bakom spelaren, 2 träffade delar som inte får märke, och 8 gick i marken eller förbi huset).
+  De 96 senaste märkena ligger kvar, sedan försvinner det äldsta. Alla märken ritas i ett enda ritanrop.
+- **Provat på Fältet:** 27 skott i ett rutnät över en fasad gav 26 märken (ett skott gick i en glasruta). Alla sitter på väggens yta,
+  i medel 5 cm och som mest 26 cm från platsen där spelet räknade träffen. Tak, plåt, trädstam, mur, stenras och grindstolpe ger rätt sorts märke.
+- **Provat i byn:** 30 sorters saker. Hus, lada, stall, kyrka, murar, ruiner, lådor, tunnor, vrak, brunn och gravkors får rätt sorts märke.
+- **Snällare ork.** Det går att springa i 15 sekunder (förut 12). Orken kommer tillbaka på 10 sekunder när man går (förut 20), på drygt 6 när man står still
+  och på 5 när man står på knä eller ligger still. Man kan springa igen vid 20 procent (förut 30).
+  Den som flyr i en minut kommer nu 182 meter (3,0 m/s i snitt) i stället för 153 meter (2,6 m/s).
+- **Rättat: beskedet låg över rutan "Gyro av"** en kort stund när spelet startade med telefonen upprätt.
+- **Namnet på utgåvan** är "Spela ensam · provversion 3b". Står det något annat har telefonen kvar den gamla sidan: ladda om.
+- **Hela provrundan på utvecklingssidan är grön:** 19 scener i byn, 10 scener på Fältet och i Spela ensam, startsidan stående och liggande (27 av 27 var),
+  fem dueller och banbyten mellan två fönster, skottmärkena på båda banorna, orken och avbrottsprovet (31 av 31). Inga fel i konsolen. 18 provsviter i koden, 0 fel.
+- Den byggda sidan är inte provad än.
+
+### FUNGERAR INTE eller är svagt
+- **Märkena är små på håll,** som i verkligheten (5–9 cm). På åtta meter syns de som små prickar. Storleken går att ändra i menyn.
+- **Ett skott strax över takåsen** träffar husets osynliga låda men ingen riktig yta. Då kommer dammet i luften som förut, och inget märke.
+- **Kärran i byn får inget märke.** Dess riktiga yta ligger längre från träfflådan än sökningen når. Staket, grindar och kyrkans väggar gick inte att träffa i provet, så de är inte provade.
+- **Märkena finns bara hos den som ser träffen.** De skickas inte mellan telefonerna i duellen, och de försvinner när banan laddas om.
+- **Det som stod under provversion 3 gäller fortfarande:** många trianglar nära soldater i byn, enkla fingrar, och den privata sidan hos Claude är inte uppdaterad.
+
+### INTE TESTAT
+- **Ingenting av det nya på en riktig telefon:** hur märkena syns på telefonens skärm, om de kostar bildflyt (i datorn ett ritanrop till) och hur orken känns.
+- **Orkens tal är inte Fredriks.** Talen i provversion 3 var mina, efter samordnarens tolkning av kommentar 39. Talen här är samordnarens och mina,
+  valda så att en minuts flykt ger minst 3,0 m/s. Fredrik har inte sagt några tal. De går att ändra i menyn under Rörelse.
+- Den öppna mötesplatsen och reservvägen för förbindelsen går inte att nå härifrån (som förut).
+
+### Väntar på Fredriks ja, används i provversionen
+- **Bilden med skottmärkena** (`texturer/marken/skotthal_a_1024.webp`) är ljud- och effektchattens egen. Fredrik har inte sett den.
+
+### Inställningar som är nya eller ändrade
+| Inställning (i menyn) | Värde nu | Går att ställa |
+|---|---|---|
+| Förbättringar → 6. Skottmärken i väggar, murar, trä och plåt | På | På eller Av |
+| Förbättringar → 6. Skottmärkenas storlek | 1,0 × | 0,5–1,6 |
+| Förbättringar → 6. Högsta antal skottmärken (gäller nästa gång spelet startas) | 96 st | 24–192 |
+| Rörelse → Ork: så länge går det att springa | 15 s (förut 12) | 4–40 |
+| Rörelse → Ork: tid att hämta sig helt (gående) | 10 s (förut 20) | 5–60 |
+| Rörelse → Ork som krävs för att springa igen | 20 % (förut 30) | 5–90 |
+
+I koden, inte i menyn: orken kommer tillbaka 1,6 gånger så fort stående still och 2 gånger så fort på knä eller liggande still (`VILA_STILLA`, `VILA_LAGT` i `js/spelare.js`).
+Märkenas sorter och vilken yta som får vilket märke står i `js/skottmarken.js` (`MARKREGLER`, `BYGGDELAR`, `GRUPP`).
+
 
 ## Provversion 3 – nya soldater och små ändringar efter telefonprovet
 
@@ -45,7 +99,7 @@ de nya soldaterna, de nya figurerna på knapparna och att länken öppnar "Spela
 ### INTE TESTAT
 - **Ingenting av det nya på en riktig telefon:** bildflytet med fyra soldater i tre nivåer, hur orken känns, om stegen nu är lagom
   och om figurerna på knapparna är tydliga i solljus.
-- Orkens tre tal (12 s, 20 s, 30 %) är satta efter Fredriks ord, inte efter spelkänsla. De går att ändra i menyn under Rörelse.
+- Orkens tre tal (12 s, 20 s, 30 %) var mina, efter samordnarens tolkning av kommentar 39. Fredrik har inte sagt några tal. De är ändrade i provversion 3b, se ovan.
 - Den öppna mötesplatsen och reservvägen för förbindelsen går inte att nå härifrån (som förut).
 
 ### Väntar (samordnarens ordning i nattplanen 25 december)

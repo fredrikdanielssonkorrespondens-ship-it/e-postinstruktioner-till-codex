@@ -1,0 +1,13 @@
+{
+ "forklaring": "Fiendens kulor lämnar samma skottmärken som spelarens: en soldat står i gatan rakt framför en fasad och skjuter i 40 sekunder mot spelaren, som står framför väggen. Fiendens träffsäkerhet är satt till noll, så alla skott går förbi och ska ge märken i väggen.",
+ "fraga": "&nat=1&vag=lokal&bana=falt&ensam=uppvarmning",
+ "w": 844,
+ "h": 390,
+ "steg": [
+  {
+   "namn": "fiendens_kulor",
+   "gor": "G.I.ododlig = true; G.I.fiendeTraff = 0; const K = G.varld.K, hojd = G.varld.mark.hojd, L = G.ensam.L, s = L.alla[1], P = G.spelare.P; L.fas = 'prov'; for (const q of L.alla) if (q !== s) { q.x = 50; q.z = -90; q.y = hojd(50, -90); q.eldForbud = true; q.larm = false; q.order = null; } const hus = K.former.find(f => f.namn === 'stenhus:huskropp' && Math.abs(f.x + 18) < 1 && f.z > 90); if (!hus) return { fel: 'hittade inte huset' }; const px = hus.x - 2, pz = hus.z - hus.bz - 1.2; s.order = null; s.x = px + 0.8; s.z = hus.z - hus.bz - 8.2; s.y = hojd(s.x, s.z); s.stallning = 'sta'; s.eldForbud = false; G.R.stanna(); G.R.sattStallning('sta'); G.stall(px, pz, Math.atan2(s.x - px, -(s.z - pz)), 0); s.inr.v = 0; s.inr.varnat = false; s.inr.sag = false; s.skott = 0; s.forstaSkott = true; s.nastaSkott = 1.2; s.halsa = 100; G.soldater.larma(s, { x: px, y: hojd(px, pz), z: pz }); const M = G.marken, fore = { lagda: M.lagda, sokta: M.sokta }; G.stega(2400, 1 / 60); return { soldat: [s.x, s.z].map(v => +v.toFixed(1)), spelare: [px, pz].map(v => +v.toFixed(1)), friSkottlinje: K.fritt(s.x, s.y + 1.43, s.z, px, hojd(px, pz) + 1.0, pz, 'kula'), skott: s.skott, spelarensHalsa: Math.round(P.halsa ?? -1), nyaMarken: M.lagda - fore.lagda, sokningar: M.sokta - fore.sokta, senaste: M.senaste && { yta: M.senaste.yta, grupp: M.senaste.grupp } };",
+   "bild": "fiendens_marken"
+  }
+ ]
+}

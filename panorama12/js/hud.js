@@ -44,7 +44,7 @@ export function skapaHud(o) {
   }
   // ---- besked ----
   let beskedT = 0; const bEl = $('besked');
-  function besked(text, tid = 2.4) { bEl.textContent = text; bEl.classList.add('syns'); beskedT = tid; laggBesked(); }
+  function besked(text, tid = 2.4) { bEl.textContent = text; bEl.classList.add('syns'); beskedT = tid; laggBesked(); beskedLagt = 0.05; }      // mäts om strax: precis vid start har rutorna till höger inte fått alla sina rader än
   // Med telefonen upprätt läggs beskedet under både kartan och rutorna till höger, hur många rader de än har. Liggande gäller stilen.
   let beskedLagt = 0;
   function laggBesked() {

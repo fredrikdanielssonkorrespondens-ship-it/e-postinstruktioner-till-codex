@@ -12,7 +12,7 @@ const LUTNING = { sta: [-1.25, 1.3], kna: [-1.1, 1.3], ligg: [-0.3, 0.75] }, STE
 // på knä mindre, och liggande är geväret helt stilla. Kulsprutan är mycket skakig stående, lite bättre på knä och bra liggande.
 const SVAJ = { sta: 2.3, kna: 1.35, ligg: 0 };                    // gevär: långsamt svaj när man står stilla
 const SKAK = { sta: 2.4, kna: 1.0, ligg: 0 };                     // gevär: snabb skakning
-const VILA_STILLA = 1.6;                                         // orken kommer så här många gånger fortare tillbaka när man står, sitter eller ligger still
+const VILA_STILLA = 1.6, VILA_LAGT = 2;                          // orken kommer så här många gånger fortare tillbaka när man står still (1,6) och när man sitter på knä eller ligger still (2)
 const KSP_SVAJ = { sta: 5.5, kna: 3.0, ligg: 0.4 };               // kulspruta: långsamt svaj
 const KSP_SKAK = { sta: 7.0, kna: 3.5, ligg: 0.6 };               // kulspruta: snabb skakning
 const SVAJ_KRYPER = 0.42;                                         // svaj medan man kryper (ligger man still är det noll)
@@ -70,7 +70,7 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
     // --- orken (stapeln på skärmen): språng tär på den, allt annat ger tillbaka, och fortast går det i stillhet ---
     // När orken är slut går det inte att springa. Det går först igen när den har hämtat sig till I.orkTillbaka procent.
     // (P.trott här ovanför är pulsen efter ett språng: den gör siktet oroligt och går över fortare. Den syns inte på skärmen.)
-    if (st === 'sta' && R.S.vaxel === 4 && P.fartNu > (I.gaFart + I.maxFart) / 2) P.ork = Math.max(0, P.ork - dt / I.orkSprangTid); else P.ork = Math.min(1, P.ork + dt / I.orkVilaTid * (P.fartNu < 0.2 ? VILA_STILLA : 1));
+    if (st === 'sta' && R.S.vaxel === 4 && P.fartNu > (I.gaFart + I.maxFart) / 2) P.ork = Math.max(0, P.ork - dt / I.orkSprangTid); else P.ork = Math.min(1, P.ork + dt / I.orkVilaTid * (P.fartNu < 0.2 ? (st === 'sta' ? VILA_STILLA : VILA_LAGT) : 1));
     if (!P.orkSlut && P.ork <= 0) { P.orkSlut = true; vid('ork-slut'); } else if (P.orkSlut && P.ork >= I.orkTillbaka / 100) { P.orkSlut = false; vid('ork-ater'); }
     R.S.utanOrk = P.orkSlut; if (P.orkSlut && st === 'sta' && R.S.vaxel === 4) R.S.vaxel = 3;
     if (P.hallerAndan) { P.luft -= dt / Math.max(0.5, I.hallAndanTid); if (P.luft <= 0) { P.luft = 0; P.hallerAndan = false; P.andfadd = 1; vid('andas-ut'); } } else { P.luft = Math.min(1, P.luft + dt / (I.hallAndanTid * 1.4)); P.andfadd = Math.max(0, P.andfadd - dt / 2.5); }

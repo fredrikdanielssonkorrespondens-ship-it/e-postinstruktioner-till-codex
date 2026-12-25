@@ -25,12 +25,13 @@ ok(BYGGDELAR.every(b => b.v[0] < b.v[1] && (!b.u || b.u[0] < b.u[1])), 'varje ba
 // ---- Byns material (js/hus.js) ----
 const BY = { 'vagg:vit-puts': 'puts', 'vagg:gul-sten': 'sten+ton', 'vagg:gra-sten': 'sten', 'vagg:tegel': 'tegel', 'tak:tegelpannor': 'tegel', 'tak:skiffer': 'sten', 'tak:halm': 'inget', kalksten: 'sten+ton', sten: 'sten', sockel: 'sten',
   tegel: 'tegel', betong: 'puts', omfattning: 'puts', vit: 'puts', dorr: 'tra:u', planka: 'tra:u', lucka_bla: 'tra:u', lucka_rod: 'tra:u', port: 'tra:v', bjalke: 'tra:v', tra: 'tra:v', karm: 'tra:upp', takfot: 'tra:upp',
-  jarn: 'plat', stal: 'plat', rost: 'plat', tunna: 'plat', nockplat: 'plat', band: 'plat', massing: 'plat', vrak: 'plat', glas: 'inget', mork: 'inget', kol: 'inget', svart: 'inget', sack: 'inget' };
+  jarn: 'jarn', stal: 'jarn', rost: 'plat', tunna: 'plat', nockplat: 'plat', zinkranna: 'plat', band: 'jarn', massing: 'jarn', vrak: 'jarn', pansar: 'jarn', glas: 'inget', mork: 'inget', kol: 'inget', svart: 'inget', sack: 'inget' };
 for (const [namn, vantat] of Object.entries(BY)) ok(g(namn) === vantat, `byn: ${namn} ska ge ${vantat} (gav ${g(namn)})`);
 ok(g('') === 'räknas inte' && g('okant_material') === 'räknas inte' && g('rod') === 'räknas inte', 'en yta utan känt namn räknas inte: då blir det som förut, utan märke');
 ok(markeFor('tak:halm').fx === 'sack' && markeFor('glas').fx === null, 'halm ger ljust damm, glas ändrar inte dammet');
 // ---- dammet stämmer med märket ----
 ok(markeFor('N44_stenmur').fx === 'sten' && markeFor('vagg:tegel').fx === 'tak' && markeFor('dorr').fx === 'tra' && markeFor('jarn').fx === 'metall' && markeFor('vagg:vit-puts').fx === 'sten', 'sten och puts ger stendamm, tegel rött damm, trä flisor, plåt gnistor');
+ok(markeFor('tunna').grupp === 'plat' && markeFor('vrak').grupp === 'jarn' && markeFor('vrak').fx === 'metall', 'tunn plåt får hål, tjockt gods får en buckla, båda ger gnistor');
 ok(MARKREGLER.every(([m, v]) => m instanceof RegExp && (v === 'band' || (v && 'grupp' in v && 'fx' in v))), 'varje regel har ett mönster och ett svar');
 ok(['sten', 'tra', 'metall', 'tak'].every(m => MARKBARA.has(m)) && !MARKBARA.has('jord') && !MARKBARA.has('lov') && !MARKBARA.has('kropp') && !MARKBARA.has('sack'), 'jord, löv, sandsäckar och kroppar får inga märken');
 ok(SOKNING.bakom > 0.3 && SOKNING.fram >= 3 && SOKNING.fram <= 6, 'sökningen når förbi takfoten och in till taket, men inte genom hela huset');

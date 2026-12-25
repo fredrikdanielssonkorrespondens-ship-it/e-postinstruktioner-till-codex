@@ -78,9 +78,10 @@ const stadaAllt = () => { for (const m of alla) { try { m.kill('SIGKILL'); } cat
     a = await tills(A, l => /når inte mötesplatsen/.test(l.vag.text), 30);
     ok(a, 'värden står inte kvar och väntar i onödan: hen ser att mötesplatsen inte svarar', (await las(A)).vag.text);
     // mötesplatsen kommer tillbaka
-    await motePa(); await B.click('#natigen');
+    // Sidan försöker också själv, om och om igen. Hinner den hitta tillbaka innan provet trycker är knappen redan borta, och det är lika rätt.
+    await motePa(); const tryckte = await B.click('#natigen', { timeout: 4000 }).then(() => true, () => false);
     par = null; for (let i = 0; i < 100 && !par; i++) { await vanta(500); const x = await las(A), y = await las(B); if (x.ansluten && y.ansluten) par = [x, y]; }
-    ok(par, 'mötesplatsen kommer tillbaka och gästen trycker Försök igen: de hittar varandra'); s = await start();
+    ok(par, 'mötesplatsen kommer tillbaka och gästen trycker Försök igen: de hittar varandra', tryckte ? 'gästen tryckte' : 'sidan hittade tillbaka själv innan trycket'); s = await start();
     ok(s.status === 'Motspelaren är ansluten.' && !s.knappar && !s.hjalpSyns, 'startsidan säger att motspelaren är ansluten, och rådet och knapparna är borta', s.status);
     await igang(B); par = await ihop(15); ok(par && par[0].poang.jag === poang && par[1].poang.mot === poang, 'ställningen ' + poang + '–0 är kvar hos båda', await stallning());
   }
