@@ -105,6 +105,7 @@ Går den inte att nå (som i molnet) ger det ett fel i webbläsarens logg. Sätt
 ## Spela ensam (`ensamstart.js` och scenerna `ensam_*`)
 
 - `node ensamstart.js <utmapp>` trycker på riktigt på startsidans knappar: Spela ensam, uppdrag, svårighet, Starta och tillbaka till duellen. `P12_STORLEK=393x852` kör samma prov med telefonen upprätt.
+- `node tidigt_tryck.js <utmapp>` trycker på samma knappar MEDAN sidan laddar, med långsamt nät (vid ungefär 20 % laddat): "Spela mot en annan", "Spela ensam" direkt efter, och ett banval. Det vaktar felet där förbindelsen öppnades innan banan fanns, så att startsidan fastnade i fel läge. `P12_FART=<byte per sekund>` ändrar nätets fart. Samma värden för den byggda sidan som ovan.
   På utvecklingssidan körs det utan nyckel. Med `P12_NYCKEL` räknar provet med den byggda sidan.
 - `scener/ensam_uppvarmning.json`: soldaterna står kvar när de inte ser något, upptäcker den som syns, hör skott, och ser inte den som ligger i vetet.
 - `scener/ensam_regel.json`: den dolda regeln. Mäter tiden till första träffen för den som står still, springer, eller skjuter och tar skydd.

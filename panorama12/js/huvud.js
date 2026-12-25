@@ -52,7 +52,7 @@ if (vakt) vakt.framme();                          // tas bort igen när sidan g�
 const kval = { ...(KVALITET[I.kvalitet] || KVALITET.mellan) };
 if (vakt && vakt.steg >= 1) kval.banbilder = 0.5; if (vakt && vakt.steg >= 2) kval.banfarg = 0.5;
 let lage = 'start', redo = false, villStarta = false, t = 0, forraMs = 0, skalning = 1, lada = null, wake = null;
-let varld, spelare, vapen, granater, fx, marken = null, soldater, scen, P, oversikt, siktbild, vridTot = 0, sving = skapaKastsving(), kastLas = 0, kastTips = 0, svingStor = false, aktivAxel = 'sida', axelT = 0, forraRa = [0, 0], dodT = -1, natspel = null;
+let varld, spelare, vapen, granater, fx, marken = null, soldater, scen, P, oversikt, siktbild, vridTot = 0, sving = skapaKastsving(), kastLas = 0, kastTips = 0, svingStor = false, aktivAxel = 'sida', axelT = 0, forraRa = [0, 0], dodT = -1, natspel = null, byggd = false;
 
 const hud = skapaHud({ vid: handling });
 let renderer;
@@ -117,6 +117,7 @@ async function bygg() {
   soldater = skapaSoldater(THREE, { scen, K: varld.K, spelare, gltf: soldat, gevar: kar98k, kulspruta: nastet, fx, ljud, vid: soldatHandelse, fiender: !NAT.pa && BY }); granater.kopplaSoldater(soldater);
   { const fm = await fagelfiler; if (fm && fm.every(Boolean)) faglar = skapaFaglar(THREE, { scen, K: varld.K, modeller: { kraka: fm[0], hona: fm[1], tupp: fm[2] }, bana: BANA, pa: !!I.faglarPa, vid: fagelHandelse });
     if (faglar && faglar.antal) { const skott = ljud.S.skott; ljud.S.skott = function (namn, pos, forst) { if (pos) faglar.small(pos.x, pos.z, 'skott'); return skott.call(this, namn, pos, forst); }; } }      // andras skott skrämmer också
+  byggd = true;                           // härifrån finns världen, spelaren, vapnet och soldaterna: valjDuell får öppna förbindelsen själv
   if (NAT.pa && !ENSAM) oppnaNat();       // duell: inga datorstyrda fiender, motspelaren är en soldat som styrs över nätet
   const kart = varld.karta || { vagar: VAGAR, platser: [{ namn: 'Gården', x: GARD.x, z: GARD.z - 14, omrade: 'a' }, { namn: 'Byn', x: 26, z: -4, omrade: 'a' }], omraden: { a: { x0: -KANT, x1: KANT, z0: -KANT, z1: KANT + 4 }, t: TESTBANA } };
   oversikt = skapaOversikt($('karta'), { former: varld.K.former, vagar: kart.vagar, platser: kart.platser, mal: () => uppdrag.kvar(), omraden: kart.omraden });
@@ -407,9 +408,11 @@ function valjEnsam(scenario, niva) {
   if (byt && ensam) ensam.sluta(); visaLage();
 }
 // Tillbaka till duellen (och då direkt vidare till inbjudan), eller bara inbjudan.
+// Trycker man innan banan är byggd finns ingen värld att öppna förbindelsen i. Då byts bara läget här, och förbindelsen öppnas när banan är klar (se byggd ovan).
+// Inbjudan går att skicka direkt ändå: rummet i länken bestäms när sidan öppnas, inte när förbindelsen öppnas.
 function valjDuell() {
   sparaSpelval(null);
-  if (ENSAM) { if (ensam) ensam.sluta(); ENSAM = null; visaSlut(null); try { history.replaceState(null, '', ensamlank(null)); } catch (e) { /* som ovan */ } oppnaNat(); bytBana(P.omrade); visaLage(); }
+  if (ENSAM) { if (ensam) ensam.sluta(); ENSAM = null; visaSlut(null); try { history.replaceState(null, '', ensamlank(null)); } catch (e) { /* som ovan */ } if (byggd) { oppnaNat(); bytBana(P.omrade); } visaLage(); }
   bjudIn();
 }
 if (!BY) $('menyBana').hidden = true;           // testbanan hör till byn
