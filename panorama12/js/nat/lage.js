@@ -6,7 +6,7 @@
 // Mottagaren ritar motspelaren en liten stund efter verkligheten (eftersläpningen) och glider mellan två lägen som redan
 // har kommit fram. Då syns varken hack eller hopp när ett meddelande dröjer eller försvinner.
 
-export const PROTOKOLL = 2;                      // höjs när meddelandena ändras, så att två olika versioner inte spelar ihop
+export const PROTOKOLL = 3;                      // höjs när meddelandena ändras, så att två olika versioner inte spelar ihop
 export const NATVAL = {
   takt: 20,            // lägen per sekund som skickas
   pingTid: 0.5,        // sekunder mellan mätningarna av fördröjning

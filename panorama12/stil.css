@@ -62,6 +62,9 @@ button { font: inherit; color: inherit; touch-action: none; cursor: pointer; }
 #nathjalp { color: var(--ljus); } #natlage { margin: 0; font-size: 15px; } #natdetalj { margin: 0; font: 12px/1.45 ui-monospace, Menlo, monospace; color: var(--dov); white-space: pre-wrap; }
 #natinfo.rapport { white-space: pre-wrap; font: 11px/1.35 ui-monospace, Menlo, monospace; user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
 #natrapporttext { user-select: text; -webkit-user-select: text; width: 100%; font: 11px/1.35 ui-monospace, Menlo, monospace; background: #101612; color: var(--ljus); border: 1px solid var(--kant); border-radius: 10px; padding: 8px; }
+#banval { display: grid; grid-template-columns: auto 1fr 1fr; gap: 6px 8px; align-items: center; } #banval .banord { font-size: 13px; opacity: 0.8; } #banval p { grid-column: 1 / -1; opacity: 0.85; }
+#banval button { min-height: 40px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; font-weight: 600; }
+#banval button.vald { background: var(--gul); border-color: var(--gul); color: #1b1d14; }
 #natruta { display: grid; gap: 8px; } #natruta p { margin: 0; font-size: 13px; line-height: 1.35; } #natstatus { color: var(--gul); min-height: 1.35em; }
 #fps { position: absolute; top: calc(var(--st) + 50px); left: 50%; transform: translateX(-50%); font: 11px/1.2 ui-monospace, Menlo, monospace; background: rgba(0, 0, 0, 0.5); padding: 2px 6px; border-radius: 6px; white-space: pre; }
 #mitt { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; opacity: 0.55; transition: opacity 0.12s; background:
@@ -141,7 +144,7 @@ h2 { margin: 0; font-size: 21px; text-wrap: balance; } .ingress { margin: 0; col
 }
 @media (orientation: portrait) { #knapparH { grid-template-columns: var(--k) auto; grid-template-areas: "andas sikta" "ladda granat" "eld eld"; justify-items: center; } }
 @media (max-height: 420px) { .startruta { gap: 6px; padding-bottom: 0; } h1 { font-size: 30px; } #introscen { height: 34vh; } .introruta { gap: 5px; } #introtext { font-size: 19px; } .menyruta { gap: 6px; } .primar, .andra, .menyruta button { min-height: 42px; padding: 7px 14px; }
-  #start, #intro, #meny { place-items: start center; } .menyruta > #menyHuvud { grid-template-columns: 1fr 1fr; } #menyHuvud h2, #menyHuvud .fot, #menyHuvud .primar { grid-column: 1 / -1; } }
+  #start, #intro, #meny { place-items: start center; } #banval button { min-height: 36px; } #banrad { display: none; } .menyruta > #menyHuvud { grid-template-columns: 1fr 1fr; } #menyHuvud h2, #menyHuvud .fot, #menyHuvud .primar { grid-column: 1 / -1; } }
 @media (prefers-reduced-motion: reduce) { .hand, .hand .finger, .hand .ring, #introtelefon i { animation-duration: 4s; } }
 
 #ammo { padding: 0 8px; margin-right: -8px; border-radius: 9px; border: 1px solid var(--kant); touch-action: none; }

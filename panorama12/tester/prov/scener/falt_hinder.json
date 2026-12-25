@@ -1,0 +1,50 @@
+{
+ "fraga": "&bana=falt",
+ "w": 1300,
+ "h": 700,
+ "steg": [
+  {
+   "namn": "start",
+   "gor": "G.I.ododlig = true; return { bana: G.BANA, info: G.varld.info };",
+   "kor": 3
+  },
+  {
+   "namn": "slumpvandring: ingen gång inne i ett hinder",
+   "gor": "const K = G.varld.K, hojd = G.varld.mark.hojd, F = K.former.filter(f => f.ga), inne = (x, z, fot, h) => { for (const f of F) { if (f.y1 <= fot + 0.34 || f.y0 >= fot + h) continue; const dx = x - f.x, dz = z - f.z; if (f.typ === 'cyl') { if (Math.hypot(dx, dz) < f.r - 0.02) return f; } else if (Math.abs(dx * f.c - dz * f.s) < f.bx - 0.02 && Math.abs(dx * f.s + dz * f.c) < f.bz - 0.02) return f; } return null; }; let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; const fel = []; let steg = 0, starter = 0, forsok = 0; while (starter < 1500 && forsok++ < 200000) { const f = F[Math.floor(r() * F.length)]; let x = f.x + (r() - 0.5) * 9, z = f.z + (r() - 0.5) * 9; const h = [1.8, 1.25, 0.55][Math.floor(r() * 3)]; if (K.blockerad(x, z, 0.32, hojd(x, z) + 0.31, hojd(x, z) + h)) continue; starter++; let v = r() * 6.283; for (let i = 0; i < 120; i++) { if (r() < 0.06) v += (r() - 0.5) * 2.5; const L = r() < 0.5 ? 0.18 : 0.05, p = K.flytta(x, z, x + Math.cos(v) * L, z + Math.sin(v) * L, 0.32, hojd(x, z), h); x = p.x; z = p.z; steg++; const g = i % 3 ? null : inne(x, z, hojd(x, z), h); if (g) { fel.push(g.namn + ' ' + x.toFixed(1) + ',' + z.toFixed(1)); break; } } } return { hinder: F.length, starter, steg, fel: fel.length, exempel: [...new Set(fel)].slice(0, 12) };"
+  },
+  {
+   "namn": "gångvägar från södra starten till alla platser",
+   "gor": "const K = G.varld.K, hojd = G.varld.mark.hojd, g = G.varld.plats.grans, C = 0.5, nx = Math.floor((g.x1 - g.x0) / C) + 1, nz = Math.floor((g.z1 - g.z0) / C) + 1, fri = new Uint8Array(nx * nz); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = g.x0 + i * C, z = g.z0 + j * C, y = hojd(x, z); fri[j * nx + i] = K.blockerad(x, z, 0.32, y + 0.31, y + 1.8) ? 0 : 1; } const cell = p => Math.round((p.z - g.z0) / C) * nx + Math.round((p.x - g.x0) / C), D = G.varld.duell, a = cell(D.start.vard), avst = new Int32Array(nx * nz).fill(-1); let ko = [a]; avst[a] = 0; while (ko.length) { const ny = []; for (const c of ko) { const i = c % nx, j = (c - i) / nx; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const I = i + di, J = j + dj; if (I < 0 || J < 0 || I >= nx || J >= nz) continue; const n = J * nx + I; if (!fri[n] || avst[n] >= 0) continue; avst[n] = avst[c] + 1; ny.push(n); } } ko = ny; } let fria = 0, nadda = 0; for (let n = 0; n < fri.length; n++) { fria += fri[n]; if (avst[n] >= 0) nadda++; } const P = D.platser.map(p => ({ id: p.id, namn: p.namn, fri: !!fri[cell(p)], gangvag_m: avst[cell(p)] < 0 ? null : Math.round(avst[cell(p)] * C) })); const A = D.start.vard, B = D.start.gast, ser = K.fritt(A.x, hojd(A.x, A.z) + 1.6, A.z, B.x, hojd(B.x, B.z) + 1.6, B.z, 'sikt'); return { rutor: fri.length, fria, andelNadd: +(nadda / fria).toFixed(3), platser: P, utanVag: P.filter(p => p.gangvag_m === null).map(p => p.id), startAvstand_m: Math.round(Math.hypot(A.x - B.x, A.z - B.z)), startplatsernaSerVarandra: ser };"
+  },
+  {
+   "namn": "ovan_sodra_byn",
+   "gor": "const k = G.kamera, v = G.varld; G.kor(2); window.sparat = { barn: k.children.map(c => c.visible), dis: v.scen.fog, p: k.position.clone(), q: k.quaternion.clone() }; k.children.forEach(c => c.visible = false); v.scen.fog = null; v.visaFormer(true); k.up.set(0, 0, -1); k.position.set(-8, 46, 86); k.lookAt(-8, 0, 86); k.updateMatrixWorld(true); v.falt.uppdatera(k, true); v.ljus.folj(k.position); G.renderer.render(v.scen, k); G.renderer.render(v.scen, k);",
+   "bild": "ovan_sodra_byn",
+   "ra": true
+  },
+  {
+   "gor": "const k = G.kamera, v = G.varld, s = window.sparat; k.children.forEach((c, i) => c.visible = s.barn[i]); v.scen.fog = s.dis; v.visaFormer(false); k.up.set(0, 1, 0); k.position.copy(s.p); k.quaternion.copy(s.q);",
+   "kor": 2
+  },
+  {
+   "namn": "ovan_norra_byn",
+   "gor": "const k = G.kamera, v = G.varld; G.kor(2); window.sparat = { barn: k.children.map(c => c.visible), dis: v.scen.fog, p: k.position.clone(), q: k.quaternion.clone() }; k.children.forEach(c => c.visible = false); v.scen.fog = null; v.visaFormer(true); k.up.set(0, 0, -1); k.position.set(10, 46, -86); k.lookAt(10, 0, -86); k.updateMatrixWorld(true); v.falt.uppdatera(k, true); v.ljus.folj(k.position); G.renderer.render(v.scen, k); G.renderer.render(v.scen, k);",
+   "bild": "ovan_norra_byn",
+   "ra": true
+  },
+  {
+   "gor": "const k = G.kamera, v = G.varld, s = window.sparat; k.children.forEach((c, i) => c.visible = s.barn[i]); v.scen.fog = s.dis; v.visaFormer(false); k.up.set(0, 1, 0); k.position.copy(s.p); k.quaternion.copy(s.q);",
+   "kor": 2
+  },
+  {
+   "namn": "ovan_bron",
+   "gor": "const k = G.kamera, v = G.varld; G.kor(2); window.sparat = { barn: k.children.map(c => c.visible), dis: v.scen.fog, p: k.position.clone(), q: k.quaternion.clone() }; k.children.forEach(c => c.visible = false); v.scen.fog = null; v.visaFormer(true); k.up.set(0, 0, -1); k.position.set(-12, 40, -22); k.lookAt(-12, 0, -22); k.updateMatrixWorld(true); v.falt.uppdatera(k, true); v.ljus.folj(k.position); G.renderer.render(v.scen, k); G.renderer.render(v.scen, k);",
+   "bild": "ovan_bron",
+   "ra": true
+  },
+  {
+   "gor": "const k = G.kamera, v = G.varld, s = window.sparat; k.children.forEach((c, i) => c.visible = s.barn[i]); v.scen.fog = s.dis; v.visaFormer(false); k.up.set(0, 1, 0); k.position.copy(s.p); k.quaternion.copy(s.q);",
+   "kor": 2
+  }
+ ]
+}

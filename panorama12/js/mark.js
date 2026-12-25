@@ -41,7 +41,12 @@ function urNat(n, x, z) {
   return fx + fz <= 1 ? h00 + (h10 - h00) * fx + (h01 - h00) * fz : h11 + (h01 - h11) * (1 - fx) + (h10 - h11) * (1 - fz);
 }
 const inom = (n, x, z) => x >= n.x0 && x <= n.x1 && z >= n.z0 && z <= n.z1;
+// En annan bana än byn lägger in sin egen mark här: { hojd, underlag, stegunderlag } (se banmark.js). Då gäller den för allt
+// som frågar efter markens höjd och underlag: spelare, soldater, granater och effekter. null = byns mark igen.
+let egen = null;
+export function sattMark(m) { egen = m || null; }
 export function hojd(x, z) {
+  if (egen) return egen.hojd(x, z);
   if (inom(NAT.inre, x, z)) return urNat(NAT.inre, x, z);
   if (inom(NAT.test, x, z)) return urNat(NAT.test, x, z);
   return raHojd(x, z);
@@ -52,12 +57,14 @@ export function normal(x, z, ut = { x: 0, y: 1, z: 0 }) {
 }
 // Underlag för ljud, steg och träffeffekter.
 export function underlag(x, z) {
+  if (egen) return egen.underlag(x, z);
   if (x > 240) return (Math.abs(x - TESTBANA.x) < 3.2) ? 'grus' : 'jord';
   for (const p of PLANER) if (Math.hypot(x - p.x, z - p.z) < p.radie) return 'grus';
   return avstandTillVag(x, z).d < 0 ? 'grus' : 'jord';
 }
 // Underlaget för stegljud: grus på vägar och planer, jord under häckar och där marken är grävd, annars gräs.
 export function stegunderlag(x, z) {
+  if (egen) return egen.stegunderlag(x, z);
   if (underlag(x, z) === 'grus') return 'grus'; if (x > 240) return 'gras';
   return tillHack(x, z) < 2.2 || gravt(x, z).k > 0.5 ? 'jord' : 'gras';
 }

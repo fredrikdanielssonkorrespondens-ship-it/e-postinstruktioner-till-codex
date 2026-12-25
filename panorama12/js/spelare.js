@@ -10,14 +10,16 @@ export const OGA = { sta: 1.66, kna: 1.06, ligg: 0.33 }, KROPP = { sta: 1.8, kna
 const LUTNING = { sta: [-1.25, 1.3], kna: [-1.1, 1.3], ligg: [-0.3, 0.75] }, STEGLANGD = { sta: 0.74, kna: 0.5, ligg: 0.3 };
 const SVAJ = { sta: 2.3, kna: 1.35, ligg: 0.42 };                 // tusendelar (mrad) när man står stilla och siktar
 
-export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}) {
-  const P = { x: START.x, z: START.z, y: hojd(START.x, START.z), oga: OGA.sta, stod: false, stodNamn: '', halsa: 100, lever: true, fas: 0, fartNu: 0, omrade: 'a', bas: null, luft: 1, hallerAndan: false, andfadd: 0, svajX: 0, svajY: 0, svajFaktor: 1,
+// plats (frivilligt): { start: { x, z, riktning }, grans: { x0, x1, z0, z1 } } för en annan bana än byn (se banvarld.js).
+export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats = null) {
+  const HEM = plats ? plats.start : START, GRANS = plats ? plats.grans : { x0: -KANT, x1: KANT, z0: -KANT, z1: KANT + 3 };
+  const P = { x: HEM.x, z: HEM.z, y: hojd(HEM.x, HEM.z), oga: OGA.sta, stod: false, stodNamn: '', halsa: 100, lever: true, fas: 0, fartNu: 0, omrade: 'a', bas: null, luft: 1, hallerAndan: false, andfadd: 0, svajX: 0, svajY: 0, svajFaktor: 1,
     rekylP: 0, rekylY: 0, skak: 0, trott: 0, senastTraff: -99, fram: new THREE.Vector3(), tid: 0, kanResa: true, vapenSkala: 1, sikt: 0 };
   const rk = { p: 0, y: 0, vp: 0, vy: 0 }, tmp = new THREE.Vector3();
   let fovBas = 60;
   function synfalt() { const a = kamera.aspect, v = 2 * Math.atan(Math.tan(47.5 * Math.PI / 180) / a) * 180 / Math.PI; fovBas = Math.max(46, Math.min(68, v)); return fovBas; }
   function tillOmrade(namn) {
-    P.omrade = namn; const s = namn === 't' ? TESTBANA : P.bas || START; P.x = s.x; P.z = s.z; P.y = hojd(P.x, P.z); R.stanna(); R.sattStallning('sta'); R.S.v = 0; R.S.vs = 0; blick.sattRiktning(s.riktning || 0, 0); P.oga = OGA.sta; P.halsa = 100; P.lever = true; P.luft = 1; vid('omrade', namn);
+    P.omrade = namn; const s = namn === 't' ? TESTBANA : P.bas || HEM; P.x = s.x; P.z = s.z; P.y = hojd(P.x, P.z); R.stanna(); R.sattStallning('sta'); R.S.v = 0; R.S.vs = 0; blick.sattRiktning(s.riktning || 0, 0); P.oga = OGA.sta; P.halsa = 100; P.lever = true; P.luft = 1; vid('omrade', namn);
   }
   // Byt ställning. Uppåt bara om det finns plats.
   function stallning(ny) {
@@ -40,7 +42,7 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}) {
     if (P.lever) { dx = (sy * S.v + cy * S.vs) * dt; dz = (-cy * S.v + sy * S.vs) * dt; }
     if (dx || dz) {
       const r = K.flytta(P.x, P.z, P.x + dx, P.z + dz, I.spelarRadie, P.y, KROPP[st]); let nx = r.x, nz = r.z;
-      if (P.omrade === 't') { nx = Math.max(TESTBANA.x0 + 4, Math.min(TESTBANA.x1 - 4, nx)); nz = Math.max(TESTBANA.z0 + 4, Math.min(TESTBANA.z1 - 4, nz)); } else { nx = Math.max(-KANT, Math.min(KANT, nx)); nz = Math.max(-KANT, Math.min(KANT + 3, nz)); }
+      if (P.omrade === 't') { nx = Math.max(TESTBANA.x0 + 4, Math.min(TESTBANA.x1 - 4, nx)); nz = Math.max(TESTBANA.z0 + 4, Math.min(TESTBANA.z1 - 4, nz)); } else { nx = Math.max(GRANS.x0, Math.min(GRANS.x1, nx)); nz = Math.max(GRANS.z0, Math.min(GRANS.z1, nz)); }
       const gick = Math.hypot(nx - P.x, nz - P.z); P.fartNu = gick / dt; P.x = nx; P.z = nz;
       const f0 = Math.floor(P.fas * 2); P.fas += gick / STEGLANGD[st]; if (Math.floor(P.fas * 2) !== f0) vid('steg', { stallning: st, underlag: stegunderlag(P.x, P.z), fart: P.fartNu, sprint: st === 'sta' && R.S.vaxel === 4 });
       if (r.stott && gick < Math.hypot(dx, dz) * 0.25 && Math.abs(S.v) > 1) { R.S.v *= 0.6; }

@@ -29,7 +29,8 @@ export function lokalVag({ rum }) {
   const V = grund('lokal'), kanal = new BroadcastChannel('p12-nat-' + rum), jag = Math.random().toString(36).slice(2); let andra = null, takt = null;
   kanal.onmessage = e => {
     const m = e.data; if (!m || m.fran === jag) return;
-    if (m.hej) { if (!andra) { andra = m.fran; V.satt('ansluten', '', 'samma apparat'); } if (!m.svar) kanal.postMessage({ fran: jag, hej: 1, svar: 1 }); return; }
+    // Svaret skickas först: annars hinner det första beskedet (hälsningen med version och bana) fram innan den andra sidan vet vem som skickar, och kastas.
+    if (m.hej) { if (!m.svar) kanal.postMessage({ fran: jag, hej: 1, svar: 1 }); if (!andra) { andra = m.fran; V.satt('ansluten', '', 'samma apparat'); } return; }
     if (m.fran !== andra) return;
     if (m.hejda) { andra = null; V.satt('vantar', 'motspelaren stängde sidan. Väntar …'); return; }
     if (m.d) V.vid.data(m.d); else if (m.b) V.vid.besked(m.b);

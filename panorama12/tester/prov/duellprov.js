@@ -4,10 +4,13 @@
 //   peer  = fönstren kopplas ihop som två telefoner, genom en mötesplats på den egna datorn (P12_MOTESPLATS=127.0.0.1:9123)
 // NATFEL=0.08,0.04,0.05 gör förbindelsen sämre med flit: fördröjning och ojämnhet i sekunder, tapp som andel.
 // Den byggda sidan provas med P12_ADRESS=<adressen> och P12_NYCKEL=<nyckeln>. Nyckeln skrivs aldrig ut.
+// P12_BANA=falt spelar matchen på Fältet i stället för i byn. P12_BANBYTE=1 provar bara att en gäst med fel bana byter till värdens.
+// P12_BANVAL=1 provar bara knapparna för banval på värdens startsida (tar också bilder av startsidan, stående och liggande).
 // Riktiga telefoner och mobilnät provas inte här.
 const { chromium } = require('playwright'); const fs = require('fs');
 const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index.html';
 const ut = process.argv[2] || 'ut', sort = process.argv[3] || 'lokal', FEL = process.env.NATFEL || '', MOTE = process.env.P12_MOTESPLATS || '127.0.0.1:9123';
+const BANA = process.env.P12_BANA || 'by', BANBYTE = !!process.env.P12_BANBYTE, BANVAL = !!process.env.P12_BANVAL, PX = x => BANA === 'falt' ? x - 1 : x;      // fältet: provsträckan är södra bygatan, z = 86
 const NYCKEL = process.env.P12_NYCKEL || '', skriv = console.log; console.log = (...a) => skriv(...a.map(x => NYCKEL && typeof x === 'string' ? x.split(NYCKEL).join('<nyckel>') : x));
 const vanta = ms => new Promise(r => setTimeout(r, ms)), SLO = FEL ? 700 : 350;      // så länge väntar provet på att ett meddelande ska hinna fram
 (async () => {
@@ -15,8 +18,38 @@ const vanta = ms => new Promise(r => setTimeout(r, ms)), SLO = FEL ? 700 : 350; 
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-features=WebRtcHideLocalIpsWithMdns'] });
   const direkt = sort !== 'lokal', sam = await b.newContext({ viewport: { width: 393, height: 739 }, deviceScaleFactor: 1 }), samB = direkt ? await b.newContext({ viewport: { width: 393, height: 739 }, deviceScaleFactor: 1 }) : sam;
   const logg = [], ny = async (namn, adress, s = namn === 'B' ? samB : sam) => { const p = await s.newPage(); p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/GPU stall|GL Driver|WebGL: INVALID|Automatic fallback|favicon/.test(t)) logg.push(namn + ' ' + m.type() + ': ' + t.slice(0, 260)); }); p.on('pageerror', e => logg.push(namn + ' SIDFEL: ' + String(e.stack || e).slice(0, 400))); await p.goto(adress); await p.waitForFunction('window.__p12', null, { timeout: 120000 }); return p; };
-  const fraga = '?prov&nat=1' + (direkt ? '&natserver=' + MOTE : '&vag=lokal') + (FEL ? '&natfel=' + FEL : '');
-  const A = await ny('A', ADRESS + fraga + (NYCKEL ? '#' + NYCKEL : '')), lank = await A.evaluate(() => window.__p12.natspel.lank()), B = await ny('B', lank + (direkt ? '' : '&gast=1'));
+  const fraga = '?prov&nat=1' + (direkt ? '&natserver=' + MOTE : '&vag=lokal') + (FEL ? '&natfel=' + FEL : '') + (BANA !== 'by' ? '&bana=' + BANA : '');
+  const A = await ny('A', ADRESS + fraga + (NYCKEL ? '#' + NYCKEL : '')), lank = await A.evaluate(() => window.__p12.natspel.lank());
+  ok((await A.evaluate(() => window.__p12.BANA)) === BANA && (BANA === 'by') === !/bana=/.test(lank.split('#')[1] || ''), 'värden står på banan ' + BANA + ', och inbjudan bär med sig banan');
+  if (BANVAL) {
+    const lasStart = () => A.evaluate(() => { const G = window.__p12, v = document.getElementById('banval'), k = [...v.querySelectorAll('button')]; return { bana: G.BANA, syns: !v.hidden && v.getBoundingClientRect().height > 20, vald: k.filter(x => x.classList.contains('vald')).map(x => x.textContent).join(), rad: document.getElementById('banrad').textContent, info: document.getElementById('natinfo').textContent, lank: G.natspel.lank(), nyckelForst: !location.hash.includes('&') || !/^#(rum|bana|gast|mellan)=/.test(location.hash) }; });
+    const rum = l => (/rum=([a-z0-9]+)/.exec(l) || [])[1] || '', byt = async namn => { await A.click(`#banval button[data-bana="${namn}"]`); for (let i = 0; i < 400; i++) { await vanta(250); const b = await A.evaluate(() => window.__p12 && window.__p12.BANA).catch(() => null); if (b === namn) return true; } return false; };
+    let s = await lasStart(); const rum0 = rum(s.lank);
+    ok(s.bana === BANA && s.syns && s.vald === (BANA === 'falt' ? 'Fältet' : 'Byn'), 'värdens startsida visar banvalet, med rätt bana markerad', s.vald + ' | ' + s.rad);
+    await A.screenshot({ path: `${ut}/banval_1_staende.png` }); await A.setViewportSize({ width: 844, height: 390 }); await vanta(300); await A.screenshot({ path: `${ut}/banval_1_liggande.png` }); await A.setViewportSize({ width: 393, height: 739 });
+    const andra = BANA === 'falt' ? 'by' : 'falt'; ok(await byt(andra), 'ett tryck på den andra banan laddar om sidan med den banan', andra); await A.waitForFunction('window.__p12', null, { timeout: 120000 }); s = await lasStart();
+    ok(s.bana === andra && s.vald === (andra === 'falt' ? 'Fältet' : 'Byn') && rum(s.lank) === rum0 && rum0 !== '' && /bana=falt/.test(s.lank) === (andra === 'falt') && s.nyckelForst, 'rummet är detsamma, inbjudan bär med sig den nya banan, och nyckeln står kvar först i länken', s.vald + ' | samma rum: ' + (rum(s.lank) === rum0));
+    await A.screenshot({ path: `${ut}/banval_2_staende.png` });
+    ok(await byt(BANA), 'och det går att byta tillbaka', BANA); await A.waitForFunction('window.__p12', null, { timeout: 120000 }); s = await lasStart();
+    ok(s.bana === BANA && rum(s.lank) === rum0 && /bana=falt/.test(s.lank) === (BANA === 'falt'), 'tillbaka på första banan, med samma rum');
+    console.log(logg.length ? 'LOGG:\n' + [...new Set(logg)].slice(0, 30).join('\n') : 'inga fel i konsolen'); console.log(fel ? fel + ' fel' : 'ALLT GICK BRA'); await b.close(); process.exit(fel ? 1 : 0);
+  }
+  if (BANBYTE) {
+    // Gästen öppnar en inbjudan utan banans namn, som om värden hade bytt bana efter att länken skickades. Sidan ska byta av sig själv.
+    const ren = s => s.split('&').filter(d => d && !/^bana=/.test(d)).join('&'), [fore, efter = ''] = lank.split('#'), [sida, q = ''] = fore.split('?'), gammal = sida + (ren(q) ? '?' + ren(q) : '') + '#' + ren(efter) + (direkt ? '' : '&gast=1');
+    const B = await ny('B', gammal), forst = await B.evaluate(() => window.__p12.BANA).catch(() => 'byter redan');      // genom mötesplatsen går bytet så fort att sidan redan kan vara på väg
+    ok(forst === 'by' || forst === 'byter redan', 'gästen öppnar en gammal inbjudan och hamnar först i byn', forst);
+    await B.evaluate(() => window.__p12.starta()).catch(() => {}); await A.evaluate(() => window.__p12.starta());
+    const stega = p => p.evaluate(() => { const G = window.__p12; if (window.__takt) return; window.__takt = setInterval(() => G.stega(2, 1 / 60), 16); }).catch(() => {});
+    await stega(A); await stega(B); let bytt = false, rad = '';
+    for (let i = 0; i < 300 && !bytt; i++) { await vanta(200); const l = await B.evaluate(() => window.__p12 ? { bana: window.__p12.BANA, rad: document.getElementById('natinfo').textContent } : null).catch(() => null); if (l && l.bana === 'by' && /byter bana/.test(l.rad)) rad = l.rad; bytt = !!l && l.bana === BANA; }
+    ok(bytt, 'gästens sida byter av sig själv till värdens bana', rad || 'inget besked hann läsas');
+    await B.waitForFunction('window.__p12', null, { timeout: 120000 }); await B.evaluate(() => window.__p12.starta()); await stega(B);
+    let hop = null; for (let i = 0; i < 150 && !hop; i++) { await vanta(200); hop = await B.evaluate(() => { const N = window.__p12.natspel; return N.ansluten && !N.banfel ? { rum: !!N.vag, text: N.duelltext() } : null; }).catch(() => null); }
+    ok(!!hop && await A.evaluate(() => window.__p12.natspel.ansluten), 'och sedan hittar de varandra på samma bana', hop ? hop.text : 'ingen förbindelse');
+    console.log(logg.length ? 'LOGG:\n' + [...new Set(logg)].slice(0, 30).join('\n') : 'inga fel i konsolen'); console.log(fel ? fel + ' fel' : 'ALLT GICK BRA'); await b.close(); process.exit(fel ? 1 : 0);
+  }
+  const B = await ny('B', lank + (direkt ? '' : '&gast=1'));
   // Knappen "Bjud in motspelare" på startsidan. Telefonens delningsruta finns inte i provet, så länken ska hamna i urklipp.
   await sam.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {}); await A.bringToFront(); await A.click('#bjudin'); await vanta(500);
   const inb = await A.evaluate(async () => ({ text: document.getElementById('natinfo').textContent, samma: (await navigator.clipboard.readText().catch(() => '')) === window.__p12.natspel.lank() }));
@@ -33,7 +66,7 @@ const vanta = ms => new Promise(r => setTimeout(r, ms)), SLO = FEL ? 700 : 350; 
   const bild = async (p, namn) => { await p.evaluate(() => window.__p12.kor(1, 1 / 60)); await p.screenshot({ path: `${ut}/${namn}.png` }); };
   const tills = async (p, vad, sek, steg = 100) => { const t0 = Date.now(); for (;;) { const l = await las(p); if (vad(l)) return l; if (Date.now() - t0 > sek * 1000) return null; await vanta(steg); } };
   // Ställ spelaren på en plats, vänd mot en punkt.
-  const stall = (p, x, z, motX, motZ) => p.evaluate(([x, z, mx, mz]) => { const G = window.__p12; G.R.S.vaxel = 0; G.R.sattStallning('sta'); G.stall(x, z, Math.atan2(mx - x, -(mz - z)), 0); }, [x, z, motX, motZ]);
+  const stall = (p, x0, z0, motX0, motZ0) => p.evaluate(([x, z, mx, mz]) => { const G = window.__p12; G.R.S.vaxel = 0; G.R.sattStallning('sta'); G.stall(x, z, Math.atan2(mx - x, -(mz - z)), 0); }, BANA === 'falt' ? [x0 - 1, 86, motX0 - 1, 86] : [x0, z0, motX0, motZ0]);
   // Sikta på en kroppsdel hos motspelarens soldat och skjut ett skott. Ger vad kulan skulle träffa enligt spelets egen träffräkning, före skottet.
   const sikta = (p, del, fel = 0) => p.evaluate(([del, fel]) => { const G = window.__p12, s = G.natspel.soldat, T = G.THREE, k = new T.Vector3(); G.kamera.getWorldPosition(k);
     const m = del === 'huvud' ? s.tp.hk.clone() : del === 'ben' ? s.tp.knaH.clone().lerp(s.tp.fotH, 0.3) : s.tp.hals.clone().lerp(s.tp.backen, 0.5); m.y += fel; const d = m.sub(k);
@@ -115,7 +148,7 @@ const vanta = ms => new Promise(r => setTimeout(r, ms)), SLO = FEL ? 700 : 350; 
   // B står nära A (inom skuggornas räckvidd) och en hel bild ritas. Sedan flyttar B 46 m bort, och bara siktets bild ritas.
   await stall(A, -8, -24, 5, -24); await stall(B, 5, -24, -8, -24); await A.evaluate(() => { window.__p12.vapen.T.sikta = true; });
   // Medan motspelaren är skyddad blinkar hen, och då ritas hen inte alls varannan stund: vänta tills skyddet har gått ut.
-  const framme = x => l => l.mot && Math.abs(l.mot.x - x) < 0.5 && l.soldat.syns && !l.soldat.skyddad;
+  const framme = x => l => l.mot && Math.abs(l.mot.x - PX(x)) < 0.5 && l.soldat.syns && !l.soldat.skyddad;
   await tills(A, framme(5), 8); await vanta(1300); await A.evaluate(() => window.__p12.kor(1, 1 / 60));
   await stall(B, 38, -24, -8, -24); const borta = await tills(A, framme(38), 8); await vanta(300);
   const sb = await A.evaluate(() => { const G = window.__p12, T = G.THREE, s = G.natspel.soldat; let kropp = null; s.rot.traverse(o => { if (o.isSkinnedMesh) kropp = o; });
@@ -123,6 +156,28 @@ const vanta = ms => new Promise(r => setTimeout(r, ms)), SLO = FEL ? 700 : 350; 
     return { ritad, led: sk.bones[i].name, syns: s.rot.visible, skyddad: !!s.skyddad, fel: Math.hypot(e[i * 16 + 12] - m[12], e[i * 16 + 13] - m[13], e[i * 16 + 14] - m[14]) }; });
   ok(sb.ritad && sb.fel < 0.01, 'siktets bild ritar motspelarens kropp där hen står nu, direkt efter en förflyttning', `ritad ${sb.ritad}, kroppen ${sb.fel.toFixed(2)} m fel (${sb.led}), syns ${sb.syns}, skyddad ${sb.skyddad}, framme ${!!borta}`);
   await A.evaluate(() => { window.__p12.vapen.T.sikta = false; });
+  // ---------- 11. bara på Fältet: ett långt skott genom kikarsiktet, tvärs över banan ----------
+  if (BANA === 'falt') {
+    const LA = [-17, 72], LB = [-3, -82], langt = Math.hypot(LA[0] - LB[0], LA[1] - LB[1]), rakt = (p, a, m) => p.evaluate(([x, z, mx, mz]) => { const G = window.__p12; G.R.S.vaxel = 0; G.R.sattStallning('sta'); G.stall(x, z, Math.atan2(mx - x, -(mz - z)), 0); }, [...a, ...m]);
+    await A.evaluate(() => window.__p12.valjVapen('enfield')); await rakt(A, LA, LB); await rakt(B, LB, LA);
+    const dar = await tills(A, l => l.mot && Math.hypot(l.mot.x - LB[0], l.mot.z - LB[1]) < 0.6 && l.soldat.syns && !l.soldat.skyddad && !l.d.mot.skydd, 10); await vanta(1500);
+    const fore = (await las(B)).jag.halsa; await sikta(A, 'kropp'); await vanta(1200); await sikta(A, 'kropp'); await vanta(200);
+    // Mäts i det som ritas, inte i hinderkartan: strålar från ögat till sex höjder på motspelaren, mot allt som syns i bilden (vete, löv, hus, mark).
+    const syn = await A.evaluate(() => { const G = window.__p12, T = G.THREE, s = G.natspel.soldat, k = new T.Vector3(), d = new T.Vector3(), rc = new T.Raycaster(), lista = []; G.kamera.getWorldPosition(k);
+      G.varld.scen.traverse(x => { if (!x.isMesh || !x.visible || (x.isInstancedMesh && !x.count)) return; for (let f = x; f; f = f.parent) if (!f.visible || f === G.kamera || f === s.rot) return;
+        if (x.isInstancedMesh) x.boundingSphere = null; if (!x.geometry.boundingSphere) x.geometry.computeBoundingSphere(); if (x.geometry.boundingSphere.radius > 400 && x.material && x.material.side === T.BackSide) return; lista.push(x); });
+      const fot = s.rot.position, skymd = []; let fria = 0; for (const h of [0.3, 0.6, 0.9, 1.2, 1.45, 1.65]) { d.set(fot.x, fot.y + h, fot.z).sub(k); const l = d.length(); rc.set(k, d.normalize()); rc.near = 1.2; rc.far = l - 0.4; const t = rc.intersectObjects(lista, false); if (t.length) skymd.push(h + ' m: ' + (t[0].object.name || '?').slice(0, 20)); else fria++; }
+      return { fria, skymd, zoom: G.I.enfieldZoom, syns: s.rot.visible, ritad: G.vapen.ritaSiktbild(), vapen: G.vapen.id }; });
+    await A.evaluate(() => { window.__p12.spelare.P.utanSvaj = true; }); await vanta(250); await sikta(A, 'kropp'); await vanta(250); await bild(A, '11_A_langt_hall_i_siktet'); await A.evaluate(() => { window.__p12.spelare.P.utanSvaj = false; }); await vanta(300);
+    ok(!!dar && syn.fria >= 5 && syn.syns && syn.vapen === 'enfield', `på ${langt.toFixed(0)} m håll syns motspelaren i kikarsiktet (mätt i bilden: minst 5 av 6 höjder på kroppen fria)`, JSON.stringify(syn));
+    // Stående svajar siktet ±0,4 m på det här avståndet. Provet gör som en spelare: håller andan och skjuter sedan.
+    const svaj = () => A.evaluate(() => { const P = window.__p12.spelare.P; return +(Math.hypot(P.svajX, P.svajY) * 1000).toFixed(2); }), utan = await svaj();
+    await A.evaluate(() => window.__p12.handling('andas', true)); await vanta(350); const med = await svaj();
+    const sl = await skjutPa(A, 'kropp'); await vanta(SLO + 700); const efter = await las(B), al = await las(A);
+    await A.evaluate(() => window.__p12.handling('andas', false));
+    ok(sl === 'sköt' && efter.jag.halsa < fore, `ett skott på ${langt.toFixed(0)} m genom kikarsiktet träffar, stående med andan hållen`, sl + ', B hade ' + fore + ' och har ' + efter.jag.halsa + ', svaj ' + utan + ' → ' + med + ' tusendelar | ' + JSON.stringify(al.rakna.besked.slice(-1)));
+    await A.evaluate(() => { const G = window.__p12; G.vapen.T.sikta = false; G.valjVapen('garand'); });
+  }
   console.log(logg.length ? 'LOGG:\n' + [...new Set(logg)].slice(0, 30).join('\n') : 'inga fel i konsolen'); console.log(fel ? fel + ' fel' : 'ALLT GICK BRA');
   await b.close(); process.exit(fel ? 1 : 0);
 })();

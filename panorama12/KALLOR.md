@@ -72,6 +72,27 @@ Flera ljud är hopsatta av mer än en källa.
 | `bakgrund_vind_a`, `bakgrund_strid_a` | Vind och strid långt borta | Eget | Studion | Egen |
 | `bakgrund_faglar_b` | Fåglar | "Ambient Bird Sounds", opengameart.org/content/ambient-bird-sounds, och "Bird chirping sounds", opengameart.org/content/bird-chirping-sounds | isaiah658 och syncopika | CC0 |
 
+## Banan Fältet (`banor/falt`)
+Banan är byggd av miljöchatten och godkänd av Fredrik den 25 december. Uppgifterna om källor och licenser nedan kommer från
+miljöchattens leverans (`LAS_MIG.md` i varje mapp där). **Jag har inte själv kontrollerat dem mot utgivarnas sidor.**
+Enligt leveransen får allt i fältet ligga öppet. Mappen `skogsbryn` i leveransen får inte det, och den är inte med här.
+
+| Del | Fil i spelet | Kommer ifrån | Licens |
+|---|---|---|---|
+| Träd, buskar, häckar och fruktträd: grenar och kronform | `banor/falt/trad/` | Trädgeneratorn EZ-Tree, paketet `@dgreenheck/ez-tree` 1.1.0. Nivåer, lövklasar och platta bilder gjorda av miljöchatten | MIT (Daniel Greenheck, 2024). **Licenstexten måste följa med:** `banor/falt/LICENSER.txt`, och `LICENSER.txt` bredvid den utlagda sidan |
+| Trädens bark | `banor/falt/bilder/N44_bark_*` | EZ-Tree-paketets ekbark. Paketet anger Poly Haven `bark_brown_02` | CC0 |
+| Trädens löv | `banor/falt/bilder/N44_lovtrad_*` | EZ-Tree-paketets lövbilder | MIT, samma text som ovan |
+| Murad gråsten (hus och murar) | `banor/falt/bilder/N44_stenmur_*` | Poly Haven `castle_wall_slates`, ur studions bibliotek | CC0 |
+| Tak av skiffer | `banor/falt/bilder/N44_tak_*` | Poly Haven `roof_slates_02`, ur studions bibliotek, omfärgat | CC0 |
+| Byggdelar: huggen sten, puts, trä, fönster, plåt | `banor/falt/bilder/N44_byggdelar_*` | Eget arbete, plus trä ur Poly Haven `medieval_wood` och sten ur `castle_wall_slates`. Tegel ur ambientCG `Bricks059` eller `Bricks075A` (leveransen anger inte vilken) | Eget arbete och CC0 |
+| Mark: äng, väg och grus | `banor/falt/bilder/N44_mark_*` | Poly Haven `brown_mud`, ambientCG `Gravel022` och `Grass004`, ur studions bibliotek. Normal och råhet är uträknade ur färgbilden | CC0 |
+| Stenras | `banor/falt/stenras/`, `banor/falt/bilder/N44_rassten_*` | Poly Haven `rock_moss_set_02` av Kless Gyzen. Gruset: ambientCG `Gravel022` | CC0 |
+| Hus, ruin, uthus, murar, grindar, bro och trummor (formerna) | `banor/falt/gatubit/`, `banor/falt/falt/` | Byggda av miljöchatten för studion | Din |
+| Vete, grästuvor och blommor | `banor/falt/bilder/N44_vete_*`, `N44_grastuva_*` | Ritade av miljöchatten för studion | Din |
+| Banans uppställning, höjder och hinder | `banor/falt/falt_*.json` | Miljöchattens ritning, packad med `verktyg/packa_bana.py` | Din |
+| Koden som ställer ut banan | `js/bana/falt_ritare.js`, `js/bana/falt_hojd.js` | Miljöchattens kod, **oförändrad kopia** | Din |
+| Mjukt himmelsljus | `js/bana/ljus.js`, `banor/falt/falt_himmel.bin` | Studions byggmetod (`bygg-krigsbana`), **oförändrad kopia**. Filen är uträknad med `verktyg/baka_himmel.sh` | Din |
+
 ## Vad som inte kom med
 - **Frontlinje-soldaten (Elias)** och de detaljerade soldaterna: filerna var för stora för mig att hämta. Fienden är därför den enklare tyska soldaten.
 - **Detaljerade gevär och bypaket** ur biblioteket: gick inte att nå härifrån.

@@ -6,6 +6,8 @@
 // Duellsidan läggs bredvid spelet (mappen duell) och har samma nyckel. Därför rörs adress.json aldrig av ett bygge med --nat.
 //
 // Alla modeller, bilder och ljud läggs i ett låst paket (se js/paket.js), eftersom några saknar licensbevis och webbplatsen är öppen.
+// Varje bana i mappen banor får ett eget paket (bana_<namn>.bin), som sidan hämtar först när banan ska spelas. Banornas licenstexter
+// läggs öppet bredvid sidan i LICENSER.txt: de ska följa med materialet.
 // Nyckeln läses ur länken i ../adress.json. Finns den inte skapas en ny. Filen adress.json sparas aldrig i arkivet.
 // Kräver esbuild:  npm install   i den här mappen.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, rmSync } from 'node:fs';
@@ -20,8 +22,9 @@ const rot = join(dirname(fileURLToPath(import.meta.url)), '..');
 if (flaggor.some(f => f !== '--nat')) { console.error('Okänd flagga: ' + flaggor.join(' ')); process.exit(1); }
 if (!ut) { console.error('Ange en utmapp.'); process.exit(1); }
 const TYPER = { '.glb': 'model/gltf-binary', '.json': 'application/json', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
+const BANTYPER = { ...TYPER, '.jpg': 'image/jpeg', '.bin': 'application/octet-stream' };          // det en bana består av (se verktyg/packa_bana.py)
 const alla = m => readdirSync(join(rot, m), { withFileTypes: true }).flatMap(d => d.isDirectory() ? alla(join(m, d.name)) : [join(m, d.name)]);
-const las = namn => ({ namn: namn.split(sep).join('/'), typ: TYPER[extname(namn)], data: new Uint8Array(readFileSync(join(rot, namn))) });
+const las = namn => ({ namn: namn.split(sep).join('/'), typ: BANTYPER[extname(namn)], data: new Uint8Array(readFileSync(join(rot, namn))) });
 const en = (t, a, b) => { if (t.split(a).length !== 2) throw new Error('Hittade inte exakt en gång: ' + a.slice(0, 80)); return t.replace(a, () => b); };
 const marke = d => createHash('sha256').update(d).digest('hex').slice(0, 10);
 
@@ -36,6 +39,13 @@ if (adress && !NAT) writeFileSync(adressfil, JSON.stringify({ lank: new URL(adre
 const filer = ['modeller', 'texturer', 'ljud'].flatMap(alla).filter(n => TYPER[extname(n)] && !n.endsWith('.glb.json')).sort().map(las);
 const start = await packa([las('bilder/titel.webp')], nyckel), paket = await packa(filer, nyckel);
 if ((await oppna(paket, nyckel)).size !== filer.length) throw new Error('Paketet gick inte att öppna igen.');
+const banor = {}, licenser = [];
+for (const d of existsSync(join(rot, 'banor')) ? readdirSync(join(rot, 'banor'), { withFileTypes: true }).filter(d => d.isDirectory()) : []) {
+  const f = alla(join('banor', d.name)).filter(n => BANTYPER[extname(n)] && !n.endsWith('packat.json')).sort().map(las), p = await packa(f, nyckel);
+  if ((await oppna(p, nyckel)).size !== f.length) throw new Error('Banans paket gick inte att öppna igen: ' + d.name);
+  const lic = join(rot, 'banor', d.name, 'LICENSER.txt'); if (!existsSync(lic)) throw new Error('Banan ' + d.name + ' saknar LICENSER.txt. Kör verktyg/packa_bana.py.');
+  licenser.push('BANAN ' + d.name.toUpperCase() + '\n\n' + readFileSync(lic, 'utf8').trim()); banor[d.name] = { data: p, antal: f.length };
+}
 
 // ---- koden ----
 const gemensamt = { bundle: true, format: 'iife', minify: true, charset: 'utf8', target: ['safari15.4', 'chrome100'], write: false, logLevel: 'error' };
@@ -46,7 +56,7 @@ const css = async f => (await build({ entryPoints: [join(rot, f)], minify: true,
 let stil = await css('stil.css') + await css('js/delat/gyrobox.css'); stil = en(stil, /url\("?bilder\/titel\.webp"?\)/.exec(stil)[0], 'var(--titel,linear-gradient(#2b3226,#12160f))');
 
 // ---- sidan ----
-const P12FILER = { start: ['start.bin?v=' + marke(start), start.length], paket: ['paket.bin?v=' + marke(paket), paket.length] };
+const P12FILER = { start: ['start.bin?v=' + marke(start), start.length], paket: ['paket.bin?v=' + marke(paket), paket.length], banor: Object.fromEntries(Object.entries(banor).map(([n, b]) => [n, ['bana_' + n + '.bin?v=' + marke(b.data), b.data.length]])) };
 let sida = readFileSync(join(rot, 'index.html'), 'utf8');
 sida = en(sida, /<meta name="claude:search"[^>]*>/.exec(sida)[0], '<meta name="robots" content="noindex, nofollow">\n<meta name="referrer" content="no-referrer">\n<link rel="apple-touch-icon" href="ikon.png">\n<link data-gyrobox>');
 sida = en(sida, '<link rel="stylesheet" href="stil.css">', '<style>' + stil + '</style>');
@@ -54,5 +64,7 @@ sida = en(sida, '<script type="module" src="js/huvud.js"></script>', '<script>va
 
 if (existsSync(ut)) rmSync(ut, { recursive: true }); mkdirSync(ut, { recursive: true });
 writeFileSync(join(ut, 'index.html'), sida); writeFileSync(join(ut, 'spel.js'), spel); writeFileSync(join(ut, 'start.bin'), start); writeFileSync(join(ut, 'paket.bin'), paket); writeFileSync(join(ut, 'ikon.png'), readFileSync(join(rot, 'bilder/ikon.png')));
+for (const [n, b] of Object.entries(banor)) writeFileSync(join(ut, 'bana_' + n + '.bin'), b.data);
+if (licenser.length) writeFileSync(join(ut, 'LICENSER.txt'), 'Licenser för banornas material i Normandie Panorama 12\n\n' + licenser.join('\n\n') + '\n');
 const kb = n => Math.round(n / 1024) + ' kB';
-console.log(`${filer.length} filer i paketet, ${kb(paket.length)} | titelbild ${kb(start.length)} | kod ${kb(spel.length)} | sida ${kb(sida.length)} | nätprov: ${NAT ? 'JA' : 'nej'} | nyckel: ${ny ? 'ny' : 'samma som förut'}${adress && !NAT ? ' | länken står i ' + relative(process.cwd(), adressfil) : NAT ? ' | adress.json är orörd' : ''}`);
+console.log(`${filer.length} filer i paketet, ${kb(paket.length)}${Object.entries(banor).map(([n, b]) => ` | bana ${n}: ${b.antal} filer, ${kb(b.data.length)}`).join('')} | titelbild ${kb(start.length)} | kod ${kb(spel.length)} | sida ${kb(sida.length)} | nätprov: ${NAT ? 'JA' : 'nej'} | nyckel: ${ny ? 'ny' : 'samma som förut'}${adress && !NAT ? ' | länken står i ' + relative(process.cwd(), adressfil) : NAT ? ' | adress.json är orörd' : ''}`);

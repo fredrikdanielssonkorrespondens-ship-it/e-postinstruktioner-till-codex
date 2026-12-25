@@ -31,6 +31,8 @@ Ligger spelet på en annan adress: sätt `P12_ADRESS`, till exempel `P12_ADRESS=
 | `ovningssoldater.json` | Övningssoldaterna och deras träffytor |
 | `upprett_bilder.json` | Spelbilden med telefonen upprätt, och att inget på skärmen ligger över något annat |
 | `ljud.json` | Att alla ljudfiler avkodas i webbläsaren, och att skott, steg, krypning, granat och bakgrund spelar filer och inte reservljud |
+| `falt_bilder.json` | Banan Fältet: bilder från åtta bestämda platser, med ritanrop, trianglar och bildminne (platserna står i `GRAFIK.md`) |
+| `falt_hinder.json` | Banan Fältet: slumpvandring mot alla hinder, gångväg från södra starten till alla platser, och tre bilder uppifrån med hindrens konturer |
 
 ## Den låtsade telefonen (`gyro_kant.js`)
 | Läge | Vad det visar |
@@ -75,6 +77,14 @@ Sist kontrollerar det att siktets bild ritar motspelarens kropp där hen står.
 | `node duellprov.js <utmapp> lokal` | Två fönster i samma webbläsare. Ingen mötesplats behövs |
 | `NATFEL=0.08,0.04,0.05 node duellprov.js <utmapp> lokal` | Samma match på en förbindelse som görs dålig med flit |
 | `P12_MOTESPLATS=127.0.0.1:9123 node duellprov.js <utmapp> peer` | Den riktiga vägen mellan två telefoner (WebRTC), mot en mötesplats på den egna datorn |
+| `P12_BANA=falt node duellprov.js <utmapp> lokal` | Samma match på banan Fältet (går också med `peer`). Provsträckan är södra bygatan |
+| `P12_BANA=falt P12_BANBYTE=1 node duellprov.js <utmapp> lokal` | Bara banbytet: gästen öppnar en inbjudan utan banans namn, och sidan ska byta till värdens bana av sig själv |
+| `P12_BANVAL=1 node duellprov.js <utmapp> lokal` | Bara knapparna för banval på värdens startsida: byta bana, samma rum, rätt inbjudan, och bilder av startsidan stående och liggande |
+
+## Minnesvakten (`minnesvakt.js`)
+
+`node minnesvakt.js` öppnar banan Fältet, låtsas att sidan dör två gånger medan banan är framme och ser att banan då laddas
+med lättare ytor (först halva ytkartor, sedan också halva färgbilder). En vanlig omladdning ska inte räknas som en krasch.
 
 ## Avbrottsprovet (`avbrottsprov.js`)
 

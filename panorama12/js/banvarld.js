@@ -1,0 +1,103 @@
+// Panorama 12 – banvärld: en bana från miljöchatten (mappen banor/<namn>/) som värld i spelet.
+// Lämnar samma saker som varld.js gör för byn, så att spelare, vapen, granater, soldater och duell fungerar oförändrade.
+//
+// Filerna är packade av verktyg/packa_bana.py: modellerna har bara sin form, varje bild ligger en gång i bilder/ och ytornas
+// inställningar står i material.json. Här sätts ytorna ihop igen, på samma sätt som GLTFLoader skulle ha gjort ur de
+// ursprungliga filerna. Banan ställs ut av miljöchattens egen kod (js/bana/falt_ritare.js, oförändrad).
+import { skapaKollision } from './kollision.js';
+import { skapaHimmel, skapaLjus, skapaOmgivning } from './himmel.js';
+import { skapaBanmark } from './banmark.js';
+import { sattMark } from './mark.js';
+import { skapaFormlinjer } from './formlinjer.js';
+import { skapaFalt } from './bana/falt_ritare.js';
+import { skapaHimmelsljus, samlaFasta } from './bana/ljus.js';
+
+// Ljuset som banorna är byggda och godkända i: byggmetodens "eftermiddag". Samma sol och solriktning som i byn, men starkare
+// sol, svagare ljus från himlen (mer skillnad mellan sol och skugga) och dis som börjar på 60 m och är tät på 420 m.
+// golv: så mycket mjukt ljus som finns kvar där himlen inte syns alls (under tak och täta kronor).
+export const BANLJUS = { sol: 0xffe6bd, solStyrka: 4.4, himmel: 0xb4c8e8, mark: 0x70694a, himmelStyrka: 0.55, zenit: 0x4f86c9, horisont: 0xcdd9e4, dis: [0xc3ccd0, 60, 420], golv: [0.16, 0.15, 0.17] };
+export const BAKRUTA = 2;               // meter per ruta när himmelsljuset räknas ut (verktyg/baka_himmel.sh)
+const BILDSLAG = ['farg', 'normal', 'orm'];
+
+// Banans datafiler. Ger null om någon saknas. På sidan med egen länk hämtas banans paket först (laddare.bana).
+export async function laddaBandata(laddare, info) {
+  await laddare.bana(info.namn);
+  const m = info.mapp, n = info.namn, [bana, hojdnat, kollision, ytor, material] = await Promise.all(['_bana', '_hojd', '_kollision', '_ytor'].map(s => laddare.json(m + n + s + '.json')).concat(laddare.json(m + 'material.json')));
+  return bana && hojdnat && kollision && ytor && material ? { bana, hojdnat, kollision, ytor, material: material.material } : null;
+}
+// Varje bild hämtas en gång och delas av alla modeller. halva = sänk upplösningen på ytkartorna (låg bildkvalitet: sparar minne).
+async function laddaBilder(THREE, laddare, mapp, material, halva, halvFarg = false) {
+  const slag = new Map(), ut = new Map(); for (const rad of Object.values(material)) for (const s of BILDSLAG) if (rad[s]) slag.set(rad[s], s);
+  await Promise.all([...slag].map(async ([fil, s]) => {
+    const t = await laddare.textur(mapp + 'bilder/' + fil); t.name = fil; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = s === 'farg' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    const b = t.image, liten = s === 'farg' ? halvFarg && !/\.webp$/i.test(fil) : halva;       // genomskinliga bilder (webp) halveras aldrig: kanterna blir mörka
+    if (liten && b && b.width > 512 && typeof document !== 'undefined') { const c = document.createElement('canvas'); c.width = b.width >> 1; c.height = b.height >> 1; c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); t.image = c; }
+    t.needsUpdate = true; ut.set(fil, t);
+  }));
+  return ut;
+}
+// En yta per namn och sorts form (med eller utan hörnfärger), precis som GLTFLoader delar upp dem.
+function skapaYtor(THREE, bilder, material) {
+  const ytor = new Map();
+  return function yta(namn, geometri) {
+    const rad = material[namn]; if (!rad) return null;
+    const A = geometri.attributes, nyckel = namn + (A.color ? '|f' : '') + (A.tangent ? '|t' : '') + (A.normal ? '' : '|p'); let m = ytor.get(nyckel); if (m) return m;
+    m = new THREE.MeshStandardMaterial({ name: namn, metalness: rad.metall, roughness: rad.strav }); m.color.setRGB(rad.fargtal[0], rad.fargtal[1], rad.fargtal[2], THREE.LinearSRGBColorSpace); m.opacity = rad.fargtal[3];
+    if (rad.farg) m.map = bilder.get(rad.farg);
+    if (rad.orm) { m.roughnessMap = m.metalnessMap = bilder.get(rad.orm); if (rad.skugga) { m.aoMap = bilder.get(rad.orm); m.aoMapIntensity = rad.skugga; } }
+    if (rad.normal) { m.normalMap = bilder.get(rad.normal); m.normalScale.set(rad.normalskala, A.tangent ? rad.normalskala : -rad.normalskala); }      // utan tangenter i modellen vänds y, som i GLTFLoader
+    if (rad.blandad) { m.transparent = true; m.depthWrite = false; } else if (rad.urklipp) m.alphaTest = rad.urklipp;
+    if (rad.dubbel) m.side = THREE.DoubleSide;
+    m.vertexColors = !!A.color; m.flatShading = !A.normal; ytor.set(nyckel, m); return m;
+  };
+}
+
+// res: { data (från laddaBandata), laddare, info (raden i BANOR), himmel (false = läs inte det förräknade himmelsljuset) }
+export async function skapaBanvarld(THREE, renderer, res, kval) {
+  const { data, laddare, info } = res, { bana, hojdnat, kollision, ytor, material } = data, mapp = info.mapp;
+  const scen = new THREE.Scene(), himmel = skapaHimmel(THREE, BANLJUS); scen.add(himmel.kupol);
+  scen.fog = new THREE.Fog(...BANLJUS.dis);
+  const ljus = skapaLjus(THREE, scen, himmel, kval.namn, BANLJUS);
+  try { scen.environment = skapaOmgivning(THREE, renderer, himmel); } catch (e) { console.warn('ingen omgivningsbild', e); }
+
+  // ---------- mark och hinder ----------
+  const mark = skapaBanmark({ hojdnat, ytor }); sattMark(mark);            // från och med nu räknar hela spelet på banans mark
+  const K = skapaKollision({ hojd: mark.hojd });
+  for (const l of kollision.lador || []) K.laggLada(l);
+  for (const c of kollision.cylindrar || []) K.laggCylinder(c);
+
+  // ---------- ytor och modeller ----------
+  const bilder = await laddaBilder(THREE, laddare, mapp, material, kval.banbilder < 1, kval.banfarg < 1), yta = skapaYtor(THREE, bilder, material);
+  async function ladda(fil) {
+    const g = await laddare.glb(mapp + fil); if (!g) throw new Error('banans fil ' + fil + ' gick inte att hämta');
+    g.scene.traverse(o => { if (!o.isMesh) return; const m = yta(o.material.name, o.geometry); if (m) { o.material.dispose(); o.material = m; } }); return g;
+  }
+  const falt = await skapaFalt(THREE, { bana, ladda, skugga: ljus.R + 5 });       // bara det som står inom solskuggans ruta kastar skugga
+  const omr = { a: new THREE.Group() }; omr.a.name = 'bana-' + bana.namn; omr.a.add(falt.grupp); scen.add(omr.a);
+
+  // ---------- platser: start, omstart i duellen och kartan ----------
+  const G = bana.bana, mot = (x, z, m) => Math.atan2(m[0] - x, -(m[1] - z)), namn = info.platsnamn || {};
+  const start = n => { const s = bana.start[n]; return { x: s.x, z: s.z, riktning: mot(s.x, s.z, s.titta || [0, 0]) }; }, A = start('A'), B = start('B');
+  const platser = (bana.platser || []).map(([id, x, z]) => { const s = [A, B].find(s => Math.hypot(s.x - x, s.z - z) < 0.5); return { id, namn: namn[id] || 'på en ny plats', x, z, riktning: s ? s.riktning : mot(x, z, [0, 0]) }; });
+  const hitta = s => platser.find(p => Math.hypot(p.x - s.x, p.z - s.z) < 0.5) || { ...s, id: 'start', namn: 'vid starten' };
+
+  // ---------- mjukt himmelsljus: mörkare under kronor, vid väggfoten och i hörn ----------
+  // Byggmetodens himmelsljus (js/bana/ljus.js, oförändrad). Det räknas ut i förväg med verktyg/baka_himmel.sh och ligger i <namn>_himmel.bin,
+  // så att telefonen slipper räkna när banan laddas. Saknas filen ser banan ut som utan himmelsljus.
+  const himmelsljus = skapaHimmelsljus(THREE, { golv: BANLJUS.golv }); let anslutet = false;
+  if (res.himmel !== false) { const buf = await laddare.buffert(mapp + bana.namn + '_himmel.bin'); if (buf) { try { himmelsljus.ladda(buf); } catch (e) { console.warn('himmelsljuset gick inte att läsa', e); } } }
+  // Körs sist, när vapen och soldater finns i scenen. pa = false släcker det i bilden (kostar lika mycket: ladda om för att mäta utan).
+  function anslutHimmelsljus(pa = true) { if (!himmelsljus.klar) return false; if (pa && !anslutet) { himmelsljus.anslutScen(scen); anslutet = true; } himmelsljus.visa(pa); return anslutet; }
+  // Det som verktyget behöver för att räkna ut himmelsljuset: alla fasta saker i sin näst finaste nivå, och rutan som ska räknas.
+  function bakning() { falt.tillBakning(); scen.updateMatrixWorld(true); return { himmel: himmelsljus, fasta: samlaFasta(scen), bakval: { ...(bana.bakning || { mitt: [0, 5, 0], storlek: [G.x1 - G.x0 + 4, 14, G.z1 - G.z0 + 4] }), cell: BAKRUTA } }; }
+
+  const visaFormer = skapaFormlinjer(THREE, scen, K);
+  function uppdatera(kamPos, t, kamera) { himmel.uppdatera(t, { position: kamPos }); ljus.folj(kamPos); if (kamera) falt.uppdatera(kamera); }
+  // Före första bilden: alla modeller visas en gång och alla bilder lämnas till grafikkortet. Annars hackar det första gången man vänder sig om.
+  function forvarm(kamera) { falt.allaINiva(0); try { for (const t of bilder.values()) renderer.initTexture(t); renderer.compile(scen, kamera); } catch (e) { console.warn(e); } falt.uppdatera(kamera, true); }
+  return { scen, K, forrad: { x: 0, y: 0, z: 0, satt() {} }, himmel, ljus, natur: null, gras: null, omr, mal: [], falt, mark, bana, himmelsljus, anslutHimmelsljus, bakning, uppdatera, forvarm, bytOmrade() {}, visaFormer, get omrade() { return 'a'; },
+    plats: { start: hitta(A), grans: { x0: G.x0 + 0.6, x1: G.x1 - 0.6, z0: G.z0 + 0.6, z1: G.z1 - 0.6 } },
+    duell: { platser, start: { vard: hitta(A), gast: hitta(B) } },
+    karta: { vagar: ytor.vagar || [], platser: (info.karttext || []).map(([n, x, z]) => ({ namn: n, x, z, omrade: 'a' })), omraden: { a: { x0: G.x0 - 4, x1: G.x1 + 4, z0: G.z0 - 4, z1: G.z1 + 4 } } },
+    info: { modeller: falt.antal, former: K.former.length, bilder: bilder.size, ytor: Object.keys(material).length, get himmelsljus() { return himmelsljus.klar ? (anslutet ? 'på' : 'läst') : 'saknas'; } } };
+}

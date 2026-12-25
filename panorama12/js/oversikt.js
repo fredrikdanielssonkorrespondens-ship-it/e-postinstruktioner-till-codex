@@ -1,6 +1,9 @@
 // Panorama 12 – överblickskartan uppe till vänster: var man är och åt vilket håll kroppen pekar. Norr är alltid uppåt.
 // Ritas av samma osynliga former som kollisionen använder, så att kartan alltid stämmer med banan. Tryck på kartan för att se allt.
-const PXM = 4, FARG = { 'häckvall': '#3f7a35', mur: '#d9d2bf', 'murände': '#d9d2bf', grindstolpe: '#d9d2bf', grind: '#b98a56', staket: '#b98a56', 'sandsäckar': '#d8bd7c', bostadshus: '#c46a4c', lada: '#c46a4c', stall: '#c46a4c', provhus: '#c46a4c', 'träd': '#5fa04c', 'häckträd': '#5fa04c', buske: '#5fa04c', brunn: '#d9d2bf', 'kärra': '#b98a56', 'lådor': '#b98a56', 'skärmtak': '#b98a56', hus: '#c46a4c', kyrka: '#d8785a', kyrktorn: '#e89a7c', ruin: '#9a7a68', vrak: '#2c2a28', 'höstack': '#cbb25c', hinder: '#8a6a52', tunna: '#7d8558',  stenblock: '#a9a9a0' };
+const PXM = 4, FARG = { 'häckvall': '#3f7a35', mur: '#d9d2bf', 'murände': '#d9d2bf', grindstolpe: '#d9d2bf', grind: '#b98a56', staket: '#b98a56', 'sandsäckar': '#d8bd7c', bostadshus: '#c46a4c', lada: '#c46a4c', stall: '#c46a4c', provhus: '#c46a4c', 'träd': '#5fa04c', 'häckträd': '#5fa04c', buske: '#5fa04c', brunn: '#d9d2bf', 'kärra': '#b98a56', 'lådor': '#b98a56', 'skärmtak': '#b98a56', hus: '#c46a4c', kyrka: '#d8785a', kyrktorn: '#e89a7c', ruin: '#9a7a68', vrak: '#2c2a28', 'höstack': '#cbb25c', hinder: '#8a6a52', tunna: '#7d8558',  stenblock: '#a9a9a0',
+  'häck': '#3f7a35', 'trädstam': '#5fa04c', stenhus: '#c46a4c', uthus: '#c46a4c', bro: '#d9d2bf', stenras: '#a9a9a0' };      // sista raden: banor från miljöchatten
+// Formernas namn på banor från miljöchatten: 'stenhus:huskropp', 'mur_7', 'uthus_a:uthus', 'bro_sten_a:brostvarn_a', 'stenras_hog_a:hog'.
+const slag = n => FARG[n] ? n : /^mur_/.test(n) ? 'mur' : n.split(':')[0].split('_')[0];
 
 export function skapaOversikt(duk, { former, vagar, omraden, platser = [], mal = () => [] }) {
   const g = duk.getContext('2d'), lager = {}; let allt = false, forra = '';
@@ -8,8 +11,8 @@ export function skapaOversikt(duk, { former, vagar, omraden, platser = [], mal =
     const o = omraden[namn], c = document.createElement('canvas'); c.width = Math.ceil((o.x1 - o.x0) * PXM); c.height = Math.ceil((o.z1 - o.z0) * PXM); const k = c.getContext('2d'); k.scale(PXM, PXM); k.translate(-o.x0, -o.z0);
     k.fillStyle = '#26352a'; k.fillRect(o.x0, o.z0, o.x1 - o.x0, o.z1 - o.z0); k.lineCap = k.lineJoin = 'round';
     for (const v of vagar) { k.strokeStyle = '#a08d68'; k.lineWidth = v.bredd + 0.6; k.beginPath(); v.punkter.forEach(([x, z], i) => i ? k.lineTo(x, z) : k.moveTo(x, z)); k.stroke(); }
-    for (const f of former) { const farg = FARG[f.namn]; if (!farg || f.x < o.x0 - 5 || f.x > o.x1 + 5 || f.z < o.z0 - 5 || f.z > o.z1 + 5) continue; k.fillStyle = farg;
-      if (f.typ === 'cyl') { const r = f.namn === 'buske' ? 1.2 : f.namn.endsWith('träd') ? 2 : Math.max(0.8, f.r); k.beginPath(); k.arc(f.x, f.z, r, 0, 7); k.fill(); }
+    for (const f of former) { const sl = slag(f.namn), farg = FARG[sl]; if (!farg || (sl === 'stenhus' && !/huskropp/.test(f.namn)) || f.x < o.x0 - 5 || f.x > o.x1 + 5 || f.z < o.z0 - 5 || f.z > o.z1 + 5) continue; k.fillStyle = farg;
+      if (f.typ === 'cyl') { const r = f.namn === 'buske' ? 1.2 : f.namn.endsWith('träd') || f.namn === 'trädstam' ? 2 : Math.max(0.8, f.r); k.beginPath(); k.arc(f.x, f.z, r, 0, 7); k.fill(); }
       else { k.save(); k.translate(f.x, f.z); k.rotate(-f.rot); const bx = Math.max(0.35, f.bx), bz = Math.max(0.35, f.bz); k.fillRect(-bx, -bz, bx * 2, bz * 2); k.restore(); } }
     return lager[namn] = c;
   }

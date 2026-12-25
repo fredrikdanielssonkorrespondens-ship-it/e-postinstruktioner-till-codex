@@ -14,7 +14,7 @@ import { TORG } from '../karta.js';
 import { hojd } from '../mark.js';
 import { byggRapport } from './rapport.js';
 
-export const NATVERSION = 'duell 1';
+export const NATVERSION = 'duell 2';
 // Platser runt byn där man börjar och börjar om. Alla ligger på fri mark, och ingen står i ett hinder (provat i webbläsare).
 // riktning: 0 = norrut (mot −z), π/2 = österut (mot +x). Alla är vända mot torget.
 const mot = (x, z) => Math.atan2(TORG.x - x, -(TORG.z - z));
@@ -59,8 +59,9 @@ export function lasNatval(plats = globalThis.location, pa = !!globalThis.P12NAT)
 }
 // Länken som motspelaren ska öppna: samma sida, samma nyckel och rummets kod.
 // medRum = false ger länken till själva sidan, utan rum: den som öppnar den blir värd i ett eget rum.
-export function natlank(val, plats = globalThis.location, medRum = true) {
-  const nyckel = nyckelUrLank(plats.hash) || nyckelUrLank(minne.las(NYCKELMINNE)), delar = [nyckel, medRum ? 'rum=' + val.rum : '', val.mellan === false && val.vag === 'direkt' && !val.server.host ? 'mellan=0' : ''].filter(Boolean);
+// bana = banans namn. Byn är förvald och står inte i länken.
+export function natlank(val, plats = globalThis.location, medRum = true, bana = 'by') {
+  const nyckel = nyckelUrLank(plats.hash) || nyckelUrLank(minne.las(NYCKELMINNE)), delar = [nyckel, medRum ? 'rum=' + val.rum : '', val.mellan === false && val.vag === 'direkt' && !val.server.host ? 'mellan=0' : '', bana && bana !== 'by' ? 'bana=' + bana : ''].filter(Boolean);
   return plats.origin + plats.pathname + (plats.search || '') + (delar.length ? '#' + delar.join('&') : '');
 }
 // Lämnar länken till telefonens delningsruta. Går inte det kopieras den. Ger 'delad', 'kopierad', 'avbrot' eller 'visa'.
@@ -70,40 +71,44 @@ export async function delaLank(lank) {
 }
 
 // K = banans hinder (för sikt), granater = spelets granater. vid(händelse) säger till spelet: se huvud.js.
-export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu = () => performance.now() / 1000, vidLage = () => {}, vid = () => {} }) {
+// bana = banans namn, platser = var man kan börja om, start = { vard, gast }. Utan dem gäller byn.
+// Värden bestämmer banan. Har gästen en annan bana säger spelet till med händelsen 'bytbana', och inget spelas förrän de har samma.
+export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu = () => performance.now() / 1000, vidLage = () => {}, vid = () => {}, bana = 'by', platser = DUELLPLATSER, start = NATSTART }) {
   const P = spelare.P, N = skapaNatlage(), mot = soldater.skapaStyrd(), L = {}, D = skapaDuell({ rum: val.rum, minne });
   const vag = val.vag === 'lokal' ? lokalVag({ rum: val.rum }) : peerVag({ rum: val.rum, vard: val.vard, server: val.server, kod: val.kod });
   if (val.fel) medFel(vag, val.fel);
-  let versionsfel = '', radT = 0, rad = nattext({}, vag.lage), kort = rad, mott = null, minTraff = -99, forraT = 0, ensamT = nu();
-  const ansluten = () => vag.lage.lage === 'ansluten' && !versionsfel, r3 = v => Math.round(v * 1000) / 1000, tal3 = v => [r3(v.x), r3(v.y), r3(v.z)];
+  let versionsfel = '', banfel = '', radT = 0, rad = nattext({}, vag.lage), kort = rad, mott = null, minTraff = -99, forraT = 0, ensamT = nu();
+  const ansluten = () => vag.lage.lage === 'ansluten' && !versionsfel && !banfel, r3 = v => Math.round(v * 1000) / 1000, tal3 = v => [r3(v.x), r3(v.y), r3(v.z)];
   const punkt = p => Array.isArray(p) && p.length === 3 && p.every(v => Number.isFinite(v) && Math.abs(v) < 5000) ? p : null;
   P.duell = true; P.skyddad = true;
   vag.vid.data = buf => { const svar = N.tagEmot(buf, nu()); if (svar) for (const b of svar) vag.skicka(b); };
   // Allt som kommer från motspelaren kontrolleras innan det används.
   vag.vid.besked = m => {
     if (!m || typeof m !== 'object') return;
-    if (m.t === 'hej') { versionsfel = m.v === PROTOKOLL ? '' : 'ni har olika versioner. Ladda om sidan på båda telefonerna.'; return; }
-    if (versionsfel) return;
+    if (m.t === 'hej') { versionsfel = m.v === PROTOKOLL ? '' : 'ni har olika versioner. Ladda om sidan på båda telefonerna.';
+      const b = typeof m.b === 'string' && /^[a-z0-9_]{1,20}$/.test(m.b) ? m.b : 'by'; banfel = versionsfel || b === bana ? '' : b;
+      if (banfel && !val.vard) vid({ typ: 'bytbana', bana: b }); return; }
+    if (versionsfel || banfel) return;
     if (m.t === 'sk') { const r = punkt(m.r), e = punkt(m.e); if (r && e) vid({ typ: 'motskott', soldat: mot, riktning: r, slut: e, normal: punkt(m.n), material: typeof m.mat === 'string' ? m.mat.slice(0, 16) : '', vapen: IDN[m.v | 0] || IDN[0] }); }
     else if (m.t === 'gr') { const p = punkt(m.p), v = punkt(m.v); if (p && v && Math.hypot(v[0], v[1], v[2]) < 60 && granater.lista.length < 12) granater.frammande(m.id | 0, p, v, +m.s || 0); }
     else if (m.t === 'gx') { const p = punkt(m.p); if (p) granater.small(m.id | 0, p); }
     else D.tagEmot(m);
   };
-  vag.vid.lage = l => { const a = l.lage === 'ansluten'; if (a) vag.skickaSakert({ t: 'hej', v: PROTOKOLL }); else { N.nollstall(); versionsfel = ''; } if (a || D.mot.kand) ensamT = nu(); D.ansluten(a); radT = 0; vidLage(l); };
+  vag.vid.lage = l => { const a = l.lage === 'ansluten'; if (a) vag.skickaSakert({ t: 'hej', v: PROTOKOLL, b: bana }); else { N.nollstall(); versionsfel = banfel = ''; } if (a || D.mot.kand) ensamT = nu(); D.ansluten(a); radT = 0; vidLage(l); };
   function mittLage() {
     const f = P.fram; L.x = P.x; L.y = P.y; L.z = P.z; L.riktning = Math.atan2(f.x, -f.z); L.stig = Math.asin(Math.max(-1, Math.min(1, f.y)));
     L.stallning = R.S.stallning; L.siktar = vapen.T.ads > 0.5; L.lever = P.lever; L.fart = P.fartNu; L.backar = R.S.v < -0.05; L.skyddad = P.skyddad; L.vapen = Math.max(0, IDN.indexOf(vapen.id)); L.omrade = P.omrade; return L;
   }
   // Var jag börjar om: inte där motspelaren ser mig. Syns hen inte just nu väljs en plats på måfå.
   function nyPlats() {
-    if (!mott) return valjPlats(DUELLPLATSER, null);
+    if (!mott) return valjPlats(platser, null);
     const oga = mott.stallning === 'ligg' ? 0.35 : mott.stallning === 'kna' ? 1.1 : 1.62;
-    return valjPlats(DUELLPLATSER, mott, p => { const y = hojd(p.x, p.z); return K.fritt(mott.x, mott.y + oga, mott.z, p.x, y + 1.62, p.z, 'sikt') || K.fritt(mott.x, mott.y + oga, mott.z, p.x, y + 0.9, p.z, 'sikt'); });
+    return valjPlats(platser, mott, p => { const y = hojd(p.x, p.z); return K.fritt(mott.x, mott.y + oga, mott.z, p.x, y + 1.62, p.z, 'sikt') || K.fritt(mott.x, mott.y + oga, mott.z, p.x, y + 0.9, p.z, 'sikt'); });
   }
   function handelse(h) {
     if (h.typ === 'traffad') spelare.skada((TRAFFYTOR[h.del] || TRAFFYTOR.kropp).skada, h.fran ? { x: h.fran[0], y: h.fran[1], z: h.fran[2] } : null);
     else if (h.typ === 'omstart') { vid({ typ: 'omstart', plats: nyPlats() }); D.borjatOm(); }
-    else if (h.typ === 'nymatch') { vid({ typ: 'nymatch', plats: val.vard ? NATSTART.vard : NATSTART.gast, egen: h.egen }); D.borjatOm(); }
+    else if (h.typ === 'nymatch') { vid({ typ: 'nymatch', plats: val.vard ? start.vard : start.gast, egen: h.egen }); D.borjatOm(); }
     else if (h.typ === 'fallde') vid({ ...h, avMig: nu() - minTraff < 3 });
     else vid(h);                                                                            // 'dod' och 'slut'
   }
@@ -116,12 +121,13 @@ export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu
     P.skyddad = D.skyddad || D.fas !== 'spel'; for (const h of D.hamtaHandelser()) handelse(h); P.skyddad = D.skyddad || D.fas !== 'spel';
     const ut = D.hamtaUt(); if (a) { for (const m of ut) vag.skickaSakert(m); for (const b of N.ut(t, mittLage())) vag.skicka(b); }
     mott = a ? N.motspelare(t) : null; if (mott) mott.ksp = IDN[mott.vapen] === 'mg42'; soldater.styr(mot, mott);
-    radT -= dt; if (radT <= 0) { radT = 0.5; const m = N.matt(t), l = versionsfel ? { lage: 'fel', text: versionsfel } : vag.lage; rad = nattext(m, l); kort = natkort(m, l); }
+    radT -= dt; if (radT <= 0) { radT = 0.5; const m = N.matt(t), l = versionsfel ? { lage: 'fel', text: versionsfel } : banfel ? { lage: 'fel', text: val.vard ? 'motspelaren byter till din bana' : 'byter till värdens bana' } : vag.lage; rad = nattext(m, l); kort = natkort(m, l); }
   }
   // Ett råd när det inte går att koppla ihop telefonerna. Tom text när allt är som det ska.
   function hjalp() {
     if (ansluten()) return '';
     if (versionsfel) return 'Ni har olika versioner av sidan. Ladda om sidan på båda telefonerna.';
+    if (banfel) return val.vard ? 'Motspelaren byter till din bana. Vänta en stund.' : 'Värden har valt en annan bana. Sidan byter bana.';
     if (vag.svart) return 'Telefonerna når inte varandra. Byt nät på en av dem: wifi i stället för mobilnät, eller tvärtom. Tryck sedan Försök igen.';
     if (/når inte mötesplatsen/.test(vag.lage.text)) return 'Tjänsten som kopplar ihop telefonerna svarar inte. Kontrollera att telefonen har nät, och tryck Försök igen.';
     if (vag.lage.lage === 'fel') return 'Det gick inte att koppla upp. Tryck Försök igen, eller ladda om sidan.';
@@ -131,7 +137,7 @@ export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu
   // En kort text att kopiera och skicka när något krånglar. Den innehåller aldrig länkens nyckel, rummets kod eller några nätadresser.
   function felrapport() {
     const g = globalThis;
-    return byggRapport({ version: NATVERSION, vard: val.vard, vag: val.vag, mellan: val.mellan, lage: vag.lage, versionsfel, matning: nattext(N.matt(nu()), vag.lage), kandidater: vag.kandidater, motKandidater: vag.motKandidater,
+    return byggRapport({ version: NATVERSION + ' · bana ' + bana + (banfel ? ' (motspelaren: ' + banfel + ')' : ''), vard: val.vard, vag: val.vag, mellan: val.mellan, lage: vag.lage, versionsfel, matning: nattext(N.matt(nu()), vag.lage), kandidater: vag.kandidater, motKandidater: vag.motKandidater,
       match: D.match, poang: D.poang, slut: D.fas === 'slut', syns: !(g.document && g.document.visibilityState === 'hidden'), online: !(g.navigator && g.navigator.onLine === false), ua: g.navigator && g.navigator.userAgent, logg: vag.logg });
   }
   function forsokIgen() { N.nollstall(); ensamT = nu(); vag.omstart(); }
@@ -150,5 +156,5 @@ export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu
     if (P.lever && D.skyddKvar > 0) return `Skyddad ${Math.ceil(D.skyddKvar)} s`; return `Du ${p.jag} – ${p.mot} motspelaren`;
   }
   vag.starta();
-  return { uppdatera, skott, granatKastad, granatSmall, duelltext, hjalp, felrapport, forsokIgen, nyMatch: () => D.nyMatch(), duell: D, vag, soldat: mot, get rad() { return rad; }, get kort() { return kort; }, get ansluten() { return ansluten(); }, get motspelare() { return mott; }, matt: () => N.matt(nu()), lank: () => natlank(val), stang() { vag.stang(); } };
+  return { uppdatera, skott, granatKastad, granatSmall, duelltext, hjalp, felrapport, forsokIgen, nyMatch: () => D.nyMatch(), duell: D, vag, soldat: mot, get rad() { return rad; }, get kort() { return kort; }, get ansluten() { return ansluten(); }, get motspelare() { return mott; }, matt: () => N.matt(nu()), lank: () => natlank(val, undefined, true, bana), bana, get banfel() { return banfel; }, stang() { vag.stang(); } };
 }

@@ -1,7 +1,8 @@
 // Panorama 12 – himmel, sol och dis. En stor kupol med mjuk färgskala, solskiva och drivande moln (räknas i grafikkortet).
-export function skapaHimmel(THREE) {
+// val (frivilligt): { zenit, horisont } för en bana med annat ljus än byn (se banvarld.js).
+export function skapaHimmel(THREE, val = {}) {
   const solRiktning = new THREE.Vector3(-0.56, 0.5, 0.66).normalize();       // sen eftermiddag, solen snett bakom spelaren
-  const farger = { zenit: new THREE.Color(0x4f86c6), horisont: new THREE.Color(0xd8dccb), mark: new THREE.Color(0xa9b08f), sol: new THREE.Color(0xfff0cf), dis: new THREE.Color(0xcfd6c8) };
+  const farger = { zenit: new THREE.Color(val.zenit ?? 0x4f86c6), horisont: new THREE.Color(val.horisont ?? 0xd8dccb), mark: new THREE.Color(0xa9b08f), sol: new THREE.Color(0xfff0cf), dis: new THREE.Color(0xcfd6c8) };
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
     uniforms: { uZenit: { value: farger.zenit }, uHorisont: { value: farger.horisont }, uMark: { value: farger.mark }, uSol: { value: solRiktning }, uSolFarg: { value: farger.sol }, uTid: { value: 0 } },
@@ -35,9 +36,10 @@ export function skapaHimmel(THREE) {
   return { kupol, mat, solRiktning, farger, uppdatera(t, kamera) { mat.uniforms.uTid.value = t; kupol.position.copy(kamera.position); } };
 }
 // Ljus som hör ihop med himlen. Solens skugga följer spelaren.
-export function skapaLjus(THREE, scen, himmel, kvalitet) {
-  const hemi = new THREE.HemisphereLight(0xc6d9f5, 0x70694a, 1.05); scen.add(hemi);
-  const sol = new THREE.DirectionalLight(0xffe6bd, 3.1); sol.castShadow = true;
+// val (frivilligt): { sol, solStyrka, himmel, mark, himmelStyrka } för en bana med annat ljus än byn.
+export function skapaLjus(THREE, scen, himmel, kvalitet, val = {}) {
+  const hemi = new THREE.HemisphereLight(val.himmel ?? 0xc6d9f5, val.mark ?? 0x70694a, val.himmelStyrka ?? 1.05); scen.add(hemi);
+  const sol = new THREE.DirectionalLight(val.sol ?? 0xffe6bd, val.solStyrka ?? 3.1); sol.castShadow = true;
   const px = kvalitet === 'lag' ? 1024 : 2048, R = kvalitet === 'hog' ? 46 : 40;
   sol.shadow.mapSize.set(px, px); Object.assign(sol.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 260 }); sol.shadow.bias = -0.0005; sol.shadow.normalBias = 0.045;
   scen.add(sol); scen.add(sol.target);

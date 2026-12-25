@@ -1,7 +1,56 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1 och Ljud 2
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2 och banan Fältet
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Fältet – en andra bana, och banval i duellen (Duell 2)
+
+Byggt 25 december 2026. Miljöchattens bana **Fältet** (godkänd av Fredrik samma dag) är inlagd som en andra bana: åker, vete, diken,
+murar, en ruin på en kulle och två små byar, 120 × 200 meter. Byn är kvar och är förvald.
+**Utlagt som en egen provversion bredvid de två vanliga länkarna. Version 7 och Duell 1 är orörda.** Ljud 2 följer med i provversionen.
+
+### FUNGERAR (provat här, i dator)
+- **Banan i spelet.** Samma hus, vete, diken och träd som på de godkända bilderna, från samma åtta kameraplatser. 871 utställda modeller.
+- **Hinder.** 180 000 slumpsteg utan att hamna inne i ett hus, en mur eller en trädstam. Alla tio platser nås till fots från södra starten.
+- **Ljus.** Eftermiddagssol, solskugga, dis och ett mjukt himmelsljus som är uträknat i förväg (mörkare vid väggfoten och under buskar).
+- **Banval.** Den som bjuder in väljer bana med två knappar på startsidan. Länken bär banan, så gästen får samma. Öppnar gästen en gammal länk byter sidan bana själv.
+- **Hel match på Fältet** mellan två fönster: 30 av 30 kontroller, både i utvecklingssidan och på den färdigbyggda sidan, också genom samma förbindelseväg som två telefoner använder (mot en mötesplats på den egna datorn). Duellen i byn: 28 av 28, som förut.
+- **Långt håll.** På 155 meter syns motspelaren i kikarsiktet (Enfield, 10 gånger) och ett skott träffar. Sikten är mätt i den ritade bilden, inte bara i hinderkartan.
+- **Startplatserna** ligger 167 meter isär och ser inte varandra. De som faller börjar om på någon av tio platser, minst 30 meter från motspelaren och utom synhåll.
+- **Banan hämtas för sig.** Fältets filer ligger i ett eget paket som bara hämtas när banan ska spelas. Den som spelar i byn märker ingen skillnad.
+- **Minnesvakt.** Dör sidan medan Fältet är framme (till exempel för att telefonens minne tar slut) laddas banan med lättare ytor nästa gång, av sig själv. Provat med en låtsad krasch.
+- **Byn är orörd:** alla 19 scener går igenom som förut. Enhetsproven: 11 sviter, 764 kontroller.
+
+### BRA ATT VETA
+- **Siktet svajar på långt håll.** Stående rör sig siktet ungefär 0,4 meter fram och tillbaka på 170 meters avstånd. Håll andan (knappen syns när du siktar), gå ner på knä eller lägg dig.
+- **Vetet och löven gömmer, men skyddar inte.** Den som hukar i vetet syns knappt, men kulor går igenom. Det gäller också häckar, buskar och trädkronor. Stammar, murar och hus stoppar kulor.
+- **Ensam på Fältet finns inga fiender än.** Öppnar du provversionen själv kan du gå runt och titta. Datorstyrda motståndare är nästa steg.
+
+### FUNGERAR INTE eller är svagt
+- **Genom kikarsiktet på långt håll är träden platta och grästuvorna borta.** Banan väljer detaljnivå efter avståndet och vet inte att siktet förstorar. Rättas i nästa version av banan (falt_2), som är godkänd och på väg in.
+- Vetet ser ut som ett rutnät rakt uppifrån, och det går inte att krypa under bron eller i vägtrummorna (miljöchattens egna anmärkningar).
+
+### INTE TESTAT
+- **Ingenting på en riktig telefon:** bildflyt, minne, värme och hur länge nedladdningen tar. Fältet väger mer än byn (se Storlek).
+- Den öppna mötesplatsen och reservvägen för förbindelsen: de går inte att nå härifrån. Proven har gått mot en mötesplats på den egna datorn.
+- Hur Ljud 2 låter. Ingen har hört mixen i spelet.
+
+### Storlek
+| | Duell 1 | Provversionen |
+|---|---|---|
+| Spelets paket (hämtas alltid) | 8,7 MB | 8,7 MB |
+| Fältet (hämtas bara när banan väljs) | – | 22,6 MB |
+| Kod | ungefär 1,1 MB | 1,1 MB |
+| Bildminne för banan | – | ungefär 143 MB (80 eller 59 MB när minnesvakten har slagit till) |
+
+Miljöchattens leverans var 107 MB. Ompackad väger banan 21 MB: modellerna har bara sin form, och varje bild ligger en gång.
+Mätt i datorn från åtta platser: 64–121 ritanrop och 86 000–137 000 trianglar per bild (gränserna att börja med är 150 och 300 000).
+
+### Inställningar för Fältet
+- Mjukt himmelsljus (Fältet): **på** (Meny → Inställningar → Bild och ljud)
+- Bildkvalitet Låg halverar banans ytkartor. Mellan och Hög visar dem hela.
+- Ljusets värden står i `BANLJUS` i `js/banvarld.js`: solstyrka 4,4, himmelsljus 0,55, dis från 60 till 420 meter.
+- Banans namn, texter och platsnamn står i `js/bana.js`. Ljus, kameraplatser och mått står i `GRAFIK.md`.
 
 ## Ljud 2 – nya ljud från ljudchatten
 
@@ -470,6 +519,7 @@ Alla tre hade sett rätt ut i en rapport som bara byggde på automatiska prov. D
 - Bildkvalitet: Mellan
 - Gräs nära spelaren: på
 - Skuggor: på
+- Mjukt himmelsljus (Fältet): på
 - Ljudvolym: 0,8 ×
 - Bakgrundsljud: vind, fåglar och strid långt bort: 1 × (ny i Ljud 2)
 - Visa bilder per sekund: av

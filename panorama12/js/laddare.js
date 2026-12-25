@@ -29,11 +29,15 @@ export function skapaLaddare(THREE, GLTFLoader, vidFramsteg = () => {}, paket = 
   }
   async function json(sokvag) { totalt++; try { if (paket) await paket.redo; const r = await fetch(adress(sokvag)); if (!r.ok) throw new Error(r.status); return await r.json(); } catch (e) { fel.push(sokvag); return null; } finally { steg(); } }
   async function buffert(sokvag) { totalt++; try { if (paket) await paket.redo; const r = await fetch(adress(sokvag)); if (!r.ok) throw new Error(r.status); return await r.arrayBuffer(); } catch (e) { fel.push(sokvag); return null; } finally { steg(); } }
-  return { laddaTextur, textur, glb, json, buffert, adress, fel, get andel() { const a = totalt ? klara / totalt : 0; return paket ? paket.andel * 0.85 + a * 0.15 : a; }, get klara() { return klara; }, get totalt() { return totalt; } };
+  // En bana från miljöchatten har ett eget paket på sidan med egen länk. Det hämtas först när banan ska spelas.
+  async function bana(namn) { if (paket && paket.bana) await paket.bana(namn); }
+  return { laddaTextur, textur, glb, json, buffert, bana, adress, fel, get andel() { const a = totalt ? klara / totalt : 0; return paket ? paket.andel * 0.85 + a * 0.15 : a; }, get klara() { return klara; }, get totalt() { return totalt; } };
 }
 // Bildkvalitet: hur mycket som ritas. Väljs i menyn; "mellan" är tänkt för en vanlig iPhone.
+// banbilder: skala på ytkartorna (normal och blankhet) på banor från miljöchatten. 0.5 = halva upplösningen, en fjärdedel av minnet.
+// banfarg: samma sak för färgbilderna. Sänks bara av minnesvakten (js/bana.js), aldrig av menyn.
 export const KVALITET = {
-  lag: { namn: 'lag', pixlar: 1.25e6, gras: 0, grasRadie: 20, skuggor: 1024, synvidd: 900 },
-  mellan: { namn: 'mellan', pixlar: 2.0e6, gras: 7000, grasRadie: 17, skuggor: 2048, synvidd: 1200 },
-  hog: { namn: 'hog', pixlar: 3.4e6, gras: 16000, grasRadie: 23, skuggor: 2048, synvidd: 1400 }
+  lag: { namn: 'lag', pixlar: 1.25e6, gras: 0, grasRadie: 20, skuggor: 1024, synvidd: 900, banbilder: 0.5 },
+  mellan: { namn: 'mellan', pixlar: 2.0e6, gras: 7000, grasRadie: 17, skuggor: 2048, synvidd: 1200, banbilder: 1 },
+  hog: { namn: 'hog', pixlar: 3.4e6, gras: 16000, grasRadie: 23, skuggor: 2048, synvidd: 1400, banbilder: 1 }
 };

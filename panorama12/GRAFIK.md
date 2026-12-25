@@ -1,0 +1,95 @@
+# Grafiken i det här spelet
+
+Den här filen är spelets minne för grafiken. Läs den först i varje ny chatt och skriv in det som ändras, så att nästa chatt
+inte behöver gissa. Skriv kort. Stryk det som inte längre gäller.
+
+## Läget
+
+| | |
+|---|---|
+| Spelform | Till fots. Två banor: **Byn** (byggd i kod, `js/varld.js`) och **Fältet** (från miljöchatten, `banor/falt`, `js/banvarld.js`) |
+| Three.js | r160, kopian ligger i `js/vendor/` |
+| Tid på dagen | Eftermiddag. Solen kommer från sydväst: riktning (−0,56, 0,5, 0,66) |
+| Var koden för ljuset ligger | Sol, solskugga och himmel: `js/himmel.js` (båda banorna). Fältets värden: `BANLJUS` i `js/banvarld.js`. Fältets mjuka himmelsljus: `js/bana/ljus.js` (byggmetodens fil, oförändrad) |
+| Senast ändrat | 25 december 2026: Fältet inlagt som andra bana, med förräknat himmelsljus |
+
+Byn har kvar sitt äldre ljus (svagare sol, starkare ljus från himlen, inget himmelsljus). Det är inte ändrat, för att byn ska se ut som förut.
+
+## Kameraplatser för före- och efterbilder
+
+Fältets platser är miljöchattens egna, så bilderna går att jämföra med de godkända bilderna i leveransen (`falt/bilder`).
+Kommandot tar alla åtta: `node spel.js scener/falt_bilder.json ut` i `tester/prov` (se `tester/prov/LAS_MIG.md`).
+
+| Namn | Plats (x, z) | Tittar mot (x, z) | Vad bilden ska visa |
+|---|---|---|---|
+| `1_start_soder` | −16, 81,5 | 2, 60 | Södra starten: husvägg nära, bygatan och fältet bortom |
+| `2_vagdiket` | −16,1, 8 | −17,3, −18 | Vete, dike och landsväg |
+| `3_fruktradgarden` | 24, −4,5 | 46, 3 | Skuggor under fruktträden |
+| `4_byn_i_norr` | 8, −87,5 | 30, −78 | Norra byns hus på nära håll |
+| `5_vetekanten` | −18,4, 42 | −38, 20 | Vetefältet och trädraden bakom |
+| `6_kullen` | 2,5, 5,5 | 13, −7 | Ruinen på kullen |
+| `7_start_norr` | 18,4, −81,5 | 0, −60 | Norra starten |
+| `8_bron` | −12,8, −18 | −11,8, −31 | Stenbron och bruksvägen |
+
+Ögonhöjden är spelarens egen. Hindren uppifrån: `scener/falt_hinder.json` (tre bilder med hindrens konturer).
+
+## Det spelaren ser mest
+
+Vapnet och händerna, hela tiden. De är spelets äldre modeller och är inte lyfta än (se Saknas). På Fältet är de två byarna blickpunkter,
+och man ser långt: 170 m mellan startplatserna. Därför spelar de lätta nivåerna av hus och träd större roll där än i byn.
+
+## Bakningen av himmelsljuset
+
+Fältets himmelsljus räknas **inte** ut på telefonen. Det är uträknat i förväg och ligger i `banor/falt/falt_himmel.bin` (877 kB).
+Lådan: mitt (0, 5, 0), storlek 124 × 14 × 204 m, rutor på 2 m (62 × 7 × 102 rutor). Markens kontaktskugga: 620 × 1020 punkter à 0,2 m.
+Mjukt ljus som finns kvar där himlen inte syns: (0,16, 0,15, 0,17).
+
+Räkna om när banans hus, murar eller träd har ändrats: `KRIGSBANA=<mappen bygg-krigsbana> verktyg/baka_himmel.sh falt`.
+Det tog 7 sekunder här. Saknas filen startar banan ändå, utan himmelsljus.
+
+## Mätt på telefonen
+
+**Ingenting är mätt på en telefon än.** Fältet har bara körts i en dator utan grafikkort.
+
+| Datum | Telefon | Bild | Bilder per sekund | Upplösning | Anmärkning |
+|---|---|---|---|---|---|
+| | | | | | |
+
+Mätt i datorn, från de åtta kameraplatserna (hela bildrutan, med skuggor och siktets bild):
+
+| | Fältet | Gräns att börja med |
+|---|---|---|
+| Ritanrop | 64–121 | 150 |
+| Trianglar | 86 000–137 000 | 300 000 |
+| Bilder i grafikminnet | 47 stycken, ungefär 143 MB för banans 36 | 200 MB |
+| Att hämta | 22 MB för banan, utöver spelets 9 MB | – |
+
+## Av och på
+
+| Del | Hur den stängs av | Kostar ungefär |
+|---|---|---|
+| Mjukt himmelsljus (Fältet) | Meny → Inställningar → Bild och ljud → Mjukt himmelsljus. Slår av det i bilden direkt. Kostnaden försvinner först när sidan laddas om med inställningen av | Inte mätt på telefon |
+| Solskuggor | Meny → Inställningar → Bild och ljud → Skuggor | Inte mätt på telefon |
+| Ytkartor i full upplösning (Fältet) | Bildkvalitet Låg halverar normal- och blankhetskartorna (en fjärdedel av minnet) och skuggkartan | Inte mätt på telefon |
+
+**Minnesvakten** (`minnesvakt` i `js/bana.js`) sänker själv, utan att någon behöver göra något. Dör sidan medan Fältet är framme
+(till exempel för att telefonens minne tar slut) laddas banan lättare nästa gång: steg 1 halverar ytkartorna (bildminnet går från
+ungefär 143 till 80 MB), steg 2 halverar också färgbilderna (ungefär 59 MB, de genomskinliga bilderna rörs inte). Spelaren får ett besked på skärmen. Steget ligger kvar
+tills bildkvaliteten ändras i menyn. Provat med en låtsad krasch i `tester/prov/minnesvakt.js`, inte på en telefon.
+
+## Avsteg från metoden
+
+- **Spelets eget ljus används**, inte metodens `skapaGrundljus`. Fältet får metodens värden för eftermiddag (solstyrka 4,4, himmel 0,55, dis från 60 till 420 m) genom spelets egen kod, så att vapen, soldater och effekter fungerar som förut. Himlen har spelets moln i stället för metodens släta himmel.
+- **Banans filer är ompackade** (`verktyg/packa_bana.py`): modellerna har bara sin form, och varje bild ligger en gång. Leveransen var 107 MB, i spelet 21 MB. Ytorna sätts ihop igen i `js/banvarld.js`, på samma sätt som laddaren skulle ha gjort. Bilderna är inte omkodade, utom fem genomskinliga som blev WebP.
+- **Blobbskuggor** under soldaterna är inte inlagda.
+- **Byn** följer inte metoden alls (den byggdes före den).
+
+## Saknas och är beställt
+
+| Sak | Läge | Vad som står i dess ställe nu |
+|---|---|---|
+| Finare händer och ärmar | Görs om av vapenchatten | Spelets äldre händer |
+| Lee-Enfield No. 4 (T) med kikare | Godkänd hos vapenchatten, inte inlagd än | Spelets Enfield med kikare |
+| Finare nivåer i kikarsiktet på långt håll | Önskas av miljöchatten i nästa version av banan: banan väljer nivå efter avstånd och vet inte att siktet förstorar | Träd blir platta bortom 40–44 m, grästuvor ritas inte bortom 44 m, hus förenklas bortom 70 m |
+| Kratrar, och att kunna krypa under bron och i trummorna | Saknas i banan | – |
+| Datorstyrda soldater på Fältet | Inte byggt än | Fältet har inga fiender utanför duellen |

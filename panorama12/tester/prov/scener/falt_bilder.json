@@ -1,0 +1,56 @@
+{
+ "fraga": "&bana=falt",
+ "w": 1300,
+ "h": 600,
+ "steg": [
+  {
+   "namn": "start",
+   "gor": "G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; window.matt = []; return { bana: G.BANA, info: G.varld.info, saknade: G.laddare.fel };",
+   "kor": 3
+  },
+  {
+   "namn": "1_start_soder",
+   "gor": "G.stall(-16, 81.5, 0.6970, 0); G.kor(30); const r = G.kor(1), P = G.spelare.P; const m = { plats: '1_start_soder', ritanrop: r.calls, trianglar: r.triangles, y: +P.y.toFixed(2), underlag: G.varld.mark.stegunderlag(P.x, P.z) }; window.matt.push(m); return m;",
+   "bild": "1_start_soder"
+  },
+  {
+   "namn": "2_vagdiket",
+   "gor": "G.stall(-16.1, 8, -0.0461, 0); G.kor(30); const r = G.kor(1), P = G.spelare.P; const m = { plats: '2_vagdiket', ritanrop: r.calls, trianglar: r.triangles, y: +P.y.toFixed(2), underlag: G.varld.mark.stegunderlag(P.x, P.z) }; window.matt.push(m); return m;",
+   "bild": "2_vagdiket"
+  },
+  {
+   "namn": "3_fruktradgarden",
+   "gor": "G.stall(24, -4.5, 1.8993, 0); G.kor(30); const r = G.kor(1), P = G.spelare.P; const m = { plats: '3_fruktradgarden', ritanrop: r.calls, trianglar: r.triangles, y: +P.y.toFixed(2), underlag: G.varld.mark.stegunderlag(P.x, P.z) }; window.matt.push(m); return m;",
+   "bild": "3_fruktradgarden"
+  },
+  {
+   "namn": "4_byn_i_norr",
+   "gor": "G.stall(8, -87.5, 1.9784, 0); G.kor(30); const r = G.kor(1), P = G.spelare.P; const m = { plats: '4_byn_i_norr', ritanrop: r.calls, trianglar: r.triangles, y: +P.y.toFixed(2), underlag: G.varld.mark.stegunderlag(P.x, P.z) }; window.matt.push(m); return m;",
+   "bild": "4_byn_i_norr"
+  },
+  {
+   "namn": "5_vetekanten",
+   "gor": "G.stall(-18.4, 42, -0.7278, 0); G.kor(30); const r = G.kor(1), P = G.spelare.P; const m = { plats: '5_vetekanten', ritanrop: r.calls, trianglar: r.triangles, y: +P.y.toFixed(2), underlag: G.varld.mark.stegunderlag(P.x, P.z) }; window.matt.push(m); return m;",
+   "bild": "5_vetekanten"
+  },
+  {
+   "namn": "6_kullen",
+   "gor": "G.stall(2.5, 5.5, 0.6987, 0); G.kor(30); const r = G.kor(1), P = G.spelare.P; const m = { plats: '6_kullen', ritanrop: r.calls, trianglar: r.triangles, y: +P.y.toFixed(2), underlag: G.varld.mark.stegunderlag(P.x, P.z) }; window.matt.push(m); return m;",
+   "bild": "6_kullen"
+  },
+  {
+   "namn": "7_start_norr",
+   "gor": "G.stall(18.4, -81.5, -2.4337, 0); G.kor(30); const r = G.kor(1), P = G.spelare.P; const m = { plats: '7_start_norr', ritanrop: r.calls, trianglar: r.triangles, y: +P.y.toFixed(2), underlag: G.varld.mark.stegunderlag(P.x, P.z) }; window.matt.push(m); return m;",
+   "bild": "7_start_norr"
+  },
+  {
+   "namn": "8_bron",
+   "gor": "G.stall(-12.8, -18, 0.0768, 0); G.kor(30); const r = G.kor(1), P = G.spelare.P; const m = { plats: '8_bron', ritanrop: r.calls, trianglar: r.triangles, y: +P.y.toFixed(2), underlag: G.varld.mark.stegunderlag(P.x, P.z) }; window.matt.push(m); return m;",
+   "bild": "8_bron"
+  },
+  {
+   "namn": "minne",
+   "gor": "const i = G.renderer.info; return { texturer: i.memory.textures, geometrier: i.memory.geometries, program: i.programs.length };"
+  }
+ ]
+}

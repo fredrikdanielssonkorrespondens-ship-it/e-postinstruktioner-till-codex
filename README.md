@@ -15,6 +15,7 @@ Arkivet heter som det gör eftersom arbetet började som instruktioner per e-pos
 | [panorama12/RAPPORT.md](panorama12/RAPPORT.md) | Vad som fungerar, inte fungerar och inte är testat. Alla värden som går att ändra. |
 | [panorama12/KALLOR.md](panorama12/KALLOR.md) | Var varje modell, bild och ljud kommer ifrån, och vilken licens som gäller. |
 | [panorama12/INSTRUKTION.md](panorama12/INSTRUKTION.md) | Uppdraget som spelet är byggt efter. |
+| [panorama12/GRAFIK.md](panorama12/GRAFIK.md) | Grafikens minne: ljus, kameraplatser för jämförelsebilder, vad som är mätt och vad som går att stänga av. |
 | [panorama12/dokument/](panorama12/dokument) | Bilder från kontrollen av spelet. |
 
 ## Det här saknas i arkivet
@@ -116,6 +117,22 @@ node panorama12/tester/ljud.test.mjs
 ```
 
 Prov i en riktig webbläsare beskrivs i [panorama12/tester/prov/LAS_MIG.md](panorama12/tester/prov/LAS_MIG.md).
+
+## Banor
+
+Spelet har två banor. **Byn** är byggd i kod (`js/varld.js`). **Fältet** kommer från studions miljöchatt och ligger i `panorama12/banor/falt`:
+åker, vete, diken, murar och två små byar, 120 × 200 meter. Banan väljs i adressen (`bana=falt` efter `#` eller `?`) och i duellen med
+två knappar på startsidan. Fältets filer hämtas bara när banan ska spelas.
+
+| Fil | Gör |
+|---|---|
+| `js/bana.js` | Listan över banor, banan i adressen, och minnesvakten som laddar en tung bana lättare om sidan dog förra gången |
+| `js/banvarld.js` | Bygger en bana från miljöchatten: mark, hinder, ytor, ljus och karta |
+| `js/bana/` | Miljöchattens och byggmetodens egna filer, oförändrade |
+| `verktyg/packa_bana.py` | Packar om en leverans till lätta filer: modellerna behåller bara formen, och varje bild ligger en gång |
+| `verktyg/baka_himmel.sh` | Räknar ut banans mjuka himmelsljus i förväg |
+
+Allt i `banor/falt` har fri licens enligt miljöchattens leverans (se `panorama12/KALLOR.md`). Trädens MIT-licens ligger i `banor/falt/LICENSER.txt`.
 
 ## Duell för två spelare
 
