@@ -7,15 +7,34 @@ export const KLIPP = {
   ligg: ['Prone_Fire', 'Prone_Idle'],               // liggande skjutställning
   ga: ['Walk'],                                     // patrullgång
   knaGa: ['Crouch_Walk'],                           // går hukad
+  kura: ['Cower'],                                  // kurar bakom skyddet när kulorna slår in (modeller/soldatklipp.glb)
   spring: ['Sprint', 'Jog_Rifle'],                  // Sprint först: i Jog_Rifle rör sig fötterna som i 8 m/s och sjunker 11 cm ner i marken
-  traffad: ['Hit'],
+  springLag: ['Crouch_Run'],                        // springer hopkrupen när det skjuts (modeller/soldatklipp.glb, liksom allt nedan utom Hit och Death)
+  dyk: ['Dive_Prone'],                              // kastar sig ner på mage i språnget
+  kryp: ['Prone_Crawl'],                            // kryper på mage
+  traffad: ['Hit'], traffadKna: ['Hit_Kneel'], traffadLigg: ['Hit_Prone'],
   faller: ['Death', 'Q_Death'],
-  fallerSnabbt: ['Q_Death', 'Death']
+  fallerSnabbt: ['Q_Death', 'Death'],
+  fallerFram: ['Fall_Forward'],                     // knäna viker sig och han blir liggande framstupa
+  fallerV: ['Fall_Side'], fallerH: ['Fall_Side_Right'],      // åt sin vänstra och sin högra sida
+  sjunkerMotMur: ['Slump_Wall'],                    // vacklar bakåt mot en mur och glider ner till sittande
+  teckenFram: ['Signal_Forward'], teckenDar: ['Signal_There'], teckenHalt: ['Signal_Halt'],      // handtecken: framåt, där borta, halt
+  teckenFramKna: ['Signal_Forward_Kneel'], teckenDarKna: ['Signal_There_Kneel'], teckenHaltKna: ['Signal_Halt_Kneel']
 };
+// Klipp som spelas en gång och stannar på sista bilden.
+export const EN_GANG = new Set(['traffad', 'traffadKna', 'traffadLigg', 'dyk', 'faller', 'fallerSnabbt', 'fallerFram', 'fallerV', 'fallerH', 'sjunkerMotMur', 'teckenFram', 'teckenDar', 'teckenHalt', 'teckenFramKna', 'teckenDarKna', 'teckenHaltKna']);
+// Dyket: farten går från språng till stilla på så här lång tid (s), och sträckan är hälften av farten gånger tiden (4,3 m/s ger 1,3 m).
+export const DYK = { broms: 0.6, langd: 0.96 };
+// Den som redan sitter på knä börjar en bit in i fallet (s), där höfterna är ungefär lika lågt.
+export const FALLSTART = { fallerFram: 0.6, fallerV: 0.6, fallerH: 0.6, sjunkerMotMur: 0.95 };
+// Ljudet när kroppen slår i marken: vilket (fall_… i js/ljudkarta.js) och var i klippet ljudfilen börjar (s). Mätt på ledernas höjd i klippen.
+export const FALLJUD = { fallerFram: ['fram', 0.6], fallerV: ['sida', 0.6], fallerH: ['sida', 0.6], sjunkerMotMur: ['mur', 0.95], faller: ['sida', 0.68], fallerSnabbt: ['dyk', 0.22] };
+// Fallen behöver plats (m): framåt, åt sidan. Muren ska stå så här långt bakom hans mittpunkt när han glider ner längs den.
+export const FALLPLATS = { fram: 2, sida: 1.7, mur: 0.42 };
 // Hur fort figuren rör sig i klippet, meter per sekund. Används när en soldat följer en annan spelare: stegen spelas
 // fortare eller långsammare så att fötterna inte glider. Mätt på fötternas rörelse i klippen med tester/prov/klippfart.js.
 // Gång och hukad gång är jämna klipp och värdena är säkra. Springklippet är ojämnt (4–6 m/s), så där är värdet ungefärligt.
-export const KLIPPFART = { ga: 1.3, spring: 5, knaGa: 0.7 };
+export const KLIPPFART = { ga: 1.3, spring: 5, springLag: 5, knaGa: 0.7, kryp: 0.6 };
 // Klipp som ska stå stilla på en bestämd bild (andel av klippets längd) – armarna och geväret sköts ändå av spelet.
 export const FRYS = { kna: 0.25, ligg: 0.3 };
 // Skelettets leder. Familj C: gevärssoldaten med 63 leder. I viloläget tittar figuren mot +z och vänster arm ligger längs +x.

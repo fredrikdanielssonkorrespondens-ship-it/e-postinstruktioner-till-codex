@@ -1,9 +1,9 @@
 // Panorama 12 – handgranat: kastbana som visas i förväg, studs mot samma hinder som stoppar kulor, stubin,
 // explosion med tryckvåg, splitter och rök, skada som stoppas av skydd (mur, vall, hus) och bildskakning.
 import { I } from './installningar.js';
-import { hojd, underlag } from './mark.js';
+import { hojd, underlag, vattendjup } from './mark.js';
 
-const KASTFAKTOR = { sta: 1, kna: 0.86, ligg: 0.6 }, STUDS = { jord: 0.3, sten: 0.46, tra: 0.4, metall: 0.5, sack: 0.15, tak: 0.4, lov: 0.1 };
+const KASTFAKTOR = { sta: 1, kna: 0.86, ligg: 0.6 }, STUDS = { jord: 0.3, sand: 0.14, vatten: 0.08, betong: 0.46, sten: 0.46, tra: 0.4, metall: 0.5, sack: 0.15, tak: 0.4, lov: 0.1 };
 
 export function skapaGranater(THREE, o) {
   const { scen, kamera, K, spelare, R, vapen, fx, ljud, vid = () => {} } = o, P = spelare.P, V = THREE.Vector3;
@@ -37,7 +37,8 @@ export function skapaGranater(THREE, o) {
   function steg(g, dt) {
     if (g.vila) return true;
     g.v.y -= 9.81 * dt; g.v.multiplyScalar(1 - 0.02 * dt); d.copy(g.v).multiplyScalar(dt); const L = d.length(); if (L < 1e-6) return false; d.multiplyScalar(1 / L);
-    const tr = K.strale(g.p.x, g.p.y, g.p.z, d.x, d.y, d.z, L + 0.03, 'kula');
+    const tr = K.strale(g.p.x, g.p.y, g.p.z, d.x, d.y, d.z, L + 0.03, 'kula', { vatten: false });
+    if (K.vatten !== null && K.vatten !== undefined && g.p.y < K.vatten && vattendjup(g.p.x, g.p.z) > 0.03) { if (!g.vat) { g.vat = true; if (!g.prov) g.plums = { x: g.p.x, y: K.vatten, z: g.p.z }; } g.v.multiplyScalar(Math.max(0, 1 - 5 * dt)); }      // den plumsar i och sjunker
     if (!tr) { g.p.addScaledVector(d, L); return false; }
     g.p.set(tr.x + tr.nx * 0.035, tr.y + tr.ny * 0.035, tr.z + tr.nz * 0.035); n.set(tr.nx, tr.ny, tr.nz); const vn = g.v.dot(n), e = STUDS[tr.material] ?? 0.35;
     g.v.addScaledVector(n, -(1 + e) * vn); const vn2 = g.v.dot(n); d.copy(g.v).addScaledVector(n, -vn2).multiplyScalar(0.62); g.v.copy(d).addScaledVector(n, vn2); g.studs = { styrka: Math.min(1, Math.abs(vn) / 6), material: tr.material };
@@ -45,7 +46,7 @@ export function skapaGranater(THREE, o) {
     return g.vila;
   }
   // Räkna ut banan i förväg (samma steg som det riktiga kastet) och visa den.
-  const prov = { p: new V(), v: new V(), vila: false };
+  const prov = { p: new V(), v: new V(), vila: false, prov: true };
   function visaBana(pa) {
     bana.visible = ring.visible = fara.visible = !!pa && I.kastbanaPa; if (!bana.visible) return null;
     utgang(prov.p, prov.v); prov.vila = false; let i = 0, t = 0; const dt = 0.03, var3 = Math.max(1, Math.round(I.granatStubin / dt / N));
@@ -59,20 +60,20 @@ export function skapaGranater(THREE, o) {
     const m = form(false), g = { id: ++lopnr, p: new V(), v: new V(), m, t: 0, vila: false, snurr: new V(7 + Math.random() * 6, 3, 9 + Math.random() * 5), studs: null }; utgang(g.p, g.v, vapen.T.kastData); vapen.T.kastData = null;
     // soldatens egen rörelse följer med
     const yaw = blickYaw(); g.v.x += Math.sin(yaw) * R.S.v * 0.6; g.v.z += -Math.cos(yaw) * R.S.v * 0.6;
-    m.position.copy(g.p); scen.add(m); lista.push(g); vid('kastad', g); return g;
+    m.position.copy(g.p); scen.add(m); lista.push(g); ljud.S.granatbygel(g.p.clone()); vid('kastad', g); return g;
   }
   const blickYaw = () => { kamera.getWorldQuaternion(q); fram.set(0, 0, -1).applyQuaternion(q); return Math.atan2(fram.x, -fram.z); };
   function explodera(g) {
     scen.remove(g.m); const gy = hojd(g.p.x, g.p.z), pos = g.p.clone(); if (pos.y - gy < 0.5) pos.y = gy + 0.12;
-    const ul = pos.y - gy < 0.6 ? underlag(pos.x, pos.z) : 'sten'; fx.granat(pos, ul);
-    kamera.getWorldPosition(d); const avst = d.distanceTo(pos); ljud.S.explosion(pos, avst);
+    const ul = pos.y - gy < 0.6 ? underlag(pos.x, pos.z) : 'sten'; if (ul === 'vatten') pos.y = Math.max(pos.y, gy + vattendjup(pos.x, pos.z) + 0.02); fx.granat(pos, ul);
+    kamera.getWorldPosition(d); const avst = d.distanceTo(pos); ljud.S.explosion(pos, avst, ul);
     // skada: bara om det är fri väg mellan explosionen och kroppen (skydd fungerar)
     const R0 = I.granatRadie, fran = { x: pos.x, y: pos.y + 0.35, z: pos.z };
     let skadaSpelare = 0, skyddad = false;
     if (avst < R0 * 1.6) { const fritt = K.fritt(fran.x, fran.y, fran.z, d.x, d.y - 0.1, d.z, 'kula') || K.fritt(fran.x, fran.y, fran.z, P.x, P.y + Math.max(0.2, P.oga * 0.5), P.z, 'kula'); if (fritt) { const k = Math.max(0, 1 - avst / R0); skadaSpelare = 170 * k * k * (R.S.stallning === 'ligg' ? 0.55 : 1); } else skyddad = avst < R0; }
     const tid = avst / 343;
     setTimeout(() => { spelare.skaka(Math.min(2.2, 9 / (avst + 2.5))); if (skadaSpelare > 1) spelare.skada(skadaSpelare, pos); }, Math.min(800, tid * 1000));
-    const fallna = soldater && !g.frammande ? soldater.explosion(pos, R0, fran) : 0;
+    const antal = soldater ? soldater.explosion(pos, R0, fran, g.frammande ? 0 : 1) : 0, fallna = g.frammande ? 0 : antal;      // motspelarens granat skadar mina soldater, min egen skadar aldrig dem
     vid('explosion', { pos, avstand: avst, skyddad, fallna, underlag: ul, id: g.id, frammande: !!g.frammande });
   }
   // En granat som motspelaren har kastat (nätspel). Den flyger och studsar här på samma sätt, men smäller när motspelarens
@@ -87,7 +88,7 @@ export function skapaGranater(THREE, o) {
   }
   function uppdatera(dt) {
     for (let i = lista.length - 1; i >= 0; i--) {
-      const g = lista[i]; g.t += dt; let kvar = dt; while (kvar > 1e-5) { const s = Math.min(kvar, 0.012); steg(g, s); kvar -= s; if (g.studs) { ljud.S.studs(g.p, g.studs.styrka); g.snurr.multiplyScalar(0.5); g.studs = null; } }
+      const g = lista[i]; g.t += dt; let kvar = dt; while (kvar > 1e-5) { const s = Math.min(kvar, 0.012); steg(g, s); kvar -= s; if (g.plums) { const w = g.plums; g.plums = null; d.set(w.x, w.y, w.z); n.set(0, 1, 0); fx.traff('vatten', d, n); ljud.S.studs(d.clone(), 1, 'vatten'); } if (g.studs) { ljud.S.studs(g.p, g.studs.styrka, g.studs.material); g.snurr.multiplyScalar(0.5); g.studs = null; } }
       g.m.position.copy(g.p); if (!g.vila) { g.m.rotation.x += g.snurr.x * dt; g.m.rotation.z += g.snurr.z * dt; } else lagg(g, dt);
       if (g.t >= (g.frammande ? g.stubin : I.granatStubin)) { lista.splice(i, 1); explodera(g); }
     }

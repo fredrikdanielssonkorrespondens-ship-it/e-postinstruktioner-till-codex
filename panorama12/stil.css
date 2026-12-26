@@ -69,6 +69,12 @@ button { font: inherit; color: inherit; touch-action: none; cursor: pointer; }
 #besked { position: absolute; top: calc(var(--st) + 60px + var(--kb) * 0.54); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(86vw, 460px); padding: 7px 13px; border-radius: 12px; background: rgba(10, 14, 12, 0.72); font-size: 14px; text-align: center; opacity: 0; transition: opacity 0.25s; }
 #besked.syns { opacity: 1; }
 #zoom { font-size: 13px; font-weight: 650; color: var(--gul); text-shadow: 0 1px 3px #000; font-variant-numeric: tabular-nums; }
+/* Medspelarna: en figur var. Kulsprutan är den liggande figuren. Den som är nere är röd, med sekunderna tills han är tillbaka. */
+#kamrater { display: flex; gap: 7px; padding: 4px 8px 5px; border-radius: 8px; background: rgba(0, 0, 0, 0.5); }
+.kam { position: relative; width: 24px; height: 29px; color: #dfeab4; } .kam .sym { display: block; width: 24px; height: 24px; background: currentColor; -webkit-mask: var(--symSta) center / contain no-repeat; mask: var(--symSta) center / contain no-repeat; } .kam.ksp .sym { -webkit-mask-image: var(--symLigg); mask-image: var(--symLigg); }
+.kam .kliv { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.22); overflow: hidden; } .kam .kliv i { display: block; height: 100%; background: currentColor; }
+.kam.sarad { color: #f2c860; } .kam.nere { color: #ff8a70; } .kam.nere .sym { opacity: 0.38; } .kam b { position: absolute; inset: 3px 0 auto; text-align: center; font-size: 13px; font-weight: 750; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+.kammarke { position: absolute; left: -6px; top: -9px; width: 12px; height: 8px; background: #cfe58a; clip-path: polygon(0 0, 100% 0, 50% 100%); opacity: 0.8; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.8)); }
 #uppdrag.duell { font-size: 14px; font-weight: 650; color: #fff; background: rgba(0, 0, 0, 0.5); padding: 3px 8px; border-radius: 8px; opacity: 1; }
 #uppdrag { font-size: 12px; color: var(--ljus); text-shadow: 0 1px 3px #000; white-space: nowrap; opacity: 0.9; }
 #natrad { font: 10px/1.35 ui-monospace, Menlo, monospace; background: rgba(0, 0, 0, 0.5); padding: 3px 6px; border-radius: 6px; white-space: pre; text-align: right; pointer-events: none; }
@@ -76,15 +82,22 @@ button { font: inherit; color: inherit; touch-action: none; cursor: pointer; }
 #nathjalp { color: var(--ljus); } #natlage { margin: 0; font-size: 15px; } #natdetalj { margin: 0; font: 12px/1.45 ui-monospace, Menlo, monospace; color: var(--dov); white-space: pre-wrap; }
 #natinfo.rapport { white-space: pre-wrap; font: 11px/1.35 ui-monospace, Menlo, monospace; user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
 #natrapporttext { user-select: text; -webkit-user-select: text; width: 100%; font: 11px/1.35 ui-monospace, Menlo, monospace; background: #101612; color: var(--ljus); border: 1px solid var(--kant); border-radius: 10px; padding: 8px; }
-#banval { display: grid; grid-template-columns: auto 1fr 1fr; gap: 6px 8px; align-items: center; } #banval .banord { font-size: 13px; opacity: 0.8; } #banval p { grid-column: 1 / -1; opacity: 0.85; }
-#banval button { min-height: 40px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; font-weight: 600; }
-#banval button.vald, .valrad button.vald { background: var(--gul); border-color: var(--gul); color: #1b1d14; }
+#banval { display: grid; gap: 6px; } #banval p { opacity: 0.85; }
+/* Banorna väljs på små papperskartor (bilder/bankort). Skuggan och vikta hörn ligger i bilden. Den valda lyfts och får gul kant längs papprets form.
+   Får korten inte plats bredvid varandra går raden att dra i sidled. Då syns ett halvt kort i kanten, och det valda rullas fram (visaKort i js/huvud.js). */
+.kortrad { display: flex; gap: 2px; grid-column: 1 / -1; min-width: 0; margin-top: -8px; padding: 9px 3px 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; touch-action: pan-x pan-y; } .kortrad::-webkit-scrollbar { display: none; }
+.bankort { flex: 1 0 calc((100% - 8px) / 4.55); scroll-snap-align: center; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 11.5px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; touch-action: manipulation; }
+.bankort i { display: block; aspect-ratio: 3 / 4; background: center / contain no-repeat; opacity: 0.8; transition: transform 0.15s, opacity 0.15s; } .bankort span { display: block; white-space: nowrap; }
+.bankort.vald { color: var(--gul); } .bankort.vald i { opacity: 1; transform: scale(1.07); transform-origin: 50% 100%; filter: drop-shadow(1.5px 0 0 var(--gul)) drop-shadow(-1.5px 0 0 var(--gul)) drop-shadow(0 1.5px 0 var(--gul)) drop-shadow(0 -1.5px 0 var(--gul)); }
+.valrad button.vald { background: var(--gul); border-color: var(--gul); color: #1b1d14; }
 /* Spela ensam: knappen bredvid Bjud in, och valen av uppdrag och svårighet */
-.lagesrad { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; } #spelaensam.vald { border-color: var(--gul); box-shadow: inset 0 0 0 1px var(--gul); }
-#ensamval { display: grid; grid-template-columns: auto 1fr; gap: 6px 8px; align-items: center; } #ensamval .banord { font-size: 13px; opacity: 0.8; } .valrad { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.lagesrad { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; } .lagesrad .andra { padding-left: 6px; padding-right: 6px; } #spelaensam.vald { border-color: var(--gul); box-shadow: inset 0 0 0 1px var(--gul); }
+#ensamval, #medval { display: grid; grid-template-columns: auto 1fr; gap: 6px 8px; align-items: center; } #ensamval .banord, #medval .banord { font-size: 13px; opacity: 0.8; } .valrad { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; } #ensamscen { grid-auto-columns: auto; } #ensamord[hidden], #ensamscen[hidden] { display: none; }
 .valrad button { min-height: 40px; padding: 0 4px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; font-weight: 600; }
 #duellslut.ensam p { font-size: 15px; font-weight: 600; letter-spacing: 0; max-width: 300px; }
-@media (max-height: 420px) { #start.ensam .ingress, #start.ensam #startfot { display: none; } }
+/* Liggande telefon: titeln och Starta till vänster, bana och uppdrag till höger. Allt syns utan att man rullar. */
+@media (max-height: 480px) and (orientation: landscape) { #start:has(#natruta:not([hidden])) .startruta { width: min(860px, 100%); grid-template-columns: 1fr 1.25fr; column-gap: 26px; align-content: start; }
+  #start:has(#natruta:not([hidden])) .startruta > * { grid-column: 1; } #start:has(#natruta:not([hidden])) .startruta > #natruta { grid-column: 2; grid-row: 1 / span 9; align-content: start; } .kortrad .bankort { flex-basis: 70px; } .kortrad .bankort i { aspect-ratio: auto; height: min(104px, 25vh); } }
 #natruta { display: grid; gap: 8px; } #natruta p { margin: 0; font-size: 13px; line-height: 1.35; } #natstatus { color: var(--gul); min-height: 1.35em; }
 #fps { position: absolute; top: calc(var(--st) + 50px); left: 50%; transform: translateX(-50%); font: 11px/1.2 ui-monospace, Menlo, monospace; background: rgba(0, 0, 0, 0.5); padding: 2px 6px; border-radius: 6px; white-space: pre; }
 #mitt { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; opacity: 0.55; transition: opacity 0.12s; background:
@@ -96,7 +109,7 @@ button { font: inherit; color: inherit; touch-action: none; cursor: pointer; }
 /* Helskärmssikte: ett tryck på kikarsiktet. Allt utom siktbilden släcks. Kvar: eldknappen, ett litet vred och Ladda när magasinet är tomt. */
 #siktmask { position: absolute; inset: 0; display: none; pointer-events: none; background: radial-gradient(circle at 50% 50%, transparent calc(var(--sr, 190px) - 2px), #000 var(--sr, 190px)); }
 body.helsikte #siktmask { display: block; }
-body.helsikte :is(#kantV, #kantH, #topprad, #menyknapp, #ammo, #karta, #status, #mitt, #uppdrag, #knapparV, #vapenknapp, #granat, #sikta, #ladda) { visibility: hidden; }
+body.helsikte :is(.kammarke, #kantV, #kantH, #topprad, #menyknapp, #ammo, #karta, #status, #mitt, #uppdrag, #knapparV, #vapenknapp, #granat, #sikta, #ladda) { visibility: hidden; }
 body.helsikte.tomt #ladda { visibility: visible; } body.helsikte :is(#eld, #andas, #ladda) { opacity: 0.62; } body.helsikte #besked { z-index: 2; }
 body.helsikte .ratt { width: 38px; height: 62px; margin: -31px 0 0 -19px; border-radius: 9px; opacity: 0.9; background: repeating-linear-gradient(0deg, #1d1e20 0 3px, #5b5d60 3px 5px); box-shadow: inset 0 0 0 1px #000, inset 7px 0 8px rgba(0, 0, 0, 0.55), inset -7px 0 8px rgba(0, 0, 0, 0.55); }
 body.helsikte .ratt::after { content: attr(data-zoom); position: absolute; left: 50%; bottom: calc(100% + 5px); transform: translateX(-50%); font-size: 12px; font-weight: 650; color: var(--gul); white-space: nowrap; }
@@ -106,7 +119,7 @@ body.helsikte .ratt::after { content: attr(data-zoom); position: absolute; left:
 #duellslut { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); min-width: 200px; padding: 14px 20px 16px; border-radius: 16px; background: rgba(10, 14, 12, 0.86); text-align: center; z-index: 6; }
 #duellslut h2 { margin: 0; font-size: 22px; }
 #duellslut p { margin: 4px 0 12px; font-size: 30px; font-weight: 700; letter-spacing: 1px; }
-#duellslut button { min-width: 150px; }
+#duellslut button { min-width: 150px; } #nyttuppdrag { margin-top: 8px; }
 #skada { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(160, 20, 10, 0) 45%, rgba(160, 20, 10, 0.75) 100%); opacity: 0; }
 #blixt { position: absolute; inset: 0; background: #fff8e8; opacity: 0; }
 
@@ -173,7 +186,7 @@ h2 { margin: 0; font-size: 21px; text-wrap: balance; } .ingress { margin: 0; col
 }
 @media (orientation: portrait) { #knapparH { grid-template-columns: var(--k) auto; grid-template-areas: "andas sikta" "ladda granat" "eld eld"; justify-items: center; } }
 @media (max-height: 420px) { .startruta { gap: 6px; padding-bottom: 0; } h1 { font-size: 30px; } #introscen { height: 34vh; } .introruta { gap: 5px; } #introtext { font-size: 19px; } .menyruta { gap: 6px; } .primar, .andra, .menyruta button { min-height: 42px; padding: 7px 14px; }
-  #start, #intro, #meny { place-items: start center; } #banval button, .valrad button { min-height: 36px; } #banrad { display: none; } .menyruta > #menyHuvud { grid-template-columns: 1fr 1fr; } #menyHuvud h2, #menyHuvud .fot, #menyHuvud .primar { grid-column: 1 / -1; } }
+  #start, #intro, #meny { place-items: start center; } .valrad button { min-height: 36px; } #banrad { display: none; } .menyruta > #menyHuvud { grid-template-columns: 1fr 1fr; } #menyHuvud h2, #menyHuvud .fot, #menyHuvud .primar { grid-column: 1 / -1; } }
 @media (prefers-reduced-motion: reduce) { .hand, .hand .finger, .hand .ring, #introtelefon i { animation-duration: 4s; } }
 
 #ammo { padding: 0 8px; margin-right: -8px; border-radius: 9px; border: 1px solid var(--kant); touch-action: none; }

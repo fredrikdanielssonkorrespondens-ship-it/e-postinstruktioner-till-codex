@@ -2,7 +2,8 @@
 // Samma former stoppar spelaren, geväret, kulor och granater. Ren matematik (inget Three.js) så att den kan testas för sig.
 // material: 'sten' | 'tra' | 'jord' | 'lov' | 'metall' | 'sack'.  ga = stoppar gående, kula = stoppar kulor och splitter, sikt = skymmer sikten.
 const CELL = 8, STEG_UPP = 0.3;               // hinder lägre än så här kliver man över
-export function skapaKollision({ hojd }) {
+// vatten: vattenytans höjd (kulor skvätter där, blickar går igenom).  markslag(x, z): vad marken är för en kula. Utan den är all mark jord.
+export function skapaKollision({ hojd, vatten = null, markslag = null }) {
   const former = [], rutnat = new Map(); let stampel = 0;
   const nyckel = (i, j) => (i + 4096) * 8192 + (j + 4096);
   function lagg(f) {
@@ -50,8 +51,12 @@ export function skapaKollision({ hojd }) {
   }
   // Finns det något i vägen för en cirkel här mellan höjderna y0 och y1? (Används för "får jag resa mig?")
   function blockerad(x, z, r, y0, y1, filter = 'ga') { nara(x - r, x + r, z - r, z + r, kand); for (const f of kand) if (f[filter] && f.y1 > y0 && f.y0 < y1 && knuff(f, x, z, r)) return f; return null; }
+  // Öppna fönster i ett hus: hål i husets låda, så att blickar och kulor går igenom öppningen åt båda hållen. Den som går stoppas som förut.
+  // hal = { x, z (mitt i öppningen, på väggens utsida), y0, y1, halv (halva bredden), nx, nz (rakt utåt) }
+  const oppna = (f, hal) => { (f.hal || (f.hal = [])).push(hal); }, RUMSDJUP = 2.6;
+  const iHal = (f, x, y, z, a, s) => { if (a === 1) return false; const n = tillVarld(f, a === 0 ? s : 0, a === 2 ? s : 0); return f.hal.some(h => h.nx * n[0] + h.nz * n[1] > 0.9 && y > h.y0 && y < h.y1 && Math.abs((x - h.x) * h.nz - (z - h.z) * h.nx) < h.halv); };
   // Stråle mot en form. Ger t (meter längs strålen) och normal, eller null.
-  const N = [0, 0, 0];
+  const N = [0, 0, 0], O = [0, 0, 0], D = [0, 0, 0], H = [0, 0, 0];
   function straleForm(f, ox, oy, oz, dx, dy, dz, tmax) {
     if (f.typ === 'cyl') {
       const px = ox - f.x, pz = oz - f.z, a = dx * dx + dz * dz, b = px * dx + pz * dz, c = px * px + pz * pz - f.r * f.r; let t = -1;
@@ -61,12 +66,16 @@ export function skapaKollision({ hojd }) {
       return t < 0 ? null : t;
     }
     const [lox, loz] = tillLokal(f, ox, oz), ldx = dx * f.c - dz * f.s, ldz = dx * f.s + dz * f.c;
-    let t0 = 0, t1 = tmax, axel = -1, tecken = 0;
-    const O = [lox, oy - (f.y0 + f.y1) / 2, loz], D = [ldx, dy, ldz], H = [f.bx, (f.y1 - f.y0) / 2, f.bz];
+    let t0 = 0, t1 = tmax, axel = -1, tecken = 0, axelUt = -1, teckenUt = 0;
+    O[0] = lox; O[1] = oy - (f.y0 + f.y1) / 2; O[2] = loz; D[0] = ldx; D[1] = dy; D[2] = ldz; H[0] = f.bx; H[1] = (f.y1 - f.y0) / 2; H[2] = f.bz;
     for (let a = 0; a < 3; a++) {
       if (Math.abs(D[a]) < 1e-9) { if (Math.abs(O[a]) > H[a]) return null; continue; }
       let ta = (-H[a] - O[a]) / D[a], tb = (H[a] - O[a]) / D[a], s = -1; if (ta > tb) { const q = ta; ta = tb; tb = q; s = 1; }
-      if (ta > t0) { t0 = ta; axel = a; tecken = s; } if (tb < t1) t1 = tb; if (t0 > t1) return null;
+      if (ta > t0) { t0 = ta; axel = a; tecken = s; } if (tb < t1) { t1 = tb; axelUt = a; teckenUt = -s; } if (t0 > t1) return null;
+    }
+    if (f.hal && (axel < 0 || iHal(f, ox + dx * t0, oy + dy * t0, oz + dz * t0, axel, tecken))) {      // inne i huset: strålen började där, eller kom in genom ett fönster
+      let t = t1, a = axelUt, s = teckenUt; if (axel >= 0 && t0 + RUMSDJUP < t1) { t = t0 + RUMSDJUP; a = axel; s = -tecken; } if (t >= tmax || a < 0) return null; if (axel < 0 && iHal(f, ox + dx * t, oy + dy * t, oz + dz * t, a, s)) return null;
+      if (a === 1) { N[0] = 0; N[1] = -s; N[2] = 0; } else { const w = tillVarld(f, a === 0 ? -s : 0, a === 2 ? -s : 0); N[0] = w[0]; N[1] = 0; N[2] = w[1]; } return t;
     }
     if (axel < 0) { N[0] = -dx; N[1] = -dy; N[2] = -dz; return 0; }      // strålen börjar inne i lådan
     if (axel === 1) { N[0] = 0; N[1] = tecken; N[2] = 0; } else { const w = tillVarld(f, axel === 0 ? tecken : 0, axel === 2 ? tecken : 0); N[0] = w[0]; N[1] = 0; N[2] = w[1]; }
@@ -91,15 +100,28 @@ export function skapaKollision({ hojd }) {
       if (fy < 0) { if (0 < bt) { bt = 0; bast = { t: 0, nx: 0, ny: 1, nz: 0, material: 'jord', form: null }; } }
       else while (t < bt) {
         const tn = Math.min(bt, t + steg), ny = oy + dy * tn - hojd(ox + dx * tn, oz + dz * tn);
-        if (ny < 0) { let a = t, b = tn; for (let k = 0; k < 9; k++) { const m = (a + b) / 2; if (oy + dy * m - hojd(ox + dx * m, oz + dz * m) < 0) b = m; else a = m; } bt = b; bast = { t: b, nx: 0, ny: 1, nz: 0, material: 'jord', form: null, mark: true }; break; }
+        if (ny < 0) { let a = t, b = tn; for (let k = 0; k < 9; k++) { const m = (a + b) / 2; if (oy + dy * m - hojd(ox + dx * m, oz + dz * m) < 0) b = m; else a = m; } bt = b; bast = { t: b, nx: 0, ny: 1, nz: 0, material: markslag ? markslag(ox + dx * b, oz + dz * b) : 'jord', form: null, mark: true }; break; }
         t = tn; steg = Math.min(3, steg * 1.12 + Math.max(0, ny) * 0.04);
       }
+      if (vatten !== null && filter === 'kula' && opt.vatten !== false && dy < 0 && oy > vatten) { const tv = (oy - vatten) / -dy; if (tv < bt && hojd(ox + dx * tv, oz + dz * tv) < vatten) { bt = tv; bast = { t: tv, nx: 0, ny: 1, nz: 0, material: 'vatten', form: null, mark: true }; } }
     }
     if (!bast) return null;
     bast.x = ox + dx * bast.t; bast.y = oy + dy * bast.t; bast.z = oz + dz * bast.t;
     return bast;
   }
   // Fri sikt (eller fri kulbana) mellan två punkter?
-  function fritt(ax, ay, az, bx, by, bz, filter = 'sikt', hoppa = null) { const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz); if (L < 1e-6) return true; return !strale(ax, ay, az, dx / L, dy / L, dz / L, L - 0.02, filter, { hoppa }); }
-  return { former, laggLada, laggCylinder, flytta, blockerad, strale, fritt, STEG_UPP };
+  // Samma svar som strale ger, men den slutar vid första hindret i stället för att leta upp det närmaste. Soldaterna frågar hundratals gånger i sekunden.
+  function fritt(ax, ay, az, bx, by, bz, filter = 'sikt', hoppa = null) {
+    let dx = bx - ax, dy = by - ay, dz = bz - az; const L = Math.hypot(dx, dy, dz), tmax = L - 0.02; if (L < 1e-6 || tmax <= 0) return true; dx /= L; dy /= L; dz /= L; stampel++;
+    let i = Math.floor(ax / CELL), j = Math.floor(az / CELL); const si = dx > 0 ? 1 : -1, sj = dz > 0 ? 1 : -1, tdx = Math.abs(dx) > 1e-9 ? CELL / Math.abs(dx) : Infinity, tdz = Math.abs(dz) > 1e-9 ? CELL / Math.abs(dz) : Infinity;
+    let tx = Math.abs(dx) > 1e-9 ? ((dx > 0 ? (i + 1) * CELL : i * CELL) - ax) / dx : Infinity, tz = Math.abs(dz) > 1e-9 ? ((dz > 0 ? (j + 1) * CELL : j * CELL) - az) / dz : Infinity, tnu = 0;
+    for (let vakt = 0; vakt < 400 && tnu <= tmax; vakt++) {
+      const a = rutnat.get(nyckel(i, j)); if (a) for (const f of a) { if (f.st === stampel || !f[filter] || f === hoppa) continue; f.st = stampel; const t = straleForm(f, ax, ay, az, dx, dy, dz, tmax); if (t !== null && t < tmax) return false; }
+      if (tx < tz) { tnu = tx; tx += tdx; i += si; } else { tnu = tz; tz += tdz; j += sj; }
+    }
+    if (ay < hojd(ax, az)) return false; let t = 0, steg = 0.35; while (t < tmax) { const tn = Math.min(tmax, t + steg), ny = ay + dy * tn - hojd(ax + dx * tn, az + dz * tn); if (ny < 0) return false; t = tn; steg = Math.min(3, steg * 1.12 + ny * 0.04); }
+    if (vatten !== null && filter === 'kula' && dy < 0 && ay > vatten) { const tv = (ay - vatten) / -dy; if (tv < tmax && hojd(ax + dx * tv, az + dz * tv) < vatten) return false; }
+    return true;
+  }
+  return { former, laggLada, laggCylinder, oppna, flytta, blockerad, strale, fritt, STEG_UPP, vatten };
 }

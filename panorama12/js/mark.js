@@ -51,6 +51,10 @@ export function hojd(x, z) {
   if (inom(NAT.test, x, z)) return urNat(NAT.test, x, z);
   return raHojd(x, z);
 }
+// Vattnets djup i punkten, i meter (0 på land och på banor utan vatten), och hur mycket av farten som är kvar när man vadar.
+export const vattendjup = (x, z) => egen && egen.vattendjup ? egen.vattendjup(x, z) : 0;
+export const vadfart = djup => djup > 0.05 ? 1 / (1 + 1.1 * djup) : 1;
+export const LIGGDJUP = 0.2, MAXDJUP = 0.75;             // djupare än så går det inte att ligga, och inte att gå längre ut
 export function normal(x, z, ut = { x: 0, y: 1, z: 0 }) {
   const e = 0.6, hx = hojd(x + e, z) - hojd(x - e, z), hz = hojd(x, z + e) - hojd(x, z - e), L = Math.hypot(hx, 2 * e, hz);
   ut.x = -hx / L; ut.y = 2 * e / L; ut.z = -hz / L; return ut;
