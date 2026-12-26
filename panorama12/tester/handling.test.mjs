@@ -3,8 +3,8 @@ import { skapaVaningshus, FONSTER } from '../js/vaningshus.js'; import { skapaHa
 let fel = 0, n = 0; const ok = (v, t, i = '') => { n++; if (!v) { fel++; console.log('FEL: ' + t, i); } };
 for (const [hx, hz, rot] of [[0, 0, 0], [12, -40, 0.7], [-90, 130, 3.6]]) {
   const h = { id: 'h', x: hx, z: hz, y: 1, rot, ram: { x0: -5, x1: 5, z0: -3, z1: 3 }, golv: [{ namn: 'b', vaning: 0, x0: -5, x1: 5, z0: -3, z1: 3, h: [0, 0] }, { namn: 'o', vaning: 1, x0: -5, x1: 5, z0: -3, z1: 3, h: [2.8, 2.8] }], fonster: [
-    { id: 'a', x: 0, y: 1.7, z: 2.8, bredd: 1, hojd: 1.5, brost: 0.95, inifran: [0, 2.2], bagar: [{ id: 'av', x: -0.5, y: 0.95, z: 2.9, bredd: 0.5, hojd: 1.5, rot: 0, oppnar: -1, max: 100, glas: [0] }, { id: 'ah', x: 0.5, y: 0.95, z: 2.9, bredd: 0.5, hojd: 1.5, rot: Math.PI, oppnar: 1, max: 100 }] },
-    { id: 'tom', x: 3, y: 4.5, z: 2.8, bredd: 1, hojd: 1.5, brost: 3.72, inifran: [3, 2.2], bagar: [] }] };
+    { id: 'a', x: 0, y: 0.95, z: 2.8, bredd: 1, hojd: 1.5, inifran: [0, 2.2], bagar: [{ id: 'av', x: -0.5, y: 0.95, z: 2.9, bredd: 0.5, hojd: 1.5, rot: 0, oppnar: -1, max: 100, glasrutor: [0] }, { id: 'ah', x: 0.5, y: 0.95, z: 2.9, bredd: 0.5, hojd: 1.5, rot: Math.PI, oppnar: 1, max: 100 }] },
+    { id: 'tom', x: 3, y: 3.72, z: 2.8, bredd: 1, hojd: 1.5, inifran: [3, 2.2], bagar: [] }] };
   const V = skapaVaningshus([h], { hojd: () => 1 }), ut = [Math.sin(rot), Math.cos(rot)], yaw = Math.atan2(ut[0], -ut[1]), vid = (x, z, y, v = yaw) => { const p = V.varld(V.hus[0], x, z); return V.fonsterVid(p[0], y, p[1], v); }, N = `[${rot}] `;
   ok(vid(0, 2.2, 1)?.fonster.id === 'a', N + 'hittar fönstret'); ok(vid(0, 2.2, 1).oppet === false && vid(0, 2.2, 1).gar, N + 'stängt men går att öppna'); ok(!vid(0, 2.2, 1, yaw + Math.PI), N + 'inte med ryggen till'); ok(!vid(0, 0.5, 1), N + 'inte mitt i rummet'); ok(!vid(2, 2.2, 1), N + 'inte bredvid'); ok(!vid(0, 3.6, 1), N + 'inte utifrån'); ok(!vid(0, 2.2, 3.8), N + 'inte från våningen över');
   const t = vid(3, 2.2, 3.8); ok(t?.fonster.id === 'tom' && t.oppet && !t.gar, N + 'tomt hål är öppet utan knapp'); ok(!V.oppna('tom', false), N + 'tomt hål går inte att stänga');

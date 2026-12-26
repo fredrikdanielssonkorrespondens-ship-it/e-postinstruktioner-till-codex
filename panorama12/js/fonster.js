@@ -54,7 +54,7 @@ export const valjGluggar = (alla, antal, slump = Math.random) => alla.filter(w =
 
 // En grupp fönsterskyttar. Har samma yta som grupperna i js/grupp.js, så att js/gruppstrid.js kan behandla dem lika.
 export function skapaFonstergrupp({ alla: fonster, slump = Math.random, vid = () => {}, val = FONSTERVAL, husvag = null }) {
-  const V = w => w.glugg ? val.glugg : val;
+  const V = w => w.glugg ? val.glugg : val, INNE = 9, iHus = w => !!husvag && typeof w.hus === 'string';
   const G = { alla: [], strid: false, hot: null, tid: 0, ropT: 0 }, tagna = new Set(), ut = w => ({ x: w.eld.x + w.nx * 40, z: w.eld.z + w.nz * 40 });
   const tag = (s, w) => { const l = G.alla; satt([[s, w]]); G.alla = [...l, s]; };                            // en till, som har gått dit själv
   function satt(par) {
@@ -73,8 +73,8 @@ export function skapaFonstergrupp({ alla: fonster, slump = Math.random, vid = ()
   function styr(s, dt) {
     const a = s.grp, w = a.plats, nytt = (s.beskjuten || 0) - a.sett, h = G.hot; a.sett = s.beskjuten || 0; a.t -= dt; s.larm = s.hallLarm = G.strid; s.titta = h && h.t < 8 && (h.x - w.x) * w.nx + (h.z - w.z) * w.nz > 2 ? { x: h.x, z: h.z } : ut(w);
     if (nytt > 0) { a.tryckt = mellan(val.tryckt, slump()); s.duckar = 0.7; } else if (a.tryckt > 0) a.tryckt -= dt; if (s.duckar > 0) s.duckar -= dt; if (a.laddar > 0 && (a.laddar -= dt) <= 0) { s.laddar = false; a.skottSedan = s.skott || 0; }
-    // någon står inne i bunkern eller i ingången: vänd om och skjut
-    if (w.glugg) { let n = null, nd = val.glugg.nara; for (const m of s.synliga || []) { const d = hyp(m.x - s.x, m.z - s.z); if (m.lever && !m.skyddad && d < nd && (m.x - s.x) * w.nx + (m.z - s.z) * w.nz < 1) { n = m; nd = d; } } if (n) { s.mal = n; s.titta = { x: n.x, z: n.z }; s.order = null; s.stallning = 'sta'; s.eldForbud = false; a.lage = 'uppe'; a.sag = true; a.t = 2; a.tryckt = 0; a.kvar = 99; a.skott0 = s.skott || 0; return; } }
+    // någon står inne i bunkern eller i ingången, eller i samma hus på samma våning: vänd om och skjut
+    if (w.glugg || iHus(w)) { let n = null, nd = w.glugg ? val.glugg.nara : INNE; for (const m of s.synliga || []) { const d = hyp(m.x - s.x, m.z - s.z); if (m.lever && !m.skyddad && d < nd && (w.glugg || Math.abs(m.y - w.y) < 1.6) && (m.x - s.x) * w.nx + (m.z - s.z) * w.nz < 1) { n = m; nd = d; } } if (n) { s.mal = n; s.titta = { x: n.x, z: n.z }; s.order = null; s.stallning = 'sta'; s.eldForbud = false; a.lage = 'uppe'; a.sag = true; a.t = 2; a.tryckt = 0; a.kvar = 99; a.skott0 = s.skott || 0; return; } }
     switch (a.lage) {
       case 'dold': s.eldForbud = true; s.mal = null; s.stallning = 'kna'; if (a.laddar <= 0 && (s.skott || 0) - a.skottSedan >= V(w).magasin) { a.laddar = V(w).ladda; s.laddar = true; } if (a.t > 0 || a.tryckt > 0 || a.laddar > 0) break;
         if ((a.ganger >= val.byt || a.utan >= 2) && byt(s)) break; a.lage = 'fram'; ga(s, w.eld.x, w.eld.z, 'ga', 1.7); break;

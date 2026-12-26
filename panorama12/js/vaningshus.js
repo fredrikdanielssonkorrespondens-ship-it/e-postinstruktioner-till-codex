@@ -47,10 +47,10 @@ export function skapaVaningshus(lista = [], { hojd, K = null } = {}) {
     lagg(q); dorrar.push(q);
   }
   function lagg(q) { const f = q.form; if (!f) return; const r = q.hem + q.v, b = q.d.bredd / 2; f.rot = r; f.c = Math.cos(r); f.s = Math.sin(r); f.x = q.x + f.c * b; f.z = q.z - f.s * b; f.ga = Math.abs(q.v) < 0.35; }
-  // ---- fönster. "fonster" i huset: { id, x, y, z, bredd, hojd, brost, inifran: [x, z], bagar: [{ id, x, y, z, bredd, hojd, rot, oppnar, max, start, modell, glas: [rut-id] }] }.
-  // brost = fönsterbrädans höjd över husets nollpunkt. Inga bågar = ett tomt hål, som alltid är öppet. Bågarna stoppar varken kulor eller folk: det gör väggen under dem.
+  // ---- fönster. "fonster" i huset: { id, x, y, z, bredd, hojd, brost, inifran: [x, z], bagar: [{ id, x, y, z, bredd, hojd, rot, oppnar, max, start, modell, glasrutor: [rut-id] }] }.
+  // x, y, z = brädans mitt vid väggens insida, y = ovankanten där geväret vilar (brost = samma höjd över golvet i rummet). inifran = var man står. Inga bågar = ett tomt hål, som alltid är öppet. Bågarna stoppar varken kulor eller folk: det gör väggen under dem.
   const fonster = [], bagar = []; for (const h of hus) for (const f of h.fonster || []) {
-    const [x, z] = varld(h, f.x, f.z), [ix, iz] = varld(h, f.inifran[0], f.inifran[1]), L = Math.hypot(x - ix, z - iz) || 1, w = { id: f.id, hus: h, f, x, z, y: h.y + f.y, brost: h.y + f.brost, nx: (x - ix) / L, nz: (z - iz) / L, bredd: f.bredd, oppet: true, bagar: [] };
+    const [x, z] = varld(h, f.x, f.z), [ix, iz] = varld(h, f.inifran[0], f.inifran[1]), L = Math.hypot(x - ix, z - iz) || 1, w = { id: f.id, hus: h, f, x, z, y: h.y + f.y, brost: h.y + f.y, nx: (x - ix) / L, nz: (z - iz) / L, bredd: f.bredd, oppet: true, bagar: [] };
     for (const d of f.bagar || []) { const [bx, bz] = varld(h, d.x, d.z), q = { id: d.id, d, fonster: w, x: bx, z: bz, y: h.y + (d.y || 0), hem: (h.rot || 0) + (d.rot || 0), max: (d.max ?? 95) * G * (d.oppnar === -1 ? -1 : 1), v: 0, mal: 0 }; q.v = q.mal = Math.sign(q.max) * (d.start || 0) * G; w.bagar.push(q); bagar.push(q); }
     if (w.bagar.length) w.oppet = w.bagar.some(q => Math.abs(q.mal) > 0.5); w.fran = w.oppet; fonster.push(w);
   }
