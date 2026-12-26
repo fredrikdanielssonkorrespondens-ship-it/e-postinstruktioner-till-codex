@@ -7,8 +7,9 @@ import { farter } from './styrning.js';
 import { STOD, stodkant } from './stod.js';
 
 const klocka = () => (globalThis.performance ? performance.now() : Date.now()) / 1000;
+export const LUTNING = { sta: [-1.25, 1.3], kna: [-1.1, 1.3], ligg: [-0.3, 0.75] };
 export const OGA = { sta: 1.66, kna: 1.06, ligg: 0.33 }, KROPP = { sta: 1.8, kna: 1.25, ligg: 0.55 };
-const LUTNING = { sta: [-1.25, 1.3], kna: [-1.1, 1.3], ligg: [-0.3, 0.75] }, STEGLANGD = { sta: 0.74, kna: 0.5, ligg: 0.3 };
+const STEGLANGD = { sta: 0.74, kna: 0.5, ligg: 0.3 };
 // Svaj och skakning, i tusendelar (mrad). Svajet är långsamt, skakningen snabb och liten. Stående skakar det lite hela tiden,
 // på knä mindre, och liggande är geväret helt stilla. Kulsprutan är mycket skakig stående, lite bättre på knä och bra liggande.
 const SVAJ = { sta: 2.3, kna: 1.35, ligg: 0 };                    // gevär: långsamt svaj när man står stilla
@@ -51,7 +52,8 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
 
   function uppdatera(dt, t) {
     P.tid = t; const st = R.S.stallning; R.tick(klocka()); const S = R.uppdatera(dt);       // fingrarnas tider mäts med webbläsarens klocka, inte med speltiden
-    blick.begransa(...LUTNING[st]); const b = blick.uppdatera(dt), sy = Math.sin(b.yaw), cy = Math.cos(b.yaw);
+    // i ett gömställe tar löven emot uppåt och neråt (js/gomkansla.js)
+    blick.begransa(...(P.gom ? P.gom.lutning : LUTNING[st])); const b = blick.uppdatera(dt), sy = Math.sin(b.yaw), cy = Math.cos(b.yaw);
     // --- flytta med kollision (framåt/bakåt och sidled) ---
     let dx = 0, dz = 0; const djup = P.djup = vattendjup(P.x, P.z), vad = vadfart(djup) * (P.iLov ? LOVFART : 1) * dt, fordjupt = (x, z) => { const d = vattendjup(x, z); return d > MAXDJUP && d > djup; };
     if (P.lever) { dx = (sy * S.v + cy * S.vs) * vad; dz = (-cy * S.v + sy * S.vs) * vad; if (st === 'ligg' && djup > LIGGDJUP + 0.05) stallning('kna'); }
