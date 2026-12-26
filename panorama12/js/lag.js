@@ -24,6 +24,7 @@ export const LAGVAL = {
   nara: 9,                                        // så nära märks man alltid, åt vilket håll han än tittar
   buske: { sta: 7, kna: 5, ligg: 3 },             // en buske eller hög säd gömmer på håll, men inte så här nära (efter målets ställning)
   rojd: 3.5,                                      // så många sekunder efter ett eget skott syns skytten genom buskaget han sitter i (mynningsflamman)
+  fonsterMinns: 0.02,                             // per sekund: så fort skytten i ett fönster glömmer medan han är nerduckad. Han är uppe så kort att han annars aldrig hinner sikta in sig på den som står still
   lovdjup: 2.2,                                   // så nära målet (meter) ska löven sitta för att räknas som buskaget han gömmer sig i
   minns: 0.9,                                     // sekunder ett mål räknas som sett efter att strålen senast nådde fram
   egnaFria: 0.6,                                  // så långt från skottlinjen måste de egna vara (meter)
@@ -86,7 +87,9 @@ export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
 
   // ---------- rikta in sig ----------
   function rikta(s, dt) {
-    const m = s.mal || null; if (!s.inr) s.inr = nyInriktning(); if (m !== s.inrMal) { s.inr = nyInriktning(); s.inrMal = m; s.osedd = 0; s.malT = 0; if (m) s.nastaSkott = Math.max(s.nastaSkott || 0, (0.45 + slump() * 0.55) * L.takt[s.sida]); }
+    const m = s.mal || null; if (!s.inr) s.inr = nyInriktning(); if (m !== s.inrMal) {
+      if (s.minnsMal && s.inrMal && !m) s.inrMinne = { mal: s.inrMal, inr: s.inr, t: L.tid };      // skytten i fönstret duckar: han minns var målet stod (js/fonster.js)
+      const q = s.minnsMal && m && s.inrMinne; s.inr = q && q.mal === m ? { ...q.inr, v: Math.max(0, q.inr.v - val.fonsterMinns * (L.tid - q.t)), sag: false } : nyInriktning(); s.inrMal = m; s.osedd = 0; s.malT = 0; if (m) s.nastaSkott = Math.max(s.nastaSkott || 0, (0.45 + slump() * 0.55) * L.takt[s.sida]); }
     if (!m) { s.serNu = false; return; } s.malT += dt; const ser = m.lever && serNu(s, m); s.serNu = ser; s.osedd = ser ? 0 : (s.osedd || 0) + dt;
     stegaInriktning(s.inr, dt, { ser, osedd: s.osedd, egetSkydd: !!s.eldForbud, x: m.x, z: m.z, avstand: hyp(m.x - s.x, m.z - s.z), fart: m.fart, stallning: m.stallning, takt: L.inrikt[s.sida] }, m.arSpelare ? INRIKTNING : val.motSoldat);
   }

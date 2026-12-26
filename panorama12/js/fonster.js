@@ -74,7 +74,7 @@ export function skapaFonstergrupp({ alla: fonster, slump = Math.random, vid = ()
   const tag = (s, w) => { const l = G.alla; satt([[s, w]]); G.alla = [...l, s]; };                            // en till, som har gått dit själv
   function satt(par) {
     G.alla = par.map(p => p[0]); for (const [s, w] of par) { tagna.add(w.id); Object.assign(s, { golv: w.y, x: w.eld.x, z: w.eld.z, y: w.y, riktning: w.riktning, stallning: 'sta', eldForbud: false, order: null, framme: false });
-      s.grp = { lage: 'uppe', plats: w, t: mellan(val.vakt, slump()), sett: s.beskjuten || 0, ganger: 1, tryckt: 0, laddar: 0, skottSedan: s.skott || 0, skott0: s.skott || 0, skymd0: s.skymd || 0, kvar: Math.round(mellan(V(w).skott, slump())), sag: false, utan: 0 }; s.fk = null; if (pa(s)) { s.fk = { w, vill: resa(s, w) }; s.stallning = s.fk.vill; } }
+      s.grp = { lage: 'uppe', plats: w, t: mellan(val.vakt, slump()), sett: s.beskjuten || 0, ganger: 1, tryckt: 0, laddar: 0, skottSedan: s.skott || 0, skott0: s.skott || 0, skymd0: s.skymd || 0, kvar: Math.round(mellan(V(w).skott, slump())), sag: false, utan: 0 }; s.minnsMal = !w.glugg; s.inrMinne = null; s.fk = null; if (pa(s)) { s.fk = { w, vill: resa(s, w) }; s.stallning = s.fk.vill; } }
   }
   const ga = (s, x, z, satt, fart) => { s.framme = s.fast = false; s.order = { vag: [[x, z]], i: 0, satt, fart, fri: true }; };
   const undan = s => { const a = s.grp, w = a.plats; if (!a.sag) a.utan++; else a.utan = 0; a.lage = 'undan'; s.eldForbud = true; s.mal = null; s.eldMot = null; if (pa(s)) { s.framme = s.fast = false; s.order = null; s.fk = s.fk || { w }; s.fk.vill = 'nere'; } else ga(s, w.x, w.z, 'huka', 1.7); };
@@ -109,7 +109,7 @@ export function skapaFonstergrupp({ alla: fonster, slump = Math.random, vid = ()
   function larm(p) { if (p.x === undefined || (G.hot && !G.hot.osaker && G.hot.t < 4)) return; G.hot = { x: p.x, y: p.y ?? 1.4, z: p.z, t: 0, osaker: true }; G.strid = true; }
   function granat(p) { for (const s of G.alla) if (lever(s) && hyp(s.x - p.x, s.z - p.z) < 6) { s.grp.tryckt = 4; if (s.grp.lage === 'uppe' || s.grp.lage === 'fram') undan(s); } }
   // Han lämnar huset (js/gruppstrid.js har hittat en plats åt honom ute).
-  function slapp(s) { s.fk = null; tagna.delete(s.grp.plats.id); G.alla = G.alla.filter(o => o !== s); s.framme = s.fast = s.laddar = false; s.order = s.titta = s.mal = null; }
+  function slapp(s) { s.fk = null; s.minnsMal = false; s.inrMinne = null; tagna.delete(s.grp.plats.id); G.alla = G.alla.filter(o => o !== s); s.framme = s.fast = s.laddar = false; s.order = s.titta = s.mal = null; }
   return { satt, tag, uppdatera, larm, granat, slapp, fallen() {}, ater() {}, get G() { return G; } };
 }
 // Fönsterskyttarna går ingenstans, så de har en ledare som bara finns till namnet.
