@@ -41,8 +41,10 @@ const stAv = oga => oga > 1.3 ? 'sta' : oga > 0.7 ? 'kna' : 'ligg';
 
 // Ett mål som alltid visar hur det är just nu. Spelaren: P från js/spelare.js.
 export function malAvSpelare(P, { id = 'spelare', sida = 0, skada = () => {} } = {}) {
-  return { id, sida, arSpelare: true, soldat: null, skada, get x() { return P.x; }, get y() { return P.y; }, get z() { return P.z; }, get oga() { return P.oga; }, get stallning() { return stAv(P.oga); }, get fart() { return Math.abs(P.fartNu || 0); }, get lever() { return !!P.lever; }, get skyddad() { return !!P.skyddad; } };
+  return { id, sida, arSpelare: true, soldat: null, skada, get x() { return P.x; }, get y() { return P.y; }, get z() { return P.z; }, get oga() { return P.oga; }, get stallning() { return stAv(P.oga); }, get fart() { return Math.abs(P.fartNu || 0); }, get lever() { return !!P.lever; }, get skyddad() { return !!P.skyddad; }, get huvud() { return P.huvud || null; } };
 }
+// Huvudet på den som lutar sig ut runt ett hörn (js/horn.js) räknas för sig: ett klot kring ögat (m). Kroppen är kvar bakom hörnet.
+export const HUVUDRADIE = 0.17;
 // En soldat, egen eller styrd över nätet.
 export function malAvSoldat(s, { id = null, skada = () => {} } = {}) {
   return { id: id || 's' + s.i, arSpelare: false, soldat: s, skada, get sida() { return s.sida; }, get x() { return s.x; }, get y() { return s.y; }, get z() { return s.z; }, get oga() { return s.dold ? LAGVAL.oga.dold : LAGVAL.oga[s.stallning] || 1.6; }, get stallning() { return s.stallning; }, get fart() { return s.rorSig || s.styrd ? s.fart || 0 : 0; }, get lever() { return s.lever && s.synlig !== false; }, get skyddad() { return !!s.skyddad; } };
@@ -61,7 +63,7 @@ export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
 
   // ---------- se ----------
   const ogon = s => s.y + val.oga[s.dold ? 'dold' : s.stallning];
-  const fri = (s, m, d = 99) => { L.stralar++; return K.fritt(s.x, ogon(s), s.z, m.x, m.y + Math.max(0.22, m.oga - 0.1), m.z, d < val.buske[m.stallning] ? 'kula' : 'sikt') || (rojd(m) && d > val.lovdjup + 1 && genomLov(s, m, d)); };
+  const fri = (s, m, d = 99) => { L.stralar++; return K.fritt(s.x, ogon(s), s.z, m.x, m.y + Math.max(0.22, m.oga - 0.1), m.z, d < val.buske[m.stallning] ? 'kula' : 'sikt') || (!!m.huvud && K.fritt(s.x, ogon(s), s.z, m.huvud.x, m.huvud.y, m.huvud.z, 'sikt')) || (rojd(m) && d > val.lovdjup + 1 && genomLov(s, m, d)); };
   // Den som skjuter ur en buske syns en stund, men bara genom löven närmast honom. En häck längre fram skymmer som vanligt.
   const rojd = m => m.skotT !== undefined && L.tid - m.skotT < val.rojd;
   function genomLov(s, m, d) { const k = 1 - val.lovdjup / d, y0 = ogon(s), y1 = m.y + Math.max(0.22, m.oga - 0.1), x = s.x + (m.x - s.x) * k, y = y0 + (y1 - y0) * k, z = s.z + (m.z - s.z) * k; L.stralar += 2; return K.fritt(s.x, y0, s.z, x, y, z, 'sikt') && K.fritt(x, y, z, m.x, y1, m.z, 'kula'); }
@@ -106,16 +108,18 @@ export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
   // Mot en soldat siktar han på det som sticker upp: bröstet, axlarna eller huvudet. Mot spelaren alltid på bröstet, så att en mur skyddar bra.
   // Ger null när inget av soldaten går att träffa från mynningen.
   function siktHojd(a, m) { let mitt = m.y + m.oga * 0.62; if (K.vatten !== null && K.vatten !== undefined && mitt < K.vatten + 0.06) mitt = Math.min(m.y + m.oga - 0.02, K.vatten + 0.1); if (m.arSpelare || m.stallning === 'ligg') return mitt; for (const y of [mitt, m.y + m.oga * 0.82, m.y + m.oga - 0.02]) if (K.fritt(a.x, a.y, a.z, m.x, y, m.z, 'kula')) return y; return null; }
+  // Lutar sig målet ut runt ett hörn och kroppen är skymd siktar han på huvudet.
+  const bakomHorn = (a, m) => !!m.huvud && !K.fritt(a.x, a.y, a.z, m.x, m.y + m.oga * 0.62, m.z, 'kula');
   // Vad han siktar på nu: målet, eller platsen där det senast syntes (understödseld). Ger null om han inte får skjuta.
   function far(s, a) {
     if (!s.lever || s.eldForbud || s.rorSig || s.laddar) return null; const m = s.mal; let p = null;
-    if (m && m.lever && !m.skyddad && s.serNu) p = { mal: m, x: m.x, y: siktHojd(a, m) ?? m.y + m.oga * 0.82, z: m.z }; else if (s.eldMot) p = { mal: null, x: s.eldMot.x, y: s.eldMot.y, z: s.eldMot.z }; if (!p) return null;
+    if (m && m.lever && !m.skyddad && s.serNu) p = bakomHorn(a, m) ? { mal: m, x: m.huvud.x, y: m.huvud.y, z: m.huvud.z, huvud: true } : { mal: m, x: m.x, y: siktHojd(a, m) ?? m.y + m.oga * 0.82, z: m.z }; else if (s.eldMot) p = { mal: null, x: s.eldMot.x, y: s.eldMot.y, z: s.eldMot.z }; if (!p) return null;
     if (s.roll !== 'ksp' && !(s.kpist && s.skur) && p.mal && (tur.get(m.id) || 0) > 0) return null;
     if (!friFranEgna(s, a, p)) { s.vanIVagen = (s.vanIVagen || 0) + 1; s.nastaSkott = 0.25; return null; }
     // Ögat ser målet, men pekar pipan in i något? Skydd nära målet får skotten gå i. Tar det emot nära skytten själv siktar han på det av spelaren
     // som syns, annars blir det inget skott och han byter plats.
     const dx = p.x - a.x, dz = p.z - a.z, soldat = p.mal && !p.mal.arSpelare, fri = y => { const dy = y - a.y, d = hyp(dx, dy, dz) || 1, langd = soldat ? d - (s.roll === 'ksp' ? 4 : 0.6) : Math.min(d * 0.5, d - 8); return !K.strale(a.x, a.y, a.z, dx / d, dy / d, dz / d, Math.min(Math.max(2.5, langd), d - 0.5), 'kula'); };
-    if (!fri(p.y)) { const hogre = p.mal && !soldat ? [0.82, 0.96].map(k => m.y + m.oga * k).find(fri) : undefined; if (hogre === undefined) { s.skymd = (s.skymd || 0) + 1; s.nastaSkott = 0.5; return null; } p.y = hogre; }
+    if (!fri(p.y)) { const hogre = p.mal && !soldat && !p.huvud ? [0.82, 0.96].map(k => m.y + m.oga * k).find(fri) : undefined; if (hogre === undefined) { s.skymd = (s.skymd || 0) + 1; s.nastaSkott = 0.5; return null; } p.y = hogre; }
     return p;
   }
   // Skottet. Den dolda regeln gäller alla mål: innan han har riktat in sig går skotten med flit bredvid.
@@ -130,6 +134,7 @@ export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
     let rx = r[0] * d + sx * sida, ry = r[1] * d + upp, rz = r[2] * d + sz * sida; const q = hyp(rx, ry, rz); rx /= q; ry /= q; rz /= q; if (!foljd) s.skott = (s.skott || 0) + 1;
     const tr = K.strale(a.x, a.y, a.z, rx, ry, rz, d + 60, 'kula'), stopp = tr ? tr.t : d + 60; let traff = null, tt = 1e9; const forbi = [];
     for (const o of lista) { if (o.sida === s.sida || !o.lever) continue;       // vem är närmast kulans bana?
+      if (o.huvud && !(rf && rf.varning) && m && !o.skyddad) { const hv = o.huvud, th = (hv.x - a.x) * rx + (hv.y - a.y) * ry + (hv.z - a.z) * rz; if (th > 0.5 && th <= stopp + 0.05 && hyp(hv.x - a.x - rx * th, hv.y - a.y - ry * th, hv.z - a.z - rz * th) < HUVUDRADIE) { if (th < tt) { tt = th; traff = o; } continue; } }       // huvudet runt hörnet
       const px = o.x - a.x, pz = o.z - a.z, t = (px * rx + pz * rz) / (rx * rx + rz * rz || 1); if (t < 0.5 || t > stopp + (o.soldat && o.soldat.golv !== undefined ? 1.6 : 0.3)) continue;      // den som står i ett fönster märker kulorna i väggen intill
       const h2 = hyp(px - rx * t, pz - rz * t), y = a.y + ry * t, dyy = Math.max(0, o.y + 0.1 - y, y - (o.y + o.oga + 0.08)), av = hyp(h2, dyy);
       if (t <= stopp + 0.3 && av < (o.oga < 0.6 ? 0.3 : 0.27) && !(rf && rf.varning) && !(!m && o.arSpelare) && !o.skyddad) { if (t < tt) { tt = t; traff = o; } } else if (av < 8) forbi.push({ mal: o, avst: av, t }); }

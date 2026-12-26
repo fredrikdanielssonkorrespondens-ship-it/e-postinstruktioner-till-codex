@@ -124,6 +124,8 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
     P.hel = (P.hel || 0) + ((P.helsikte ? 1 : 0) - (P.hel || 0)) * (1 - Math.exp(-dt / 0.07)); if (P.hel < 0.003) P.hel = 0; if (P.hel > 0.997) P.hel = 1;       // helskärmssikte: vapnet förstoras tills linsen fyller skärmen
     P.vapenSkala = 1 + 0.5 * P.sikt + Math.max(0, (P.helSkala || 1.5) - 1.5) * P.hel * P.sikt; const fov = synfalt(); if (Math.abs(kamera.fov - fov) > 0.01) { kamera.fov = fov; kamera.updateProjectionMatrix(); }
     P.fram.set(Math.sin(b.yaw + hgir) * Math.cos(b.pitch), Math.sin(b.pitch), -Math.cos(b.yaw + hgir) * Math.cos(b.pitch)); P.ogaNu = ky - P.y;
+    // Huvudet runt hörnet: det enda datorsoldaterna på andra sidan ser och kan träffa. Kroppen står kvar bakom hörnet.
+    P.huvud = hn && P.lever && hn.k > 0.3 ? Object.assign(P.huvud || {}, { x: kx, y: ky, z: kz }) : null;
     return P;
   }
   return { P, uppdatera, stallning, ner, upp, hallAndan, rekyl, skaka, skada, tillOmrade, get fovBas() { return fovBas; } };

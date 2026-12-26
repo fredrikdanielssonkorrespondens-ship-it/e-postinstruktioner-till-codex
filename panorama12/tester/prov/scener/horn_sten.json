@@ -72,6 +72,22 @@
    "gor": "G.vapen.siktaPa(false); haller(0, 90); return rapport();"
   },
   {
+   "namn": "granat utan lutning: längs väggen",
+   "gor": "G.vapen.siktaPa(false); haller(0, 90); G.handling('granat'); haller(0, 30); G.handling('eld-ner'); G.vapen.T.medTelefon = false; haller(0, 20); G.handling('eld-upp'); let g = null, n = 0; while (!g && n++ < 200) { haller(0, 1); g = G.granater.lista.slice(-1)[0] || null; } const P = G.spelare.P; if (!g) return { kastad: false, vald: G.vapen.granatVald() }; let m = 0; while (!g.vila && m++ < 400) haller(0, 1); return { kastad: true, langsVaggen: +(((g.p.x - HN.hx) * HN.rx + (g.p.z - HN.hz) * HN.rz)).toFixed(1), horn: !!(P.horn && P.horn.aktiv), halsa: Math.round(P.halsa) };"
+  },
+  {
+   "namn": "efter smällen",
+   "gor": "haller(0, 420); const P = G.spelare.P; return { granater: G.granater.lista.length, vald: G.vapen.granatVald(), horn: !!(P.horn && P.horn.aktiv), halsa: Math.round(P.halsa) };"
+  },
+  {
+   "namn": "granat med 30 graders lutning: runt hörnet",
+   "gor": "haller(30, 90); G.handling('granat'); haller(30, 30); G.handling('eld-ner'); G.vapen.T.medTelefon = false; haller(30, 20); G.handling('eld-upp'); let g = null, n = 0; while (!g && n++ < 200) { haller(30, 1); g = G.granater.lista.slice(-1)[0] || null; } if (!g) return { kastad: false, vald: G.vapen.granatVald(), besked: document.getElementById('besked').textContent }; let m = 0; while (!g.vila && m++ < 400) haller(30, 1); const ut = ((g.p.x - HN.hx) * -HN.rz + (g.p.z - HN.hz) * HN.rx) * HN.sida, fram = ((g.p.x - HN.hx) * HN.rx + (g.p.z - HN.hz) * HN.rz); return { kastad: true, langsVaggB: +ut.toFixed(1), utFranVaggB: +fram.toFixed(1) };"
+  },
+  {
+   "namn": "smällen är över",
+   "gor": "haller(0, 420); const P = G.spelare.P; return { granater: G.granater.lista.length, halsa: Math.round(P.halsa), horn: !!(P.horn && P.horn.aktiv) };"
+  },
+  {
    "namn": "går vidare med fingret",
    "gor": "G.R.framat(); haller(0, 90); const P = G.spelare.P; return { horn: P.horn ? 'kvar' : null, vaxel: G.R.S.vaxel, forbiHornet: +(((P.x - HN.hx) * HN.rx + (P.z - HN.hz) * HN.rz)).toFixed(2), skylt: !document.getElementById('horn').hidden };",
    "bild": "sten_7_vidare"

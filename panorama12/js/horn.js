@@ -135,7 +135,7 @@ export function vagUrMatt(matt, ogonhojd = 1.66) {
 //   sid, fram, ner   ögats förskjutning i väggens mått (m)      gir = blickens extra vridning (radianer)
 //   rull             kamerans vridning kring blickaxeln (radianer)   vapenUpp = hur upprätt vapnet hålls (0–1)
 //   u                hur långt ute man är (0–1)                 k = hur mycket av hörnläget som gäller (0–1, mjukt in och ut)
-export function skapaHornlage({ P, K, R, blick, siktar = () => false, inne = null, kropp = () => 1.8, malfart = () => 0, vid = () => {} }) {
+export function skapaHornlage({ P, K, R, blick, siktar = () => false, inne = null, kropp = () => 1.8, malfart = () => 0, tillaten = () => true, vid = () => {} }) {
   const H = { kand: null, sok: 0, lamnat: null, ref: 0, fx: null, fz: 0 }, e = {};
   const grans = () => I.maxFart * (I.hornFart ?? HORN.fartProcent) / 100;
   const rulle = () => (blick.rulle ? blick.rulle() : 0) + (H.prov || 0);
@@ -150,7 +150,7 @@ export function skapaHornlage({ P, K, R, blick, siktar = () => false, inne = nul
   function letar(dt, st) {
     const dx = H.fx === null ? 0 : P.x - H.fx, dz = H.fx === null ? 0 : P.z - H.fz; H.fx = P.x; H.fz = P.z;
     const L = Math.hypot(dx, dz), fart = dt > 0 ? L / dt : 0;
-    if (!I.hornPa || !P.lever || R.S.back || fart < 0.02 || fart >= grans() || malfart(st) >= grans()) { H.kand = null; return; }
+    if (!I.hornPa || !tillaten() || !P.lever || R.S.back || fart < 0.02 || fart >= grans() || malfart(st) >= grans()) { H.kand = null; return; }
     const rx = dx / L, rz = dz / L; H.sok -= dt;
     if (!H.kand || H.sok <= 0 || rx * H.kand.tx + rz * H.kand.tz < 0.8) {
       H.sok = 0.12; let c = hittaHorn(K, P.x, P.y, P.z, rx, rz, I.spelarRadie, inne);
@@ -167,7 +167,7 @@ export function skapaHornlage({ P, K, R, blick, siktar = () => false, inne = nul
     if (!h || !h.aktiv) H.ref += (r - H.ref) * (1 - Math.exp(-dt / 1.5));          // så som man brukar hålla telefonen: därifrån räknas vridningen
     if (H.lamnat && Math.hypot(P.x - H.lamnat.x, P.z - H.lamnat.z) > HORN.igen) H.lamnat = null;
     if (h && h.aktiv) {
-      if (!P.lever || !I.hornPa || R.S.vaxel > 0 || R.S.back || R.S.sida !== 0) lamna();        // man går vidare med fingret som vanligt
+      if (!P.lever || !I.hornPa || !tillaten() || R.S.vaxel > 0 || R.S.back || R.S.sida !== 0) lamna();        // man går vidare med fingret som vanligt
       else {
         const dx = h.x - P.x, dz = h.z - P.z, L = Math.hypot(dx, dz);                           // ställ sig på plats intill väggen
         if (L > 0.004) { const s = Math.min(L, HORN.dra * dt), q = (K.vaning || K).flytta(P.x, P.z, P.x + dx / L * s, P.z + dz / L * s, I.spelarRadie, P.y, kropp(st)); P.x = q.x; P.z = q.z; }

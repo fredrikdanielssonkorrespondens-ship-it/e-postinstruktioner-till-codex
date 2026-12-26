@@ -10,7 +10,7 @@ import { stegaVag, stodhojd } from './gangnat.js';
 import { nyInriktning, stegaInriktning, egetSkott, lardeAvSkott, riktfel, varningssida, grundfel } from './inriktning.js';
 import { skapaBlobbskuggor } from './bana/ljus.js';
 import { SOLDATNIVA, valjNiva, greppglid, GLID, FLACK } from './soldatniva.js';
-import { skapaLag, malAvSpelare, malAvSoldat } from './lag.js';
+import { skapaLag, malAvSpelare, malAvSoldat, HUVUDRADIE } from './lag.js';
 import { SOLDATVAPEN, GEVARSTAKT, HOFTLAGE, skurtakt, figurvapen } from './soldatvapen.js';
 import { LADDVAG, BULTVAG, stegILista, laddblick } from './laddrorelse.js';
 import { GRUPPER } from './ljudkarta.js';
@@ -313,7 +313,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   // ---------- upptäcka spelaren ----------
   const S = { traff: 1, upptackt: 1, takt: 1 };                    // ensamspelets svårighet: träffsäkerhet, hur fort de upptäcker, tid mellan skotten
   function sattSvarighet(o) { Object.assign(S, { traff: 1, upptackt: 1, takt: 1, inrikt: 1 }, o || {}); }
-  function serSpelaren(s) { return P.lever && K.fritt(s.x, s.y + OGA[s.stallning], s.z, P.x, P.y + Math.max(0.22, P.oga - 0.1), P.z, 'sikt'); }
+  function serSpelaren(s) { return P.lever && (K.fritt(s.x, s.y + OGA[s.stallning], s.z, P.x, P.y + Math.max(0.22, P.oga - 0.1), P.z, 'sikt') || (!!P.huvud && K.fritt(s.x, s.y + OGA[s.stallning], s.z, P.huvud.x, P.huvud.y, P.huvud.z, 'sikt'))); }
   function larma(s, pos) { if (!s.lever || s.passiv) return; if (!s.larm) { s.larm = true; s.lage = 'larm'; s.nastaSkott = 0.9 + Math.random() * 0.8; s.forstaSkott = true; s.osedd = 0; if (!s.ensam && s.stallning === 'sta' && Math.random() < 0.55) s.knaOm = 1 + Math.random() * 1.5; } if (pos) s.sedd.copy(pos); s.upptackt = 1; }
   function larmaNara(s) { for (const o of lista) { if (o === s || !o.lever || o.passiv || o.styrd || o.ilag || o.omrade !== s.omrade || Math.hypot(o.x - s.x, o.z - s.z) > 45) continue; o.vaksam = 10; if (!o.larm) o.sedd.set(P.x, P.y, P.z); o.upptackt = Math.max(o.upptackt, 0.7); } }
   function tank(s, avst, dts) {
@@ -333,7 +333,8 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   let tur = 0;                                         // skyttarna turas om: så här länge till nästa får skjuta (kulsprutan går utanför turordningen)
   function skjut(s) {
     const ksp = s.def.ksp; a.copy(s.vap.myn).applyQuaternion(s.gq).add(s.gp);                                                        // mynningen
-    b.set(P.x - a.x, P.y + P.oga * 0.62 - a.y, P.z - a.z); const L = b.length(); b.multiplyScalar(1 / L);
+    const hv = P.huvud && !K.fritt(a.x, a.y, a.z, P.x, P.y + P.oga * 0.62, P.z, 'kula') ? P.huvud : null;                            // spelaren lutar sig ut runt ett hörn: bara huvudet syns
+    if (hv) b.set(hv.x - a.x, hv.y - a.y, hv.z - a.z); else b.set(P.x - a.x, P.y + P.oga * 0.62 - a.y, P.z - a.z); const L = b.length(); b.multiplyScalar(1 / L);
     if (s.ensam && K.strale(a.x, a.y, a.z, b.x, b.y, b.z, Math.min(2.5, L - 0.5), 'kula')) { s.skymd = (s.skymd || 0) + 1; s.nastaSkott = 0.5; return; }       // geväret pekar in i det egna skyddet: inget skott. Regin flyttar honom
     // den dolda regeln (inriktning.js): innan soldaten har riktat in sig går skotten med flit vid sidan av, hörbart nära
     const rf = riktfel(s.inr, { avstand: L }), fel = grundfel({ forsta: s.forstaSkott, fart: P.fartNu, skadad: s.halsa < 60, ksp, traff: I.fiendeTraff * (s.ensam ? S.traff : 1) }) * (rf.varning ? 0.35 : rf.faktor);
@@ -342,9 +343,9 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     else b.addScaledVector(c, gauss() * fel * 2).addScaledVector(d, gauss() * fel * 1.4);
     if (I.fiendeTraff <= 0) b.y += 0.06; b.normalize(); lardeAvSkott(s.inr);
     const tr = K.strale(a.x, a.y, a.z, b.x, b.y, b.z, L + 60, 'kula');
-    p0.set(P.x, P.y + 0.1, P.z); p1.set(P.x, P.y + P.oga + 0.08, P.z); motStracka(a, b, p0, p1, RS);
+    if (hv) { p0.set(hv.x, hv.y - 0.02, hv.z); p1.set(hv.x, hv.y + 0.02, hv.z); } else { p0.set(P.x, P.y + 0.1, P.z); p1.set(P.x, P.y + P.oga + 0.08, P.z); } motStracka(a, b, p0, p1, RS);
     const stoppad = tr && tr.t < RS.t - 0.3;
-    if (!stoppad && !rf.varning && RS.d < (P.oga < 0.6 ? 0.3 : 0.27) && P.lever) spelare.skada(ksp ? 6 + Math.random() * 4 : 22 + Math.random() * 12, { x: s.x, y: s.y, z: s.z });
+    if (!stoppad && !rf.varning && RS.d < (hv ? HUVUDRADIE : P.oga < 0.6 ? 0.3 : 0.27) && P.lever) spelare.skada(ksp ? 6 + Math.random() * 4 : 22 + Math.random() * 12, { x: s.x, y: s.y, z: s.z });
     else {
       if (tr) { c.set(tr.x, tr.y, tr.z); d.set(tr.nx, tr.ny, tr.nz); const yta = fx.traff(tr.material, c, d, b); ljud.S.traff(tr.material, c.clone(), { yta, namn: tr.form && tr.form.namn }); }
       if (!stoppad && RS.d < 8) { const np = new V().copy(a).addScaledVector(b, RS.t); np.avst = RS.d; vid('nara', np); }      // kulan ven förbi: 8 m = yttersta bandet i ljud.js (VIN)
