@@ -8,17 +8,20 @@
 //  - stam  = stammar och grenar: böjer sig lika mycket som lövverket, så att löven sitter kvar på grenarna.
 // Modeller som ritas som instanser ska ha roten vid y = 0. Höjden räknas därifrån.
 // Vinden är två vågor som rullar i vindens riktning, och byar som gör den starkare och svagare över fältet.
+// Gräs och låga växter trycks också ner runt den som ligger och tittar runt ett hushörn (tryck), så att hen ser något. Bara i den egna bilden.
 // Solskuggorna vajar inte med: skuggan ritas med Three.js egen djupyta, och rörelsen är högst en dryg decimeter i en trädtopp.
 export const VIND = {
   motGrader: 70,        // dit vinden blåser, som på en kompass: 0 = norr (−z), 90 = öster (+x). 70 = svag vind från väst-sydväst
   kort: 0.075,          // meter som toppen flyttas per meter höjd (vete, gräs och låga växter), när vinden är som starkast
   trad: 0.0006,         // meter per kvadratmeter höjd för träd: 6 cm på 10 meters höjd, 12 cm på 14 meter
   fladder: 0.014,       // meter som ett löv fladdrar
-  maxHojd: 18           // över den här höjden böjs trädet inte mer
+  maxHojd: 18,          // över den här höjden böjs trädet inte mer
+  tryck: [0.85, 0.45]   // gräs som trycks ner: så stor del av höjden, och så stor del av radien där det är helt nere (resten går mjukt upp)
 };
 
 const GEMENSAM = `
 uniform vec4 uVind;
+uniform vec4 uTryck;
 vec3 vindVag( vec2 p ) {
   float t = uVind.x, a = dot( p, uVind.zw ), b = dot( p, vec2( -uVind.w, uVind.z ) );
   float by = 0.5 + 0.5 * sin( t * 0.31 - a * 0.045 + 1.7 * sin( t * 0.13 + b * 0.027 ) ); by = 0.25 + 0.75 * by * by;
@@ -34,18 +37,20 @@ export function vindVag(x, z, t, styrka, riktning) {
 }
 
 const tal = n => n.toFixed(5);
+// uTryck = platsen (x, z), radien och styrkan (0–1). p = hörnets plats i världen
+const tryckt = (p, V) => `( uTryck.w * ${tal(V.tryck[0])} * ( 1.0 - smoothstep( uTryck.z * ${tal(V.tryck[1])}, uTryck.z, distance( ${p}, uTryck.xy ) ) ) )`;
 // Koden som läggs in efter <begin_vertex>. V = talen i VIND.
 export function vindkod(sort, V = VIND) {
   if (sort === 'kort') return `
 #ifndef USE_INSTANCING
-  { vec3 vVag = vindVag( ( modelMatrix * vec4( position, 1.0 ) ).xz ); transformed.xz += vVag.xy * ( vind * ${tal(V.kort)} ); }
+  { vec2 vP = ( modelMatrix * vec4( position, 1.0 ) ).xz; float vNer = ${tryckt('vP', V)}; vec3 vVag = vindVag( vP ); transformed.xz += vVag.xy * ( vind * ${tal(V.kort)} * ( 1.0 - vNer ) ); transformed.y -= vind * vNer; }
 #endif
 `;
   const bas = 'vec3 vIx = instanceMatrix[ 0 ].xyz; float vS2 = max( dot( vIx, vIx ), 0.000001 ), vH = max( position.y, 0.0 ) * length( instanceMatrix[ 1 ].xyz ); vec3 vVag = vindVag( instanceMatrix[ 3 ].xz );';
   const ut = 'transformed += ( vFl * mat3( instanceMatrix ) ) / vS2;';       // från världens riktning till modellens egen, så att alla träd böjer sig åt samma håll
   if (sort === 'ort') return `
 #ifdef USE_INSTANCING
-  { ${bas} vec3 vFl = vec3( vVag.x, 0.0, vVag.y ) * ( min( vH, 2.0 ) * ${tal(V.kort)} ); ${ut} }
+  { ${bas} float vNer = ${tryckt('( modelMatrix * instanceMatrix * vec4( position, 1.0 ) ).xz', V)}; vec3 vFl = vec3( vVag.x, 0.0, vVag.y ) * ( min( vH, 2.0 ) * ${tal(V.kort)} * ( 1.0 - vNer ) ); ${ut} transformed.y -= max( position.y, 0.0 ) * vNer; }
 #endif
 `;
   const boj = `float vHh = min( vH, ${tal(V.maxHojd)} ); vec3 vFl = vec3( vVag.x, 0.0, vVag.y ) * ( vHh * vHh * ${tal(V.trad)} );`;
@@ -92,15 +97,15 @@ export function vindvikt(THREE, geometri, maxMeter = 2.5) {
 
 // styrka: 0 = stilla, 1 = lagom. Ger { koppla(material, sort), anslut(rot), tid(t), styrka(s), U, antal }.
 export function skapaVind(THREE, { motGrader = VIND.motGrader, styrka = 1, tal: V = VIND } = {}) {
-  const r = motGrader * Math.PI / 180, U = { value: new THREE.Vector4(0, styrka, Math.sin(r), -Math.cos(r)) }, antal = { kort: 0, ort: 0, lov: 0, platt: 0, stam: 0, hornMedVikt: 0, kortRaknade: 0 };
+  const r = motGrader * Math.PI / 180, U = { value: new THREE.Vector4(0, styrka, Math.sin(r), -Math.cos(r)) }, Ner = { value: new THREE.Vector4(0, 0, 1, 0) }, antal = { kort: 0, ort: 0, lov: 0, platt: 0, stam: 0, hornMedVikt: 0, kortRaknade: 0 };
   function koppla(mat, sort) {
     if (!mat || !sort || mat.vindSort) return false; const kod = vindkod(sort, V); if (!kod) return false; mat.vindSort = sort;          // märket ligger på ytan själv: clone() tar inte med kopplingen
     const forr = mat.onBeforeCompile, forrNyckel = Object.prototype.hasOwnProperty.call(mat, 'customProgramCacheKey') ? mat.customProgramCacheKey : null;
     mat.onBeforeCompile = function (s, rend) {
-      if (forr) forr.call(this, s, rend); s.uniforms.uVind = U; if (s.vertexShader.includes('vindVag(')) return;
+      if (forr) forr.call(this, s, rend); s.uniforms.uVind = U; s.uniforms.uTryck = Ner; if (s.vertexShader.includes('vindVag(')) return;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + (sort === 'kort' ? 'attribute float vind;\n' : '') + GEMENSAM).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + kod);
     };
-    mat.customProgramCacheKey = function () { return (forrNyckel ? forrNyckel.call(this) : '') + '|vind1:' + sort; };
+    mat.customProgramCacheKey = function () { return (forrNyckel ? forrNyckel.call(this) : '') + '|vind2:' + sort; };
     mat.needsUpdate = true; antal[sort]++; return true;
   }
   // Går igenom allt under rot. Körs en gång när banan är byggd, före himmelsljusets anslutScen.
@@ -111,5 +116,7 @@ export function skapaVind(THREE, { motGrader = VIND.motGrader, styrka = 1, tal: 
       koppla(o.material, sort);
     }); return antal;
   }
-  return { U, antal, koppla, anslut, tid(t) { U.value.x = t % 3600; }, styrka(s) { U.value.y = Math.max(0, +s || 0); }, get riktning() { return [U.value.z, U.value.w]; } };
+  // Tryck ner gräset runt (x, z). radie i meter, kraft 0–1. Kraft 0 = allt står som vanligt.
+  function tryck(x, z, radie, kraft) { const v = Ner.value; v.w = Math.min(1, Math.max(0, +kraft || 0)); if (v.w > 0) { v.x = x; v.y = z; v.z = Math.max(0.1, radie); } }
+  return { U, Ner, antal, koppla, anslut, tryck, tid(t) { U.value.x = t % 3600; }, styrka(s) { U.value.y = Math.max(0, +s || 0); }, get riktning() { return [U.value.z, U.value.w]; } };
 }

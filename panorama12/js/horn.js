@@ -32,7 +32,8 @@ export const HORN = {
   kastBlick: 34, kastBlickMest: 60,      // medan man kastar granaten runt hörnet vrids blicken hit (grader från väggens riktning mot hörnet), och högst så långt från dit man tittade
   sankTid: 2.5,            // så länge hålls vapnet nere efter det senaste skottet (s). Med siktet inne stannar det nere
   stalldel: { sta: 1, kna: 0.6, ligg: 0 },     // hur mycket man sjunker när man lutar sig ut, per ställning (stående = 1)
-  stallMjuk: 0.15          // så mjukt går det från den ena till den andra när man byter ställning utlutad (s)
+  stallMjuk: 0.15,         // så mjukt går det från den ena till den andra när man byter ställning utlutad (s)
+  gras: [2.4, 0.7]         // liggande vid hörnet trycks gräset ner så här långt runt en punkt så här långt framför ögat (m), så att man ser något. Bara i den egna bilden
 };
 const D2R = Math.PI / 180, vink = a => Math.atan2(Math.sin(a), Math.cos(a)), del = (v, a, b) => Math.max(0, Math.min(1, (v - a) / (b - a))), mjukt = k => k * k * (3 - 2 * k);
 const FAST = { sten: 1, tra: 1, metall: 1 };        // väggar man kan stå mot. Löv, jord och sandsäckar är inga husväggar, och puts är en innervägg

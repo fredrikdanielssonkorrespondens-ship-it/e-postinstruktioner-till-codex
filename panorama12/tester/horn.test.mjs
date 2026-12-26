@@ -3,7 +3,7 @@ import { skapaKollision } from '../js/kollision.js';
 import { HORN, hittaHorn, rullning, lutning, girdel, ogonvag, sattOgonvag, vagUrMatt, skapaHornlage } from '../js/horn.js';
 import { I } from '../js/installningar.js';
 
-let fel = 0, n = 0; const ok = (v, namn, mer = '') => { n++; if (!v) { fel++; console.log('FEL: ' + namn + ' ' + mer); } };
+let fel = 0, n = 0; const ok = (v, namn, mer = '') => { n++; if (!v) { fel++; console.log('FEL: ' + namn + ' ' + mer); } return !!v; };
 const nara = (a, b, tol = 1e-6) => Math.abs(a - b) <= tol, plan = () => 0, D = Math.PI / 180;
 const med = lagg => { const K = skapaKollision({ hojd: plan }); lagg(K); return K; };
 // Ett hus: fyller x från -10 till -0,32 och z från -10 till 5. Väggen A är planet x = -0,32 och hörnet ligger vid z = 5 (mot +z).
@@ -114,6 +114,14 @@ const hus = (o = {}) => K => K.laggLada({ x: -5.16, z: -2.5, bx: 4.84, bz: 7.5, 
   steg(600); ok(P.horn && P.horn.sida === -1, 'vänsterhörn på knä', JSON.stringify(P.horn)); rull = 30; steg(120); ok(P.horn.u === 0, 'medsols gör ingenting vid ett vänsterhörn', P.horn.u);
   rull = -30; steg(120); ok(nara(P.horn.u, 1, 0.01) && nara(P.horn.gir, -Math.PI / 2, 0.01), 'motsols lutar man sig ut åt vänster', P.horn.u + ' ' + P.horn.gir); ok(nara(P.horn.ner, ogonvag(1, 0).ner * HORN.stalldel.kna, 0.003), 'på knä sjunker man mindre', P.horn.ner);
   let sist = P.horn.ner, hopp = 0; S.stallning = 'sta'; for (let i = 0; i < 90; i++) { hl.uppdatera(dt); hopp = Math.max(hopp, Math.abs(P.horn.ner - sist)); sist = P.horn.ner; } ok(hopp < 0.006 && nara(sist, ogonvag(1, 0).ner, 0.003), 'reser man sig utlutad flyttas kameran mjukt', hopp + ' ' + sist); }
+// liggande vid hörnet, åt båda håll: vapnet ligger på marken tills man siktar och är ute, huvudet sjunker inte, och reser man sig går allt mjukt över
+for (const sida of [1, -1]) { const K = med(sida > 0 ? hus() : K => K.laggLada({ x: 5.16, z: -2.5, bx: 4.84, bz: 7.5, y0: 0, y1: 5, material: 'sten' })), P = { x: sida * 0.12, y: 0, z: 3.2, lever: true }, S = { stallning: 'ligg', vaxel: 1, back: false, sida: 0 }, R = { S, stanna() { S.vaxel = 0; } }, vart = sida > 0 ? 'höger' : 'vänster';
+  let rull = 0, sik = false; const hl = skapaHornlage({ P, K, R, blick: { B: { yaw: Math.PI }, rulle: () => rull }, siktar: () => sik, malfart: () => S.vaxel ? 0.3 : 0 }), dt = 1 / 60, steg = antal => { for (let i = 0; i < antal; i++) { hl.uppdatera(dt); if (S.vaxel) { const q = K.flytta(P.x, P.z, P.x, P.z + 0.3 * dt, 0.32, 0, 0.6); P.x = q.x; P.z = q.z; } } };
+  steg(900); const h = P.horn; if (!ok(h && h.aktiv && h.sida === sida, vart + ': liggande stannar man själv före hörnet', JSON.stringify(h))) continue; ok(nara(h.ligg, 1, 0.01) && nara(h.vapenUpp, 1, 0.01), vart + ': liggande läggs vapnet på marken', h.ligg + ' ' + h.vapenUpp);
+  rull = sida * 30; steg(120); ok(nara(h.u, 1, 0.01) && nara(h.ner, 0, 0.003) && nara(h.vapenUpp, 1, 0.01), vart + ': tittar man fram sjunker inte huvudet, och vapnet ligger kvar', h.ner + ' ' + h.vapenUpp);
+  sik = true; rull = sida * 40; steg(150); ok(nara(h.u, 1, 0.01) && h.vapenUpp < 0.03, vart + ': med siktet inne och utlutad är vapnet i axeln', h.vapenUpp); rull = 0; steg(150); ok(h.u < 0.01 && h.vapenUpp > 0.97, vart + ': tillbaka bakom hörnet läggs det ner igen', h.vapenUpp); sik = false;
+  ok(hl.sank() === true, vart + ': eld utan lutning tar upp vapnet'); steg(30); ok(h.vapenUpp < 0.03, vart + ': och då går det att skjuta rakt fram', h.vapenUpp); steg(240);
+  let sist = h.ligg, hopp = 0; S.stallning = 'kna'; for (let i = 0; i < 90; i++) { hl.uppdatera(dt); hopp = Math.max(hopp, Math.abs(h.ligg - sist)); sist = h.ligg; } ok(hopp < 0.13 && nara(sist, 0, 0.01), vart + ': reser man sig på knä går vapnet mjukt från marken till upprätt', hopp + ' ' + sist); }
 // eld utan att luta sig: vapnet sänks en stund, så att man kan skjuta rakt fram
 { const K = med(hus()), P = { x: 0.1, y: 0, z: 3.2, lever: true }, S = { stallning: 'sta', vaxel: 1, back: false, sida: 0 }, R = { S, stanna() { S.vaxel = 0; } };
   let rull = 0, sik = false; const hl = skapaHornlage({ P, K, R, blick: { B: { yaw: Math.PI }, rulle: () => rull }, siktar: () => sik, malfart: () => S.vaxel ? 0.45 : 0 }), dt = 1 / 60, steg = antal => { for (let i = 0; i < antal; i++) { hl.uppdatera(dt); if (S.vaxel) { const q = K.flytta(P.x, P.z, P.x, P.z + 0.45 * dt, 0.32, 0, 1.8); P.x = q.x; P.z = q.z; } } };

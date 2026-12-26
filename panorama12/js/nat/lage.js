@@ -6,7 +6,7 @@
 // Mottagaren ritar motspelaren en liten stund efter verkligheten (eftersläpningen) och glider mellan två lägen som redan
 // har kommit fram. Då syns varken hack eller hopp när ett meddelande dröjer eller försvinner.
 
-export const PROTOKOLL = 13;                     // höjs när meddelandena ändras, så att två olika versioner inte spelar ihop (13: datorsoldater på knä vid hushörn, en äldre version skulle visa huvudet för högt. 12: flyttade buskar på Fältet och Prickskyttebanan. 11: nya hinder på banorna och datorsoldater vid hörn till vänster. 10: ögats väg runt hörnet och datorsoldaterna vid hushörn. 9: hörnläget, ögats höjd och vapnet på en mur. 8: soldaten vid fönstret, gruppnat.js. 4: medspelarna, gruppnat.js. 6: fönster som öppnas. 5: prickskyttebanan och soldaternas räckvidd per bana)
+export const PROTOKOLL = 14;                     // höjs när meddelandena ändras, så att två olika versioner inte spelar ihop (14: datorsoldater liggande vid hushörn, en äldre version saknar rörelserna. 13: datorsoldater på knä vid hushörn, en äldre version skulle visa huvudet för högt. 12: flyttade buskar på Fältet och Prickskyttebanan. 11: nya hinder på banorna och datorsoldater vid hörn till vänster. 10: ögats väg runt hörnet och datorsoldaterna vid hushörn. 9: hörnläget, ögats höjd och vapnet på en mur. 8: soldaten vid fönstret, gruppnat.js. 4: medspelarna, gruppnat.js. 6: fönster som öppnas. 5: prickskyttebanan och soldaternas räckvidd per bana)
 export const NATVAL = {
   takt: 20,            // lägen per sekund som skickas
   pingTid: 0.5,        // sekunder mellan mätningarna av fördröjning

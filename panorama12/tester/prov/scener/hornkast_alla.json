@@ -1,5 +1,5 @@
 {
- "forklaring": "Kast runt hushörn på vilken bana som helst: P12_BANA=falt|byn|prick, och P12_LIGGANDE=1 för liggande telefon. Fyra hörn, två till höger och två till vänster. FEL om längden, handen eller hälsan inte stämmer.",
+ "forklaring": "Kast runt hushörn på vilken bana som helst: P12_BANA=falt|byn|prick, och P12_LIGGANDE=1 för liggande telefon. Fyra hörn, två till höger och två till vänster, stående och liggande. FEL om längden, handen eller hälsan inte stämmer.",
  "fraga": "&nat=1&ensam=nej&vag=lokal&grupp=0&bana=prick",
  "w": 393,
  "h": 852,
@@ -40,6 +40,22 @@
    "gor": "return FRIA[0] ? kast({ bak: 60, fart: 450, till: 40 }) : undefined;"
   },
   {
+   "namn": "  0: lägger sig",
+   "gor": "const f = FRIA[0]; return f ? { framme: tillHorn(f, 'ligg') || 'FEL kom inte fram' } : undefined;"
+  },
+  {
+   "namn": "  0: liggande, långsamt",
+   "gor": "return FRIA[0] ? kast({ fart: 60 }) : undefined;"
+  },
+  {
+   "namn": "  0: liggande, snabbt",
+   "gor": "return FRIA[0] ? kast({ fart: 220 }) : undefined;"
+  },
+  {
+   "namn": "  0: liggande, baksving 60",
+   "gor": "return FRIA[0] ? kast({ bak: 60, fart: 450, till: 40 }) : undefined;"
+  },
+  {
    "namn": "hörn 1",
    "gor": "const f = FRIA[1]; return f ? { namn: f.namn, sida: f.sida, framme: tillHorn(f) } : 'finns inte';"
   },
@@ -66,6 +82,22 @@
   },
   {
    "namn": "  1: baksving 60",
+   "gor": "return FRIA[1] ? kast({ bak: 60, fart: 450, till: 40 }) : undefined;"
+  },
+  {
+   "namn": "  1: lägger sig",
+   "gor": "const f = FRIA[1]; return f ? { framme: tillHorn(f, 'ligg') || 'FEL kom inte fram' } : undefined;"
+  },
+  {
+   "namn": "  1: liggande, långsamt",
+   "gor": "return FRIA[1] ? kast({ fart: 60 }) : undefined;"
+  },
+  {
+   "namn": "  1: liggande, snabbt",
+   "gor": "return FRIA[1] ? kast({ fart: 220 }) : undefined;"
+  },
+  {
+   "namn": "  1: liggande, baksving 60",
    "gor": "return FRIA[1] ? kast({ bak: 60, fart: 450, till: 40 }) : undefined;"
   },
   {
@@ -98,6 +130,22 @@
    "gor": "return FRIA[2] ? kast({ bak: 60, fart: 450, till: 40 }) : undefined;"
   },
   {
+   "namn": "  2: lägger sig",
+   "gor": "const f = FRIA[2]; return f ? { framme: tillHorn(f, 'ligg') || 'FEL kom inte fram' } : undefined;"
+  },
+  {
+   "namn": "  2: liggande, långsamt",
+   "gor": "return FRIA[2] ? kast({ fart: 60 }) : undefined;"
+  },
+  {
+   "namn": "  2: liggande, snabbt",
+   "gor": "return FRIA[2] ? kast({ fart: 220 }) : undefined;"
+  },
+  {
+   "namn": "  2: liggande, baksving 60",
+   "gor": "return FRIA[2] ? kast({ bak: 60, fart: 450, till: 40 }) : undefined;"
+  },
+  {
    "namn": "hörn 3",
    "gor": "const f = FRIA[3]; return f ? { namn: f.namn, sida: f.sida, framme: tillHorn(f) } : 'finns inte';"
   },
@@ -124,6 +172,22 @@
   },
   {
    "namn": "  3: baksving 60",
+   "gor": "return FRIA[3] ? kast({ bak: 60, fart: 450, till: 40 }) : undefined;"
+  },
+  {
+   "namn": "  3: lägger sig",
+   "gor": "const f = FRIA[3]; return f ? { framme: tillHorn(f, 'ligg') || 'FEL kom inte fram' } : undefined;"
+  },
+  {
+   "namn": "  3: liggande, långsamt",
+   "gor": "return FRIA[3] ? kast({ fart: 60 }) : undefined;"
+  },
+  {
+   "namn": "  3: liggande, snabbt",
+   "gor": "return FRIA[3] ? kast({ fart: 220 }) : undefined;"
+  },
+  {
+   "namn": "  3: liggande, baksving 60",
    "gor": "return FRIA[3] ? kast({ bak: 60, fart: 450, till: 40 }) : undefined;"
   }
  ]
