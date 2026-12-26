@@ -47,8 +47,8 @@
    "ra": true
   },
   {
-   "namn": "vilken hand håller i avtryckaren",
-   "gor": "const ut = {}, V = G.THREE.Vector3, Q = G.THREE.Quaternion, fel = [];\nfor (const vapen of ['kar98k', 'garand', 'thompson', 'mp40', 'bar', 'mg42', 'colt']) for (const [namn, h] of Object.entries(HORNEN)) { gar(lage(h, 0, { vapen }), 40); gar(lage(h, 1, { vapen, siktar: true }), 60);\n  const q = S1.gq.clone().invert(), z = sd => S1.arm[sd][2].getWorldPosition(new V()).sub(S1.gp).applyQuaternion(q).z, bak = z('h') > z('v') ? 'höger' : 'vänster', ska = namn === 'vanster' ? 'vänster' : 'höger'; ut[vapen + ' ' + namn] = bak + ' ' + Math.round(Math.abs(z('h') - z('v')) * 100) + ' cm bakom'; if (bak !== ska) fel.push(vapen + ' ' + namn); }\nreturn { fel: fel.length ? 'FEL: fel hand i avtryckaren: ' + fel.join(', ') : 'inga', ...ut };",
+   "namn": "höger hand i avtryckaren vid båda sorters hörn",
+   "gor": "const ut = {}, V = G.THREE.Vector3, Q = G.THREE.Quaternion, fel = [];\nfor (const vapen of ['kar98k', 'garand', 'thompson', 'mp40', 'bar', 'mg42', 'colt']) for (const [namn, h] of Object.entries(HORNEN)) { gar(lage(h, 0, { vapen }), 40); gar(lage(h, 1, { vapen, siktar: true }), 60);\n  const q = S1.gq.clone().invert(), z = sd => S1.arm[sd][2].getWorldPosition(new V()).sub(S1.gp).applyQuaternion(q).z, bak = z('h') > z('v') ? 'höger' : 'vänster', ska = 'höger'; ut[vapen + ' ' + namn] = bak + ' ' + Math.round(Math.abs(z('h') - z('v')) * 100) + ' cm bakom'; if (bak !== ska) fel.push(vapen + ' ' + namn); }\nreturn { fel: fel.length ? 'FEL: fel hand i avtryckaren: ' + fel.join(', ') : 'inga', ...ut };",
    "ra": true
   },
   {

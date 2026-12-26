@@ -4,6 +4,7 @@
 import { medGomstallen } from '../js/gomstallen.js';
 import { SOLDATVAPEN, skurtakt } from '../js/soldatvapen.js';
 import { skapaHornplatser, stegaHornplats, hornSkjuter, hornoga, HORNPLATS } from '../js/hornplats.js';
+import { skjuterVid } from '../js/hornfigur.js';
 import { readFileSync } from 'node:fs';
 const rot = new URL('../', import.meta.url), js = n => import(new URL('js/' + n, rot));
 const { BANOR } = await js('bana.js'), { hojd: byhojd, sattMark } = await js('mark.js'), { DUELLPLATSER, NATSTART } = await js('nat/natspel.js');
@@ -34,7 +35,7 @@ export const KADENS = { bar: SOLDATVAPEN.bar.kadens, mg42: SOLDATVAPEN.mg42.kade
 export function skapaVarld(B, { slump = Math.random, platser = null } = {}) {
   const { K, hojd, nat } = B, lag = skapaLag({ K, hojd, slump }), sold = [], stat = { skott: [0, 0], fast: 0, fastPa: [], iHinder: 0, iHinderPa: [], fallna: [0, 0], egenEld: 0, langstOrder: 0, trampar: 0, flimmer: 0, flimmerPa: [], mot: [0, 1].map(() => Object.fromEntries(['spelare', 'soldat', 'tryck'].map(k => [k, { n: 0, varning: 0, traff: 0, stopp: 0 }]))) }, pott = skapaPott(1), W = { t: 0, handelser: [] };
   function soldat({ x, z, sida, roll = 'skytt', vapen = roll === 'ksp' ? (sida ? 'mg42' : 'bar') : 'gevar', riktning = 0 }) {
-    const s = { i: sold.length, sida, roll, vapen, x, z, y: hojd(x, z), riktning, stallning: 'sta', lever: true, synlig: true, halsa: 100, larm: false, vaksam: 0, nastaSkott: 0, forstaSkott: true, skott: 0, sikt: 0, tank: slump() * 0.2, order: null, framme: false, fast: false, eldForbud: true, rorSig: false, fart: 0, beskjuten: 0, skymd: 0, skur: 0, dodT: 0, synliga: [], orderT: 0, hornklipp: roll === 'ksp' ? null : () => true};
+    const s = { i: sold.length, sida, roll, vapen, x, z, y: hojd(x, z), riktning, stallning: 'sta', lever: true, synlig: true, halsa: 100, larm: false, vaksam: 0, nastaSkott: 0, forstaSkott: true, skott: 0, sikt: 0, tank: slump() * 0.2, order: null, framme: false, fast: false, eldForbud: true, rorSig: false, fart: 0, beskjuten: 0, skymd: 0, skur: 0, dodT: 0, synliga: [], orderT: 0, hornklipp: roll === 'ksp' ? null : skjuterVid};
     s.malet = malAvSoldat(s, { id: (sida ? 'f' : 'e') + s.i, skada: (m, o) => { if (!s.lever) return; s.halsa -= m; if (s.halsa <= 0) { s.lever = false; s.dodT = 0; s.order = null; stat.fallna[sida]++; W.handelser.push({ t: W.t, vad: 'soldat', sida, av: o.av }); if (s.gruppen) s.gruppen.fallen(s); } } });
     lag.lagg(s.malet); sold.push(s); return s;
   }

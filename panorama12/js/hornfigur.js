@@ -6,6 +6,8 @@
 // Liggande flyttar sig hela kroppen inne i klippen, upp till 1,3 meter. Figurens plats (s.x, s.z) är densamma hela tiden.
 // Saknas klippen (och när spelaren skjuter rakt fram utan att luta sig) flyttas den vanliga figuren så att huvudet hamnar där den andra
 // spelarens öga är: höften går en bit åt sidan, fötterna står kvar bakom hörnet och ryggen lutar resten av vägen.
+// Ingen skjuter från vänster axel (Fredrik, 26 december). Vid ett hörn till vänster kommer benen och kroppens plats från klippet där hen tittar
+// ut, också när hen siktar. Överkroppen vrids och geväret läggs mot höger axel i js/soldat.js (hogerAxel här nedan). Vänster hand kastar.
 import { HORN, ogonvag } from './horn.js';
 
 export const HORNFIGUR = {
@@ -22,7 +24,8 @@ export const HORNFIGUR = {
   hoftdel: 0.5,                // så stor del av vägen åt sidan tar höften. Ryggen tar resten
   ryggMest: 0.62,              // mer än så lutar inte ryggen (radianer, 36 grader)
   ute: 0.97,                   // först så långt ute räknas man som i skjutläge
-  vansterAxel: true            // vid ett hörn till vänster skjuter figuren från vänster axel. false = från höger som vanligt: då lutas den vanliga figuren, och datorns soldater tar bara hörn till höger
+  hogerFran: { sta: 0.45, kna: 0.45, ligg: 0.68 }, hogerTill: { sta: 0.8, kna: 0.8, ligg: 0.92 }, hogerTid: 0.16,      // så långt ute börjar geväret gå mot höger axel, och så långt ute är det där. Tiden (s) gäller när hen tar upp eller sänker siktet utan att röra sig
+  vansterAxel: false           // true = vid ett hörn till vänster skjuter figuren från vänster axel med egna klipp. false = alltid från höger axel, och datorns soldater tar bara hörn till höger. Kastet ändras inte: där är det alltid handen närmast hörnet
 };
 
 // Tillståndet för en figur i hörnläget. m = det som kom över nätet: { sida, riktning, u, siktar, nere, granat, kastar }.
@@ -45,23 +48,29 @@ export function hornklipp(h, dt, langd0, ut = {}, del = '') {
     const v = del.startsWith('Ligg') ? F.kastVantarLigg : F.kastVantar;
     if (!h.kastar) h.kastT = Math.min(h.kastT + dt, v); else { const kvar = (F.kastFran - h.kastT) / (F.kastFran - v) * F.kastSnabb; h.kastT = kvar <= 0 ? h.kastT + dt : kvar >= dt ? h.kastT + (F.kastFran - v) * dt / F.kastSnabb : F.kastFran + dt - kvar; }
     if (h.kastT < langd('hornKast')) return svar('hornKast', h.kastT, F.kastTon); h.kastT = -1; h.kastar = false; }
-  if (h.skottT >= 0) { h.skottT += dt; if (h.skottT < langd('hornSkott') && h.vu >= F.ute && h.siktar) return svar('hornSkott', h.skottT, F.skottTon); h.skottT = -1; }
+  const siktar = h.siktar && skjuterVid(h);
+  if (h.skottT >= 0) { h.skottT += dt; if (siktar && h.vu >= F.ute && h.skottT < langd('hornSkott')) return svar('hornSkott', h.skottT, F.skottTon); h.skottT = -1; }
   if (h.vu <= 0.004) return svar('hornSta', null, byte);
-  const namn = h.siktar ? 'hornSikta' : 'hornTitta'; return svar(namn, h.vu * langd(namn), byte);
+  const namn = siktar ? 'hornSikta' : 'hornTitta'; return svar(namn, h.vu * langd(namn), byte);
 }
 // Rörelserna heter hornSta, hornTitta … stående vid ett hörn till höger. Annars läggs Kna eller Ligg och V (vänster) till, till exempel
 // hornTittaKnaV. Vad de heter i filen står i js/klippkarta.js.
 export const HORNRORELSER = ['hornSta', 'hornTitta', 'hornSikta', 'hornSkott', 'hornKast'];
 export const hornDel = (h, stallning) => (stallning === 'kna' ? 'Kna' : stallning === 'ligg' ? 'Ligg' : '') + (h.sida < 0 ? 'V' : '');
-// Finns alla fem för det här hörnet och ställningen? klipp = figurens klipp efter namn. Annars flyttas den vanliga figuren (huvudflytt).
-export function harHornklipp(h, stallning, klipp = null) { if (h.sida < 0 && !HORNFIGUR.vansterAxel) return false; const del = hornDel(h, stallning); return klipp ? HORNRORELSER.every(n => !!klipp[n + del]) : del === ''; }
+// Skjuter man med figurens egna klipp vid det här hörnet? Vid ett hörn till vänster är klippen gjorda för vänster axel, och då är svaret nej.
+export const skjuterVid = h => h.sida > 0 || HORNFIGUR.vansterAxel;
+// Hur mycket av siktet från höger axel som gäller vid ett hörn där klippen är gjorda för vänster (0–1). Ett kast görs klart först.
+export function hogerAxel(h, stallning) { if (!h.siktar || h.kastT >= 0 || skjuterVid(h)) return 0; const F = HORNFIGUR, a = F.hogerFran[stallning] ?? F.hogerFran.sta, b = F.hogerTill[stallning] ?? F.hogerTill.sta, k = Math.max(0, Math.min(1, (h.vu - a) / (b - a))); return k * k * (3 - 2 * k); }
+// Finns alla klipp som behövs för det här hörnet och ställningen? klipp = figurens klipp efter namn. Annars flyttas den vanliga figuren (huvudflytt).
+const UTAN_SKOTT = HORNRORELSER.filter(n => n !== 'hornSikta' && n !== 'hornSkott');
+export function harHornklipp(h, stallning, klipp = null) { const del = hornDel(h, stallning); return klipp ? (skjuterVid(h) ? HORNRORELSER : UTAN_SKOTT).every(n => !!klipp[n + del]) : del === ''; }
 // Handen som kastar är den som är närmast hörnet: höger vid ett hörn till höger, vänster vid ett hörn till vänster.
 export const kasthand = h => h && h.sida < 0 ? 'v' : 'h';
 
 const e = {};
-// Så långt från sin vanliga plats är ögat, i världens mått (m): { x, y, z }. Samma räkning som kameran i js/spelare.js.
-export function huvudflytt(h, stallning, ut = {}) {
-  ogonvag(h.vu, h.m, e); const s = Math.sin(h.riktning), c = Math.cos(h.riktning);
+// Så långt från sin vanliga plats är ögat, i världens mått (m): { x, y, z }. Samma räkning som kameran i js/spelare.js. m = 1 när hen siktar.
+export function huvudflytt(h, stallning, ut = {}, m = h.m) {
+  ogonvag(h.vu, m, e); const s = Math.sin(h.riktning), c = Math.cos(h.riktning);
   ut.x = s * e.fram + c * h.sida * e.sid; ut.z = -c * e.fram + s * h.sida * e.sid; ut.y = -e.ner * (HORN.stalldel[stallning] ?? 1); return ut;
 }
 // Delar upp flytten mellan höften och ryggen. hog = så långt ovanför ryggens led huvudet sitter (m).
