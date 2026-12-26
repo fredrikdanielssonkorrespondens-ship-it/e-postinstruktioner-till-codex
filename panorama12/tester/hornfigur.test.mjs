@@ -1,6 +1,7 @@
 // Hörnläget sett utifrån (js/hornfigur.js): rätt klipp vid rätt tid, huvudet på samma plats som den andra spelarens öga, och benen som når marken.
 // Kör:  node tester/hornfigur.test.mjs
-import { HORNFIGUR, nyttHorn, foljHorn, hornklipp, harHornklipp, huvudflytt, delaFlytt, knaplats } from '../js/hornfigur.js';
+import { HORNFIGUR, HORNRORELSER, nyttHorn, foljHorn, hornklipp, harHornklipp, hornDel, kasthand, huvudflytt, delaFlytt, knaplats } from '../js/hornfigur.js';
+import { KLIPP, HORNVARIANTER } from '../js/klippkarta.js';
 import { ogonvag, HORN } from '../js/horn.js';
 let fel = 0, antal = 0; const ok = (v, namn, info = '') => { antal++; if (!v) { fel++; console.log('FEL  ' + namn + (info !== '' ? '  → ' + info : '')); } }, nara = (a, b, d = 1e-6) => Math.abs(a - b) <= d, dt = 1 / 60;
 const LANGD = { hornSta: 3, hornTitta: 1, hornSikta: 1, hornSkott: 0.5, hornKast: 1.5 }, langd = n => LANGD[n];
@@ -20,7 +21,16 @@ const m = (o = {}) => ({ sida: 1, riktning: 0, u: 0, siktar: false, nere: false,
   k = kor(h, { granat: true }, 0.4); k = kor(h, {}, 0.05); ok(k.namn === 'hornSta', 'ångrar hen sig går handen tillbaka', JSON.stringify(k));
   k = kor(h, { granat: true }, 0.2); k = kor(h, { kastar: true }, 1.3); ok(k.namn === 'hornSta', 'ett kast till går också', JSON.stringify(k)); }
 // --- var klippen finns ---
-ok(harHornklipp({ sida: 1 }, 'sta') && !harHornklipp({ sida: -1 }, 'sta') && !harHornklipp({ sida: 1 }, 'kna') && !harHornklipp({ sida: 1 }, 'ligg'), 'klipp finns bara stående vid hörn till höger');
+{ const alla = Object.fromEntries(HORNRORELSER.map(n => [n, 1])), v = { ...alla, ...Object.fromEntries(HORNRORELSER.map(n => [n + 'V', 1])) }, halv = { ...alla, hornStaV: 1, hornTittaV: 1 };
+  ok(harHornklipp({ sida: 1 }, 'sta', alla) && !harHornklipp({ sida: -1 }, 'sta', alla) && !harHornklipp({ sida: 1 }, 'kna', alla) && !harHornklipp({ sida: 1 }, 'ligg', alla), 'finns bara de fem stående rörelserna spelas de bara stående vid hörn till höger');
+  ok(harHornklipp({ sida: -1 }, 'sta', v) && !harHornklipp({ sida: -1 }, 'kna', v), 'kommer de för hörn till vänster används de där, men inte på knä');
+  ok(!harHornklipp({ sida: -1 }, 'sta', halv), 'är uppsättningen halv används den inte'); ok(!harHornklipp({ sida: 1 }, 'sta', {}), 'utan rörelser lutas den vanliga figuren');
+  ok(harHornklipp({ sida: 1 }, 'sta') && !harHornklipp({ sida: -1 }, 'sta'), 'utan lista gäller stående vid hörn till höger');
+  ok(hornDel({ sida: 1 }, 'sta') === '' && hornDel({ sida: -1 }, 'sta') === 'V' && hornDel({ sida: 1 }, 'kna') === 'Kna' && hornDel({ sida: -1 }, 'ligg') === 'LiggV', 'varje hörn och ställning har sitt tillägg');
+  const namn = HORNRORELSER.flatMap(n => ['', 'V', 'Kna', 'KnaV', 'Ligg', 'LiggV'].map(d => n + d)); ok(namn.every(n => KLIPP[n] || HORNVARIANTER[n]) && Object.keys(HORNVARIANTER).length === 25, 'alla 30 rörelser finns i kartan', namn.filter(n => !KLIPP[n] && !HORNVARIANTER[n]).join(' '));
+  ok(HORNVARIANTER.hornTittaKnaV[0] === 'horn_titta_kna_v' && HORNVARIANTER.hornStaV[0] === 'horn_sta_v' && HORNVARIANTER.hornKastLigg[0] === 'horn_kast_ligg', 'och heter i filen som figurchatten har sagt');
+  const hv = nyttHorn(m({ sida: -1, u: 1, siktar: true })), k1 = hornklipp(hv, dt, () => 1, {}, 'V'); ok(k1.namn === 'hornSiktaV' && Math.abs(k1.tid - 1) < 0.01, 'vid ett hörn till vänster väljs vänsterrörelsen', JSON.stringify(k1));
+  ok(kasthand({ sida: 1 }) === 'h' && kasthand({ sida: -1 }) === 'v' && kasthand(null) === 'h', 'handen närmast hörnet kastar'); }
 // --- huvudets plats är kamerans: samma formel som i js/spelare.js, prövad mot väggens mått ---
 for (const sida of [1, -1]) for (const riktning of [0, 0.7, -2.1]) for (const u of [0, 0.4, 1]) for (const siktar of [false, true]) {
   const h = nyttHorn(m({ sida, riktning, u, siktar })), f = huvudflytt(h, 'sta'), o = ogonvag(u, siktar ? 1 : 0), tx = Math.sin(riktning), tz = -Math.cos(riktning), nx = -Math.cos(riktning) * sida, nz = -Math.sin(riktning) * sida;

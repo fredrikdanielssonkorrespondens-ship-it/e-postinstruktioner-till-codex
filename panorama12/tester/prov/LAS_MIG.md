@@ -133,6 +133,7 @@ Scenerna `sikte10_*`, `faglar_soldat`, `by_uppdelning`, `sikte_by_langt` och `fa
 
 ## Spela ensam (`ensamstart.js` och scenerna `ensam_*`)
 
+- `scener/hornkast.json` och `scener/hornkast_alla.json` kastar granat runt hushörn med telefonen vriden i verklig tid och mäter var granaten hamnar. Den andra går på vilken bana som helst och med telefonen åt båda hållen: `P12_BANA=byn P12_LIGGANDE=1 node spel.js scener/hornkast_alla.json <utmapp>`. Den letar själv upp två hörn till höger och två till vänster och skriver FEL om längden, handen (höger eller vänster) eller hälsan inte stämmer. Hjälpen ligger i `horn_hjalp.js`. `P12_BANA` och `P12_LIGGANDE` fungerar för alla scener i `spel.js`
 - `node ensamstart.js <utmapp>` trycker på riktigt på startsidans knappar: Spela ensam, uppdrag, svårighet, Starta och tillbaka till duellen. `P12_STORLEK=393x852` kör samma prov med telefonen upprätt.
 - `node tidigt_tryck.js <utmapp>` trycker på samma knappar MEDAN sidan laddar, med långsamt nät (vid ungefär 20 % laddat): "Spela mot en annan", "Spela ensam" direkt efter, och ett banval. Det vaktar felet där förbindelsen öppnades innan banan fanns, så att startsidan fastnade i fel läge. `P12_FART=<byte per sekund>` ändrar nätets fart. Samma värden för den byggda sidan som ovan.
   På utvecklingssidan körs det utan nyckel. Med `P12_NYCKEL` räknar provet med den byggda sidan.

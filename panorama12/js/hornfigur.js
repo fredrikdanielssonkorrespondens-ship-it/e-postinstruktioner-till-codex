@@ -1,10 +1,10 @@
 // Panorama 12 – hörnläget sett utifrån: motspelarens figur när hen står vid ett hushörn. js/horn.js är samma sak i första person.
 // Ren matematik: inget Three.js och ingen webbläsare, så allt här provas i Node (tester/hornfigur.test.mjs).
 //
-// Stående vid ett hörn till höger spelas figurens egna klipp: hörnläget, titta ut, sikta ut, skott och kast. Två av dem går inte av sig själva,
-// utan ställs på den bild som svarar mot hur långt ute den andra spelaren är (0 = hörnläget, 1 = fullt ute).
-// För hörn till vänster, på knä och liggande finns inga klipp än. Då flyttas den vanliga figuren så att huvudet hamnar där den andra
-// spelarens öga är: höften går en bit åt sidan, fötterna står kvar bakom hörnet och ryggen lutar resten av vägen.
+// Figurens egna klipp spelas när de finns för hörnets sida och ställningen: hörnläget, titta ut, sikta ut, skott och kast. Två av dem går
+// inte av sig själva, utan ställs på den bild som svarar mot hur långt ute den andra spelaren är (0 = hörnläget, 1 = fullt ute).
+// Saknas de (i dag vid hörn till vänster, på knä och liggande) flyttas den vanliga figuren så att huvudet hamnar där den andra spelarens
+// öga är: höften går en bit åt sidan, fötterna står kvar bakom hörnet och ryggen lutar resten av vägen.
 import { HORN, ogonvag } from './horn.js';
 
 export const HORNFIGUR = {
@@ -32,16 +32,22 @@ export function foljHorn(h, m, dt) {
   return h;
 }
 // Vilket klipp som gäller nu: { namn, tid (sekunder in i klippet, null = det går av sig självt), ton (övergångens tid) }.
-// langd(namn) = klippets längd i sekunder.
-export function hornklipp(h, dt, langd, ut = {}) {
-  const F = HORNFIGUR, svar = (namn, tid, ton) => { ut.namn = namn; ut.tid = tid; ut.ton = ton; return ut; };
+// langd(namn) = klippets längd i sekunder. del = vilken uppsättning rörelser (hornDel).
+export function hornklipp(h, dt, langd0, ut = {}, del = '') {
+  const F = HORNFIGUR, langd = namn => langd0(namn + del), svar = (namn, tid, ton) => { ut.namn = namn + del; ut.tid = tid; ut.ton = ton; return ut; };
   if (h.kastT >= 0) { h.kastT += dt; if (!h.kastar) h.kastT = Math.min(h.kastT, F.kastVantar); if (h.kastT < langd('hornKast')) return svar('hornKast', h.kastT, F.kastTon); h.kastT = -1; h.kastar = false; }
   if (h.skottT >= 0) { h.skottT += dt; if (h.skottT < langd('hornSkott') && h.vu >= F.ute && h.siktar) return svar('hornSkott', h.skottT, F.skottTon); h.skottT = -1; }
   if (h.vu <= 0.004) return svar('hornSta', null, F.byte);
   const namn = h.siktar ? 'hornSikta' : 'hornTitta'; return svar(namn, h.vu * langd(namn), F.byte);
 }
-// Finns det klipp för det här hörnet? Annars flyttas den vanliga figuren (huvudflytt).
-export const harHornklipp = (h, stallning) => h.sida === 1 && stallning === 'sta';
+// Rörelserna heter hornSta, hornTitta … stående vid ett hörn till höger. Annars läggs Kna eller Ligg och V (vänster) till, till exempel
+// hornTittaKnaV. Vad de heter i filen står i js/klippkarta.js.
+export const HORNRORELSER = ['hornSta', 'hornTitta', 'hornSikta', 'hornSkott', 'hornKast'];
+export const hornDel = (h, stallning) => (stallning === 'kna' ? 'Kna' : stallning === 'ligg' ? 'Ligg' : '') + (h.sida < 0 ? 'V' : '');
+// Finns alla fem för det här hörnet och ställningen? klipp = figurens klipp efter namn. Annars flyttas den vanliga figuren (huvudflytt).
+export function harHornklipp(h, stallning, klipp = null) { const del = hornDel(h, stallning); return klipp ? HORNRORELSER.every(n => !!klipp[n + del]) : del === ''; }
+// Handen som kastar är den som är närmast hörnet: höger vid ett hörn till höger, vänster vid ett hörn till vänster.
+export const kasthand = h => h && h.sida < 0 ? 'v' : 'h';
 
 const e = {};
 // Så långt från sin vanliga plats är ögat, i världens mått (m): { x, y, z }. Samma räkning som kameran i js/spelare.js.

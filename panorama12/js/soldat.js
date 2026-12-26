@@ -4,7 +4,7 @@
 import { I } from './installningar.js';
 import { hojd as mark, normal as marknormal, vattendjup, vadfart, LIGGDJUP } from './mark.js';
 import { FIENDER } from './karta.js';
-import { KLIPP, KLIPPFART, FRYS, BEN, GEVAR98, KIND, TRAFFYTOR, EN_GANG, DYK, FALLPLATS, FALLJUD, FALLSTART, FONSTERKLIPP } from './klippkarta.js';
+import { KLIPP, HORNVARIANTER, KLIPPFART, FRYS, BEN, GEVAR98, KIND, TRAFFYTOR, EN_GANG, DYK, FALLPLATS, FALLJUD, FALLSTART, FONSTERKLIPP } from './klippkarta.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
 import { stegaVag, stodhojd } from './gangnat.js';
 import { nyInriktning, stegaInriktning, egetSkott, lardeAvSkott, riktfel, varningssida, grundfel } from './inriktning.js';
@@ -14,7 +14,7 @@ import { skapaLag, malAvSpelare, malAvSoldat, HUVUDRADIE } from './lag.js';
 import { SOLDATVAPEN, GEVARSTAKT, HOFTLAGE, skurtakt, figurvapen } from './soldatvapen.js';
 import { LADDVAG, BULTVAG, stegILista, laddblick } from './laddrorelse.js';
 import { GRUPPER } from './ljudkarta.js';
-import { HORNFIGUR, nyttHorn, foljHorn, hornklipp, harHornklipp, huvudflytt, delaFlytt, knaplats } from './hornfigur.js';
+import { HORNFIGUR, nyttHorn, foljHorn, hornklipp, harHornklipp, hornDel, kasthand, huvudflytt, delaFlytt, knaplats } from './hornfigur.js';
 
 const OGA = { sta: 1.6, kna: 1.08, ligg: 0.34 };
 // Övningsdockor på testbanan: står, knäar och ligger. De skjuter inte och reser sig igen efter en stund.
@@ -88,7 +88,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     for (const l of Object.values(F.kroppar)) for (const k of l) if (k) { k.mat.vertexColors = !!k.geo.attributes.color; k.mat.envMapIntensity = 0.45; k.geo.boundingSphere = new THREE.Sphere(new V(0, 0.9, 0), 2.8); }
     F.benMall = fil.scene.clone(true); { const bort = []; F.benMall.traverse(o => { if (o.isMesh) bort.push(o); }); for (const o of bort) o.parent.remove(o); }
     // klippen: fingrarna styrs inte av klipp, händerna är alltid knutna om geväret (utom vänster hand i handtecknen). Saknas ett klipp i filen tas det ur den tyska.
-    for (const [vad, onskan] of Object.entries(KLIPP)) { const k = onskan.map(nm => (fil.animations || []).find(x => x.name === nm) || gltf.animations.find(x => x.name === nm) || (extraKlipp ? extraKlipp.animations : []).find(x => x.name === nm) || ((fonsterKlipp && fonsterKlipp[namn] || {}).animations || []).find(x => x.name === nm) || ((hornKlipp && hornKlipp[namn] || {}).animations || []).find(x => x.name === nm)).find(Boolean); if (!k) continue; const kk = k.clone(); kk.tracks = kk.tracks.filter(tr => !BEN.allaFingrar.test(tr.name) || (vad.startsWith('tecken') && /_l\./.test(tr.name)) || vad.startsWith('fonster') || vad.startsWith('horn')); F.klipp[vad] = kk; }
+    for (const [vad, onskan] of [...Object.entries(KLIPP), ...Object.entries(HORNVARIANTER)]) { const k = onskan.map(nm => (fil.animations || []).find(x => x.name === nm) || gltf.animations.find(x => x.name === nm) || (extraKlipp ? extraKlipp.animations : []).find(x => x.name === nm) || ((fonsterKlipp && fonsterKlipp[namn] || {}).animations || []).find(x => x.name === nm) || ((hornKlipp && hornKlipp[namn] || {}).animations || []).find(x => x.name === nm)).find(Boolean); if (!k) continue; const kk = k.clone(); kk.tracks = kk.tracks.filter(tr => !BEN.allaFingrar.test(tr.name) || (vad.startsWith('tecken') && /_l\./.test(tr.name)) || vad.startsWith('fonster') || vad.startsWith('horn')); F.klipp[vad] = kk; }
     return FAM[namn] = F;
   }
   if (!laddaFamilj('tysk', gltf)) throw new Error('soldatfilen saknar näten tysk_a_lod0 och uppåt');
@@ -493,8 +493,8 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   const HK = {}, gevarslikt = v => !v.ksp && !v.kpist && !/^(colt|p38)$/.test(v.namn);
   function stegaHorn(s, dt) {
     if (!s.hm) { s.hn = null; s.hnKlipp = false; return false; } if (!s.hn) s.hn = s.hnW = nyttHorn(s.hm); const h = foljHorn(s.hn, s.hm, dt);
-    s.hnKlipp = !h.nere && harHornklipp(h, s.stallning) && !!s.F.klipp.hornSta && !!s.prop; if (!s.hnKlipp) return false;
-    const k = hornklipp(h, dt, n => s.F.klipp[n].duration, HK); bytBas(s, k.namn, k.ton); if (k.tid !== null) { const ak = s.akt[k.namn]; ak.setEffectiveTimeScale(0); ak.time = k.tid; } return true;
+    s.hnKlipp = !h.nere && harHornklipp(h, s.stallning, s.F.klipp) && !!s.prop; if (!s.hnKlipp) return false;
+    const k = hornklipp(h, dt, n => s.F.klipp[n].duration, HK, hornDel(h, s.stallning)); bytBas(s, k.namn, k.ton); if (k.tid !== null) { const ak = s.akt[k.namn]; ak.setEffectiveTimeScale(0); ak.time = k.tid; } return true;
   }
   // Flyttar överkroppen utan att fötterna flyttas: höften en bit, knäna räknas om, och ryggen lutar resten. k = hur mycket av hörnläget som gäller.
   const FL = {}, DF = {}, KN = {}, BENEN = { h: { L1: 0, L2: 0, kna: new V(), fot: new V(), pol: new V(), dir: new V() }, v: { L1: 0, L2: 0, kna: new V(), fot: new V(), pol: new V(), dir: new V() } };
@@ -533,14 +533,14 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     s.gp.lerp(FP, k); s.gq.slerp(FQ, k); s.gevar.position.copy(s.gp); s.gevar.quaternion.copy(s.gq);
   }
   function hornArmar(s, k) {
-    const eget = gevarslikt(s.vap) ? 0 : 1, T = s.hnW ? s.hnW.kastT : -1, kast = T < 0 ? 0 : Math.max(0, Math.min(1, T / 0.15, (1.42 - T) / 0.15)), h = Math.max(1 - k, eget * (1 - kast)), v = Math.max(1 - k, eget);      // högerhanden kastar, vänsterhanden håller vapnet
-    if (h > 0.001) arm(s, 'h', s.ik * h); if (v > 0.001) arm(s, 'v', s.ik * v);
+    const eget = gevarslikt(s.vap) ? 0 : 1, T = s.hnW ? s.hnW.kastT : -1, kast = T < 0 ? 0 : Math.max(0, Math.min(1, T / 0.15, (1.42 - T) / 0.15)), kastar = Math.max(1 - k, eget * (1 - kast)), haller = Math.max(1 - k, eget), kh = kasthand(s.hnW), hh = kh === 'h' ? 'v' : 'h';      // ena handen kastar, den andra håller vapnet
+    if (kastar > 0.001) arm(s, kh, s.ik * kastar); if (haller > 0.001) arm(s, hh, s.ik * haller);
   }
-  // Granaten i figurens högra hand, från att han har tagit den tills han släpper den. Sedan ritas den som flyger (js/granat.js).
+  // Granaten i figurens hand (kasthand), från att han har tagit den tills han släpper den. Sedan ritas den som flyger (js/granat.js).
   let granatform = null;
   function granatIHanden(s) {
     const h = s.hn, syns = !!granatform && s.hnKlipp && !!h && h.kastT >= GRANATHAND.fran && h.kastT < GRANATHAND.till; if (!syns) { if (s.nade) s.nade.visible = false; return; }
-    if (!s.nade) { s.nade = granatform(); scen.add(s.nade); } const ha = s.arm.h[2]; ha.getWorldPosition(c); s.B[BEN.fingerMitt.h].getWorldPosition(d); ha.getWorldQuaternion(q1).multiply(q2.copy(s.F.vila.h.Qc).invert());
+    if (!s.nade) { s.nade = granatform(); scen.add(s.nade); } const sd = kasthand(h), ha = s.arm[sd][2]; ha.getWorldPosition(c); s.B[BEN.fingerMitt[sd]].getWorldPosition(d); ha.getWorldQuaternion(q1).multiply(q2.copy(s.F.vila[sd].Qc).invert());
     s.nade.visible = s.rot.visible; s.nade.position.lerpVectors(c, d, 0.75).addScaledVector(n.set(0, 1, 0).applyQuaternion(q1), GRANATHAND.ut); q2.setFromUnitVectors(s.nade.userData.axel || UPP, ZAX); s.nade.quaternion.copy(q1).multiply(q2);
   }
 

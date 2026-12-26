@@ -43,10 +43,11 @@ const ARM = { ner: 0.6, hand: 0.8, led: 0.7 };      // höger arm vid omladdning
 // Kastet runt ett hushörn med en hand (js/hornkast.js). Handen går från hållningen till platsen där granaten släpps (T.hornArm.mal) lika långt som
 // telefonen har vridits. Efter släppet följer den med en bit runt hörnet och tas sedan ner ur bild.
 const HORNARM = { hall: [-0.05, -0.02, -0.01],      // så mycket flyttas handen medan man håller in (m), så att den syns bredvid husets kant
-  nicka: -0.45, nickaLigg: 0.1, vridH: 0.12, vridV: 0.55,            // underarmens vridning när handen är framme (rad): neråt (stående och på knä, och liggande), och i sidled vid höger och vänster hörn
+  nicka: -0.45, nickaLigg: 0.1, vrid: 0.12,          // underarmens vridning när handen är framme (rad): neråt (stående och på knä, och liggande), och i sidled
   efter: [0.13, 0.02, -0.05], foljer: 0.12,          // så långt följer handen med efter släppet (m, mot hörnet) och på så lång tid (s)
   ner: [0.1, -0.55, 0.25], nerFran: 0.16, nerTid: 0.3,      // sedan tas den ner (m), från den här tiden och på så lång tid (s)
-  oppen: 0.205, takt: 0.25 };                        // fingrarna öppnas: klippet kast från den här tiden, i den här takten
+  oppen: 0.205, takt: 0.25,                          // fingrarna öppnas: klippet kast från den här tiden, i den här takten
+  byt: 0.16, sank: 0.4 };                            // håller man redan granaten när man kommer till ett hörn till vänster byts handen: ner ur bild på så lång tid (s), så här långt (m), och upp på andra sidan
 const GRANAT_FRAM = 0.62;                                          // så lång tid tar det att få fram granaten och dra ringen (klippet är 1,2 s och spelas fortare)
 const mjuk = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x), del = (t, a, b) => mjuk((t - a) / (b - a)), klam = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -190,7 +191,7 @@ export function skapaVapenhander(THREE, { filer = {}, vm, rigg, linsbild }) {
   const slang2 = f => { for (const k in f) slang(f[k].scene, true); };
   const finns = id => !!(MATT[id] && packat[filnamnFor(id)]), klar = id => !finns(id) || !!laddade[filnamnFor(id)] || !!(hamtar && hamtar.fil === filnamnFor(id) && hamtar.f);
   if (filer.start) taFram(filer.start.fil, filer.start.f); if (filer.resten) setTimeout(filer.resten, 4000);
-  let gr = null; if (filer.granat) { const f = filer.granat, g = new THREE.Group(); ytor(f.gevar.scene); ytor(f.hander.scene, true); g.add(f.gevar.scene, f.hander.scene); g.visible = false; rigg.add(g); gr = { g, delar: [spelare(f.gevar), spelare(f.hander)], kropp: leta(f.gevar.scene, n => n.isMesh && /kropp/.test(n.name)) }; if (gr.kropp) { gr.kropp.geometry.computeBoundingBox(); gr.mitt = gr.kropp.geometry.boundingBox.getCenter(new THREE.Vector3()); } }
+  let gr = null; if (filer.granat) { const f = filer.granat, g = new THREE.Group(); ytor(f.gevar.scene); ytor(f.hander.scene, true); g.add(f.gevar.scene, f.hander.scene); g.visible = false; rigg.add(g); gr = { g, v: false, byt: 0, delar: [spelare(f.gevar), spelare(f.hander)], kropp: leta(f.gevar.scene, n => n.isMesh && /kropp/.test(n.name)) }; if (gr.kropp) { gr.kropp.geometry.computeBoundingBox(); gr.mitt = gr.kropp.geometry.boundingBox.getCenter(new THREE.Vector3()); } }
   // Granaten i luften och på marken: samma form och ytor som i handen, så den kostar inget extra bildminne.
   function flygande(id) {
     const f = filer[id], k = f && leta(f.gevar.scene, n => n.isMesh && /kropp/.test(n.name)); if (!k) return null; if (id !== 'granat') ytor(f.gevar.scene);
@@ -199,15 +200,22 @@ export function skapaVapenhander(THREE, { filer = {}, vm, rigg, linsbild }) {
   }
   const flyg = { egen: flygande('granat'), mot: flygande('skaftgranat') };
 
+  // Vid ett hörn till vänster är det vänster hand som kastar (T.hornArm.vanster): samma arm och samma granat, spegelvända. Byts handen medan granaten
+  // syns tas den ner ur bild och kommer upp på andra sidan. Medan man kastar byts den aldrig.
+  function valjKasthand(T, dt) {
+    const vill = !!(T.hornArm && T.hornArm.vanster); if (!gr.g.visible || T.kastFas > 0) { gr.v = vill; gr.byt = 0; }
+    else if (vill !== gr.v) { gr.byt += dt / HORNARM.byt; if (gr.byt >= 1) { gr.byt = 1; gr.v = vill; } } else gr.byt = Math.max(0, gr.byt - dt / HORNARM.byt);
+    gr.g.scale.x = gr.v ? -1 : 1;
+  }
   // Armen runt ett hushörn. sen = tid sedan släppet (s), negativt innan. Handens plats i klippet mäts på granaten i handen, så att den hamnar precis där den som flyger börjar.
   const haP = new THREE.Vector3(), haM = new THREE.Vector3(), haQ = new THREE.Quaternion(), haE = new THREE.Euler();
   function armRuntHornet(T, sen, kastat) {
-    const g = gr.g, h = T.hornArm, k = h ? Math.max(h.k, kastat ? 1 : 0) : 0; g.position.set(0, 0, 0); g.quaternion.identity(); if (k < 0.001 || !h.mal || !gr.mitt) return;
+    const g = gr.g, h = T.hornArm, k = h ? Math.max(h.k, kastat ? 1 : 0) : 0, sv = gr.v ? -1 : 1, nere = HORNARM.sank * mjuk(gr.byt); g.position.set(0, 0, 0); g.quaternion.identity(); if (k < 0.001 || !h.mal || !gr.mitt) { g.position.y = -nere; return; }
     rigg.updateWorldMatrix(true, false); g.updateMatrixWorld(true); haP.copy(gr.mitt); gr.kropp.localToWorld(haP); rigg.worldToLocal(haP); rigg.worldToLocal(haM.set(...h.mal));
     const r = kastat ? 1 : h.runt, s = r * r * (3 - 2 * r), A = HORNARM, f = sen > 0 ? del(sen, 0, A.foljer) : 0, n = sen > 0 ? del(sen, A.nerFran, A.nerFran + A.nerTid) : 0;
     haM.x += h.sida * (A.efter[0] * f + A.ner[0] * n); haM.y += A.efter[1] * f + A.ner[1] * n; haM.z += A.efter[2] * f + A.ner[2] * n;
-    haQ.setFromEuler(haE.set((h.ligg ? A.nickaLigg : A.nicka) * s, (h.sida > 0 ? A.vridH : A.vridV) * s, 0, 'YXZ')); g.quaternion.copy(haQ);
-    haM.sub(haP).multiplyScalar(s); haM.x += A.hall[0] * k * (1 - s); haM.y += A.hall[1] * k * (1 - s); haM.z += A.hall[2] * k * (1 - s); haM.add(haP); g.position.copy(haM).sub(haP.applyQuaternion(haQ));
+    haQ.setFromEuler(haE.set((h.ligg ? A.nickaLigg : A.nicka) * s, A.vrid * sv * s, 0, 'YXZ')); g.quaternion.copy(haQ);
+    haM.sub(haP).multiplyScalar(s); haM.x += sv * A.hall[0] * k * (1 - s); haM.y += (A.hall[1] * k - nere) * (1 - s); haM.z += A.hall[2] * k * (1 - s); haM.add(haP); g.position.copy(haM).sub(haP.applyQuaternion(haQ));
   }
 
   // Geväret är vridet vid omladdning, och då kan armen komma in från sidan eller uppifrån. Här sänks armbågen i bild: handen vrids lite kring fingertopparna,
@@ -260,12 +268,12 @@ export function skapaVapenhander(THREE, { filer = {}, vm, rigg, linsbild }) {
         if (n.handtag && n.matt.lyft) { const h = (1 - n.matt.lyft) * s; n.handtag.position.lerp(n.handtag0[0], h); n.handtag.quaternion.slerp(n.handtag0[1], h); }
       }
       if (n.arm) n.arm.scale.setScalar(GOM_HAND_I_SIKTE && T.ads > 0.6 && (T.cykel >= 0 || upp && !n.matt.visaHand || n.matt.gomHand) || !gr && T.kast >= 0 ? 0.001 : 1);
-      if (!gr) return; const pa = T.kast >= 0, d = gr.delar; gr.g.visible = pa && !(T.kastFas === 0 && T.kast < 0.12) && T.kastFas < 3; n.g.visible = !(pa && T.kastSank > 0.97); if (!gr.g.visible) return;
+      if (!gr) return; const pa = T.kast >= 0, d = gr.delar; gr.g.visible = pa && !(T.kastFas === 0 && T.kast < 0.12) && T.kastFas < 3; n.g.visible = !(pa && T.kastSank > 0.97); if (!gr.g.visible) { valjKasthand(T, dt); return; }
       let k; if (T.kastFas === 0) { const t = (T.kast - 0.12) / (GRANAT_FRAM - 0.12); k = t < 1 ? ['ta_fram', t * 1.2] : T.arm > 0.02 ? ['bak', T.arm * 0.3] : ['vila', andas]; }
       else { const slapp = T.kastSlapp || 0.2, t = T.kastFas === 1 ? T.kast : 0.36 + T.kast; k = ['kast', t < slapp ? t / slapp * 0.15 : 0.15 + (t - slapp) * 1.1]; }
       const sen = (T.kastFas === 1 ? T.kast : 0.36 + T.kast) - (T.kastSlapp || 0.2), runtHornet = T.kastFas > 0 && T.kastHorn; if (runtHornet) k = sen < 0 ? ['vila', andas] : ['kast', HORNARM.oppen + Math.min(sen, 0.3) * HORNARM.takt];
       for (const x of d) x.satt({ [k[0]]: [1, k[1]] });
-      armRuntHornet(T, runtHornet ? sen : -1, runtHornet);
+      valjKasthand(T, dt); armRuntHornet(T, runtHornet ? sen : -1, runtHornet);
     }
   };
 }

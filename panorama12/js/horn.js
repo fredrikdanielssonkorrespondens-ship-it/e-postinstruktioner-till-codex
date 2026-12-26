@@ -106,11 +106,12 @@ export const girdel = u => 0.5 * u + 0.5 * mjukt(Math.max(0, Math.min(1, u)));
 // ---------- ögats väg ----------
 // Var ögat är när man lutar sig ut, i väggens mått: sid = in mot väggens sida, fram = längs väggen mot hörnet, ner = under
 // den vanliga ögonhöjden stående. Varje väg är en lista med lika långt mellan punkterna, från hörnläget (u = 0) till fullt ute (u = 1).
-// De här talen är en enkel reservväg. Figurens egen väg, bild för bild, läses in ur figurens mätfil när den finns (sattOgonvag),
-// så att det man ser i första person är samma plats som motspelaren ser huvudet på.
+// Talen är mätta på figurens rörelser, version 2 (medelvärdet av den tyska och den amerikanska soldaten, 1,7 cm från vardera som mest), så att det
+// man ser i första person är samma plats som motspelaren ser huvudet på. När man tittar ut lutas huvudet åt sidan och sjunker bara 5 cm.
+// En annan väg kan läsas in ur en mätfil (vagUrMatt och sattOgonvag).
 const RESERV = {
-  titta: [[0.055, 0.09, 0.055], [0.06, 0.15, 0.065], [0.07, 0.22, 0.08], [0.1, 0.3, 0.11], [0.14, 0.38, 0.15], [0.18, 0.45, 0.185], [0.203, 0.49, 0.208]],
-  sikta: [[0.055, 0.09, 0.055], [0.035, 0.13, 0.053], [0.015, 0.19, 0.052], [0.015, 0.28, 0.058], [0.055, 0.37, 0.076], [0.115, 0.43, 0.099], [0.145, 0.456, 0.11]]
+  titta: [[0.06, 0.1, 0.065], [0.04, 0.135, 0.065], [0.005, 0.21, 0.065], [0, 0.31, 0.08], [0.03, 0.41, 0.095], [0.065, 0.48, 0.11], [0.07, 0.5, 0.115]],
+  sikta: [[0.06, 0.1, 0.065], [0.045, 0.135, 0.065], [0.02, 0.2, 0.065], [0.02, 0.285, 0.07], [0.06, 0.375, 0.085], [0.12, 0.435, 0.105], [0.15, 0.46, 0.115]]
 };
 let VAG = RESERV;
 // Byt till figurens uppmätta väg: { titta: [[sid, fram, ner], …], sikta: […] }. Utan värde gäller reservvägen igen.

@@ -1,0 +1,130 @@
+{
+ "forklaring": "Kast runt hushörn på vilken bana som helst: P12_BANA=falt|byn|prick, och P12_LIGGANDE=1 för liggande telefon. Fyra hörn, två till höger och två till vänster. FEL om längden, handen eller hälsan inte stämmer.",
+ "fraga": "&nat=1&ensam=nej&vag=lokal&grupp=0&bana=prick",
+ "w": 393,
+ "h": 852,
+ "dpr": 1,
+ "touch": true,
+ "steg": [
+  {
+   "namn": "fria hörn",
+   "gor": "await import('/panorama12/tester/prov/horn_hjalp.js'); return friaHorn();"
+  },
+  {
+   "namn": "hörn 0",
+   "gor": "const f = FRIA[0]; return f ? { namn: f.namn, sida: f.sida, framme: tillHorn(f) } : 'finns inte';"
+  },
+  {
+   "namn": "  0: håller granaten",
+   "bild": "h0",
+   "gor": "if (!FRIA[0]) return; G.vapen.T.granater = 4; G.handling('granat'); G.stega(60, 1 / 60); G.gyroprov(0, 0, 0); G.handling('eld-ner'); await hall([0, 0], 300); return { hand: G.vapen.T.hornArm.vanster ? 'vänster' : 'höger', besked: document.getElementById('besked').textContent };"
+  },
+  {
+   "namn": "  0: släpper utan att vrida",
+   "gor": "if (!FRIA[0]) return; G.handling('eld-upp'); G.stega(2, 1 / 60); if (G.vapen.granatVald()) G.handling('granat'); G.stega(40, 1 / 60); return G.granater.lista.length ? 'FEL kast' : 'inget kast';"
+  },
+  {
+   "namn": "  0: långsamt",
+   "gor": "return FRIA[0] ? kast({ fart: 60 }) : undefined;"
+  },
+  {
+   "namn": "  0: snabbt",
+   "gor": "return FRIA[0] ? kast({ fart: 220 }) : undefined;"
+  },
+  {
+   "namn": "  0: baksving 30",
+   "gor": "return FRIA[0] ? kast({ bak: 30, fart: 250, till: 25 }) : undefined;"
+  },
+  {
+   "namn": "  0: baksving 60",
+   "gor": "return FRIA[0] ? kast({ bak: 60, fart: 450, till: 40 }) : undefined;"
+  },
+  {
+   "namn": "hörn 1",
+   "gor": "const f = FRIA[1]; return f ? { namn: f.namn, sida: f.sida, framme: tillHorn(f) } : 'finns inte';"
+  },
+  {
+   "namn": "  1: håller granaten",
+   "bild": "h1",
+   "gor": "if (!FRIA[1]) return; G.vapen.T.granater = 4; G.handling('granat'); G.stega(60, 1 / 60); G.gyroprov(0, 0, 0); G.handling('eld-ner'); await hall([0, 0], 300); return { hand: G.vapen.T.hornArm.vanster ? 'vänster' : 'höger', besked: document.getElementById('besked').textContent };"
+  },
+  {
+   "namn": "  1: släpper utan att vrida",
+   "gor": "if (!FRIA[1]) return; G.handling('eld-upp'); G.stega(2, 1 / 60); if (G.vapen.granatVald()) G.handling('granat'); G.stega(40, 1 / 60); return G.granater.lista.length ? 'FEL kast' : 'inget kast';"
+  },
+  {
+   "namn": "  1: långsamt",
+   "gor": "return FRIA[1] ? kast({ fart: 60 }) : undefined;"
+  },
+  {
+   "namn": "  1: snabbt",
+   "gor": "return FRIA[1] ? kast({ fart: 220 }) : undefined;"
+  },
+  {
+   "namn": "  1: baksving 30",
+   "gor": "return FRIA[1] ? kast({ bak: 30, fart: 250, till: 25 }) : undefined;"
+  },
+  {
+   "namn": "  1: baksving 60",
+   "gor": "return FRIA[1] ? kast({ bak: 60, fart: 450, till: 40 }) : undefined;"
+  },
+  {
+   "namn": "hörn 2",
+   "gor": "const f = FRIA[2]; return f ? { namn: f.namn, sida: f.sida, framme: tillHorn(f) } : 'finns inte';"
+  },
+  {
+   "namn": "  2: håller granaten",
+   "bild": "h2",
+   "gor": "if (!FRIA[2]) return; G.vapen.T.granater = 4; G.handling('granat'); G.stega(60, 1 / 60); G.gyroprov(0, 0, 0); G.handling('eld-ner'); await hall([0, 0], 300); return { hand: G.vapen.T.hornArm.vanster ? 'vänster' : 'höger', besked: document.getElementById('besked').textContent };"
+  },
+  {
+   "namn": "  2: släpper utan att vrida",
+   "gor": "if (!FRIA[2]) return; G.handling('eld-upp'); G.stega(2, 1 / 60); if (G.vapen.granatVald()) G.handling('granat'); G.stega(40, 1 / 60); return G.granater.lista.length ? 'FEL kast' : 'inget kast';"
+  },
+  {
+   "namn": "  2: långsamt",
+   "gor": "return FRIA[2] ? kast({ fart: 60 }) : undefined;"
+  },
+  {
+   "namn": "  2: snabbt",
+   "gor": "return FRIA[2] ? kast({ fart: 220 }) : undefined;"
+  },
+  {
+   "namn": "  2: baksving 30",
+   "gor": "return FRIA[2] ? kast({ bak: 30, fart: 250, till: 25 }) : undefined;"
+  },
+  {
+   "namn": "  2: baksving 60",
+   "gor": "return FRIA[2] ? kast({ bak: 60, fart: 450, till: 40 }) : undefined;"
+  },
+  {
+   "namn": "hörn 3",
+   "gor": "const f = FRIA[3]; return f ? { namn: f.namn, sida: f.sida, framme: tillHorn(f) } : 'finns inte';"
+  },
+  {
+   "namn": "  3: håller granaten",
+   "bild": "h3",
+   "gor": "if (!FRIA[3]) return; G.vapen.T.granater = 4; G.handling('granat'); G.stega(60, 1 / 60); G.gyroprov(0, 0, 0); G.handling('eld-ner'); await hall([0, 0], 300); return { hand: G.vapen.T.hornArm.vanster ? 'vänster' : 'höger', besked: document.getElementById('besked').textContent };"
+  },
+  {
+   "namn": "  3: släpper utan att vrida",
+   "gor": "if (!FRIA[3]) return; G.handling('eld-upp'); G.stega(2, 1 / 60); if (G.vapen.granatVald()) G.handling('granat'); G.stega(40, 1 / 60); return G.granater.lista.length ? 'FEL kast' : 'inget kast';"
+  },
+  {
+   "namn": "  3: långsamt",
+   "gor": "return FRIA[3] ? kast({ fart: 60 }) : undefined;"
+  },
+  {
+   "namn": "  3: snabbt",
+   "gor": "return FRIA[3] ? kast({ fart: 220 }) : undefined;"
+  },
+  {
+   "namn": "  3: baksving 30",
+   "gor": "return FRIA[3] ? kast({ bak: 30, fart: 250, till: 25 }) : undefined;"
+  },
+  {
+   "namn": "  3: baksving 60",
+   "gor": "return FRIA[3] ? kast({ bak: 60, fart: 450, till: 40 }) : undefined;"
+  }
+ ]
+}

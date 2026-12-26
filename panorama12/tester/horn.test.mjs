@@ -68,7 +68,7 @@ const hus = (o = {}) => K => K.laggLada({ x: -5.16, z: -2.5, bx: 4.84, bz: 7.5, 
 // ---------- ögats väg ----------
 { const a = ogonvag(0, 0), b = ogonvag(1, 0), c = ogonvag(1, 1), m = ogonvag(0.5, 0);
   ok(nara(a.sid, 0.055, 0.02) && nara(a.fram, 0.09, 0.02) && nara(a.ner, 0.055, 0.03), 'i hörnläget står ögat nästan som vanligt, lite lägre', JSON.stringify(a));
-  ok(b.fram > HORN.fore + 0.1 && b.ner > 0.15, 'fullt ute är ögat förbi hörnets linje och lägre', JSON.stringify(b)); ok(c.fram > HORN.fore + 0.08 && c.ner < b.ner, 'med siktet inne står man rakare', JSON.stringify(c));
+  ok(b.fram > HORN.fore + 0.1 && b.ner > 0.08 && b.ner < 0.15, 'fullt ute är ögat förbi hörnets linje, och huvudet har bara sjunkit lite', JSON.stringify(b)); ok(c.fram > HORN.fore + 0.08 && c.sid > b.sid + 0.03, 'med siktet inne ligger ögat närmare väggen, bakom geväret', JSON.stringify(c));
   ok(m.fram > a.fram && m.fram < b.fram, 'halvvägs ligger emellan');
   // figurens mätfil görs om till en väg (framåt +z, vänster +x, väggen till höger)
   const matt = { titta_per_bild: { oga_mitt_per_bild: [[-0.054, 1.605, 0.091], [-0.1, 1.55, 0.3], [-0.203, 1.452, 0.49]] }, sikta_per_bild: { oga_mitt_per_bild: [[-0.054, 1.605, 0.091], [-0.012, 1.602, 0.279], [-0.145, 1.55, 0.456]] } }, v = vagUrMatt(matt, 1.66);

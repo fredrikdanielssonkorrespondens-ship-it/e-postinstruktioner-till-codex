@@ -5,6 +5,8 @@ const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index
 const NYCKEL = process.env.P12_NYCKEL || '', skriv = console.log; console.log = (...a) => skriv(...a.map(x => NYCKEL && typeof x === 'string' ? x.split(NYCKEL).join('<nyckel>') : x));
 (async () => {
   const spec = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), ut = process.argv[3] || 'ut'; fs.mkdirSync(ut, { recursive: true });
+  // Samma scen på en annan bana (P12_BANA=byn) eller med telefonen liggande (P12_LIGGANDE=1)
+  if (process.env.P12_BANA) spec.fraga = (spec.fraga || '').replace(/&bana=[a-z]+/, '') + '&bana=' + process.env.P12_BANA; if (process.env.P12_LIGGANDE && spec.h > spec.w) [spec.w, spec.h] = [spec.h, spec.w];
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const p = await b.newPage({ viewport: { width: spec.w || 844, height: spec.h || 390 }, deviceScaleFactor: spec.dpr || 1, hasTouch: !!spec.touch });
   // installningar i scenfilen: sparade inställningar som ska gälla redan när sidan laddas (till exempel { "vindPa": false })

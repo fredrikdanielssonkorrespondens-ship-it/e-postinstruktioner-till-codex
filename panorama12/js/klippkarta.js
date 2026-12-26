@@ -21,11 +21,15 @@ export const KLIPP = {
   teckenFram: ['Signal_Forward'], teckenDar: ['Signal_There'], teckenHalt: ['Signal_Halt'],      // handtecken: framåt, där borta, halt
   // geväret på fönsterbrädan (modeller/klipp_fonster_tysk.glb och klipp_fonster_usa.glb, se FONSTERKLIPP)
   fonsterSta: ['fonster_sta'], fonsterKna: ['fonster_kna'], fonsterNere: ['fonster_nere'], fonsterNer: ['fonster_ner'], fonsterUpp: ['fonster_upp'], fonsterKnaNer: ['fonster_kna_ner'], fonsterKnaUpp: ['fonster_kna_upp'], fonsterSkott: ['fonster_skott'], fonsterKnaSkott: ['fonster_kna_skott'], fonsterOppna: ['oppna_fonster'],
-  // vid ett hushörn (modeller/klipp_horn_tysk.glb, se js/hornfigur.js): hörnläget, titta ut, sikta ut, skott och granat med en hand.
+  // vid ett hushörn (modeller/klipp_horn_tysk.glb och klipp_horn_usa.glb, se js/hornfigur.js): hörnläget, titta ut, sikta ut, skott och granat med en hand.
   // hornTitta och hornSikta går inte av sig själva: de ställs på den bild som svarar mot hur långt ut den andra spelaren lutar sig
   hornSta: ['horn_sta'], hornTitta: ['horn_titta'], hornSikta: ['horn_sikta'], hornSkott: ['horn_skott'], hornKast: ['horn_kast'],
   teckenFramKna: ['Signal_Forward_Kneel'], teckenDarKna: ['Signal_There_Kneel'], teckenHaltKna: ['Signal_Halt_Kneel']
 };
+// Samma fem rörelser vid ett hörn till vänster (V), på knä (Kna) och liggande (Ligg), till exempel hornTittaKnaV: ['horn_titta_kna_v'].
+// De används så fort de finns i filen. Tills dess lutas den vanliga figuren.
+export const HORNVARIANTER = {};
+for (const st of ['', 'Kna', 'Ligg']) for (const sida of ['', 'V']) if (st || sida) for (const n of ['Sta', 'Titta', 'Sikta', 'Skott', 'Kast']) HORNVARIANTER['horn' + n + st + sida] = ['horn_' + n.toLowerCase() + (st && '_' + st.toLowerCase()) + (sida && '_v')];
 // Klipp som spelas en gång och stannar på sista bilden.
 export const EN_GANG = new Set(['fonsterNer', 'fonsterUpp', 'fonsterKnaNer', 'fonsterKnaUpp', 'fonsterSkott', 'fonsterKnaSkott', 'fonsterOppna', 'traffad', 'traffadKna', 'traffadLigg', 'dyk', 'faller', 'fallerSnabbt', 'fallerFram', 'fallerV', 'fallerH', 'sjunkerMotMur', 'teckenFram', 'teckenDar', 'teckenHalt', 'teckenFramKna', 'teckenDarKna', 'teckenHaltKna']);
 // Dyket: farten går från språng till stilla på så här lång tid (s), och sträckan är hälften av farten gånger tiden (4,3 m/s ger 1,3 m).

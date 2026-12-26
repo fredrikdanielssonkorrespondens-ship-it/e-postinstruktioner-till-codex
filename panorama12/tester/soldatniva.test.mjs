@@ -2,7 +2,8 @@
 // Finns soldatfilen (modeller/soldater_tyska.glb, sparas inte i arkivet) kontrolleras också att den har alla nät, klipp och leder som spelet läser.
 import fs from 'node:fs';
 import { SOLDATNIVA, valjNiva, greppglid, GLID, FLACK } from '../js/soldatniva.js';
-import { KLIPP, BEN, GEVAR98, KIND, EN_GANG, FALLSTART, FALLPLATS, DYK } from '../js/klippkarta.js';
+import { KLIPP, HORNVARIANTER, BEN, GEVAR98, KIND, EN_GANG, FALLSTART, FALLPLATS, DYK } from '../js/klippkarta.js';
+import { HORNRORELSER } from '../js/hornfigur.js';
 
 let fel = 0, antal = 0; const ok = (v, text, mer = '') => { antal++; if (!v) fel++; console.log((v ? 'ok   ' : 'FEL  ') + text + (mer ? '  → ' + mer : '')); };
 
@@ -58,10 +59,14 @@ if (fs.existsSync(fil)) {
   ok(saknas.length === 0, 'soldatfilen har alla fyra varianter och gruppchefen (e) i tre nivåer', saknas.join(' ') || '15 nät');
   // Rörelserna vid fönsterbrädan ligger i två egna filer, en per sida. Finns de inte står soldaterna i fönstren som förut, och då krävs inte klippen
   const fonsterfiler = ['tysk', 'usa'].map(n => new URL(`../modeller/klipp_fonster_${n}.glb`, import.meta.url)).filter(u => fs.existsSync(u)).map(u => { const e = fs.readFileSync(u); return new Set(JSON.parse(e.subarray(20, 20 + e.readUInt32LE(12)).toString('utf8')).animations.map(a => a.name)); });
-  // Rörelserna vid ett hushörn ligger i en egen fil (bara den tyska: motspelarens figur). Finns den inte lutas den vanliga figuren (js/hornfigur.js)
+  // Rörelserna vid ett hushörn ligger i två egna filer, en per sida. Finns de inte lutas den vanliga figuren (js/hornfigur.js)
   const hornfil = new URL('../modeller/klipp_horn_tysk.glb', import.meta.url), hornklipp = fs.existsSync(hornfil) ? new Set(JSON.parse((e => e.subarray(20, 20 + e.readUInt32LE(12)))(fs.readFileSync(hornfil)).toString('utf8')).animations.map(a => a.name)) : null;
   const vidFonster = k => k.startsWith('fonster'), utan = Object.keys(KLIPP).filter(k => k.startsWith('horn') ? hornklipp && !KLIPP[k].some(n => hornklipp.has(n)) : vidFonster(k) ? fonsterfiler.some(s => !KLIPP[k].some(n => s.has(n))) : !KLIPP[k].some(n => klipp.has(n)) && (fs.existsSync(extra) || BASKLIPP.has(k))); ok(utan.length === 0, 'varje rörelse spelet använder finns som klipp i filen', utan.join(' ') || `${klipp.size} klipp`);
   ok(fonsterfiler.length !== 1, 'rörelserna vid fönsterbrädan finns för båda sidor eller för ingen', fonsterfiler.length + ' filer');
+  // De andra hörnen (vänster, på knä, liggande): en påbörjad uppsättning ska vara hel, annars används den inte, och filerna ska ha samma rörelser
+  { const usafil = new URL('../modeller/klipp_horn_usa.glb', import.meta.url), usa = fs.existsSync(usafil) ? new Set(JSON.parse((e => e.subarray(20, 20 + e.readUInt32LE(12)))(fs.readFileSync(usafil)).toString('utf8')).animations.map(a => a.name)) : null;
+    ok(!hornklipp === !usa && (!usa || [...hornklipp].every(n => usa.has(n)) && usa.size === hornklipp.size), 'rörelserna vid ett hushörn är desamma för båda sidor', usa ? [...usa].join(' ') : 'inga filer');
+    if (hornklipp) { const halva = []; for (const del of ['V', 'Kna', 'KnaV', 'Ligg', 'LiggV']) { const n = HORNRORELSER.map(r => HORNVARIANTER[r + del][0]), finns = n.filter(k => hornklipp.has(k)).length; if (finns && finns < n.length) halva.push(del + ': ' + n.filter(k => !hornklipp.has(k)).join(' ')); } ok(halva.length === 0, 'och ingen uppsättning är halv', halva.join(' | ')); } }
   const leder = [BEN.brost, BEN.hals, BEN.huvud, BEN.backen, ...BEN.arm.h, ...BEN.arm.v, BEN.fingerMitt.h, BEN.fingerMitt.v, ...Object.values(BEN.hoft), ...Object.values(BEN.kna), ...Object.values(BEN.fot)].filter(n => !noder.has(n));
   ok(leder.length === 0, 'alla leder spelet ställer om finns i skelettet', leder.join(' '));
   ok(j.skins.length === 1 && j.skins[0].joints.length === 63, 'ett enda skelett med 63 leder delas av alla', `${j.skins.length} skelett`);

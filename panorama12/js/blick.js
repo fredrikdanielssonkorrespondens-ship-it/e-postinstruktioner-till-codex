@@ -17,8 +17,9 @@ export function skapaBlick(THREE) {
     { const v = Math.atan2(fram.y, uppat.y) / D; if (forraLuta === null) luta = v; else { let d = v - forraLuta; if (d > 180) d -= 360; if (d < -180) d += 360; luta += d; } forraLuta = v; if (vidLuta) vidLuta(luta, (Math.abs(e.timeStamp - senast) < 1000 ? e.timeStamp : senast) / 1000); }      // telefonens egen tid, så att en hackig bild inte ändrar farten
     { const r = rullning(fram.x, fram.y, fram.z, uppat.x, uppat.y, uppat.z); if (r !== null) rulle = r; }      // telefonens vridning kring blickaxeln, medsols = plus: hörnläget lutar sig ut med den (js/horn.js)
     // Kastet runt ett hushörn (js/hornkast.js): hur telefonen har vridits sedan man tryckte. Övre hörnet (höger när hushörnet är till höger) framåt, och vridningen åt samma håll.
+    // Hörnet är skärmens övre hörn som man håller telefonen: nästan rakt upp när den står, långt ut åt sidan när den ligger.
     if (vidVrid) {
-      if (!vridFran) vridFran = q.clone().invert(); qVrid.copy(vridFran).multiply(q); hornet.set(0.42 * vridSida, 0.907, 0).applyQuaternion(qVrid); overst.set(0, 1, 0).applyQuaternion(qVrid);
+      if (!vridFran) vridFran = q.clone().invert(); qVrid.copy(vridFran).multiply(q); { const star = globalThis.innerHeight >= globalThis.innerWidth; hornet.set((star ? 0.42 : 0.907) * vridSida, star ? 0.907 : 0.42, 0).applyQuaternion(qVrid); } overst.set(0, 1, 0).applyQuaternion(qVrid);
       vidVrid(Math.asin(Math.max(-1, Math.min(1, -hornet.z))) / D, vridSida * Math.atan2(overst.x, overst.y) / D, (Math.abs(e.timeStamp - senast) < 1000 ? e.timeStamp : senast) / 1000);
     }
     const yaw = Math.atan2(fram.x, -fram.z); enhPitch = Math.asin(Math.max(-1, Math.min(1, fram.y)));
