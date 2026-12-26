@@ -46,6 +46,7 @@ export function skapaHud(o) {
   // ---- besked ----
   let beskedT = 0; const bEl = $('besked');
   function besked(text, tid = 2.4) { bEl.textContent = text; bEl.classList.add('syns'); document.body.classList.add('harbesked'); beskedT = tid; laggBesked(); }      // mäts om strax: precis vid start har rutorna till höger inte fått alla sina rader än
+  function rensaBesked(om) { if (bEl.textContent !== om) return; beskedT = 0; bEl.classList.remove('syns'); document.body.classList.remove('harbesked'); }      // tar bort ett besked som inte längre gäller, om det är det som står där
   // Beskeden står på en smal rad allra överst (stil.css), aldrig mitt i bilden. En lång mening får mindre text, så att den ryms.
   function laggBesked() {
     bEl.style.fontSize = ''; const b = bEl.scrollWidth, plats = bEl.clientWidth; if (b > plats && plats > 0) bEl.style.fontSize = Math.max(8.5, Math.floor(12 * plats / b * 10) / 10) + 'px';
@@ -145,5 +146,5 @@ export function skapaHud(o) {
   function visaKanter() { hud.classList.remove('kantvisa'); void hud.offsetWidth; hud.classList.add('kantvisa'); }
   function visa(pa) { hud.hidden = !pa; }
   function fel(text) { const f = $('fel'); f.textContent = text; f.hidden = false; }
-  return { visa, besked, handling, valtVapen, vapenStatus, bilder, uppdatera, kamrater, kamratmarken, ratt, helsikte, malTraff, skada, blixt, oppnaMeny, stangMeny, fel, gyro, visaKanter, get menyOppen() { return !meny.hidden; }, get gyroOppen() { return !meny.hidden && !delar.gyro.hidden; }, get natOppen() { return !meny.hidden && !delar.nat.hidden; }, get vapenOppen() { return !meny.hidden && !delar.vapen.hidden; }, rensaKikare() { kikTraffar.clear(); kik.hidden = true; } };
+  return { visa, besked, rensaBesked, handling, valtVapen, vapenStatus, bilder, uppdatera, kamrater, kamratmarken, ratt, helsikte, malTraff, skada, blixt, oppnaMeny, stangMeny, fel, gyro, visaKanter, get menyOppen() { return !meny.hidden; }, get gyroOppen() { return !meny.hidden && !delar.gyro.hidden; }, get natOppen() { return !meny.hidden && !delar.nat.hidden; }, get vapenOppen() { return !meny.hidden && !delar.vapen.hidden; }, rensaKikare() { kikTraffar.clear(); kik.hidden = true; } };
 }

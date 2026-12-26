@@ -526,7 +526,7 @@ async function valjVapen(id) {
   if (!f.hamta || f.iMinnet(id)) { vapenPaVag = ''; return bytTill(id); }       // filerna finns redan här
   vapenPaVag = id; hud.vapenStatus(id, 'Hämtar vapnet …'); if (lage === 'spel') hud.besked('Hämtar vapnet …', 20);
   const gick = await f.hamta(id); if (vapenPaVag !== id) return null;
-  vapenPaVag = ''; if (gick) return bytTill(id, true);
+  vapenPaVag = ''; if (gick) { hud.rensaBesked('Hämtar vapnet …'); return bytTill(id, true); }
   hud.vapenStatus(id, 'Gick inte att hämta. Tryck igen.'); if (lage === 'spel') hud.besked('Vapnet gick inte att hämta. Kontrollera nätet och försök igen.', 4); return false;
 }
 function bytBana(namn) { if (faglar) faglar.nollstall(); soldater.lugna(); varld.bytOmrade(namn); spelare.tillOmrade(namn); vapen.nollstall(); kastLas = 0; sving.avbryt(); blick.las(false, false); granater.rensa(); hud.rensaKikare(); }
