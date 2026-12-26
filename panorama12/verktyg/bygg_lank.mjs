@@ -16,6 +16,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, rmSync
 import { join, dirname, relative, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { deflateRawSync } from 'node:zlib';
 import { build } from 'esbuild';
 import { packa, oppna, nyNyckel, nyckelUrLank } from '../js/paket.js';
 import { vapenpaket } from '../js/vapenhander.js';
@@ -29,6 +30,7 @@ const BANTYPER = { ...TYPER, '.jpg': 'image/jpeg', '.bin': 'application/octet-st
 const alla = m => readdirSync(join(rot, m), { withFileTypes: true }).flatMap(d => d.isDirectory() ? alla(join(m, d.name)) : [join(m, d.name)]);
 const las = namn => ({ namn: namn.split(sep).join('/'), typ: BANTYPER[extname(namn)], data: new Uint8Array(readFileSync(join(rot, namn))) });
 const en = (t, a, b) => { if (t.split(a).length !== 2) throw new Error('Hittade inte exakt en gång: ' + a.slice(0, 80)); return t.replace(a, () => b); };
+const klam = d => new Uint8Array(deflateRawSync(d, { level: 9 }));          // modeller och tabeller kläms ihop: en tredjedel mindre att hämta
 const marke = d => createHash('sha256').update(d).digest('hex').slice(0, 10);
 
 // ---- nyckeln ----
@@ -49,13 +51,15 @@ for (const [n, l] of Object.entries(VP)) {
   delar['vapen_' + n] = { data: p, filer: f.map(x => x.namn) };
 }
 const filer = allaFiler.filter(x => !delar['vapen_' + iDel.get(x.namn)]);
-// Startpaketet: titelbilden och figurerna på knapparna. Det är litet och öppnas först, så att startsidan blir klar direkt.
+// Startpaketet: titelbilden, bankorten och figurerna på knapparna. Det är litet och öppnas först, så att startsidan blir klar direkt.
 const SYMBOLER = ['sta', 'kna', 'ligg', 'springer'].map(n => 'bilder/symboler/symbol_' + n + '.png');
-const start = await packa([las('bilder/titel.webp'), ...SYMBOLER.map(n => ({ namn: n, typ: 'image/png', data: new Uint8Array(readFileSync(join(rot, n))) }))], nyckel), paket = await packa(filer, nyckel);
+const KORT = existsSync(join(rot, 'bilder/bankort')) ? alla('bilder/bankort').filter(n => extname(n) === '.webp').sort().map(las) : [];
+for (const d of existsSync(join(rot, 'banor')) ? readdirSync(join(rot, 'banor')) : []) if (existsSync(join(rot, 'banor', d, 'LICENSER.txt')) && !KORT.some(k => k.namn === `bilder/bankort/${d}.webp`)) throw new Error('Banan ' + d + ' saknar bankort: bilder/bankort/' + d + '.webp');
+const start = await packa([las('bilder/titel.webp'), ...KORT, ...SYMBOLER.map(n => ({ namn: n, typ: 'image/png', data: new Uint8Array(readFileSync(join(rot, n))) }))], nyckel), paket = await packa(filer, nyckel, klam);
 if ((await oppna(paket, nyckel)).size !== filer.length) throw new Error('Paketet gick inte att öppna igen.');
 const banor = {}, licenser = [];
 for (const d of existsSync(join(rot, 'banor')) ? readdirSync(join(rot, 'banor'), { withFileTypes: true }).filter(d => d.isDirectory()) : []) {
-  const f = alla(join('banor', d.name)).filter(n => BANTYPER[extname(n)] && !n.endsWith('packat.json')).sort().map(las), p = await packa(f, nyckel);
+  const f = alla(join('banor', d.name)).filter(n => BANTYPER[extname(n)] && !n.endsWith('packat.json')).sort().map(las), p = await packa(f, nyckel, klam);
   if ((await oppna(p, nyckel)).size !== f.length) throw new Error('Banans paket gick inte att öppna igen: ' + d.name);
   const lic = join(rot, 'banor', d.name, 'LICENSER.txt'); if (!existsSync(lic)) throw new Error('Banan ' + d.name + ' saknar LICENSER.txt. Kör verktyg/packa_bana.py.');
   licenser.push('BANAN ' + d.name.toUpperCase() + '\n\n' + readFileSync(lic, 'utf8').trim()); banor[d.name] = { data: p, antal: f.length };

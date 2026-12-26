@@ -3,7 +3,7 @@
 export const SCHEMA = [
   // --- Rörelse (steg 2 + tillägg A)
   { id: 'maxFart', grupp: 'Rörelse', namn: 'Springfart (maxfart)', varde: 3.6, min: 2, max: 6, steg: 0.1, enhet: 'm/s' },
-  { id: 'orkSprangTid', grupp: 'Rörelse', namn: 'Ork: så länge går det att springa', varde: 15, min: 4, max: 40, steg: 1, enhet: 's' },
+  { id: 'orkSprangTid', grupp: 'Rörelse', namn: 'Ork: så länge går det att springa', varde: 27, min: 4, max: 60, steg: 1, enhet: 's' },
   { id: 'orkVilaTid', grupp: 'Rörelse', namn: 'Ork: tid att hämta sig helt (gående)', varde: 10, min: 5, max: 60, steg: 1, enhet: 's' },
   { id: 'orkTillbaka', grupp: 'Rörelse', namn: 'Ork som krävs för att springa igen', varde: 20, min: 5, max: 90, steg: 5, enhet: '%' },
   { id: 'gaFart', grupp: 'Rörelse', namn: 'Gå', varde: 1.6, min: 0.6, max: 2.5, steg: 0.05, enhet: 'm/s' },
@@ -80,11 +80,13 @@ export const SCHEMA = [
   { id: 'vindPa', grupp: 'Bild och ljud', namn: 'Vind i gräs, vete och löv (Fältet)', varde: true, typ: 'bool' },
   { id: 'vindStyrka', grupp: 'Bild och ljud', namn: 'Vindens styrka', varde: 1, min: 0.2, max: 2, steg: 0.1, enhet: '×' },
   { id: 'faglarPa', grupp: 'Bild och ljud', namn: 'Fåglar som blir skrämda (Fältet)', varde: true, typ: 'bool' },
+  { id: 'glasPa', grupp: 'Bild och ljud', namn: 'Glasrutor som går sönder (banor med glas)', varde: true, typ: 'bool' },
   { id: 'siktDetalj', grupp: 'Bild och ljud', namn: 'Detaljer långt bort i kikarsiktet. 1 = lika fint som på nära håll, 0 = som utan sikte', varde: 1, min: 0, max: 1, steg: 0.1, enhet: '×' },
   { id: 'synfaltUppratt', grupp: 'Bild och ljud', namn: 'Synfält med telefonen upprätt (på höjden). Större = man ser mer åt sidorna', varde: 84, min: 68, max: 96, steg: 2, enhet: '°' },
   { id: 'fingerSkak', grupp: 'Sikte', namn: 'Skakning i siktet när man vrider med fingret (0 = ingen)', varde: 1.6, min: 0, max: 5, steg: 0.2, enhet: 'mrad' },
   { id: 'volym', grupp: 'Bild och ljud', namn: 'Ljudvolym', varde: 0.8, min: 0, max: 1, steg: 0.05, enhet: '×' },
   { id: 'bakgrund', grupp: 'Bild och ljud', namn: 'Bakgrundsljud: vind, fåglar och strid långt bort', varde: 1, min: 0, max: 2, steg: 0.1, enhet: '×' },
+  { id: 'nyaLjud', grupp: 'Bild och ljud', namn: 'Nya ljud (av = de förra)', varde: true, typ: 'bool' },
   { id: 'visaFps', grupp: 'Bild och ljud', namn: 'Visa bilder per sekund', varde: false, typ: 'bool' }
 ];
 const NYCKEL = 'panorama12:installningar:v1';

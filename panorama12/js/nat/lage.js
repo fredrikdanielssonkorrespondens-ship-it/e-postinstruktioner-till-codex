@@ -6,7 +6,7 @@
 // Mottagaren ritar motspelaren en liten stund efter verkligheten (eftersläpningen) och glider mellan två lägen som redan
 // har kommit fram. Då syns varken hack eller hopp när ett meddelande dröjer eller försvinner.
 
-export const PROTOKOLL = 3;                      // höjs när meddelandena ändras, så att två olika versioner inte spelar ihop
+export const PROTOKOLL = 4;                      // höjs när meddelandena ändras, så att två olika versioner inte spelar ihop (4: medspelarna, gruppnat.js)
 export const NATVAL = {
   takt: 20,            // lägen per sekund som skickas
   pingTid: 0.5,        // sekunder mellan mätningarna av fördröjning
@@ -76,7 +76,7 @@ export function skapaMottagare(val = NATVAL) {
     const d = nu - mt; minst.in(nu, d); const dev = Math.max(0, d - minst.min()); jitter += (Math.min(dev, 1) - jitter) * 0.08; topp = Math.max(topp * 0.95, Math.min(dev, val.buffertMax));       // ett enstaka långt avbrott får inte styra länge
     if (ms2 > seqHog) { if (seqHog >= 0 && ko.length) { const f = ko[ko.length - 1], n = ms2 - f.seq; if (n > 0 && n < 5) intervall += (klamp((mt - f.t) / n, 0.005, 0.5) - intervall) * 0.1; } seqHog = ms2; }
     if (mt < T) { sena++; if (ko.length > 1 && i === 0) return; }                                        // kom efter att den skulle ha visats
-    ko.splice(i, 0, { seq: ms2, t: mt, x: m.x, y: m.y, z: m.z, riktning: m.riktning, stig: m.stig, stallning: m.stallning, siktar: m.siktar, lever: m.lever, backar: m.backar, skyddad: m.skyddad, fart: m.fart, vapen: m.vapen, omrade: m.omrade });
+    ko.splice(i, 0, { seq: ms2, t: mt, x: m.x, y: m.y, z: m.z, riktning: m.riktning, stig: m.stig, stallning: m.stallning, siktar: m.siktar, lever: m.lever, backar: m.backar, skyddad: m.skyddad, laddar: !!m.laddar, kurar: !!m.kurar, fart: m.fart, vapen: m.vapen, omrade: m.omrade });
     if (ko.length > 64) ko.shift();
   }
   // Motspelarens läge just nu, utjämnat. null om inget har kommit på länge.
@@ -97,7 +97,7 @@ export function skapaMottagare(val = NATVAL) {
     }
     if (nyGissar && !gissar) hack++; gissar = nyGissar;
     if (i > 1) ko.splice(0, i - 1);
-    ut.x = x; ut.y = y; ut.z = z; ut.riktning = r; ut.stig = p; ut.fart = fart; ut.stallning = k.stallning; ut.siktar = k.siktar; ut.lever = k.lever; ut.backar = k.backar; ut.skyddad = k.skyddad; ut.vapen = k.vapen; ut.omrade = (b && f >= 1 ? b : k).omrade; ut.gissar = gissar;
+    ut.x = x; ut.y = y; ut.z = z; ut.riktning = r; ut.stig = p; ut.fart = fart; ut.stallning = k.stallning; ut.siktar = k.siktar; ut.lever = k.lever; ut.backar = k.backar; ut.skyddad = k.skyddad; ut.laddar = !!k.laddar; ut.kurar = !!k.kurar; ut.vapen = k.vapen; ut.omrade = (b && f >= 1 ? b : k).omrade; ut.gissar = gissar;
     return ut;
   }
   function matt(nu) {
@@ -107,7 +107,9 @@ export function skapaMottagare(val = NATVAL) {
     return { finns: ko.length > 0 && nu - senast <= val.bortaEfter, mottagna, tappade: Math.max(0, seqHog - seqForst + 1 - mottagna), tappProcent: vantat > 1 ? Math.max(0, 100 * (1 - n / vantat)) : 0,
       takt: tid2 > 0.2 ? (n - 1) / tid2 : 0, sena, hack, dubbletter, jitterMs: jitter * 1000, buffertMs: eftersl === null ? 0 : Math.max(0, (eftersl - minst.min()) * 1000), tystS: Math.max(0, nu - senast), gissar };
   }
-  return { ta, lage, matt, nollstall, get antal() { return ko.length; } };
+  // omTid: tiden i ett meddelande (ms, 32 bitar) räknad i samma tal som lägena. visad: den tid som visas just nu. Med dem kan annat i
+  // samma meddelanden, till exempel skotten i gruppnat.js, spelas upp i takt med rörelsen.
+  return { ta, lage, matt, nollstall, omTid: t => tForra === null ? 0 : tid + skillnad32(t >>> 0, tForra) / 1000, get visad() { return T; }, get antal() { return ko.length; } };
 }
 
 // ---------- mätning av fördröjning: skicka en fråga, få den tillbaka, mät tiden ----------

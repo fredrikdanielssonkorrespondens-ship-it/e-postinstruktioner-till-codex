@@ -1,7 +1,7 @@
 // Panorama 12 – fingerstyrning (rörelse). Ren logik utan skärm: tar emot "finger ner / flyttat / upp" och håller reda på
 // växel, backning och sidsteg. Samma kod används i spelet och i introduktionen, och kan testas för sig.
 //   Dra uppåt = gå framåt (en gång till stående = spring).   Kort tryck = sakta ner ett steg.   Håll in = stanna.
-//   Dra lite neråt = backa (bromsar först).                  Dra åt sidan = vrid kroppen. Snabbt drag = mer vridning. Samma finger uppåt/neråt = titta upp/ner.
+//   Dra neråt = stanna. En gång till = backa.                Dra åt sidan = vrid kroppen. Snabbt drag = mer vridning. Samma finger uppåt/neråt = titta upp/ner.
 //   Håll fingret i skärmens kantzon = sidsteg åt det hållet. Tryck två gånger och håll = snabbare sidsteg.
 // Kantzonen (ett fält vid vänster och höger kant) är bara till för sidsteg: där räknas varken drag, korta tryck eller "håll in".
 import { I, fart } from './installningar.js';
@@ -32,7 +32,8 @@ export function skapaRorelse(vidHandelse = () => {}) {
   function framat() { if (S.back) { S.back = false; S.vaxel = normalVaxel(S.stallning); } else if (S.stallning === 'sta' && S.vaxel >= 3) { if (S.utanOrk) { S.vaxel = 3; sag('utan-ork'); return; } S.vaxel = 4; } else S.vaxel = normalVaxel(S.stallning); sag('framat'); }
   function sakta() { if (S.back) { S.back = false; S.vaxel = 0; sag('stanna'); return; } if (S.vaxel > 1) { S.vaxel--; sag('sakta'); } else sag('sakta-botten'); }
   function stanna() { S.vaxel = 0; S.back = false; sag('stanna'); }
-  function bakat() { S.back = true; S.vaxel = 0; sag('backa'); }
+  // Ett drag neråt medan man går stannar. Nästa drag neråt backar.
+  function bakat() { if (S.vaxel > 0) return stanna(); if (S.back) return; S.back = true; S.vaxel = 0; sag('backa'); }
   // sidsteg: summan av fingrarna i kantzonerna och tangenterna. Ett finger på var kant tar ut varandra.
   function raknaSida() { let k = 0, snabb = false; for (const f of fingrar.values()) if (f.typ === 'kant') { k += f.kant; snabb = snabb || f.snabb; } S.sidaSnabb = snabb; const r = Math.sign(Math.sign(k) + yttre); if (r !== S.sida) { S.sida = r; sag(r ? 'sidled' : 'sidled-slut'); } }
   function sida(r) { yttre = Math.sign(r) || 0; raknaSida(); }

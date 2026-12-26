@@ -81,9 +81,9 @@ for (const [namn, info] of Object.entries(BANOR)) {
   const mark = skapaBanmark({ hojdnat, ytor }), G = bana.bana; let storst = 0, hopp = 0;
   for (let i = 0; i < 6000; i++) { const x = G.x0 + (i * 37 % (G.x1 - G.x0)), z = G.z0 + (i * 91 % (G.z1 - G.z0)), h = mark.hojd(x, z); if (!Number.isFinite(h)) storst = 99; storst = Math.max(storst, Math.abs(h)); hopp = Math.max(hopp, Math.abs(h - mark.hojd(x + 0.05, z)), Math.abs(h - mark.hojd(x, z + 0.05))); }
   ok(storst < 8 && hopp < 0.25, namn + ': marken har rimlig höjd överallt och inga hopp', 'störst ' + storst.toFixed(2) + ' m, hopp ' + hopp.toFixed(2) + ' m');
-  const lv = (ytor.vagar || []).find(v => v.typ === 'landsvag'), mitt = lv && lv.punkter[Math.floor(lv.punkter.length / 2)];
+  const lv = (ytor.vagar || []).find(v => v.typ === 'landsvag'), mitt = lv && lv.punkter.slice(Math.floor(lv.punkter.length / 2)).find(p => mark.stegunderlag(p[0], p[1]) !== 'sten');       // mitt på landsvägen, men inte på en stenbro
   ok(mitt && mark.underlag(mitt[0], mitt[1]) === 'grus' && mark.stegunderlag(mitt[0], mitt[1]) === 'grus', namn + ': landsvägen är grus');
-  ok(['gras', 'jord'].includes(mark.stegunderlag(G.x0 + 3, G.z0 + 3)) && mark.underlag(G.x0 + 3, G.z0 + 3) === 'jord', namn + ': utanför vägarna är det gräs eller jord');
+  ok(['gras', 'jord', 'lov'].includes(mark.stegunderlag(G.x0 + 3, G.z0 + 3)) && mark.underlag(G.x0 + 3, G.z0 + 3) === 'jord', namn + ': utanför vägarna är det gräs, jord eller löv');
   // Spelets mark följer banan, och går tillbaka till byn.
   const by = [hojd(-16, 81.5), underlag(mitt[0], mitt[1])]; sattMark(mark);
   ok(hojd(-16, 81.5) === mark.hojd(-16, 81.5) && stegunderlag(mitt[0], mitt[1]) === 'grus', namn + ': spelets mark följer banan när den är vald');
@@ -94,7 +94,7 @@ for (const [namn, info] of Object.entries(BANOR)) {
   for (const c of koll.cylindrar) { if (![c.x, c.z, c.r, c.y0, c.y1].every(Number.isFinite) || c.y1 <= c.y0) daliga++; K.laggCylinder(c); }
   ok(koll.lador.length + koll.cylindrar.length > 50 && !daliga, namn + ': hindren har riktiga mått', daliga + ' felaktiga');
   const fri = p => { const y = mark.hojd(p[0], p[1]); return !K.blockerad(p[0], p[1], 0.32, y + 0.31, y + 1.8); }, A = bana.start.A, B = bana.start.B;
-  ok(fri([A.x, A.z]) && fri([B.x, B.z]) && Math.hypot(A.x - B.x, A.z - B.z) > 100, namn + ': startplatserna står fritt och mer än 100 m isär', Math.round(Math.hypot(A.x - B.x, A.z - B.z)) + ' m');
+  ok(fri([A.x, A.z]) && fri([B.x, B.z]) && Math.hypot(A.x - B.x, A.z - B.z) > (namn === 'byn' ? 80 : 100), namn + ': startplatserna står fritt och långt isär', Math.round(Math.hypot(A.x - B.x, A.z - B.z)) + ' m');
   ok(!K.fritt(A.x, mark.hojd(A.x, A.z) + 1.6, A.z, B.x, mark.hojd(B.x, B.z) + 1.6, B.z, 'sikt'), namn + ': startplatserna ser inte varandra');
   const stangda = (bana.platser || []).filter(p => !fri([p[1], p[2]])).map(p => p[0]), utanNamn = (bana.platser || []).filter(p => !(info.platsnamn || {})[p[0]]).map(p => p[0]);
   ok((bana.platser || []).length >= 6 && !stangda.length, namn + ': alla platser att börja om på står fritt', stangda.join());

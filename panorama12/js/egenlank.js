@@ -1,7 +1,7 @@
 // Panorama 12 – egenlank: startar sidan med egen länk. Läggs in i sidan av verktyg/bygg_lank.mjs och körs före spelet.
 // Läser nyckeln ur länken, hämtar det låsta paketet och lämnar över filerna till laddaren (globalThis.P12PAKET).
 import { nyckelUrLank, oppna, hamta, skapaDelar, PaketFel } from './paket.js';
-import { lasBana } from './bana.js';
+import { lasBana, spelbana } from './bana.js';
 import { forvalEnsam } from './ensam.js';
 
 const MINNE = 'panorama12:nyckel', filer = globalThis.P12FILER;                // P12FILER fylls i av bygget: { start: [adress, storlek], paket: [adress, storlek], banor: { namn: [adress, storlek] }, delar: { namn: [adress, storlek, [filer]] } }
@@ -29,12 +29,14 @@ const adress = f => new URL(f, document.baseURI).href;
 // Figurerna på knapparna ligger i startpaketet. De läggs in i sidans stil som data (stil.css använder dem som mask: --symSta och så vidare).
 const SYMBOLER = { sta: '--symSta', kna: '--symKna', ligg: '--symLigg', springer: '--symSpringer' };
 const somData = f => { const u = new Uint8Array(f.data); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return 'url("data:' + f.typ + ';base64,' + btoa(s) + '")'; };
+// Bankorten på startsidan (bilder/bankort) ligger också i startpaketet.
+const laggInKort = m => { for (const n of m.keys()) { const t = /^bilder\/bankort\/([a-z0-9]+)\.webp$/.exec(n); if (t) document.documentElement.style.setProperty('--kort_' + t[1], 'url("' + paket.karta.get(n) + '")'); } };
 const laggInFigurer = m => { for (const n in SYMBOLER) { const f = m.get('bilder/symboler/symbol_' + n + '.png'); if (f) document.documentElement.style.setProperty(SYMBOLER[n], somData(f)); } };
 
 if (!nycklar.length) { visaStopp('ingen-nyckel'); paket.redo = new Promise(() => {}); }
 else {
   // Titelbilden ligger i ett eget litet paket, så att startsidan blir klar direkt.
-  hamta(adress(filer.start[0]), filer.start[1]).then(lasUpp).then(m => { tillAdresser(m); laggInFigurer(m); document.documentElement.style.setProperty('--titel', 'url("' + paket.karta.get('bilder/titel.webp') + '")'); }).catch(() => { /* sidan fungerar utan bild */ });
+  hamta(adress(filer.start[0]), filer.start[1]).then(lasUpp).then(m => { tillAdresser(m); laggInFigurer(m); laggInKort(m); document.documentElement.style.setProperty('--titel', 'url("' + paket.karta.get('bilder/titel.webp') + '")'); }).catch(() => { /* sidan fungerar utan bild */ });
   // Hur långt hämtningen har kommit, räknat i byte över spelets paket och banans paket tillsammans.
   const del = { spel: [0, filer.paket[1]], bana: [0, 0] }, rakna = () => { paket.andel = (del.spel[0] * del.spel[1] + del.bana[0] * del.bana[1]) / (del.spel[1] + del.bana[1]); paket.vid(); };
   paket.redo = hamta(adress(filer.paket[0]), filer.paket[1], a => { del.spel[0] = a; rakna(); }).then(lasUpp).then(m => { tillAdresser(m); del.spel[0] = 1; rakna(); });
@@ -46,7 +48,7 @@ else {
     if (!banor.has(namn)) { del.bana[1] = f[1]; const p = hamta(adress(f[0]), f[1], a => { del.bana[0] = a; rakna(); }).then(lasUpp).then(m => { tillAdresser(m); del.bana[0] = 1; rakna(); }); p.catch(e => visaStopp(e && e.kod)); banor.set(namn, p); }
     return banor.get(namn);
   };
-  if (lasBana() !== 'by') paket.bana(lasBana());
+  paket.bana(spelbana(lasBana()));
   // Varje vapen har ett eget litet paket. Det hämtas först när vapnet väljs (js/laddare.js, packad). Går det inte att hämta visas ingen stoppsida: spelaren behåller vapnet hen har.
   const delar = skapaDelar(filer.delar, (namn, d) => hamta(adress(d[0]), d[1]).then(lasUpp).then(tillAdresser)); paket.del = delar.del; paket.delat = delar.delat;
 }

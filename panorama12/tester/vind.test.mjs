@@ -27,6 +27,7 @@ const geo = (pos, index) => ({ attributes: { position: new BufferAttribute(new F
   lika(vindSort(m('N44_lov2', 0.4), true, 'trad/ek_a_lod0'), 'lov', 'trädets löv'); lika(vindSort(m('N44_lov2', 0.4), true, 'trad/buske_b_lod1'), 'lov', 'buskens löv');
   lika(vindSort(m('N44_lov2_platt', 0.4), true, 'trad/ek_a_lod3'), 'platt', 'platta fjärrträd'); lika(vindSort(m('N44_bark2'), true, 'trad/ek_a_lod0'), 'stam', 'stammen');
   lika(vindSort(m('N44_bark2'), true, 'falt/staket_a_lod0'), null, 'trä som inte är ett träd rörs inte'); lika(vindSort(m('N44_byggdelar', 0.5), true, 'falt/stenhus_b_lod0'), null, 'hus rörs inte');
+  lika(vindSort(m('N44_lov2_vass', 0.4), true, 'bro_saker/vassbuske_hog_lod0'), 'ort', 'vassen böjs som gräs'); lika(vindSort(m('N44_vete_v2', 0.4), true, 'falt/hostack_a_lod0'), null, 'höstacken står still'); lika(vindSort(m('N44_grastuva', 0.4), true, 'falt/jordvall_b_lod0'), null, 'gräset på jordvallen står still');
   lika(vindSort(m('N44_stenmur'), true, 'trad/ek_a_lod0'), null, 'sten i en trädmodell rörs inte'); lika(vindSort(m('N44_ormbunke', 0.4), true, 'skog/ormbunke_a_lod0'), 'ort', 'ormbunkar böjs som gräs');
   lika(vindSort(m('N44_lov2', 0.4), true, 'skog/hassel_a_lod0'), 'lov', 'skogens buskar'); lika(vindSort(null, true, 'trad/ek_a_lod0'), null, 'ingen yta');
 }

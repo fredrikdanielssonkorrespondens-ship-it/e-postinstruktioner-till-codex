@@ -46,6 +46,7 @@ export function byggHus(THREE, B, def, markY, kollision) {
     rita(new THREE.Matrix4().multiplyMatrices(M, V), bredd, hojd);
   };
   const fonster = (Mv, b, hh) => {
+    (B.fonster ||= []).push({ M: Mv.clone(), b, hh });                   // till glaset som går sönder (js/glasfonster.js)
     B.lada('omfattning', Mv, 0, hh / 2 + 0.09, 0.03, b + 0.36, 0.2, 0.09, 1); B.lada('omfattning', Mv, 0, -hh / 2 - 0.07, 0.045, b + 0.3, 0.13, 0.13, 1);
     B.lada('omfattning', Mv, -b / 2 - 0.06, 0, 0.02, 0.12, hh, 0.07, 1); B.lada('omfattning', Mv, b / 2 + 0.06, 0, 0.02, 0.12, hh, 0.07, 1);
     B.fyrkant('glas', Mv, [-b / 2, -hh / 2, 0.012], [b / 2, -hh / 2, 0.012], [b / 2, hh / 2, 0.012], [-b / 2, hh / 2, 0.012], [0, 0, 1, 1]);

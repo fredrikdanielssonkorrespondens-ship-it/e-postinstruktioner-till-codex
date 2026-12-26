@@ -1,0 +1,100 @@
+// Panorama 12 – gruppstrid: ensamspelets uppdrag där spelaren har tre medspelare och möter tyska grupper.
+// Samma yta som js/ensam.js (starta, uppdatera, hordSkott, lage, text, startplats, sluta), så att huvud.js kan använda dem likadant.
+// Ren räkning. Hjärnan för båda sidor är js/grupp.js och reglerna js/lag.js.
+//
+// soldater måste ha:  lag (js/lag.js, med spelaren och alla soldater som mål), stallUpp(defs) och nyttLiv(s, { x, z, riktning }).
+//   defs: { x, z, riktning, stallning, sida, roll: 'skytt'|'ksp', vapen: 'garand'|'kar98k'|'bar'|'mg42', figur, grupp }
+// ledare: se ledareAvSpelare i js/grupp.js.  fonster: från oppnaFonster i js/fonster.js. Då börjar några av tyskarna i husens fönster.
+import { skapaGrupp, skapaAnforare, skapaPott } from './grupp.js';
+import { SVARIGHET, SCENARIER } from './ensam.js';
+import { valjFonster, valjGluggar, skapaFonstergrupp, STILLA } from './fonster.js';
+
+export const MEDSPELARE = [{ roll: 'skytt', vapen: 'garand', figur: 'usa_a' }, { roll: 'skytt', vapen: 'garand', figur: 'usa_c' }, { roll: 'ksp', vapen: 'bar', figur: 'usa_b' }];
+// Medspelarna är tre mot tio. Därför siktar de lite bättre, och fienden träffar dem lite sämre än spelaren. Bara i ensamspelet: mellan två spelare är lagen lika starka.
+export const EGNA = { traff: 1.5, inrikt: 2, takt: 0.9, motDem: 0.65 };
+// Den första i en tysk grupp är gruppchefen, i fältmössa och med kikare (figur e). Han ger handtecken.
+// Den som skjuter ur ett fönster har kikarsikte på karbinen.
+export const FONSTERSKYTT = { roll: 'skytt', vapen: 'kar98kz' };
+export const TYSK_GRUPP = [{ roll: 'skytt', vapen: 'mp40', figur: 'tysk_e', chef: true }, { roll: 'skytt', vapen: 'kar98k' }, { roll: 'ksp', vapen: 'mg42' }, { roll: 'skytt', vapen: 'kar98k' }];
+// Uppdragen står i SCENARIER i js/ensam.js, tillsammans med de andra. De som har grupp: true sköts här.
+export const GRUPPUPPDRAG = Object.fromEntries(Object.entries(SCENARIER).filter(([, sc]) => sc.grupp));
+const hyp = Math.hypot, lever = s => s.lever && s.synlig !== false;
+
+export function skapaGruppstrid({ soldater, spelare, ledare, nat, K, hojd, start, platser = null, undvik = [], fonster = [], vid = () => {}, slump = Math.random, uppdrag = GRUPPUPPDRAG }) {
+  const P = spelare.P, lag = soldater.lag, pott = skapaPott(1), L = { scenario: null, niva: null, N: null, fas: 'vila', tid: 0, alla: [], egna: [], grupper: [], reserv: [], fallna: 0, skott: 0, omgang: 0, slut: null, antal: 0, mina: null };
+  const syns = (x, z) => { const y = hojd(x, z); return hyp(P.x - x, P.z - z) < 14 || [0.4, 1.6].some(h => K.fritt(P.x, P.y + Math.max(0.6, P.oga), P.z, x, y + h, z, 'sikt')); };
+
+  // Fria platser för en grupp runt en punkt, dolda för spelaren om det går och minst 2,2 meter från varandra.
+  function uppstallning(x, z, antal, upptaget) {
+    const ut = []; for (let varv = 0; varv < 90 && ut.length < antal; varv++) { const r = 1.5 + varv * 0.16, v = varv * 2.4 + slump(), p = nat.narmast(x + Math.sin(v) * r, z - Math.cos(v) * r, 4); if (!p || upptaget.some(q => hyp(q[0] - p[0], q[1] - p[1]) < 2.2) || (varv < 60 && syns(p[0], p[1]))) continue; ut.push(p); upptaget.push(p); } return ut;
+  }
+  function starta(namn, niva = 'normal') {
+    const sc = uppdrag[namn]; if (!sc) return false; niva = SVARIGHET[niva] ? niva : 'normal'; const N = SVARIGHET[niva], st = start[sc.start] || start.A, vill = sc.fiender[niva];
+    Object.assign(L, { scenario: sc, niva, N, fas: 'spel', tid: 0, fallna: 0, skott: 0, slut: null, omgang: L.omgang + 1, grupper: [], reserv: [], antal: vill, tystT: 0, dodN: 0, dodT: 0, letarT: 0, visadSista: false });
+    Object.assign(P, { x: st.x, z: st.z, y: hojd(st.x, st.z) }); P.bas = { x: st.x, z: st.z, riktning: st.riktning || 0 }; const upptaget = [[st.x, st.z]], defs = [], delar = [];
+    // medspelarna bredvid och bakom spelaren
+    const r = st.riktning || 0; [[-3, 1.5], [3.2, 0.5], [1.8, -4]].forEach(([h, f], i) => { const p = nat.narmast(st.x + Math.cos(r) * h + Math.sin(r) * f, st.z + Math.sin(r) * h - Math.cos(r) * f, 5) || [st.x, st.z]; defs.push({ ...MEDSPELARE[i], x: p[0], z: p[1], riktning: r, stallning: 'sta', sida: 0, grupp: 'egna' }); upptaget.push(p); });
+    // tyskarna: grupper om fyra tills antalet räcker
+    const plan = []; let kvar = vill, inne = 0; sc.grupper.forEach((g, gi) => { const n = Math.min(4, kvar); if (n <= 0) return; kvar -= n; const vantar = !!g.vantar || inne + n > sc.samtidigt; if (!vantar) inne += n; plan.push({ g, gi, n, vantar, w: [] }); });
+    // några av dem börjar i husens fönster och i bunkrarnas gluggar, högst två ur varje grupp
+    for (const w of valjGluggar(fonster, (sc.gluggar || {})[niva] || 0, slump).concat(valjFonster(fonster, (sc.fonster || {})[niva] || 0, { K, hojd, nat, fran: st, till: start[sc.start === 'B' ? 'A' : 'B'], nara: plan.filter(q => !q.vantar).map(q => q.g), slump }))) { const q = plan.filter(q => !q.vantar && q.n - q.w.length > 2 && q.w.length < 2).sort((a, b) => hyp(a.g.x - w.x, a.g.z - w.z) - hyp(b.g.x - w.x, b.g.z - w.z))[0]; if (q) q.w.push(w); }
+    for (const { g, gi, n: alla, vantar, w } of plan) { if (vantar) { L.reserv.push({ g, gi, n: alla, sedan: 0 }); continue; } const n = alla - w.length, pl = uppstallning(g.x, g.z, n, upptaget); delar.push({ g, gi, fran: defs.length, n: pl.length }); pl.forEach((p, i) => defs.push({ ...TYSK_GRUPP[n === 2 ? i + 1 : i % 4], x: p[0], z: p[1], riktning: Math.atan2(st.x - p[0], -(st.z - p[1])), stallning: 'kna', sida: 1, grupp: gi })); }
+    const iHus = plan.flatMap(q => q.w), forst = defs.length; for (const w of iHus) defs.push({ ...(w.glugg ? TYSK_GRUPP[2] : FONSTERSKYTT), x: w.eld.x, z: w.eld.z, golv: w.y, riktning: w.riktning, stallning: 'sta', sida: 1, grupp: 'fonster' });
+    lag.L.traff[0] = EGNA.traff; lag.L.inrikt[0] = EGNA.inrikt; lag.L.takt[0] = EGNA.takt; lag.L.motSoldat[1] = EGNA.motDem; lag.L.traff[1] = N.traff * ((sc.skarpa || {})[niva] || 1); lag.L.inrikt[1] = N.inrikt; lag.L.takt[1] = N.takt; lag.L.lugn[0] = 0; lag.L.lugn[1] = 25;      // 25 lugna sekunder i början, om spelaren inte skjuter eller går nära
+    L.alla = soldater.stallUpp(defs); L.egna = L.alla.slice(0, 3); L.egna.forEach((s, i) => { s.nr = i; }); for (const s of L.alla) { s.levde = true; s.bort = 0; }
+    L.mina = skapaGrupp({ sida: 0, ledare, nat, K, hojd, platser, undvik, tyst: true, slump, pott, vid }); L.mina.satt(L.egna);
+    for (const d of delar) nyGrupp(d.g, d.gi, L.alla.slice(d.fran, d.fran + d.n)); if (iHus.length) { const l = L.alla.slice(forst), G = skapaFonstergrupp({ alla: fonster, slump, vid }); G.satt(l.map((s, i) => [s, iHus[i]])); L.grupper.push({ G, A: STILLA, g: sc.grupper[0], gi: -1, l }); } L.antal = L.alla.length - 3 + L.reserv.reduce((n, q) => n + q.n, 0); vid('borjar', lage()); return true;
+  }
+  const narmaste = (x, z) => { let b = null; for (const m of lag.egna(0)) { if (!m.lever || m.skyddad) continue; const d = hyp(m.x - x, m.z - z); if (!b || d < b.d) b = { x: m.x, y: m.y + 1.4, z: m.z, d }; } return b; };
+  function nyGrupp(g, gi, l) {
+    let cx = 0, cz = 0; for (const s of l) { cx += s.x / l.length; cz += s.z / l.length; } const p = nat.narmast(cx, cz, 6) || [cx, cz], N = L.N, st = L.scenario.start === 'B' ? start.B : start.A;
+    const A = skapaAnforare({ nat, hojd, x: p[0], z: p[1], mal: g.lage === 'forsvar' ? [p] : [[st.x, st.z]], lage: g.lage, sida: g.sida, slump, stopp: N.stopp, paus: [N.paus[0] + 2, N.paus[1] + 3], narmaste }), G = skapaGrupp({ sida: 1, ledare: A, nat, K, hojd, platser, undvik, slump, pott, vid, narmast: N.stopp * 0.55 }); G.satt(l); L.grupper.push({ G, A, g, gi, l });
+  }
+  // Fönsterskyttarna lämnar husen när de är ensamma kvar eller när det har varit tyst länge: ut på baksidan, dit ingen av oss ser, och sedan är de
+  // vanliga soldater som letar upp spelaren. Bara den som står dold bredvid fönstret kan gå, så ingen försvinner mitt framför ögonen på någon.
+  function lamnaHuset(o) {
+    const vi = [P, ...L.egna.filter(lever)], ser = (x, z) => vi.some(m => hyp(m.x - x, m.z - z) < 13 || [0.4, 1.6].some(h => K.fritt(m.x, m.y + 1.6, m.z, x, hojd(x, z) + h, z, 'sikt'))), l = [];
+    for (const s of o.G.G.alla) { if (!lever(s) || s.grp.lage !== 'dold') continue; const f = s.grp.plats.glugg ? s.grp.plats : K.former[s.grp.plats.hus], bort = Math.atan2(f.x - P.x, -(f.z - P.z)); let p = null;
+      for (const r of [7, 8.5, 10, 12]) { for (const v of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]) { const q = nat.narmast(f.x + Math.sin(bort + v) * r, f.z - Math.cos(bort + v) * r, 1.5); if (q && !ser(q[0], q[1]) && !L.alla.some(k => k !== s && lever(k) && hyp(k.x - q[0], k.z - q[1]) < 1.5)) { p = q; break; } } if (p) break; } if (p) l.push([s, p]); }
+    for (const [s, p] of l) { const halsa = s.halsa; o.G.slapp(s); soldater.nyttLiv(s, { x: p[0], z: p[1], riktning: Math.atan2(P.x - p[0], -(P.z - p[1])) }); s.halsa = halsa; nyGrupp({ ...o.g, lage: 'anfall', sida: slump() < 0.5 ? 1 : -1 }, -1, [s]); }
+    return l.length > 0;
+  }
+  // Förstärkningen: samma kroppar som de fallna används om, långt bort och utom synhåll. Står spelaren i vägen kommer den från ett annat håll,
+  // och har den väntat länge får den komma lite närmare. q.vantat = sekunder sedan den skulle ha kommit.
+  function forstarkning(q) {
+    const sent = (q.vantat || 0) > 20, langst = sent ? 30 : 45, lediga = L.alla.slice(3).filter(s => !s.lever && s.bort > 6 && (!syns(s.x, s.z) || (sent && s.bort > 25))); if (lediga.length < q.n) return false;
+    const upptaget = L.alla.filter(lever).map(s => [s.x, s.z]), hall = [q.g, ...L.scenario.grupper.filter(g => g !== q.g), start.B, start.A].filter(g => hyp(g.x - P.x, g.z - P.z) > langst + 4); let pl = null;
+    for (const g of hall) { const f = uppstallning(g.x, g.z, q.n, upptaget.slice()); if (f.length === q.n && !f.some(p => syns(p[0], p[1]) || hyp(p[0] - P.x, p[1] - P.z) < langst)) { pl = f; break; } } if (!pl) return false;
+    const chef = lediga.find(s => s.chef), l = (chef ? [chef] : []).concat(lediga.filter(s => !s.chef), lediga.filter(s => s.chef && s !== chef)).slice(0, q.n); for (const o of L.grupper) o.G.G.alla = o.G.G.alla.filter(s => !l.includes(s)); l.forEach((s, i) => { soldater.nyttLiv(s, { x: pl[i][0], z: pl[i][1], riktning: Math.atan2(P.x - pl[i][0], -(P.z - pl[i][1])) }); s.levde = true; s.bort = 0; }); nyGrupp(q.g, q.gi, l); vid('forstarkning', lage()); return true;
+  }
+  function uppdatera(dt) {
+    if (L.fas !== 'spel') return; L.tid += dt; pott.ny(dt); const fiender = lag.fiender(0), egna = lag.egna(0);
+    L.mina.uppdatera(dt, { fiender, egna }); for (const o of L.grupper) { if (!o.G.G.alla.some(lever)) continue; o.A.uppdatera(dt, o.G); o.G.uppdatera(dt, { fiender: egna, egna: fiender }); }
+    for (const s of L.alla) { if (lever(s)) { s.levde = true; s.bort = 0; continue; } s.bort += dt; if (!s.levde) continue; s.levde = false;
+      if (s.sida === 0) { L.mina.fallen(s); vid('kamrat', { ...lage(), hant: 'fallen', nr: s.nr }); } else { L.fallna++; const o = L.grupper.find(q => q.l.includes(s)), av = s.falldAv === 'jag' ? 'jag' : 'kamrat'; if (o) o.G.fallen(s); if (av === 'jag' && hyp(s.x - P.x, s.z - P.z) > 60) L.mina.snyggt(); vid('fallen', { ...lage(), av }); } }
+    // en fälld medspelare kommer tillbaka
+    const T = L.scenario.tillbaka[L.niva]; for (const s of L.egna) if (!lever(s) && s.bort > T && P.lever) { const p = L.mina.omstartsplats(fiender, 32); if (p) { soldater.nyttLiv(s, { x: p.x, z: p.z, riktning: ledare.riktning || 0 }); L.mina.ater(s, p); s.levde = true; s.bort = 0; vid('kamrat', { ...lage(), hant: 'tillbaka', nr: s.nr }); } else s.bort = T - 1; }
+    for (const q of L.reserv.slice()) { q.sedan += dt; const v = q.g.vantar || { fallna: 4, tid: 60 }; if (!(L.fallna >= v.fallna || L.tid > v.tid)) continue; q.vantat = (q.vantat || 0) + dt; if (q.sedan > 2) { q.sedan = 0; if (forstarkning(q)) L.reserv.splice(L.reserv.indexOf(q), 1); else if (q.vantat > 60 && !L.alla.slice(3).some(lever)) { L.antal -= q.n; L.reserv.splice(L.reserv.indexOf(q), 1); } } }      // går det inte alls på en minut och ingen annan är kvar får uppdraget ta slut
+    // ingen har sett någon på länge: tyskarna går mot platsen där spelaren finns, ungefär. Annars kan den siste sitta gömd hur länge som helst
+    if (L.grupper.some(o => o.G.G.strid && o.G.G.hot && o.G.G.hot.t < 6 && o.G.G.alla.some(lever))) L.tystT = 0; else if ((L.tystT = (L.tystT || 0) + dt) > (kvarNu() <= 3 ? 14 : 30) && P.lever) { L.tystT = 0; const r = kvarNu() <= 3 ? 14 : 27; for (const o of L.grupper) if (o.A === STILLA) o.ut = 12; else if (o.G.G.alla.some(lever)) { o.A.bytLage('anfall'); const v = Math.atan2(o.A.x - P.x, -(o.A.z - P.z)) + (slump() - 0.5) * 1.4, p = nat.narmast(P.x + Math.sin(v) * r, P.z - Math.cos(v) * r, 7); if (p) o.A.satt(p); } }
+    // striden står och stampar (ingen har fallit på länge): en grupp i taget trycker på och går närmare, den som har gjort det minst först
+    if (L.fallna !== L.dodN) { L.dodN = L.fallna; L.dodT = 0; } else if ((L.dodT += dt) > 70) { L.dodT = 35; const kan = L.grupper.filter(o => o.A !== STILLA && o.G.G.alla.some(lever)); if (kan.length) { const o = kan.reduce((a, b) => (b.tryck || 0) < (a.tryck || 0) ? b : a); o.tryck = (o.tryck || 0) + 1; o.A.tryckPa(); } else for (const o of L.grupper) if (o.A === STILLA) o.ut = 30; }
+    for (const o of L.grupper) if (o.ut > 0 && (o.ut -= dt) > 0 && (o.utT = (o.utT || 0) - dt) <= 0) { o.utT = 0.7; lamnaHuset(o); }
+    // en eller två kvar och ingen på vår sida har sett dem på en halv minut: då ringas de in på kartan, ungefär. Ingen ska behöva leta länge
+    if (L.mina.G.hot && L.mina.G.hot.t < 6) L.letarT = 0; else L.letarT += dt; if (!L.visadSista && sista().length) { L.visadSista = true; vid('letar', lage()); }
+    const kvar = kvarNu(); if (!kvar) { L.fas = 'slut'; L.slut = 'vunnet'; vid('vunnet', lage()); } else if (!P.lever) { L.fas = 'slut'; L.slut = 'forlorat'; vid('forlorat', lage()); }
+  }
+  const kvarNu = () => L.alla.slice(3).filter(lever).length + L.reserv.reduce((n, q) => n + q.n, 0);
+  const sista = () => L.fas !== 'spel' || L.letarT < 30 || kvarNu() > 2 ? [] : L.alla.slice(3).filter(lever).map(s => ({ x: Math.round((s.x + Math.sin(s.i * 2.4) * 4) / 3) * 3, z: Math.round((s.z + Math.cos(s.i * 2.4) * 4) / 3) * 3, r: 9 }));
+  // Spelaren sköt. traff: { x, y, z } där kulan tog (eller en punkt i skottets riktning): medspelarna förstår vart han skjuter.
+  function hordSkott(traff = null) {
+    if (L.fas !== 'spel') return; L.skott++; lag.L.lugn[1] = 0; L.mina.larm({ egen: true, ...(traff || {}) }); const fel = d => (slump() - 0.5) * Math.min(16, 2 + d * 0.1);
+    for (const o of L.grupper) { const l = o.G.G.alla.filter(lever); if (!l.length) continue; const d = l.reduce((m, s) => Math.min(m, hyp(s.x - P.x, s.z - P.z)), 1e9); if (d < 240) o.G.larm({ x: P.x + fel(d), y: P.y + 1.4, z: P.z + fel(d) }); }
+  }
+  function granat(p, tid, avSida = 1) { if (L.fas !== 'spel') return; L.mina.granat(p, tid); for (const o of L.grupper) o.G.granat(p, tid); }
+  const kamrater = () => L.egna.map(s => ({ roll: s.roll, lever: lever(s), halsa: Math.max(0, s.halsa), tillbaka: lever(s) ? 0 : Math.max(0, L.scenario.tillbaka[L.niva] - s.bort) }));
+  const lage = () => ({ fas: L.fas, slut: L.slut, scenario: L.scenario && L.scenario.namn, titel: L.scenario && L.scenario.titel, mal: L.scenario && L.scenario.mal, niva: L.niva, nivanamn: L.N && L.N.namn, antal: L.antal, kvar: L.scenario ? kvarNu() : 0, fallna: L.fallna, tid: L.tid, skott: L.skott, omgang: L.omgang, kamrater: L.scenario ? kamrater() : [] });
+  const text = () => L.scenario ? `${L.scenario.titel}: ${kvarNu()} kvar av ${L.antal}` : '';
+  const startplats = namn => { const sc = uppdrag[namn], st = sc && (start[sc.start] || start.A); return st ? { x: st.x, z: st.z, riktning: st.riktning || 0 } : null; };
+  return { starta, uppdatera, hordSkott, granat, lage, text, startplats, egna: () => L.egna, sista, snyggt() { if (L.mina) L.mina.snyggt(); }, get L() { return L; }, sluta() { L.fas = 'vila'; L.grupper = []; L.reserv = []; lag.nollstall(); soldater.stallUpp([]); } };
+}

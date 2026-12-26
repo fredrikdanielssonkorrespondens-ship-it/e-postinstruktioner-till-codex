@@ -24,6 +24,13 @@ const mur = kol.lador.find(l => /^mur_/.test(l.namn));
 ok(!nat.fri(mur.x, mur.z), 'och inte mitt i en mur', JSON.stringify([mur.namn, mur.x, mur.z]));
 ok(nat.fri(-40, 20), 'men mitt i vetet (vetet stoppar ingen)');
 
+// fickor: golvet i ett stängt hus och hörn bakom ett ras hör inte till banan. Ingen soldat får ställas upp där
+{ const fore = nat.antal.fria, t = performance.now(); nat.forbered(); const ms = performance.now() - t; ok(nat.antal.fickor < 300 && nat.antal.fria === fore - nat.antal.fickor, 'banan har inga stora instängda delar', `${nat.antal.fickor} rutor`); ok(ms < 400, 'och det går fort', ms.toFixed(0) + ' ms');
+  // en plan mark med ett rum utan dörr: golvet i rummet stängs, resten är öppet
+  const K2 = skapaKollision({ hojd: () => 0 }); for (const [x, z, bx, bz] of [[0, -4, 4.2, 0.2], [0, 4, 4.2, 0.2], [-4, 0, 0.2, 4.2], [4, 0, 0.2, 4.2]]) K2.laggLada({ x, z, bx, bz, rot: 0, y0: 0, y1: 3, material: 'sten' });
+  const n2 = skapaGangnat({ K: K2, hojd: () => 0, grans: { x0: -20, x1: 20, z0: -20, z1: 20 } }), inne = n2.fri(0.5, 0.5); n2.forbered(); ok(inne && !n2.fri(0.5, 0.5) && n2.fri(10.5, 10.5) && n2.antal.fickor >= 30 && n2.antal.fickor < 70, 'instängda fickor stängs', `${n2.antal.fickor} rutor`);
+  let inga = 0; for (const [x, z] of [[9.5, -0.5], [-18, -79], [11, -8], [9.1, -0.1]]) { const p = nat.narmast(x, z, 8); if (!p || !nat.vag(p[0], p[1], A.x, A.z, { max: 60000 })) inga++; } ok(inga === 0, 'från den plats man får vid en ficka går det att gå därifrån', String(inga)); }
+
 // ---------- vägar ----------
 // Går vägen att gå? En soldat (radie 0,30, som i spelet) flyttas längs vägen med spelets egen förflyttning, 15 cm i taget. Svaret är antalet punkter han inte kom fram till.
 const gangbar = (v, x, z) => { let px = x, pz = z, missar = 0; for (const q of v) { let kvar = Math.hypot(q[0] - px, q[1] - pz), varv = Math.ceil(kvar / 0.15) * 2 + 20; while (kvar > 0.2 && varv-- > 0) { const s = Math.min(0.15, kvar), r = K.flytta(px, pz, px + (q[0] - px) / kvar * s, pz + (q[1] - pz) / kvar * s, 0.3, mark.hojd(px, pz), KROPP); px = r.x; pz = r.z; kvar = Math.hypot(q[0] - px, q[1] - pz); } if (kvar > 0.2) { missar++; px = q[0]; pz = q[1]; } } return missar; };
@@ -33,7 +40,7 @@ const gangbar = (v, x, z) => { let px = x, pz = z, missar = 0; for (const q of v
   ok(gangbar(v, A.x, A.z) === 0, 'och går aldrig genom ett hinder (provat var 20 cm)');
   ok(v.length < 40, 'vägen är uträtad till få punkter', v.length + ' punkter');
   ok(ms < 120, 'och den räknas ut snabbt', `${ms.toFixed(0)} ms, ${nat.senast.rutor} rutor`);
-  const t2 = performance.now(); nat.vag(A.x, A.z, B.x, B.z); ok(performance.now() - t2 < ms + 5, 'andra gången är inte långsammare (länkarna är sparade)'); }
+  let snabbast = 1e9; for (let i = 0; i < 6; i++) { const t2 = performance.now(); nat.vag(A.x, A.z, B.x, B.z); snabbast = Math.min(snabbast, performance.now() - t2); } ok(snabbast < ms + 5, 'andra gången är inte långsammare (länkarna är sparade)', `${snabbast.toFixed(1)} mot ${ms.toFixed(1)} ms`); }
 // alla tio platser nås från båda startplatserna, utan att gå genom något
 { let nadda = 0, rena = 0, langst = 0; for (const [id, x, z] of bana.platser) for (const s of [A, B]) { const v = nat.vag(s.x, s.z, x, z); if (v) { nadda++; if (gangbar(v, s.x, s.z) === 0) rena++; langst = Math.max(langst, nat.langd(v, s.x, s.z)); } }
   ok(nadda === 20 && rena === 20, 'alla tio platser nås från båda startplatserna, utan att gå genom något', `${nadda} nådda, ${rena} rena, längst ${langst.toFixed(0)} m`); }

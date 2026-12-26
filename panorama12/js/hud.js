@@ -5,7 +5,7 @@ import { skapaHjarta } from './livruta.js';
 import { I, SCHEMA, satt, aterstall, textVarde } from './installningar.js';
 
 const HJALP = [
-  ['Dra uppåt', 'Gå framåt. Dra en gång till för att springa.'], ['Kort tryck', 'Sakta ner ett steg. Tryck igen för ännu saktare.'], ['Håll in', 'Stanna.'], ['Dra neråt', 'Backa långsamt. Går du framåt bromsar du först.'],
+  ['Dra uppåt', 'Gå framåt. Dra en gång till för att springa.'], ['Kort tryck', 'Sakta ner ett steg. Tryck igen för ännu saktare.'], ['Håll in', 'Stanna.'], ['Dra neråt', 'Går du framåt stannar du. Dra neråt en gång till för att backa.'],
   ['Dra åt sidan', 'Vrid kroppen. Drar du snabbt vrider du dig mer: nästan helt om när du står still, bara lite när du springer. För samma finger uppåt eller neråt för att titta upp eller ner.'], ['Håll vid kanten', 'Sidsteg. Håll fingret längst ut till vänster eller höger. Du går åt sidan tills du släpper. Tryck två gånger och håll för att gå snabbare.'], ['Stopp', 'Knappen nere till vänster stannar dig direkt.'],
   ['Luta telefonen', 'Sikta. Utan gyro siktar du med fingret till höger om mitten.'], ['Stå, knä, ligg', 'De tre figurerna nere till vänster. Den gula är vald. Liggande kryper du i tre farter.'], ['Uppdragen', 'Gula rutor på kartan. Kulsprutan vid kyrkan, ammunitionen på gården (granat eller fyra skott) och fienderna på gården. Ordningen väljer du själv.'],
   ['Sikta', 'Lyfter geväret till ögat.'], ['Ratten på siktet', 'Dra uppåt på ratten för att zooma in. Dra neråt för att zooma ut. Bara bilden i siktet förstoras.'], ['Bara siktet', 'Med kikarsikte: tryck på siktet medan du siktar, så fyller det skärmen. Tryck igen för att gå tillbaka.'], ['Byt vapen', 'Tryck på knappen med vapnet nere till vänster. Där ligger alla vapen på hyllor med data under. Tryck på det du vill ha. Med kulspruta och kulsprutepistol håller du in skjutknappen.'], ['Ladda om', 'Sker av sig självt när magasinet är tomt. Vill du ladda tidigare trycker du på ammunitionen uppe till höger.'], ['Kartan', 'Den röda pilen är du och pekar dit kroppen pekar. Tryck på kartan för att göra den stor och se hela banan. Tryck igen för att fälla ner den.'], ['Hälsa och ork', 'Rutan uppe till höger. Hjärtat visar hälsan: det töms när du blir träffad och slår fortare när du är trött eller skadad. Siffran är orken du har kvar. Orken tar slut när du springer och kommer tillbaka när du vilar. Trött skytt skakar mer.'], ['Håll andan', 'Stadigare sikte i några sekunder.'],
@@ -77,8 +77,9 @@ export function skapaHud(o) {
     skadaK = Math.max(s.halsa < 45 ? (45 - s.halsa) / 90 : 0, skadaK - dt * 1.2); satt1('sk', Math.round(skadaK * 40), v => { skadaEl.style.opacity = (v / 40).toFixed(3); });
     blixtK = Math.max(0, blixtK - dt * 3.5); satt1('bl', Math.round(blixtK * 40), v => { blixtEl.style.opacity = (v / 40).toFixed(3); });
     satt1('st', s.stallning, v => { for (const st of ['sta', 'kna', 'ligg']) { $(st).classList.toggle('pa', st === v); $(st).setAttribute('aria-pressed', st === v); } });
-    satt1('ork', s.ork + '|' + !!s.orkSlut, () => { const el = $('ork'), v = s.ork; if (v === undefined) { el.hidden = true; return; } el.hidden = false; $('lageOrk').textContent = `${v} %`;
-      el.className = s.orkSlut ? 'slut' : v <= 30 ? 'lag' : v <= 55 ? 'mellan' : ''; el.setAttribute('aria-label', s.orkSlut ? `Orken är slut: ${v} procent` : `Ork ${v} procent`); }); satt1('kv', s.sida < 0, v => { $('kantV').classList.toggle('pa', v); }); satt1('kh', s.sida > 0, v => { $('kantH').classList.toggle('pa', v); }); satt1('stod', s.stod, v => { $('stod').hidden = !v; });
+    satt1('fart', s.fart, v => { $('lageFart').textContent = `${v} %`; });
+    satt1('ork', s.ork + '|' + !!s.orkSlut + '|' + s.sprang, () => { const el = $('ork'), v = s.ork; if (v === undefined) { el.hidden = true; return; } el.hidden = false; $('lageOrk').textContent = s.orkSlut ? 'vila' : `${s.sprang} s`;
+      el.className = s.orkSlut ? 'slut' : v <= 30 ? 'lag' : v <= 55 ? 'mellan' : ''; el.setAttribute('aria-label', s.orkSlut ? 'Orken är slut, vila lite' : `Du orkar springa i ${s.sprang} sekunder till`); }); satt1('kv', s.sida < 0, v => { $('kantV').classList.toggle('pa', v); }); satt1('kh', s.sida > 0, v => { $('kantH').classList.toggle('pa', v); }); satt1('stod', s.stod, v => { $('stod').hidden = !v; });
     satt1('lu', s.ads > 0.5 ? Math.round(s.luft * 50) : -1, v => { $('luft').hidden = v < 0 || v >= 50; if (v >= 0) $('luft').firstElementChild.style.width = v * 2 + '%'; });
     satt1('sko', s.skott, v => { $('ammoSkott').textContent = v; $('ammo').classList.toggle('tomt', v === 0); }); satt1('kla', s.klamrar * s.mag, v => { $('ammoKlamrar').textContent = v; });
     satt1('gr', s.granater, v => { $('granatAntal').textContent = v; $('granat').classList.toggle('av', v <= 0); });
@@ -90,6 +91,21 @@ export function skapaHud(o) {
     satt1('zo', s.ads > 0.85 ? s.zoomtext : '', v => { $('zoom').hidden = !v; $('zoom').textContent = v; });
     if (I.visaFps) { satt1('fpsv', true, () => { $('fps').hidden = false; }); satt1('fps', s.fpstext, v => { $('fps').textContent = v; }); } else satt1('fpsv', false, () => { $('fps').hidden = true; });
     satt1('nat', s.nattext || '', v => { const e = $('natrad'); e.hidden = !v; e.textContent = v; e.classList.toggle('liten', /^Nät \S+ ms|^Nät mäts/.test(v)); });                 // nätprov: fördröjning och tappade meddelanden
+  }
+  // ---- medspelarna: en figur var i rutan uppe till höger (hur de mår), och ett litet märke över var och en i bilden ----
+  const kEl = $('kamrater'), figurer = [], marken = [];
+  // l = [{ roll: 'skytt' | 'ksp', lever, halsa 0–100, tillbaka: sekunder kvar }], eller null när spelaren är ensam.
+  function kamrater(l) {
+    satt1('kam', l ? l.map(k => k.roll + (k.lever ? 'l' + Math.ceil(k.halsa / 10) : 't' + Math.ceil(k.tillbaka))).join() : '', v => {
+      kEl.hidden = !v; if (!v) return; while (figurer.length < l.length) { const e = document.createElement('span'); e.className = 'kam'; e.innerHTML = '<i class="sym"></i><b></b><i class="kliv"><i></i></i>'; kEl.appendChild(e); figurer.push(e); }
+      figurer.forEach((e, i) => { const k = l[i]; e.hidden = !k; if (!k) return; e.classList.toggle('ksp', k.roll === 'ksp'); e.classList.toggle('nere', !k.lever); e.classList.toggle('sarad', k.lever && k.halsa < 45); e.children[1].textContent = k.lever ? '' : Math.ceil(k.tillbaka) || ''; e.children[2].firstElementChild.style.width = (k.lever ? k.halsa : 0) + '%'; });
+      const pa = l.filter(k => k.lever).length; kEl.setAttribute('aria-label', `Kamrater: ${pa} av ${l.length} på benen`);
+    });
+  }
+  // l = [{ x, y } på skärmen, eller null för den som inte ska märkas ut]
+  function kamratmarken(l) {
+    while (marken.length < l.length) { const e = document.createElement('div'); e.className = 'kammarke'; e.setAttribute('aria-hidden', 'true'); hud.insertBefore(e, hud.firstChild); marken.push(e); }
+    marken.forEach((e, i) => { const p = l[i]; if (e.hidden !== !p) e.hidden = !p; if (p) e.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`; });
   }
   // ---- meny ----
   const delar = { huvud: $('menyHuvud'), inst: $('menyInst'), hjalp: $('menyHjalp'), gyro: $('menyGyro'), vapen: $('menyVapen'), nat: $('menyNat') };
@@ -129,5 +145,5 @@ export function skapaHud(o) {
   function visaKanter() { hud.classList.remove('kantvisa'); void hud.offsetWidth; hud.classList.add('kantvisa'); }
   function visa(pa) { hud.hidden = !pa; }
   function fel(text) { const f = $('fel'); f.textContent = text; f.hidden = false; }
-  return { visa, besked, valtVapen, vapenStatus, bilder, uppdatera, ratt, helsikte, malTraff, skada, blixt, oppnaMeny, stangMeny, fel, gyro, visaKanter, get menyOppen() { return !meny.hidden; }, get gyroOppen() { return !meny.hidden && !delar.gyro.hidden; }, get natOppen() { return !meny.hidden && !delar.nat.hidden; }, get vapenOppen() { return !meny.hidden && !delar.vapen.hidden; }, rensaKikare() { kikTraffar.clear(); kik.hidden = true; } };
+  return { visa, besked, valtVapen, vapenStatus, bilder, uppdatera, kamrater, kamratmarken, ratt, helsikte, malTraff, skada, blixt, oppnaMeny, stangMeny, fel, gyro, visaKanter, get menyOppen() { return !meny.hidden; }, get gyroOppen() { return !meny.hidden && !delar.gyro.hidden; }, get natOppen() { return !meny.hidden && !delar.nat.hidden; }, get vapenOppen() { return !meny.hidden && !delar.vapen.hidden; }, rensaKikare() { kikTraffar.clear(); kik.hidden = true; } };
 }

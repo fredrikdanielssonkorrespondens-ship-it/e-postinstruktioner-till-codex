@@ -70,6 +70,7 @@ export function vindkod(sort, V = VIND) {
 export function vindSort(mat, instans, modell = '') {
   const n = (mat && mat.name) || ''; if (!n || /mark_|lovskrap|grus|skrap/.test(n)) return null;
   if (!instans) return mat.alphaTest > 0 && /vete|grastuva|tuva|sad|vass/.test(n) ? 'kort' : null;
+  if (mat.alphaTest > 0 && /vass/.test(n)) return 'ort';                          // vassen vid floden (bro_saker/vassbuske_…) har roten vid y = 0
   if (!/^(trad|skog)\//.test(modell)) return null;                              // bara växter: inga hus, grindar eller staket
   if (/platt/.test(n)) return 'platt';
   if (mat.alphaTest > 0) return /ormbunk|nassl|gras|ort|blomm/.test(n + modell) ? 'ort' : 'lov';
