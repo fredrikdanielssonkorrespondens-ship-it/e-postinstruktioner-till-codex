@@ -5,7 +5,7 @@ import { greppHand, underarm, handmaterial } from './hander.js';
 import { skapaSikte } from './sikte.js';
 import { skapaKikarsikte } from './kikarsikte.js';
 import { VAPEN } from './vapenlista.js';
-import { stodOver } from './stod.js';
+import { STOD, stodOver } from './stod.js';
 import { skapaVapenhander, hindersank, LADDA_NY } from './vapenhander.js';
 
 // Helskärmssikte: ett tryck på kikarsiktet när man siktar gör att siktbilden fyller skärmen. andel = linsens radie som del av skärmens kortaste sida.
@@ -62,7 +62,7 @@ export function skapaVapen(THREE, o) {
   const klammer = new THREE.Group(); { const m = new THREE.MeshStandardMaterial({ color: 0xc19a4a, roughness: 0.35, metalness: 1 }), s = new THREE.MeshStandardMaterial({ color: 0x2c2e30, roughness: 0.5, metalness: 0.8 }); const k = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.03, 0.062), s); klammer.add(k); for (let i = 0; i < 2; i++) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.0058, 0.0058, 0.08, 8), m); p.rotation.x = Math.PI / 2; p.position.set(i ? 0.006 : -0.006, 0.014, -0.006); klammer.add(p); } klammer.traverse(n => { n.frustumCulled = false; }); klammer.visible = false; rigg.add(klammer); }
   const granatIHand = new THREE.Group(); { const m = new THREE.MeshStandardMaterial({ color: 0x3f4a2a, roughness: 0.75, metalness: 0.3 }), kropp = new THREE.Mesh(new THREE.SphereGeometry(0.029, 12, 9), m); kropp.scale.set(1, 1.3, 1); const topp = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.011, 0.03, 8), new THREE.MeshStandardMaterial({ color: 0x6a6c66, roughness: 0.5, metalness: 0.8 })); topp.position.y = 0.045; granatIHand.add(kropp, topp); granatIHand.traverse(n => { n.frustumCulled = false; }); granatIHand.visible = false; rigg.add(granatIHand); }
 
-  const T = { skott: D.magasin, klamrar: D.klamrar, cykel: -1, utkast: false, sikta: false, ads: 0, laddar: -1, kast: -1, kastFas: 0, kastSlappt: false, vantarGrepp: 0, sedanSkott: 9, kick: 0, bultT: 9, tom: false, hindrad: false, hindTyp: '', knaK: 0, hindDrag: 0, hindVinkel: 0, hindLyft: 0, losH: 0, spring: 0, liggK: 0, kanSkjuta: true, varfor: '', granater: 4, laddaSnart: -1, kastKlar: null, kastSank: 0, arm: 0, hallerIn: false, kastData: null, byter: 0, ner: 0 };
+  const T = { skott: D.magasin, klamrar: D.klamrar, cykel: -1, utkast: false, sikta: false, ads: 0, laddar: -1, kast: -1, kastFas: 0, kastSlappt: false, vantarGrepp: 0, sedanSkott: 9, kick: 0, bultT: 9, tom: false, hindrad: false, hindTyp: '', knaK: 0, hindDrag: 0, hindVinkel: 0, hindLyft: 0, stodK: 0, losH: 0, spring: 0, liggK: 0, kanSkjuta: true, varfor: '', granater: 4, laddaSnart: -1, kastKlar: null, kastSank: 0, arm: 0, hallerIn: false, kastData: null, byter: 0, ner: 0 };
   const pose = [...POSE.hoft], mal = [0, 0, 0, 0, 0, 0], qPose = new Q(), qSvaj = new Q(), eul = new E(0, 0, 0, 'YXZ'), pv = new V(), v1 = new V(), v2 = new V(), v3 = new V(), q1 = new Q(), q2 = new Q(), friP = new V(), friQ = new Q(), ab = new V(), hl = new V();
   // Byt gevär. Varje gevär minns sin egen ammunition.
   const lager = {};
@@ -195,6 +195,7 @@ export function skapaVapen(THREE, o) {
     // siktläge: bara när inget annat pågår
     const villAds = T.sikta && !T.ner && T.laddar < 0 && T.kast < 0 && !T.hindradSikte && Math.abs(T.hindVinkel) < 0.05 && !(st === 'sta' && R.S.vaxel === 4) && P.lever;
     T.ads += ((villAds ? 1 : 0) - T.ads) * (1 - Math.exp(-dt / 0.075)); if (T.ads < 0.002) T.ads = 0; if (T.ads > 0.998) T.ads = 1; P.sikt = T.ads; P.ksp = !!D.auto && !D.latt; P.stodOver = stodOver(id);
+    T.stodK += ((STOD.benstod[id] && P.stod && !ligg && T.ads > 0.3 ? 1 : 0) - T.stodK) * (1 - Math.exp(-dt / 0.14));       // benstödet fälls ut när kulsprutan ställs på en mur (js/stod.js)
     // helskärmssikte (ett tryck på kikarsiktet): siktbilden fyller skärmen. Valet finns kvar under en omladdning: efteråt fyller siktet skärmen igen.
     if (!harKikare() || !T.sikta || !P.lever) T.helVill = false; T.hel = !!T.helVill && villAds && T.ads > 0.9; P.helsikte = T.hel;
     // hur mycket vapnet måste förstoras för att linsen ska fylla skärmen

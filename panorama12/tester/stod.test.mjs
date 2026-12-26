@@ -12,11 +12,11 @@ const mur = (h, o = {}) => K => K.laggLada({ x: 0, z: -0.75, bx: 3, bz: 0.2, y0:
 for (const [h, sta, kna] of [[0.5, false, false], [0.7, false, true], [0.9, false, true], [1.0, true, true], [1.2, true, true], [1.3, true, false], [1.5, true, false], [1.6, false, false], [2.5, false, false]]) {
   const K = med(mur(h)), a = stodkant(K, plan, P, FRAM, 0, 'sta'), b = stodkant(K, plan, P, FRAM, 0, 'kna');
   ok(!!a === sta, `mur ${h} m stående`, JSON.stringify(a)); ok(!!b === kna, `mur ${h} m på knä`, JSON.stringify(b));
-  for (const k of [a, b]) if (k) { ok(Math.abs(k.oga - (h + STOD.over.standard)) < 1e-9, 'ögat hamnar 0,2 m över kanten', k.oga); ok(Math.abs(k.avstand - 0.55) < 1e-6 && k.namn === 'muren' && k.material === 'sten', 'avstånd och namn', JSON.stringify(k)); }
+  for (const k of [a, b]) if (k) { ok(Math.abs(k.oga - (h + STOD.over.standard)) < 1e-9, 'ögat hamnar rätt över kanten', k.oga); ok(Math.abs(k.avstand - 0.55) < 1e-6 && k.namn === 'muren' && k.material === 'sten', 'avstånd och namn', JSON.stringify(k)); }
 }
 ok(stodkant(med(mur(1)), plan, P, FRAM, 0, 'ligg') === null, 'liggande har redan stöd mot marken');
 // man böjer sig ner mot en låg mur och reser sig mot en hög, men inte hur långt som helst
-{ const a = stodkant(med(mur(1.0)), plan, P, FRAM, 0, 'sta'), b = stodkant(med(mur(1.2)), plan, P, FRAM, 0, 'kna'); ok(a && a.oga < OGA.sta - 0.4 && b && b.oga > OGA.kna + 0.3, 'böjer sig ner och reser sig', a && a.oga + ' ' + (b && b.oga)); }
+{ const a = stodkant(med(mur(1.0)), plan, P, FRAM, 0, 'sta'), b = stodkant(med(mur(1.2)), plan, P, FRAM, 0, 'kna'); ok(a && a.oga < OGA.sta - 0.4 && b && b.oga > OGA.kna + 0.25, 'böjer sig ner och reser sig', a && a.oga + ' ' + (b && b.oga)); }
 // åt fel håll, för långt bort, eller något högre precis bakom
 ok(stodkant(med(mur(1)), plan, P, Math.PI, 0, 'kna') === null, 'ingen mur bakom ryggen');
 ok(stodkant(med(mur(1, { z: -1.4 })), plan, P, FRAM, 0, 'kna') === null, 'muren är för långt bort');
@@ -31,10 +31,10 @@ ok(!!stodkant(med(mur(1)), plan, P, 0.6, 0, 'kna') && stodkant(med(mur(1)), plan
 // siktar man neråt reser man sig lite, så att kulan går över kanten. Brant neråt: inget stöd
 { const K = med(mur(1)), a = stodkant(K, plan, P, FRAM, 0, 'kna'), b = stodkant(K, plan, P, FRAM, -0.15, 'kna'), c = stodkant(K, plan, P, FRAM, -0.7, 'kna'); ok(b && b.oga > a.oga + 0.1 && c === null, 'neråt', (b && b.oga) + ' ' + JSON.stringify(c)); }
 // dikeskant och vall: marken framför är högre. En jämn slänt uppåt är ingen kant
-{ const dike = (x, z) => z < -0.45 ? 0.8 : 0, K = med(() => {}, dike), k = stodkant(K, dike, P, FRAM, 0, 'kna'); ok(k && k.material === 'jord' && k.namn === 'kanten' && Math.abs(k.oga - 1.0) < 1e-9, 'dikeskant på knä', JSON.stringify(k)); ok(stodkant(K, dike, P, FRAM, 0, 'sta') === null, 'stående är dikeskanten för låg');
+{ const dike = (x, z) => z < -0.45 ? 0.8 : 0, K = med(() => {}, dike), k = stodkant(K, dike, P, FRAM, 0, 'kna'); ok(k && k.material === 'jord' && k.namn === 'kanten' && Math.abs(k.oga - 0.8 - STOD.over.standard) < 1e-9, 'dikeskant på knä', JSON.stringify(k)); ok(stodkant(K, dike, P, FRAM, 0, 'sta') === null, 'stående är dikeskanten för låg');
   const slant = (x, z) => Math.max(0, -z) * 1.1, K2 = med(() => {}, slant); ok(stodkant(K2, slant, P, FRAM, 0, 'kna') === null, 'en slänt är ingen kant');
   ok(stodkant(med(() => {}), plan, P, FRAM, 0, 'kna') === null, 'plan mark: inget stöd'); }
 // ett tal per vapen
-ok(stodOver('kar98k') === 0.2 && stodOver('enfield') === 0.2 && stodOver('garandjarn') === 0.2 && stodOver('mg42') === 0.22 && stodOver('finns_inte') === 0.2, 'ett tal per vapen');
-{ const k = stodkant(med(mur(1)), plan, P, FRAM, 0, 'kna', stodOver('mg42')); ok(k && Math.abs(k.oga - 1.22) < 1e-9, 'kulsprutan ligger lite högre', k && k.oga); }
+ok(stodOver('kar98k') === 0.13 && stodOver('enfield') === 0.131 && stodOver('garandjarn') === 0.111 && stodOver('mg42') === 0.369 && stodOver('finns_inte') === STOD.over.standard, 'ett tal per vapen');
+{ const k = stodkant(med(mur(1)), plan, P, FRAM, 0, 'kna', stodOver('mg42')); ok(k && Math.abs(k.oga - 1.369) < 1e-9, 'kulsprutan står på benstödet, högre över kanten', k && k.oga); ok(stodkant(med(mur(0.5)), plan, P, FRAM, 0, 'kna', stodOver('mg42')), 'och når därför ner till en lägre mur'); ok(STOD.benstod.mg42 && !STOD.benstod.kar98k, 'bara kulsprutan har benstöd'); }
 console.log(fel ? `STÖD: ${fel} FEL av ${n}` : `STÖD: alla ${n} prov godkända`); process.exit(fel ? 1 : 0);

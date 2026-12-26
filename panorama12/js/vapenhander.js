@@ -227,7 +227,8 @@ export function skapaVapenhander(THREE, { filer = {}, vm, rigg, linsbild }) {
       if (T.cykel >= 0) { namn = 'slutstycke'; tid = T.cykel * n.hander.langd(namn); v = del(T.cykel, 0, 0.06) * (1 - del(T.cykel, 0.94, 1)); }
       else if (T.laddar >= 0) { namn = 'omladdning'; tid = T.laddar / D.laddTid * n.hander.langd(namn); v = del(T.laddar, 0, 0.1) * (1 - del(T.laddar, D.laddTid - 0.1, D.laddTid)); }
       if (n.stallningar) {       // kulsprutan: greppet och benstödet följer hur man står
-        const l = T.liggK, k = T.knaK * (1 - l), w = { vila: 1 - l - k, kna: k, sikte: l }; for (const x in w) { H[x] = [w[x] * (1 - v), andas]; G[x] = [w[x], andas]; }
+        const l = Math.max(T.liggK, T.stodK || 0), k = T.knaK * (1 - l),       // benstödet är utfällt liggande, och när vapnet står på en mur
+        w = { vila: 1 - l - k, kna: k, sikte: l }; for (const x in w) { H[x] = [w[x] * (1 - v), andas]; G[x] = [w[x], andas]; }
       } else { H.vila = [(1 - T.ads) * (1 - v), andas]; H.sikte = [T.ads * (1 - v), andas]; }
       if (namn) { H[namn] = [v, tid]; G[namn] = [1, tid]; } else G.slutstycke = [1, D.repeter ? 0 : (n.matt.oppet && T.tom && !n.matt.tomFram ? 0 : bult || 0) * n.bakTid];       // bult = hur långt bak slutstycket är på en halvautomat (0–1)
       // Blandaren skriver bara de ben som har ändrats sedan förra bilden. Lägg därför tillbaka klippets egna lägen först, så att justeringarna nedan inte byggs på bild för bild.

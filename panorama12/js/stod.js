@@ -6,19 +6,20 @@
 //
 //   const k = stodkant(K, hojd, P, yaw, pitch, st, over);     // { oga, topp, avstand, namn, material } eller null
 //
-// Uppmätt i vapnens modeller (v12), sikteslinjen ner till undersidan, 0,5 till 0,7 m framför ögat: Kar 98k 0,13, Enfield 0,13, M1 Garand
-// 0,10, MG 42 0,18 (manteln). Handen under framstocken når 0,17 till 0,20 under sikteslinjen, och det är den som vilar mot kanten. Med en
-// stödhand som är flyttad bakåt kan talen sänkas till vapnets undersida. MG 42 får ett högre tal när benstödet finns.
+// Väljer Fredrik stödhanden som är flyttad bakåt under kolven kan talen sänkas till stockens undersida (0,07 till 0,11, samma fil).
 import { OGA } from './spelare.js';
 
 export const STOD = {
   rackvidd: 0.95,                                  // så långt fram får kanten ligga (meter)
   fritt: 0.5,                                      // så långt bortom kanten måste kulans väg vara fri
-  over: { standard: 0.2, mg42: 0.22 },             // ögat över kanten när vapnet vilar, per vapen
-  ner: { sta: 0.5, kna: 0.22 },                    // så mycket böjer man sig ner mot en låg kant
+  // Ögat över kanten när vapnet vilar, per vapen. Uppmätt av vapenchatten i modellerna (v12, LAS_MIG_stod_pa_mur): handen under framstocken
+  // vilar mot kanten. Kulsprutan står på sitt benstöd. Garand med rödpunkt har siktet 0,034 m högre än med vanligt sikte.
+  over: { standard: 0.14, enfield: 0.131, springfield: 0.152, kar98k: 0.13, g43: 0.13, garandjarn: 0.111, garandm84: 0.145, garand: 0.145, mg42: 0.369 },
+  benstod: { mg42: true },                         // vapen med benstöd som fälls ut när vapnet vilar (T.stodK i js/vapen.js)
+  ner: { sta: 0.55, kna: 0.3 },                    // så mycket böjer man sig ner mot en låg kant
   upp: { sta: 0.05, kna: 0.35 },                   // så mycket reser man sig mot en hög kant
   hogst: 0.6,                                      // högst så här långt över kanten när man siktar brant neråt
-  stralar: [0.55, 0.8, 1.05, 1.3],                 // höjder över fötterna där muren söks
+  stralar: [0.32, 0.55, 0.8, 1.05, 1.3],                 // höjder över fötterna där muren söks
   mark: [0.5, 0.7, 0.9],                           // avstånd där markens höjd mäts: en vall eller en dikeskant
   landar: 0.06,                                    // så nära måste ögat vara för att vapnet ska räknas som upplagt
   kspSvaj: 0.16, kspSkak: 0.14,                    // kulsprutan med stöd: andel av svajet och skakningen som är kvar (geväret: 0,3 och 0,35)
