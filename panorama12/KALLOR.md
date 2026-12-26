@@ -169,6 +169,22 @@ Mapparna ligger bara i de låsta paketen, inte i arkivet. `LICENSER.txt` i varje
 | Vraket av en jeep | `banor/kyrkby/kyrkby_saker/jeep_a_vrak_*` | "Jeep-like vehicle with mounted gun", opengameart.org/content/jeep-like-vehicle-with-mounted-gun (inget namn på sidan) | CC0 (sidan ger också CC BY 3.0) |
 | Vraket av en Sherman | `banor/kyrkby/kyrkby_saker/sherman_vrak_a_*` | "M4 Sherman" by barking_dogo, sketchfab.com/3d-models/m4-sherman-8766b7d04637437e884c511f89126a98. Omarbetad | **CC BY 4.0: namnet måste stå med.** Raden står i `banor/kyrkby/LICENSER.txt`, som följer med spelet |
 
+## Banan Prickskyttebanan (`banor/prick`)
+Byggd av miljöchatten: två byar med 250 meter säd emellan. **Med i provversionen, väntar på Fredriks ja.** Uppgifterna kommer från leveransens egna filer (`LICENSER.txt` och `packat.json` i mappen). **De är inte kontrollerade mot utgivarnas sidor av spelet.**
+Mappen ligger bara i det låsta paketet, inte i arkivet. `LICENSER.txt` i mappen följer med till sidan.
+
+| Del | Fil i spelet | Kommer ifrån | Licens |
+|---|---|---|---|
+| Hus med öppna fönster, ruiner, uthus, murar, gata, trappor och småsaker | `banor/prick/prick/`, `banor/prick/falt/`, `banor/prick/station_saker/` | Byggda av miljöchatten för studion, samma byggdelar som på Fältet | Din |
+| Träd, buskar och häckar, bark och löv | `banor/prick/trad/`, `banor/prick/hack/` | Trädgeneratorn EZ-Tree, paketet `@dgreenheck/ez-tree`, omarbetad av miljöchatten | MIT (Daniel Greenheck, 2024). **Licenstexten måste följa med** |
+| Säden | `banor/prick/skog/vetegras_*` | Gjord av miljöchatten för studion | Din |
+| Brunnen och kalvariet | `banor/prick/kyrkby_saker/` | Byggda av bibliotekschatten för studion, ytor från Poly Haven | CC0 |
+| Vraket av en Sherman | `banor/prick/kyrkby_saker/sherman_vrak_a_*` | "M4 Sherman" by barking_dogo, sketchfab.com/3d-models/m4-sherman-8766b7d04637437e884c511f89126a98. Omarbetad | **CC BY 4.0: namnet måste stå med.** Raden står i `banor/prick/LICENSER.txt`, som följer med spelet |
+| Vraken av en Panzer III och en jeep | `banor/prick/kyrkby_saker/panzer3_a_vrak_*`, `jeep_a_vrak_*` | Samma som på Kyrkbyn, se raderna ovan | CC0 (jeepens sida ger också CC BY 3.0) |
+| Mark, sten, tak, trä och övriga ytbilder | `banor/prick/bilder/N44_*` | Poly Haven och ambientCG, och eget arbete, samma bilder som på Fältet | CC0 och eget |
+| Ljud i hus och i säd | `banor/prick/ljud/` | Se raderna `steg_tra`, `steg_sten`, `steg_trappa_a`, `golv_knarrar_a`, `gammal_dorr_*` och `kryp_sad_*` i ljudtabellen ovan | CC0 och egen |
+| Bankortet på startsidan | `bilder/bankort/prick.webp` (ligger bara i det låsta paketet) | Kom med samordningschattens paket, ritat ur banans egna mått som de andra bankorten | Eget arbete |
+
 ## Fåglarna (`modeller/faglar/`)
 Tre modeller ur studions bibliotek (`modeller/faglar`), med rörelser. Samordningschatten har meddelat att Fredrik godkände kråkan, hönan och tuppen på bild 25 december (jag har inte själv sett svaret). Duvan i biblioteket är inte godkänd och används inte. Alla tre är CC0: källsidorna på OpenGameArt lästes 25 december 2026.
 
