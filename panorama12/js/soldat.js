@@ -15,6 +15,7 @@ const OGA = { sta: 1.6, kna: 1.08, ligg: 0.34 };
 // Övningsdockor på testbanan: står, knäar och ligger. De skjuter inte och reser sig igen efter en stund.
 const DOCKOR = [{ x: 352.2, z: -52, stallning: 'sta' }, { x: 354.4, z: -52, stallning: 'kna' }, { x: 357.4, z: -52, stallning: 'ligg' }];
 const SYNVIDD = { sta: 150, kna: 110, ligg: 62 };          // hur långt bort spelaren kan upptäckas (m), efter spelarens ställning
+const HOFT = { x: -0.07, y: -0.2, z: 0.03 };               // kolvens plats i höftställningen, räknat från höger axel (figurens vänster, upp, framåt, m)
 const BLAD = { sta: 0.55, kna: 0.42, ligg: 0.1 };          // hur mycket kroppen vrids åt höger i skjutställning (rad)
 // Ensamspelet (js/ensam.js) ger soldaten en väg att följa: så fort går han, och med vilket klipp och i vilken ställning.
 const GANG = { spring: { fart: 4.3, bas: 'spring', st: 'sta' }, ga: { fart: 1.3, bas: 'ga', st: 'sta' }, huka: { fart: 1.0, bas: 'knaGa', st: 'kna' } };
@@ -164,6 +165,15 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     const k = s.sikt * s.sikt * (3 - 2 * s.sikt);
     qKropp.setFromAxisAngle(UPP, s.rot.rotation.y);
     m1.multiplyMatrices(s.B[BEN.brost].matrixWorld, Mbar).decompose(pB, qB, skala);
+    // Höftställning, bara för den som styrs av en annan spelare: geväret pekar dit hen tittar, med kolven under armen. Utan den stod
+    // geväret snett uppåt över bröstet också när motspelaren sköt utan att sikta.
+    const hk = s.styrd && s.hoft && k < 0.999 ? s.hoft * s.hoft * (3 - 2 * s.hoft) : 0;
+    if (hk > 0.001) {
+      s.arm.h[0].getWorldPosition(a); a.add(b.set(HOFT.x, HOFT.y, HOFT.z).applyQuaternion(qKropp));
+      const st = Math.max(-0.6, Math.min(0.6, s.stig)) + Math.sin(t * 1.7 + s.i * 2.1) * 0.006, sv = s.riktning + Math.sin(t * 1.3 + s.i) * 0.006;
+      e.set(-Math.sin(sv) * Math.cos(st), -Math.sin(st), Math.cos(sv) * Math.cos(st)); f.crossVectors(UPP, e).normalize(); n.crossVectors(e, f); qS.setFromRotationMatrix(m2.makeBasis(f, n, e)).multiply(qKant);
+      pS.copy(KOLV).applyQuaternion(qS); pS.subVectors(a, pS); pB.lerp(pS, hk); qB.slerp(qS, hk);
+    }
     if (k > 0.001) {
       s.arm.h[0].getWorldPosition(a); a.add(b.set(0.045, s.stallning === 'ligg' ? 0 : 0.04, 0.035).applyQuaternion(qKropp));              // axelgropen
       if (s.styrd) c.set(a.x + Math.sin(s.riktning) * Math.cos(s.stig) * 50, a.y + Math.sin(s.stig) * 50, a.z - Math.cos(s.riktning) * Math.cos(s.stig) * 50);      // dit motspelaren tittar
@@ -308,6 +318,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   // Motspelaren sköt: flamma vid soldatens egen mynning, rekyl och ljud därifrån. riktning = [x, y, z]. forst = första skottet i en skur. Ger mynningens plats.
   function styrdSkott(s, riktning, ljudnamn, forst) {
     if (!s.lever || s.synlig === false || s.omrade !== P.omrade) return null;
+    if (s.stallning !== 'ligg') s.hoft = 1;
     a.copy(s.def.ksp ? KSP_MYN : MYN).applyQuaternion(s.gq).add(s.gp); b.set(riktning[0], riktning[1], riktning[2]); fx.mynning(a, b); s.rekyl = 1; if (ljudnamn) ljud.S.skott(ljudnamn, a.clone(), forst); return a;
   }
   // Jag träffade motspelaren, och träffen räknades: hen rycker till.
@@ -318,7 +329,8 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     // stegen följer farten, och klippet spelas baklänges när motspelaren backar
     bytBas(s, bas, 0.22); if (KLIPPFART[bas] && s.akt[bas]) s.akt[bas].setEffectiveTimeScale((s.backar ? -1 : 1) * Math.max(0.3, Math.min(1.9, fart / KLIPPFART[bas])));
     const vill = s.villSikta || s.stallning === 'ligg' || (s.stallning === 'kna' && !ror) ? 1 : 0; s.sikt += Math.max(-dt * 1.6, Math.min(dt * 2.6, vill - s.sikt));
-    s.kroppsvinkel = BLAD[s.stallning] * s.sikt * s.sikt * (3 - 2 * s.sikt);
+    const hoft = s.stallning !== 'ligg' && bas !== 'spring' ? 1 : 0; s.hoft = Math.max(0, Math.min(1, (s.hoft || 0) + (hoft ? dt * 4 : -dt * 3)));
+    const v = Math.max(s.sikt, 0.85 * s.hoft); s.kroppsvinkel = BLAD[s.stallning] * v * v * (3 - 2 * v);
   }
 
   // Springklippet trycker ner ena foten under marken. Lyft kroppen så mycket som behövs, direkt, och släpp ner den mjukt igen.

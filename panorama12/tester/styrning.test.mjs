@@ -15,7 +15,8 @@ const kor = (R, s) => { for (let i = 0; i < s * 100; i++) R.uppdatera(0.01); };
   // dra uppåt två gånger = spring
   R.framat(); R.framat(); ok(S.vaxel === 4, 'två drag = spring'); kor(R, 3); ok(nara(S.v, I.maxFart), 'springfart');
   // dra neråt = backa, men bromsa först: farten får aldrig hoppa
-  R.ner(4, 100, 100, 10); R.flytt(4, 100, 140, 10.1); R.upp(4, 10.2); ok(S.back, 'dra neråt = backa'); let forra = S.v, storstHopp = 0, minst = S.v, vande = false;
+  R.ner(4, 100, 100, 9); R.flytt(4, 100, 140, 9.1); R.flytt(4, 100, 220, 9.15); R.upp(4, 9.2); ok(!S.back && S.vaxel === 0, 'första draget neråt = stanna, även om draget är långt');
+  R.ner(4, 100, 100, 10); R.flytt(4, 100, 140, 10.1); R.upp(4, 10.2); ok(S.back, 'andra draget neråt = backa'); let forra = S.v, storstHopp = 0, minst = S.v, vande = false;
   for (let i = 0; i < 400; i++) { R.uppdatera(0.01); storstHopp = Math.max(storstHopp, Math.abs(S.v - forra)); if (forra > 0 && S.v < 0) vande = true; forra = S.v; minst = Math.min(minst, S.v); }
   ok(storstHopp <= I.broms * 0.01 + 1e-9, 'farten hoppar vid backning: ' + storstHopp); ok(!vande, 'ska stanna innan den vänder'); ok(nara(S.v, -backFart('sta')), 'backfart ' + S.v);
   R.ner(5, 5, 5, 20); R.upp(5, 20.1); ok(!S.back && S.vaxel === 0, 'kort tryck under backning = stanna');

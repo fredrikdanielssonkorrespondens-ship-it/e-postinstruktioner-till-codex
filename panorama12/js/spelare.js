@@ -15,6 +15,7 @@ const SKAK = { sta: 2.4, kna: 1.0, ligg: 0 };                     // gevär: sna
 const VILA_STILLA = 1.6, VILA_LAGT = 2;                          // orken kommer så här många gånger fortare tillbaka när man står still (1,6) och när man sitter på knä eller ligger still (2)
 const KSP_SVAJ = { sta: 5.5, kna: 3.0, ligg: 0.4 };               // kulspruta: långsamt svaj
 const KSP_SKAK = { sta: 7.0, kna: 3.5, ligg: 0.6 };               // kulspruta: snabb skakning
+const LUGN = 0.7;                                                 // allt svaj och all skakning gånger detta: Fredrik ville ha 30 % mindre i alla lägen (26 december)
 const SVAJ_KRYPER = 0.42;                                         // svaj medan man kryper (ligger man still är det noll)
 const SKAK_STOD = 0.35;                                           // andel av skakningen som är kvar när vapnet vilar mot ett stöd
 
@@ -81,11 +82,11 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
     }
     P.fingerT = Math.max(0, (P.fingerT || 0) - dt);
     const svaj0 = (P.ksp ? KSP_SVAJ : SVAJ)[st] + (st === 'ligg' && !P.ksp && P.fartNu > 0.02 ? SVAJ_KRYPER : 0);
-    const rorelse = 1 + Math.min(6, P.fartNu * (st === 'ligg' ? 14 : 2.6)), bas = svaj0 * (P.stod && st !== 'ligg' ? 0.3 : 1) * rorelse * (1 + P.trott * 2.2 + P.andfadd * 1.4) * (P.hallerAndan ? 0.22 : 1);
-    const a1 = t * 1.15, a2 = t * 0.83 + 1.7, andning = I.andningPa && !P.hallerAndan ? Math.sin(t * (1.45 + P.trott * 2.2 + P.andfadd * 1.5)) * (st === 'ligg' ? (P.ksp ? 0.2 : 0) : P.stod ? 0.45 : 1.25) * (1 + P.trott) : 0;
+    const rorelse = 1 + Math.min(6, P.fartNu * (st === 'ligg' ? 14 : 2.6)), bas = svaj0 * (P.stod && st !== 'ligg' ? 0.3 : 1) * rorelse * (1 + P.trott * 2.2 + P.andfadd * 1.4) * (P.hallerAndan ? 0.22 : 1) * LUGN;
+    const a1 = t * 1.15, a2 = t * 0.83 + 1.7, andning = I.andningPa && !P.hallerAndan ? Math.sin(t * (1.45 + P.trott * 2.2 + P.andfadd * 1.5)) * (st === 'ligg' ? (P.ksp ? 0.2 : 0) : P.stod ? 0.45 : 1.25) * (1 + P.trott) * LUGN : 0;
     // skakningen blir mindre i ett kikarsikte (delas med roten ur förstoringen), annars vore det omöjligt att sikta stående med stark förstoring
-    const skak = (P.ksp ? KSP_SKAK : SKAK)[st] * (P.stod && st !== 'ligg' ? SKAK_STOD : 1) * (1 + P.trott * 1.5 + P.andfadd) * (P.hallerAndan ? 0.5 : 1) / Math.sqrt(P.zoomNu || 1) * (0.85 + 0.3 * Math.sin(t * 0.7 + 1))
-      + I.fingerSkak * Math.min(1, P.fingerT / 0.3) / Math.sqrt(P.zoomNu || 1);       // fingret är mindre stadigt än att vrida telefonen: lite skak medan man drar och en kort stund efter
+    const skak = LUGN * ((P.ksp ? KSP_SKAK : SKAK)[st] * (P.stod && st !== 'ligg' ? SKAK_STOD : 1) * (1 + P.trott * 1.5 + P.andfadd) * (P.hallerAndan ? 0.5 : 1) / Math.sqrt(P.zoomNu || 1) * (0.85 + 0.3 * Math.sin(t * 0.7 + 1))
+      + I.fingerSkak * Math.min(1, P.fingerT / 0.3) / Math.sqrt(P.zoomNu || 1));       // fingret är mindre stadigt än att vrida telefonen: lite skak medan man drar och en kort stund efter
     P.svajFaktor = bas / SVAJ.sta;
     P.svajX = ((Math.sin(a1 + 0.6 * Math.sin(a2 * 0.37)) * 0.7 + Math.sin(a1 * 2.3 + 1) * 0.3) * bas + (Math.sin(t * 17.3 + Math.sin(t * 3.1) * 1.2) * 0.6 + Math.sin(t * 26.9 + 1.3) * 0.4) * skak) * 0.001;
     P.svajY = ((Math.sin(a2) * 0.6 + Math.sin(a2 * 2.1 + 2) * 0.25) * bas + andning + (Math.sin(t * 19.7 + 0.7 + Math.sin(t * 2.3) * 1.1) * 0.6 + Math.sin(t * 31.3 + 2.1) * 0.4) * skak) * 0.001;

@@ -3,7 +3,7 @@
 export const SCHEMA = [
   // --- Rörelse (steg 2 + tillägg A)
   { id: 'maxFart', grupp: 'Rörelse', namn: 'Springfart (maxfart)', varde: 3.6, min: 2, max: 6, steg: 0.1, enhet: 'm/s' },
-  { id: 'orkSprangTid', grupp: 'Rörelse', namn: 'Ork: så länge går det att springa', varde: 15, min: 4, max: 40, steg: 1, enhet: 's' },
+  { id: 'orkSprangTid', grupp: 'Rörelse', namn: 'Ork: så länge går det att springa', varde: 27, min: 4, max: 60, steg: 1, enhet: 's' },
   { id: 'orkVilaTid', grupp: 'Rörelse', namn: 'Ork: tid att hämta sig helt (gående)', varde: 10, min: 5, max: 60, steg: 1, enhet: 's' },
   { id: 'orkTillbaka', grupp: 'Rörelse', namn: 'Ork som krävs för att springa igen', varde: 20, min: 5, max: 90, steg: 5, enhet: '%' },
   { id: 'gaFart', grupp: 'Rörelse', namn: 'Gå', varde: 1.6, min: 0.6, max: 2.5, steg: 0.05, enhet: 'm/s' },

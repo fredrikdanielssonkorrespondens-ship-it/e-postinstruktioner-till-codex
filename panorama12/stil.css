@@ -225,3 +225,7 @@ h2 { margin: 0; font-size: 21px; text-wrap: balance; } .ingress { margin: 0; col
 @media (orientation: landscape) { #kikare { top: calc(var(--st) + var(--rutrad)); right: calc(var(--sh) + 192px); } }
 @media (prefers-reduced-motion: reduce) { #hjarta.slar { transform: none; } }
 #kallrad { line-height: 1.4; } #kallrad a { color: var(--ljus); text-decoration: underline; touch-action: manipulation; }
+
+/* Rutan uppe till höger: pulsen står i hjärtat, bredvid farten i procent och hur länge man orkar springa. */
+#hjarta { position: relative; flex: none; width: 41px; height: 39px; } #hjarta b { position: absolute; inset: 0 0 5px; display: grid; place-items: center; font-size: 15px; font-weight: 750; color: #fff; text-shadow: 0 0 3px rgba(60, 0, 0, 0.95), 0 1px 1px rgba(0, 0, 0, 0.7); font-variant-numeric: tabular-nums; }
+#lagetal { display: grid; gap: 4px; } #lagetal > div, #lage #ork { display: grid; grid-template-columns: 54px auto; align-items: baseline; gap: 5px; margin: 0; } #lagetal small { font-size: 12px; color: var(--dov); } #lage #lagetal b { min-width: 0; font-size: 16px; font-weight: 700; line-height: 1; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } #lage #lageFart { color: var(--ljus); }
