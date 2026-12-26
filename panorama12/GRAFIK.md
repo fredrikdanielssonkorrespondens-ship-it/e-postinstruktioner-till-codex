@@ -272,3 +272,35 @@ Inga nya bilder eller modeller. Mätt som förut, på den låsta sidan:
 
 Samma tal som i 3h. **Inget är mätt på telefon.**
 
+## Provversion 3j (26 december)
+
+Nytt i bilden: på Prickskyttebanan ett gårdshus att gå in i och ett kyrktorn i varje by (tornet väntar på Fredriks ja), fönsterbågar som öppnas, och 48 glasrutor som sitter i bågarna och följer med när fönstret öppnas. Vapnet och händerna ritas nu alltid framför världen: de har de närmaste 5 % av bildens djup för sig själva (`FRAMDJUP` i `js/vapen.js`), så att en mur intill spelaren inte skär av vapnet. Bakom en låg kant lyfts vapnet upp till 20 cm i stället för att sänkas (`LYFT`).
+
+Mätt i dator utan grafikkort, på den låsta sidan, i telefonstorlek med telefonen upprätt:
+
+| Läge | Ritanrop | Trianglar | Bildminne (uppskattat) |
+|---|---|---|---|
+| Fältet, ensam, uppvärmning | 106 | 184 000 | 215 MB |
+| Byn, ensam med grupp | 124 | 180 000 | 235 MB |
+| Prickskyttebanan, ensam med grupp | 84 | 130 000 | 214 MB |
+| Prickskyttebanan, uppe i tornet | 150 | 224 000 | 217 MB |
+| Prickskyttebanan, inne i gårdshuset vid ett fönster | 135 | 185 000 | 217 MB |
+| Match med alla soldater: Fältet, Byn, Prickskyttebanan | – | – | 231, 235 och 214 MB |
+
+Prickskyttebanan gick ner från 227 till 214 MB: tolv bilder som följde med det förra gårdshuset är borta ur banan. **Inget är mätt på telefon.** Skuggorna på vapnet med det nya sättet att rita det är bara sedda i bilder.
+
+## Provversion 3k (26 december)
+
+Nytt i bilden: häckarnas jordvall har en ojämn fot som går över i gräset, rundade ändar, och bitar som går 45 cm in i varandra. Kanten görs på två sätt samtidigt: genomskinlighet i hörnens färg, och brus i bildens genomskinlighet (`urklipp` 0,5 i banans `material.json`). Häcken lutar nu efter marken åt båda håll (`lutningZ` i banans ritning). Spelets kod läste redan båda värdena.
+
+Mätt som förut, på den låsta sidan:
+
+| Läge | Ritanrop | Trianglar | Bildminne (uppskattat) |
+|---|---|---|---|
+| Fältet, ensam, uppvärmning | 104 | 184 000 | 215 MB |
+| Byn, ensam med grupp | 122 | 180 000 | 235 MB |
+| Prickskyttebanan, ensam med grupp | 84 | 132 000 | 214 MB |
+| Framför en häckbit: Fältet, Byn, Prickskyttebanan | 99, 84 och 83 | 184 000, 87 000 och 111 000 | 215, 235 och 214 MB |
+| Match med alla soldater: Fältet, Byn, Prickskyttebanan | – | – | 231, 235 och 214 MB |
+
+Samma bildminne som i 3j. En häckbit har 4 750 trianglar på nära håll (förut 4 070) och 1 400 på nästa nivå (förut 1 180), enligt miljöchatten, med samma antal ritanrop. **Inget är mätt på telefon.**

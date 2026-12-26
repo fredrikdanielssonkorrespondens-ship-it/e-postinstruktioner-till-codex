@@ -105,6 +105,8 @@ Går den inte att nå (som i molnet) ger det ett fel i webbläsarens logg. Sätt
 `node vapenplock.js <utmapp>` provar knappen för allt speciellt i spelet för två, på den byggda sidan (samma två värden framför): en soldat faller i det ena fönstret, och i det andra visas knappen "Ta …" som trycks med ett riktigt fingertryck.
 Provet ser efter att spelaren får vapnet, att vapnet på marken försvinner, att motspelaren ser det nya vapnet i händerna, att knappen inte ligger över någon annan knapp (stående och liggande telefon) och att den försvinner när man går därifrån. `P12_BANA=falt` kör det på Fältet, annars på Prickskyttebanan.
 
+`node husprov.js <utmapp>` provar huset i spelet för två på Prickskyttebanan, på den byggda sidan (samma två värden framför, och `P12_MOTESPLATS`): dörren öppnas hos båda, knappen "Öppna fönstret" visas och fönstret öppnas hos båda, spelarens tre medspelare tar var sitt fönster, spelaren går upp för trappan och syns på övervåningen hos motspelaren, och alla går ut igen. 15 kontroller.
+
 ## Spela ensam (`ensamstart.js` och scenerna `ensam_*`)
 
 - `node ensamstart.js <utmapp>` trycker på riktigt på startsidans knappar: Spela ensam, uppdrag, svårighet, Starta och tillbaka till duellen. `P12_STORLEK=393x852` kör samma prov med telefonen upprätt.

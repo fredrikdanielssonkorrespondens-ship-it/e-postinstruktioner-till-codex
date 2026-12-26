@@ -1,7 +1,144 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3i)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3k)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 3k – häckarna utan räta kanter
+
+Byggt och utlagt natten mot 26 december 2026, en knapp halvtimme efter 3j, bara i mappen `panorama12/prov/`. Kod `main` de2e46d, sidan `gh-pages` 6c72d4c. Banorna kommer ur miljöchattens gren i biblioteket, version 970612d. Samma provlänk och samma nyckel. På sidan ändrades `index.html`, `spel.js` och de tre banpaketen. Version 7, Duell 1 och flygspelets mapp är orörda.
+Fredrik skrev efter att ha provat 3i: "Ta bort räta kanter från blandbuskagen". Hen skrev också att buskagen ska bli platser där man gömmer sig, gjorda med hög omsorg, och att det ska gå att sticka fram geväret ur en buske som inte är för tät. **Det senare är inte med i 3k.** Miljöchatten bygger gömställena, och de kommer i en senare version.
+Spelets kod är densamma som i 3j, utom versionsnamnet. Förbindelsens version är kvar på 7, så den som har 3j kan spela mot den som har 3k. Ladda om sidan för att få de nya häckarna.
+
+### Nytt för spelaren
+
+- **Häckens fot har ingen rak kant.** Jordvallen buktar två till fem decimeter och går över i gräset, i stället för att sluta i ett rakt snitt.
+- **Ändarna är rundade,** och bitarna går 45 cm in i varandra så att skarvarna inte syns.
+- **Häcken följer marken åt båda håll.** På Fältet stod den 20 cm för högt och är sänkt.
+
+### FUNGERAR (provat här, i dator, på den låsta sidan)
+
+1. **Bilder på åtta häckbitar per bana** (raka bitar och ändar, rakt framifrån och snett från sidan, 16 bilder per bana): inga räta kanter, foten går över i gräset, ändarna är rundade, inget svävar. Inga fel i konsolen.
+2. **Två fönster mot varandra med tre soldater var, på alla tre banorna:** samma ställning och samma soldater vid liv hos båda, platserna skiljer 0,0–1,0 m. Soldaternas skott syns hos den andra: 211 av 211 och 114 av 114 på Prickskyttebanan, 37 av 37 och 23 av 23 i Byn. På Fältet föll för få skott i den körningen för att bedöma det (6 av 6).
+3. **Duell utan medspelare** 30 av 30, **vapenbyte mitt i en match** 24 av 24, **vapenpaketen** utan fel, **tidiga tryck** 23 av 23, **startsidan** 28 av 28 med texten "provversion 3k".
+4. **Ta ett vapen** 20 av 20 på Prickskyttebanan och Fältet, **huset i spelet för två** 15 av 15.
+5. **Kodprov.** 94 kodfiler utan syntaxfel. 31 korta provfiler gröna (banprovet klagar som förut bara på de fyra banmappar som inte ligger i arbetsmappen). De långa proven ger samma tal som i 3j: fönstren 402 av 402, grupperna 77, 15 och 15, gruppstriden 25, nätet 37, 20 och 20.
+6. **Banornas filer jämförda fil för fil mot 3j:** bara häckens modeller, häckens rader i ritningen, materiallistan, himmelsljuset och bilden på jordvallen är ändrade. Krock, höjder och skyddsplatser är desamma. Bilden på vallen är samma bild som förut, med genomskinlig kant.
+7. **Låsningen:** 21 filer, 17 paket, 217 rader i licenslistan, inga fel. Nyckeln står inte i någon öppen fil. Banornas filer ligger inte i arkivet.
+8. **Den riktiga sidan efter utläggningen:** alla 21 filer är lika med det provade bygget, sidan visar "Spela ensam · provversion 3k", och spelet startar utan konsolfel.
+
+Bildminnet är oförändrat: Fältet 215 MB ensam och 231 MB med alla soldater, Byn 235 MB, Prickskyttebanan 214 MB.
+
+### FUNGERAR INTE eller är svagt
+
+- **Det går inte att sticka ut geväret ur en öppning i häcken än.** Det kommer med miljöchattens gömställen.
+- I Byn syns ett mörkare jordband under en av häckarna. Kanten är ojämn, inte rak.
+- Allt som stod under samma rubrik för 3j gäller fortfarande: MG 42 på knä bakom stenröse och timmerstapel, trädgårdsmurarna på Prickskyttebanan, norra sidan som vinner oftare (7 av 10 på Fältet, 8 av 10 i Byn, 5 av 10 med 3 oavgjorda på Prickskyttebanan) och bildminnet över riktmärket 200 MB.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon:** hur häckarna ser ut där, och bildflytet. Varje häckbit har fler trianglar än förut (4 750 mot 4 070 på nära håll, 1 400 mot 1 180 på nästa nivå, enligt miljöchatten).
+- Två riktiga telefoner mot varandra, och den riktiga mötesplatsen på nätet.
+- Bilderna från knappscenerna och av alla 13 vapen granskades inte om: koden är densamma som i 3j. Knappscenerna kördes utan fel.
+
+### Väntar på Fredriks ja, med i provversionen
+
+- **Häckarnas nya fot och ändar.** Samordningschatten skriver att utseendet är visat men inte godkänt än.
+- Allt som stod under samma rubrik för 3j.
+
+### Inställningar som är nya eller ändrade
+
+Inga. Förbindelsens version är kvar på 7.
+
+### Storlek
+
+Före start hämtas 50,5 MB på Fältet, 45,7 MB i Byn och 46,8 MB på Prickskyttebanan (50,2, 45,3 och 46,5 i 3j). Hela mappen på sidan är 110,0 MB (109,1 i 3j).
+
+### Källor
+
+Häckens jordvall: Poly Haven `brown_mud`, ambientCG `Grass004` och `Gravel022`, alla CC0. Formen och den ojämna kanten är miljöchattens eget arbete. Raden står i `KALLOR.md`.
+
+## Provversion 3j – hus att gå in i, fönster som öppnas, kyrktorn och buskar att gömma sig i
+
+Byggt och utlagt natten mot 26 december 2026, bara i mappen `panorama12/prov/`. Kod `main` 7be27c6 (samordningschattens samling för 3j, fem ändringar) och b29ebf0, sidan `gh-pages` 1cc4d6f. Banan kommer ur miljöchattens gren i biblioteket, version 7122781. Samma provlänk och samma nyckel. På sidan ändrades bara `index.html`, `spel.js` och `bana_prick.bin`. Version 7, Duell 1 och flygspelets mapp är orörda.
+Fredrik bad om hus utan fönsterglas att sticka ut geväret ur, högre hus "som ett kyrkor liknande" för prickskyttar, och fönster som öppnas med knappen för allt speciellt. På frågan om gårdshuset fick läggas in på Prickskyttebanan i nästa testversion svarade Fredrik "Ja kör", och sedan "Du behöver inte visa bilderna. Lägg ut testkörning så snabbt du kan". Enligt samordningschatten hade Fredrik då spelat 3i på telefon mot en annan person och skickat bilder på två fel: en kulspruta som skars av mot en mur, och häckarnas räta kanter. Bilderna har jag inte sett. Samordningschatten skrev koden och miljöchatten byggde banan. Jag granskade koden, lade in banan, byggde den låsta sidan, provade den och lade ut den.
+**Båda spelarna måste ladda om sidan.** Förbindelsens version är höjd från 6 till 7.
+
+### Nytt för spelaren
+
+- **Ett gårdshus att gå in i** i varje by på Prickskyttebanan: dörr som öppnas, två våningar med trappa, tomma fönsterhål att skjuta ur, och fönster med bågar.
+- **Fönster öppnas med knappen för allt speciellt.** Ställ dig vid fönstret, så står det "Öppna fönstret" på knappen. Samma knapp stänger det igen.
+- **Ett kyrktorn i varje by,** med en klockvåning 8,6 meter över marken. Tornet är med i provversionen och väntar på Fredriks ja.
+- **Medspelarna följer med in** och tar var sitt fönster. En soldat i ett fönster vänder sig om och skjuter om en fiende kommer in i rummet bakom.
+- **Ett taget vapen försvinner från marken hos båda spelarna.** I 3i låg det kvar hos motspelaren.
+- **Vapnet skärs inte längre av murar.** Vapnet och händerna ritas alltid framför världen.
+- **Vapnet läggs upp på låga kanter.** Bakom en låg mur, en stock eller en fönsterbräda lyfts vapnet upp till 20 cm i stället för att sänkas, och det går att skjuta.
+- **Buskar är gömställen.** Man kan gå in i en buske, geväret går genom löven, man går långsammare där inne och stegen låter som i vass. Datorstyrda soldater ser inte in i lövverket, men den som skjuter därifrån röjer sig i 3,5 sekunder.
+
+### FUNGERAR (provat här, i dator, på den låsta sidan)
+
+1. **Huset i spelet för två** (nytt prov `tester/prov/husprov.js`, två fönster med tre soldater var, 15 av 15 i tre körningar): dörren öppnas också hos motspelaren, knappen "Öppna fönstret" visas, fönstret öppnas hos båda, spelarens tre medspelare tar var sitt fönster, spelaren går upp för trappan och motspelaren ser hen på övervåningen, alla går ut igen, och förbindelsen håller. Sedda bilder: stängt fönster med knappen, öppet fönster med "Stäng fönstret", utsikten från övervåningen, och huset utifrån med soldater i fönstren.
+2. **Ta ett vapen** (`tester/prov/vapenplock.js`) 20 av 20 på Prickskyttebanan och Fältet. Nytt: vapnet försvinner också hos den andra spelaren.
+3. **Två fönster mot varandra med tre soldater var, på alla tre banorna:** samma ställning och samma soldater vid liv hos båda, inga fel i konsolen. Soldaternas skott syns hos den andra: 145 av 145 och 204 av 204 på Prickskyttebanan, 8 av 8 och 14 av 14 i Byn. På Fältet sköt ingen soldat under provet.
+4. **Duell utan medspelare** 30 av 30, **vapenbyte mitt i en match** 24 av 24, **vapenpaketen** utan fel, **tidiga tryck** 23 av 23, **startsidan** 28 av 28 med texten "provversion 3j".
+5. **Uppe i tornet** (gick dit längs husets väg, 17 vägpunkter): 8,6 m över marken. Det går att sikta och skjuta stående och på knä, och på knä läggs vapnet upp på kanten. Kikarsiktets bild ser rätt ut, rödpunkten också. 150 ritanrop, 224 000 trianglar, 217 MB bildminne.
+6. **Inne i gårdshuset vid ett tomt fönster:** kikarsiktet ser rätt ut inifrån. 135 ritanrop, 185 000 trianglar, 217 MB.
+7. **På knä bakom låga hinder:** bakom en 0,9 m hög mur i Byn läggs MG 42 och Lee-Enfield upp 10 cm, hela vapnet syns, avtryckaren är tänd och skotten går ut. Samma sak bakom ett fällt träd och en stenhög på Fältet (10–15 cm).
+8. **Buske och häck:** inne i en buske går man 0,6 gånger så fort, och geväret är fritt genom löven. Det gäller också vid häckvallarna på Fältet och i Byn.
+9. **Kodprov.** 94 kodfiler utan syntaxfel. 31 korta provfiler gröna (banprovet klagar som förut bara på de fyra banmappar som inte ligger i arbetsmappen). Fönstren på Prickskyttebanan 402 av 402: 30 fönster, och alla 30 skyttar sköt. Gruppen där 77 av 77, gruppstriden 25 av 25, över nätet 37 av 37. Fältet och Byn: 15 av 15 och 20 av 20 var.
+10. **Låsningen:** 21 filer, 17 paket, 217 rader i licenslistan, inga fel. Nyckeln står inte i någon öppen fil. Banans och husens filer ligger inte i arkivet.
+11. **Den riktiga sidan efter utläggningen:** alla 21 filer är lika med det provade bygget, sidan visar "Spela ensam · provversion 3j", och spelet startar utan konsolfel.
+
+Bildminnet: Prickskyttebanan 214 MB (förut 227), i huset och tornet 217 MB. Fältet 215 MB ensam och 231 MB med alla soldater, Byn 235 MB.
+
+### FUNGERAR INTE eller är svagt
+
+- **Häckarnas räta kanter är kvar i 3j.** De rättas i 3k.
+- **Trädgårdsmurarna på Prickskyttebanan är 1,55 m höga.** På knä bakom dem tar vapnet i muren, vilket är rätt, men ett gevär sänks då ur bild som förut.
+- **Bakom ett stenröse eller en timmerstapel tar MG 42 i hindret på knä,** för högen är högre längre in. Gevären går fria där.
+- **Norra sidan vinner oftare** när datorstyrda lag möts i kodprovet: 7 av 10 på Fältet (4 i 3i), 8 av 10 i Byn, 5 av 10 med 3 oavgjorda på Prickskyttebanan.
+- Gruppstriden på nivån "svår" på Prickskyttebanan tar provspelaren 17,6–18,8 minuter (12,8–13,8 i 3i).
+- I två fönster skilde soldaternas platser upp till 1,1 m på Prickskyttebanan och Fältet i det ögonblick provet jämför (0,2 m i 3i). Provet godkänner det.
+- Bildminnet är 214–235 MB, över riktmärket 200 MB.
+- Kvar från förr: dammet från en kula i marken ser platt ut i datorns bild, och motspelarens Thompson och pistol låter som en Garand.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon:** om fönsterknappen är lätt att träffa, om trappan är lätt att gå i, bildflyt i huset och tornet, värme, gyro och ljud.
+- Två riktiga telefoner mot varandra med huset, och den riktiga mötesplatsen på nätet. Den och reservvägen går inte att nå härifrån.
+- Skuggorna på vapnet med det nya sättet att rita det: jag har bara tittat på bilder, inte mätt.
+- Provet för medspelare i ett provhus (`tester/husfolje.test.mjs`) hoppas över här, eftersom provhusets mått inte ligger i arkivet.
+- Bilderna av alla 13 vapen kördes inte om. Sedda i bild: Thompson, Kar 98k, Garand med rödpunkt, MG 42 och Lee-Enfield.
+
+### Väntar på Fredriks ja, med i provversionen
+
+- **Kyrktornet.**
+- Hur Prickskyttebanan ser ut i stort. Fredriks ja gällde att huset får läggas in i testversionen, inte banans slutliga utseende.
+- Hur dörren och fönstren rör sig, och hur soldaterna står i fönstren.
+- Allt som stod under samma rubrik för 3i.
+
+Godkänt av Fredrik för provversionen: gårdshuset man kan gå in i ("Ja kör", 26 december).
+
+### Inställningar som är nya eller ändrade
+
+Inga nya inställningar i menyn. Fasta värden i koden:
+
+| Värde | Nu | Var |
+|---|---|---|
+| Hur högt vapnet läggs upp på en kant | 5, 10, 15 eller 20 cm: det lägsta som går fritt. Inte när man ligger | `LYFT` i `js/vapen.js` |
+| Hur stor del av bildens djup vapnet har för sig själv | 5 % | `FRAMDJUP` i `js/vapen.js` |
+| Farten inne i en buske | 0,6 av den vanliga | `LOVFART` i `js/spelare.js` |
+| Hur länge den som skjuter ur löv syns för datorstyrda soldater | 3,5 s | `LAGVAL.rojd` i `js/lag.js` |
+| Hur nära skytten löven ska sitta för att räknas som hens buskage | 2,2 m | `LAGVAL.lovdjup` i `js/lag.js` |
+| När en soldat i ett fönster vänder sig om | en fiende inom 9 m på samma våning | `INNE` i `js/fonster.js` |
+| Förbindelsens version | 7 (förut 6): nytt meddelande när ett vapen tas | `js/nat/lage.js` och `js/nat/natspel.js` |
+
+### Storlek
+
+Före start hämtas 50,2 MB på Fältet, 45,3 MB i Byn och 46,5 MB på Prickskyttebanan (46,7 i 3i). Hela mappen på sidan är 109,1 MB.
+
+### Källor
+
+Gårdshuset, kyrktornet, dörren och fönsterbågarna är byggda av miljöchatten för studion. Ytorna är samma bilder som på Fältets hus (Poly Haven och ambientCG, CC0). Inga nya bilder och inga nya ljud. Raden står i `KALLOR.md`.
 
 ## Provversion 3i – en knapp för allt speciellt, och vapen från en fallen soldat
 
