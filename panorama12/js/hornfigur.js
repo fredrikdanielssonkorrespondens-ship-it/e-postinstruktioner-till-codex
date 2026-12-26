@@ -3,7 +3,7 @@
 //
 // Figurens egna klipp spelas när de finns för hörnets sida och ställningen: hörnläget, titta ut, sikta ut, skott och kast. Två av dem går
 // inte av sig själva, utan ställs på den bild som svarar mot hur långt ute den andra spelaren är (0 = hörnläget, 1 = fullt ute).
-// Saknas de (i dag vid hörn till vänster, på knä och liggande) flyttas den vanliga figuren så att huvudet hamnar där den andra spelarens
+// Saknas de (i dag på knä och liggande) flyttas den vanliga figuren så att huvudet hamnar där den andra spelarens
 // öga är: höften går en bit åt sidan, fötterna står kvar bakom hörnet och ryggen lutar resten av vägen.
 import { HORN, ogonvag } from './horn.js';
 
@@ -16,7 +16,8 @@ export const HORNFIGUR = {
   kastFran: 0.5, granatEfter: 0.18,               // och härifrån går svingen vidare. Handen släpper vid 0,63 s
   hoftdel: 0.5,                // så stor del av vägen åt sidan tar höften. Ryggen tar resten
   ryggMest: 0.62,              // mer än så lutar inte ryggen (radianer, 36 grader)
-  ute: 0.97                    // först så långt ute räknas man som i skjutläge
+  ute: 0.97,                   // först så långt ute räknas man som i skjutläge
+  vansterAxel: true            // vid ett hörn till vänster skjuter figuren från vänster axel. false = från höger som vanligt: då lutas den vanliga figuren, och datorns soldater tar bara hörn till höger
 };
 
 // Tillståndet för en figur i hörnläget. m = det som kom över nätet: { sida, riktning, u, siktar, nere, granat, kastar }.
@@ -45,7 +46,7 @@ export function hornklipp(h, dt, langd0, ut = {}, del = '') {
 export const HORNRORELSER = ['hornSta', 'hornTitta', 'hornSikta', 'hornSkott', 'hornKast'];
 export const hornDel = (h, stallning) => (stallning === 'kna' ? 'Kna' : stallning === 'ligg' ? 'Ligg' : '') + (h.sida < 0 ? 'V' : '');
 // Finns alla fem för det här hörnet och ställningen? klipp = figurens klipp efter namn. Annars flyttas den vanliga figuren (huvudflytt).
-export function harHornklipp(h, stallning, klipp = null) { const del = hornDel(h, stallning); return klipp ? HORNRORELSER.every(n => !!klipp[n + del]) : del === ''; }
+export function harHornklipp(h, stallning, klipp = null) { if (h.sida < 0 && !HORNFIGUR.vansterAxel) return false; const del = hornDel(h, stallning); return klipp ? HORNRORELSER.every(n => !!klipp[n + del]) : del === ''; }
 // Handen som kastar är den som är närmast hörnet: höger vid ett hörn till höger, vänster vid ett hörn till vänster.
 export const kasthand = h => h && h.sida < 0 ? 'v' : 'h';
 

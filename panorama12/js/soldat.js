@@ -196,18 +196,22 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     if (s.laddT >= 0) { s.laddT += dt * s.vap.ladd.langd / (s.laddTid || s.vap.ladd.langd); if (s.laddT >= s.vap.ladd.langd) s.laddT = -1; } else if (s.laddar && !s.laddade) { s.laddT = 0; s.bultT = -1; } s.laddade = !!s.laddar;
     if (s.bultT >= 0 && (s.bultT += dt) >= BULTVAG.langd) s.bultT = -1; s.laddV = laddblick(s.laddT, s.vap.ladd.langd); s.kuraV = Math.max(0, Math.min(1, (s.kuraV || 0) + (s.bas === 'kura' ? dt : -dt) * 3.4));
   }
+  // Vänsterhänt: samma grepp, spegelvänt i vapnets mittplan (x = mitt).
+  const HALVT = new Q(0, 1, 0, 0), SPEGEL = { handled: new V(), Q: new Q() };
+  const speglat = (G, mitt) => { SPEGEL.handled.set(2 * mitt - G.handled.x, G.handled.y, G.handled.z); SPEGEL.Q.set(G.Q.x, -G.Q.y, -G.Q.z, G.Q.w).multiply(HALVT); return SPEGEL; };
   // eget = { handled, Q, pol }: ett annat grepp än vapnets, till exempel det som handen har i ett klipp (fonsterArmar).
-  function arm(s, sida, vikt, eget = null) {
-    const R = s.F.vila[sida], pavag = eget || handensVag(s, sida), G = pavag || s.vap.grepp[sida], [ua, la, ha] = s.arm[sida], L1 = R.L1 * s.sk, L2 = R.L2 * s.sk;
+  // spegel: handen tar den andra handens grepp, spegelvänt. Så hålls vapnet vid skott från vänster axel (hornArmar).
+  function arm(s, sida, vikt, eget = null, spegel = false) {
+    const tar = spegel ? (sida === 'h' ? 'v' : 'h') : sida, R = s.F.vila[sida], pavag = eget || handensVag(s, tar), G0 = pavag || s.vap.grepp[tar], G = spegel ? speglat(G0, s.vap.G.mynning[0]) : G0, [ua, la, ha] = s.arm[sida], L1 = R.L1 * s.sk, L2 = R.L2 * s.sk;
     c.copy(G.handled).applyQuaternion(s.gq).add(s.gp);                     // dit handleden ska
     ua.getWorldPosition(a); d.subVectors(c, a);
-    if (sida === 'v' && !pavag) {                                          // armen räcker inte alltid fram till framstocken: då glider greppet bakåt längs geväret
+    if (tar === 'v' && !pavag) {                                           // armen räcker inte alltid fram till framstocken: då glider greppet bakåt längs geväret
       n.set(0, 0, 1).applyQuaternion(s.gq); s.glid = greppglid(d.x, d.y, d.z, n.x, n.y, n.z, (L1 + L2) * GLID.rackvidd, GLID.mest); if (s.glid > 0) { c.addScaledVector(n, s.glid); d.subVectors(c, a); }
     }
     let L = d.length(); n.copy(d).multiplyScalar(1 / (L || 1));
     L = Math.max(Math.abs(L1 - L2) + 0.03, Math.min((L1 + L2) * 0.985, L)); c.copy(a).addScaledVector(n, L);
     const aL = (L1 * L1 - L2 * L2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, L1 * L1 - aL * aL));
-    if (eget && eget.pol) f.copy(eget.pol); else f.copy(POL[s.stallning][sida]).applyQuaternion(qKropp); f.addScaledVector(n, -f.dot(n)); if (f.lengthSq() < 1e-6) f.set(0, -1, 0).addScaledVector(n, n.y); f.normalize();
+    if (eget && eget.pol) f.copy(eget.pol); else { f.copy(POL[s.stallning][tar]); if (spegel) f.x = -f.x; f.applyQuaternion(qKropp); } f.addScaledVector(n, -f.dot(n)); if (f.lengthSq() < 1e-6) f.set(0, -1, 0).addScaledVector(n, n.y); f.normalize();
     e.copy(a).addScaledVector(n, aL).addScaledVector(f, h);                // armbågen
     la.getWorldPosition(b); q1.setFromUnitVectors(b.sub(a).normalize(), d.subVectors(e, a).normalize()); vridVarld(ua, q1, vikt);
     la.getWorldPosition(b); ha.getWorldPosition(d); q1.setFromUnitVectors(d.sub(b).normalize(), f.subVectors(c, b).normalize()); vridVarld(la, q1, vikt);
@@ -532,12 +536,16 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   // Geväret följer klippets led (Prop_R). Andra vapen än gevär läggs med sitt grepp där gevärets grepp är, och händerna tar sina egna grepp.
   function hornGevar(s, k) {
     if (s.hnKlipp) { (s.hnVrid ? HF1.multiplyMatrices(s.hnV, s.prop.matrixWorld) : s.prop.matrixWorld).decompose(FP, FQ, skala); (s.hnP || (s.hnP = new V())).copy(FP); (s.hnQ || (s.hnQ = new Q())).copy(FQ); } else { FP.copy(s.hnP); FQ.copy(s.hnQ); }      // på väg därifrån: där geväret senast låg
-    if (!gevarslikt(s.vap)) FP.add(a.set(...GEVAR98.greppH.punkt).sub(b.set(...s.vap.G.greppH.punkt)).applyQuaternion(FQ));
+    if (!gevarslikt(s.vap)) { a.set(...GEVAR98.greppH.punkt).sub(b.set(...s.vap.G.greppH.punkt)); if (kasthand(s.hnW) === 'v') a.x = 2 * (GEVAR98.mynning[0] - s.vap.G.mynning[0]) - a.x; FP.add(a.applyQuaternion(FQ)); }
     s.gp.lerp(FP, k); s.gq.slerp(FQ, k); s.gevar.position.copy(s.gp); s.gevar.quaternion.copy(s.gq);
   }
+  // Vid ett hörn till vänster skjuter soldaten från vänster axel och kastar med vänster hand: då byter händerna grepp (spegel).
   function hornArmar(s, k) {
-    const eget = gevarslikt(s.vap) ? 0 : 1, T = s.hnW ? s.hnW.kastT : -1, kast = T < 0 ? 0 : Math.max(0, Math.min(1, T / 0.15, (1.42 - T) / 0.15)), kastar = Math.max(1 - k, eget * (1 - kast)), haller = Math.max(1 - k, eget), kh = kasthand(s.hnW), hh = kh === 'h' ? 'v' : 'h';      // ena handen kastar, den andra håller vapnet
-    if (kastar > 0.001) arm(s, kh, s.ik * kastar); if (haller > 0.001) arm(s, hh, s.ik * haller);
+    const eget = !gevarslikt(s.vap), T = s.hnW ? s.hnW.kastT : -1, kast = T < 0 ? 0 : Math.max(0, Math.min(1, T / 0.15, (1.42 - T) / 0.15)), kh = kasthand(s.hnW), byter = eget && kh === 'v';
+    for (const sd of ['h', 'v']) {
+      const haller = eget ? (sd === kh ? 1 - kast : 1) : 0, vanligt = Math.max(1 - k, byter ? 0 : haller);      // ena handen kastar, den andra håller vapnet
+      if (vanligt > 0.001) arm(s, sd, s.ik * vanligt); if (byter && k * haller > 0.001) arm(s, sd, s.ik * k * haller, null, true);
+    }
   }
   // I klippet pekar geväret rakt längs väggen runt hörnet. Här vrids överkroppen så att pipan pekar mot målet, eller dit motspelaren tittar.
   const RIKT = { gir: 0.6, stig: 0.3, tid: 0.09 };      // högst så här mycket (radianer), och så mjukt (s)

@@ -26,6 +26,7 @@ const m = (o = {}) => ({ sida: 1, riktning: 0, u: 0, siktar: false, nere: false,
   ok(harHornklipp({ sida: -1 }, 'sta', v) && !harHornklipp({ sida: -1 }, 'kna', v), 'kommer de för hörn till vänster används de där, men inte på knä');
   ok(!harHornklipp({ sida: -1 }, 'sta', halv), 'är uppsättningen halv används den inte'); ok(!harHornklipp({ sida: 1 }, 'sta', {}), 'utan rörelser lutas den vanliga figuren');
   ok(harHornklipp({ sida: 1 }, 'sta') && !harHornklipp({ sida: -1 }, 'sta'), 'utan lista gäller stående vid hörn till höger');
+  HORNFIGUR.vansterAxel = false; ok(harHornklipp({ sida: 1 }, 'sta', v) && !harHornklipp({ sida: -1 }, 'sta', v), 'med vansterAxel avstängt används rörelserna bara vid hörn till höger'); HORNFIGUR.vansterAxel = true;
   ok(hornDel({ sida: 1 }, 'sta') === '' && hornDel({ sida: -1 }, 'sta') === 'V' && hornDel({ sida: 1 }, 'kna') === 'Kna' && hornDel({ sida: -1 }, 'ligg') === 'LiggV', 'varje hörn och ställning har sitt tillägg');
   const namn = HORNRORELSER.flatMap(n => ['', 'V', 'Kna', 'KnaV', 'Ligg', 'LiggV'].map(d => n + d)); ok(namn.every(n => KLIPP[n] || HORNVARIANTER[n]) && Object.keys(HORNVARIANTER).length === 25, 'alla 30 rörelser finns i kartan', namn.filter(n => !KLIPP[n] && !HORNVARIANTER[n]).join(' '));
   ok(HORNVARIANTER.hornTittaKnaV[0] === 'horn_titta_kna_v' && HORNVARIANTER.hornStaV[0] === 'horn_sta_v' && HORNVARIANTER.hornKastLigg[0] === 'horn_kast_ligg', 'och heter i filen som figurchatten har sagt');

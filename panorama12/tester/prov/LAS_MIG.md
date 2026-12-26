@@ -167,5 +167,5 @@ Rörelserna är påhittade i båda proven. De visar inte hur en riktig iPhone sv
 
 ## Datorsoldaterna vid husens hörn (`hornstrid.js`)
 
-`P12_BANA=byn node hornstrid.js <utmapp>` ställer upp striden vid ett hörn i taget och låter soldaterna bestämma själva. Provet räknar hur ofta de tar hörnet, hur länge de är ute och hur många skott de skjuter. Det letar huvuden i väggen, pipor genom väggen och soldater som är ute men inte syns, och tar två bilder per hörn.
+`P12_BANA=byn node hornstrid.js <utmapp>` ställer upp striden vid ett hörn i taget, vartannat till vänster och vartannat till höger, och låter soldaterna bestämma själva. Provet räknar hur ofta de tar hörnet, hur länge de är ute och hur många skott de skjuter. Det letar huvuden i väggen, pipor genom väggen och soldater som är ute men skyms av något hårt, och tar två bilder per hörn. `uteBakomLov` är de som är ute men har en buske mellan sig och fienden: det är inget fel.
 `P12_FRI=1` följer uppdraget som det är. Använder ingen soldat ett hörn skrivs det ut, för då är ingenting provat.
