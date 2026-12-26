@@ -2,7 +2,7 @@
 // Finns soldatfilen (modeller/soldater_tyska.glb, sparas inte i arkivet) kontrolleras också att den har alla nät, klipp och leder som spelet läser.
 import fs from 'node:fs';
 import { SOLDATNIVA, valjNiva, greppglid, GLID, FLACK } from '../js/soldatniva.js';
-import { KLIPP, HORNVARIANTER, BEN, GEVAR98, KIND, EN_GANG, FALLSTART, FALLPLATS, DYK } from '../js/klippkarta.js';
+import { KLIPP, MURKLIPP, HORNVARIANTER, BEN, GEVAR98, KIND, EN_GANG, FALLSTART, FALLPLATS, DYK } from '../js/klippkarta.js';
 import { HORNRORELSER } from '../js/hornfigur.js';
 
 let fel = 0, antal = 0; const ok = (v, text, mer = '') => { antal++; if (!v) fel++; console.log((v ? 'ok   ' : 'FEL  ') + text + (mer ? '  → ' + mer : '')); };
@@ -49,7 +49,7 @@ for (const st of ['sta', 'kna', 'ligg', 'fallen']) ok(Array.isArray(FLACK[st]) &
   ok(fel.length === 0, 'händernas väg när soldaterna laddar: börjar och slutar i greppet, lugn fart, inom räckhåll', fel.join(', ') || n + ' vägar'); ok(Object.keys(SOLDATVAPEN).every(k => LADDVAG[k]), 'varje soldatvapen har en egen omladdning', Object.keys(SOLDATVAPEN).join(' '));
   const l = [{ t: 0 }, { t: 1 }, { t: 3 }], q = stegILista(l, 2); ok(q.i === 1 && Math.abs(q.u - 0.5) < 1e-9 && stegILista(l, 9).i === 1 && stegILista(l, 9).u === 1 && laddblick(-1, 2.7) === 0 && laddblick(1.3, 2.7) === 1 && laddblick(2.7, 2.7) === 0, 'vägen läses rätt mellan punkterna och blicken går ner och upp'); }
 // Rörelserna: allt som spelas en gång finns i klippkartan, dyket hinner bromsa, och fallen från knä börjar en bit in i klippet
-ok([...EN_GANG].every(k => KLIPP[k]) && Object.keys(FALLSTART).every(k => EN_GANG.has(k)), 'engångsrörelserna och fallen finns i klippkartan'); ok(DYK.broms > 0.3 && DYK.broms < DYK.langd && FALLPLATS.mur > 0.3 && FALLPLATS.mur < 0.6 && FALLPLATS.fram >= 1.9 && FALLPLATS.sida >= 1.6, 'dyket hinner bromsa innan det är slut, och fallen kräver den plats som klippen tar');
+ok([...EN_GANG].every(k => KLIPP[k] || MURKLIPP[k]) && Object.keys(FALLSTART).every(k => EN_GANG.has(k)), 'engångsrörelserna och fallen finns i klippkartan'); ok(DYK.broms > 0.3 && DYK.broms < DYK.langd && FALLPLATS.mur > 0.3 && FALLPLATS.mur < 0.6 && FALLPLATS.fram >= 1.9 && FALLPLATS.sida >= 1.6, 'dyket hinner bromsa innan det är slut, och fallen kräver den plats som klippen tar');
 { const { TYSK_GRUPP } = await import('../js/gruppstrid.js'); ok(TYSK_GRUPP.filter(d => d.chef).length === 1 && TYSK_GRUPP[0].chef && TYSK_GRUPP[0].figur === 'tysk_e' && !SOLDATNIVA.varianter.includes('e'), 'varje tysk grupp har en gruppchef, och hans figur lottas inte ut till någon annan'); }
 const fil = new URL('../modeller/soldater_tyska.glb', import.meta.url);
 if (fs.existsSync(fil)) {

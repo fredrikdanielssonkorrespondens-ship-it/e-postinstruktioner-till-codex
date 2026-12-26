@@ -38,7 +38,7 @@ export function stegaVag(s, order, fart, dt, K, hojd) {
 export function kvarAvVagen(s) { const v = s.order.vag, i = s.order.i || 0; if (i < v.length - 3) return Infinity; let L = 0, x = s.x, z = s.z; for (let k = i; k < v.length; k++) { L += Math.hypot(v[k][0] - x, v[k][1] - z); x = v[k][0]; z = v[k][1]; } return L; }
 // Den som springer lutar sig en halv meter framåt. Den sista biten fram till en husvägg rätar han därför på sig: annars är huvudet inne i väggen när han stannar.
 export const VAGGSTEG = { fran: 1.1, fart: 2 };          // så långt från platsen (m), och så fort går han då (m/s)
-export const vidVagg = s => !!(s.order && s.grp && s.grp.plats && s.grp.plats.horn) && kvarAvVagen(s) < VAGGSTEG.fran;
+export const vidVagg = s => !!(s.order && s.grp && s.grp.plats && (s.grp.plats.horn || s.grp.plats.mur)) && kvarAvVagen(s) < VAGGSTEG.fran;
 
 export function skapaGangnat({ K, hojd, grans, ruta = RUTA, iHus = null }) {
   const x0 = grans.x0, z0 = grans.z0, nx = Math.max(1, Math.round((grans.x1 - grans.x0) / ruta)), nz = Math.max(1, Math.round((grans.z1 - grans.z0) / ruta)), N = nx * nz;

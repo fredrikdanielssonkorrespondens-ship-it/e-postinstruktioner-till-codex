@@ -78,8 +78,8 @@ export function lasGrupp(buf) {
 //   { typ: 'fiende', hant: 'fallen', nr, av: 'jag' | 'kamrat' | null }      en av motspelarens soldater föll
 //   { typ: 'kamrat', hant: 'fallen' | 'tillbaka', nr }          en av mina
 //   { typ: 'rop', s, vad }                                      en av mina ropar, eller en av deras (s.sida säger vilken)
-export function skapaGruppnat({ D, soldater, P, mot, ledare, nat, K, hojd, platser = null, undvik = [], hus = null, horn = null, slump = Math.random, vid = () => {}, skickaSakert = () => {}, val = GRUPPNAT }) {
-  const lag = soldater.lag, pott = skapaPott(1), mina = skapaGrupp({ hus, horn, sida: 0, ledare, nat, K, hojd, platser, undvik, tyst: true, slump, pott, vid: (typ, d) => vid({ typ, ...d }) });
+export function skapaGruppnat({ D, soldater, P, mot, ledare, nat, K, hojd, platser = null, undvik = [], hus = null, horn = null, mur = null, slump = Math.random, vid = () => {}, skickaSakert = () => {}, val = GRUPPNAT }) {
+  const lag = soldater.lag, pott = skapaPott(1), mina = skapaGrupp({ hus, horn, mur, sida: 0, ledare, nat, K, hojd, platser, undvik, tyst: true, slump, pott, vid: (typ, d) => vid({ typ, ...d }) });
   const mottagare = Array.from({ length: val.antal }, () => skapaMottagare({ ...NATVAL, takt: val.takt, buffertMin: 0.12, buffertMax: 0.5 }));
   const liv = Array.from({ length: val.antal }, () => Math.floor(slump() * 256)), bort = liv.map(() => 0), levde = liv.map(() => false), traffad = Array.from({ length: val.antal + 1 }, () => ({ t: -99, av: null }));
   let egna = [], deras = [], pa = false, skydd = 0, tid = 0, seq = 0, nasta = 0, skottId = 0, ko = [], vantande = [], skrap = 0, byte = 0, start = null, igang = true, forraT0 = -1e9; const sedda = new Map();

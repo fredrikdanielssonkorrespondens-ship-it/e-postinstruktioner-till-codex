@@ -30,8 +30,16 @@ export const KLIPP = {
 // De används så fort de finns i filen. Tills dess lutas den vanliga figuren.
 export const HORNVARIANTER = {};
 for (const st of ['', 'Kna', 'Ligg']) for (const sida of ['', 'V']) if (st || sida) for (const n of ['Sta', 'Titta', 'Sikta', 'Skott', 'Kast']) HORNVARIANTER['horn' + n + st + sida] = ['horn_' + n.toLowerCase() + (st && '_' + st.toLowerCase()) + (sida && '_v')];
+// Bakom en mur (samma filer): gömd, ser sig om, upp och ner efter murens höjd (se js/murplats.js). murSikta är en stillbild för varje höjd: tiden i klippet är
+// murens höjd. Skotten läggs ovanpå den (TILLAGG).
+export const MURKLIPP = { murSikta: ['mur_sikta'], murSkottLag: ['mur_skott_075'], murSkottHog: ['mur_skott_105'] };
+for (const g of ['Djup', 'Lag', 'Hog', 'Upp']) { MURKLIPP['murNere' + g] = ['mur_nere_' + g.toLowerCase()]; MURKLIPP['murTitta' + g] = ['mur_titta_' + g.toLowerCase()]; }
+for (const h of ['070', '080', '090', '100', '110', '120', '132', '145']) { MURKLIPP['murUpp' + h] = ['mur_upp_' + h]; MURKLIPP['murNer' + h] = ['mur_ner_' + h]; }
+export const TILLAGG = new Set(['murSkottLag', 'murSkottHog']);
+// Tiderna bakom muren (s): in från gången, över i siktet i slutet av rörelsen upp, ner igen, och hur ofta han ser sig om när han är gömd.
+export const MURTID = { in: 0.3, lagg: 0.25, ner: 0.15, titta: [4, 9], vand: 5 };
 // Klipp som spelas en gång och stannar på sista bilden.
-export const EN_GANG = new Set(['fonsterNer', 'fonsterUpp', 'fonsterKnaNer', 'fonsterKnaUpp', 'fonsterSkott', 'fonsterKnaSkott', 'fonsterOppna', 'traffad', 'traffadKna', 'traffadLigg', 'dyk', 'faller', 'fallerSnabbt', 'fallerFram', 'fallerV', 'fallerH', 'sjunkerMotMur', 'teckenFram', 'teckenDar', 'teckenHalt', 'teckenFramKna', 'teckenDarKna', 'teckenHaltKna']);
+export const EN_GANG = new Set(['fonsterNer', 'fonsterUpp', 'fonsterKnaNer', 'fonsterKnaUpp', 'fonsterSkott', 'fonsterKnaSkott', 'fonsterOppna', 'traffad', 'traffadKna', 'traffadLigg', 'dyk', 'faller', 'fallerSnabbt', 'fallerFram', 'fallerV', 'fallerH', 'sjunkerMotMur', 'teckenFram', 'teckenDar', 'teckenHalt', 'teckenFramKna', 'teckenDarKna', 'teckenHaltKna', ...Object.keys(MURKLIPP).filter(n => /^mur(Upp|Ner|Titta)(\d|[A-Z])/.test(n))]);
 // Dyket: farten går från språng till stilla på så här lång tid (s), och sträckan är hälften av farten gånger tiden (4,3 m/s ger 1,3 m).
 export const DYK = { broms: 0.6, langd: 0.96 };
 // Den som redan sitter på knä börjar en bit in i fallet (s), där höfterna är ungefär lika lågt.

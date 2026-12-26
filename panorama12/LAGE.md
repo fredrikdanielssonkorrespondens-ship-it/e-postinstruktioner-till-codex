@@ -16,6 +16,24 @@ Den som tar vid börjar här, och läser sedan `RAPPORT.md` (det översta avsnit
 
 ## Halvklart
 
+### 3v: soldaten bakom en mur (pausad 26 december, bara i grenen `halvklart-3v-murar`)
+
+Pausad på Fredriks ord samma kväll: ingen ny version förrän hen har lämnat fler synpunkter. Inget av detta är utlagt eller byggt. Sidan är kvar på 3u. Rörelserna är inte godkända av Fredrik.
+
+**Klart i koden, provat på källsidan i datorns webbläsare, inte på telefon:**
+- Datorsoldater och medspelare hukar bakom murar, reser sig och skjuter över kanten (`js/murplats.js`, `js/soldat.js`, `js/grupp.js`, `js/lag.js`).
+- I spelet för två visar båda fönstren samma soldat bakom samma mur på Fältet, Byn och Prickskyttebanan (`tester/prov/murgrupp.js`).
+- Motspelarens figur lägger geväret över muren när hen siktar över den (`egenMur` i `js/soldat.js`, `tester/prov/murnat.js`, provat i Byn).
+- 32 par svåra strider per bana visade ingen mätbar skillnad i längd. Det mättes före de sista ändringarna.
+
+**Kvar:**
+- `tester/mursoldat.test.mjs` är rött för Prickskyttebanan: soldaterna är vid murarna ungefär 1 % av tiden och sköt inget skott därifrån på 8 strider. Få murar vetter åt striden.
+- De långa proven, det låsta bygget, storlek och minne, och hela provrundan är inte körda med 3v.
+- `NATVERSION` och `PROTOKOLL` är inte höjda (ska bli 3v och 16). Lägg inte ut utan det: gammal och ny version får inte mötas.
+- När en gömd soldat faller mättes ett hopp på 35 till 37 cm hos geväret. Det kan vara mätningen. Kontrollera `s.gevar.position`.
+- Figurchatten gör om benen när soldaten hukar och högra handens fingrar. Kulspruta, kulsprutepistol och pistol har inga murrörelser.
+- Klippfilerna ligger inte i arkivet. `klipp_horn_tysk.glb` och `klipp_horn_usa.glb` ska innehålla både hörn- och murklippen: slå ihop dem med `verktyg/sla_ihop_klipp.py`.
+
 Samordningschattens två tillägg från 3g (träden på långt håll, glasljuden och armar version 12) är nu inlagda och ute med 3h.
 
 **Hus att gå in i är ute sedan 3j** (gårdshus och kyrktorn på Prickskyttebanan). Det som stod här förut: koden följde med samlingarna för 3h och 3i: golv, trappor, tak och dörrar som öppnar sig själva (`js/vaningshus.js`), fönster som öppnas med knappen för allt speciellt, stöd mot fönsterbrädan (`js/spelare.js`), vägar i hus (`js/husvag.js`) och medspelare som följer med in (`js/husfolje.js`). Banan fick listan `vaningshus` i 3j, och huset är provat i webbläsare med två fönster (`tester/prov/husprov.js`). Provet `tester/husfolje.test.mjs` hoppas fortfarande över här eftersom provhusets mått inte ligger i arkivet.
