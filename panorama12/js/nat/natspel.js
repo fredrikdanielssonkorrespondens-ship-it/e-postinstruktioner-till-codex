@@ -15,7 +15,7 @@ import { hojd } from '../mark.js';
 import { byggRapport } from './rapport.js';
 import { skapaGruppnat } from './gruppnat.js';
 
-export const NATVERSION = 'provversion 3n';
+export const NATVERSION = 'provversion 3o';
 // Platser runt byn där man börjar och börjar om. Alla ligger på fri mark, och ingen står i ett hinder (provat i webbläsare).
 // riktning: 0 = norrut (mot −z), π/2 = österut (mot +x). Alla är vända mot torget.
 const mot = (x, z) => Math.atan2(TORG.x - x, -(TORG.z - z));
@@ -109,7 +109,9 @@ export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu
   vag.vid.lage = l => { const a = l.lage === 'ansluten'; if (a) hej(); else { N.nollstall(); if (G) G.tom(); versionsfel = banfel = ''; } if (a || D.mot.kand) ensamT = nu(); D.ansluten(a); radT = 0; vidLage(l); };
   function mittLage() {
     const f = P.fram; L.x = P.x; L.y = P.y; L.z = P.z; L.riktning = Math.atan2(f.x, -f.z); L.stig = Math.asin(Math.max(-1, Math.min(1, f.y)));
-    L.stallning = R.S.stallning; L.siktar = vapen.T.ads > 0.5; L.lever = P.lever; L.fart = igang ? P.fartNu : 0; L.backar = R.S.v < -0.05; L.skyddad = P.skyddad; L.vapen = Math.max(0, IDN.indexOf(vapen.id)); L.omrade = P.omrade; return L;
+    // hörnläget (js/horn.js): vid vilket hörn jag står, hur långt ut jag lutar mig och om jag kastar runt hörnet. Ögats höjd säger var huvudet är bakom en mur
+    const h = P.lever && P.horn && P.horn.aktiv ? P.horn : null, T = vapen.T; L.hornSida = h ? h.sida : 0; L.hornU = h ? h.u : 0; L.hornR = h ? h.riktning : 0; L.nere = !!h && h.nere > 0; L.granat = !!h && vapen.granatVald(); L.kastar = !!h && T.kast >= 0 && T.kastFas === 1; L.oga = P.oga; L.stod = !!P.stod && R.S.stallning !== 'ligg';
+    L.stallning = R.S.stallning; L.siktar = h && !L.nere ? h.siktar : T.ads > 0.5; L.lever = P.lever; L.fart = igang ? P.fartNu : 0; L.backar = R.S.v < -0.05; L.skyddad = P.skyddad; L.vapen = Math.max(0, IDN.indexOf(vapen.id)); L.omrade = P.omrade; return L;
   }
   // Var jag börjar om: inte där motspelaren ser mig. Syns hen inte just nu väljs en plats på måfå.
   function nyPlats() {

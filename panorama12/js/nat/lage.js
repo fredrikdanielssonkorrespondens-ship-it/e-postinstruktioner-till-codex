@@ -6,7 +6,7 @@
 // Mottagaren ritar motspelaren en liten stund efter verkligheten (eftersläpningen) och glider mellan två lägen som redan
 // har kommit fram. Då syns varken hack eller hopp när ett meddelande dröjer eller försvinner.
 
-export const PROTOKOLL = 8;                      // höjs när meddelandena ändras, så att två olika versioner inte spelar ihop (8: soldaten vid fönstret, gruppnat.js. 4: medspelarna, gruppnat.js. 6: fönster som öppnas. 5: prickskyttebanan och soldaternas räckvidd per bana)
+export const PROTOKOLL = 9;                      // höjs när meddelandena ändras, så att två olika versioner inte spelar ihop (9: hörnläget, ögats höjd och vapnet på en mur. 8: soldaten vid fönstret, gruppnat.js. 4: medspelarna, gruppnat.js. 6: fönster som öppnas. 5: prickskyttebanan och soldaternas räckvidd per bana)
 export const NATVAL = {
   takt: 20,            // lägen per sekund som skickas
   pingTid: 0.5,        // sekunder mellan mätningarna av fördröjning
@@ -20,20 +20,26 @@ export const NATVAL = {
   fonster: 10          // sekunder som mätvärdena räknas över
 };
 export const STALLNINGAR = ['sta', 'kna', 'ligg'], OMRADEN = ['a', 't', 'f'];
-const LAGE = 1, PING = 2, PONG = 3, LANGD = { [LAGE]: 28, [PING]: 8, [PONG]: 12 };
+const LAGE = 1, PING = 2, PONG = 3, LANGD = { [LAGE]: 32, [PING]: 8, [PONG]: 12 };
+const OGA_MINST = 0.2, OGA_MEST = 2.1;                                         // ögats höjd över fötterna. Utanför de här gränserna räknas den som okänd (0)
 const klamp = (v, a, b) => v < a ? a : v > b ? b : v, ms = s => Math.round(s * 1000) >>> 0;
 const vinkel = a => Math.atan2(Math.sin(a), Math.cos(a));                    // till −π … π
 const skillnad32 = (a, b) => (a - b) | 0, skillnad16 = (a, b) => ((a - b) << 16) >> 16;      // skillnad som tål att räknaren slår runt
 
 // ---------- meddelanden ----------
-// Läge, 28 byte: typ, flaggor, löpnummer (2), tid i ms (4), x y z (3 × 4), riktning och stigning (2 × 2, radianer × 10000),
-// fart i dm/s, vapen, område, ledig.  Flaggor: bit 0–1 ställning, bit 2 siktar, bit 3 lever, bit 4 backar, bit 5 skyddad.
+// Läge, 32 byte: typ, flaggor, löpnummer (2), tid i ms (4), x y z (3 × 4), riktning och stigning (2 × 2, radianer × 10000),
+// fart i dm/s, vapen, område, hörnläget, husväggens riktning (2), ögats höjd i cm, flaggor 2.
+// Flaggor: bit 0–1 ställning, bit 2 siktar, bit 3 lever, bit 4 backar, bit 5 skyddad.
+// Hörnläget (js/horn.js): bit 7 = står vid ett hushörn, bit 6 = hörnet är till höger, bit 0–5 = hur långt ute (0–63).
+// Flaggor 2: bit 0 vapnet vilar på en mur, bit 1 vapnet är sänkt för att skjuta rakt fram i hörnläget, bit 2 granaten är i handen vid hörnet, bit 3 den kastas.
 export function packaLage(seq, nu, L) {
   const b = new ArrayBuffer(LANGD[LAGE]), d = new DataView(b), st = Math.max(0, STALLNINGAR.indexOf(L.stallning));
   d.setUint8(0, LAGE); d.setUint8(1, st | (L.siktar ? 4 : 0) | (L.lever === false ? 0 : 8) | (L.backar ? 16 : 0) | (L.skyddad ? 32 : 0)); d.setUint16(2, seq & 65535, true); d.setUint32(4, ms(nu), true);
   d.setFloat32(8, L.x, true); d.setFloat32(12, L.y, true); d.setFloat32(16, L.z, true);
   d.setInt16(20, Math.round(vinkel(L.riktning || 0) * 10000), true); d.setInt16(22, Math.round(klamp(L.stig || 0, -1.57, 1.57) * 10000), true);
   d.setUint8(24, klamp(Math.round((L.fart || 0) * 10), 0, 255)); d.setUint8(25, klamp(L.vapen | 0, 0, 255)); d.setUint8(26, Math.max(0, OMRADEN.indexOf(L.omrade)));
+  d.setUint8(27, L.hornSida ? 128 | (L.hornSida > 0 ? 64 : 0) | Math.round(klamp(L.hornU || 0, 0, 1) * 63) : 0); d.setInt16(28, Math.round(vinkel(L.hornR || 0) * 10000), true);
+  d.setUint8(30, L.oga >= OGA_MINST && L.oga <= OGA_MEST ? Math.round(L.oga * 100) : 0); d.setUint8(31, (L.stod ? 1 : 0) | (L.nere ? 2 : 0) | (L.granat ? 4 : 0) | (L.kastar ? 8 : 0));
   return b;
 }
 export function packaPing(id, nu) { const b = new ArrayBuffer(LANGD[PING]), d = new DataView(b); d.setUint8(0, PING); d.setUint16(2, id & 65535, true); d.setUint32(4, ms(nu), true); return b; }
@@ -46,8 +52,10 @@ export function lasMeddelande(buf) {
   if (typ === PONG) return { typ: 'pong', id: d.getUint16(2, true), t: d.getUint32(4, true), t2: d.getUint32(8, true) };
   const f = d.getUint8(1), x = d.getFloat32(8, true), y = d.getFloat32(12, true), z = d.getFloat32(16, true);
   if (!(Math.abs(x) < 5000 && Math.abs(z) < 5000 && Math.abs(y) < 500) || (f & 3) > 2 || d.getUint8(26) >= OMRADEN.length) return null;
+  const h = d.getUint8(27), o = d.getUint8(30) / 100, f2 = d.getUint8(31);
   return { typ: 'lage', seq: d.getUint16(2, true), t: d.getUint32(4, true), x, y, z, riktning: d.getInt16(20, true) / 10000, stig: d.getInt16(22, true) / 10000,
-    stallning: STALLNINGAR[f & 3], siktar: !!(f & 4), lever: !!(f & 8), backar: !!(f & 16), skyddad: !!(f & 32), fart: d.getUint8(24) / 10, vapen: d.getUint8(25), omrade: OMRADEN[d.getUint8(26)] };
+    stallning: STALLNINGAR[f & 3], siktar: !!(f & 4), lever: !!(f & 8), backar: !!(f & 16), skyddad: !!(f & 32), fart: d.getUint8(24) / 10, vapen: d.getUint8(25), omrade: OMRADEN[d.getUint8(26)],
+    hornSida: h & 128 ? (h & 64 ? 1 : -1) : 0, hornU: h & 128 ? (h & 63) / 63 : 0, hornR: d.getInt16(28, true) / 10000, oga: o >= OGA_MINST && o <= OGA_MEST ? o : 0, stod: !!(f2 & 1), nere: !!(f2 & 2), granat: !!(f2 & 4), kastar: !!(f2 & 8) };
 }
 
 // ---------- minsta värdet under de senaste sekunderna ----------
@@ -76,7 +84,8 @@ export function skapaMottagare(val = NATVAL) {
     const d = nu - mt; minst.in(nu, d); const dev = Math.max(0, d - minst.min()); jitter += (Math.min(dev, 1) - jitter) * 0.08; topp = Math.max(topp * 0.95, Math.min(dev, val.buffertMax));       // ett enstaka långt avbrott får inte styra länge
     if (ms2 > seqHog) { if (seqHog >= 0 && ko.length) { const f = ko[ko.length - 1], n = ms2 - f.seq; if (n > 0 && n < 5) intervall += (klamp((mt - f.t) / n, 0.005, 0.5) - intervall) * 0.1; } seqHog = ms2; }
     if (mt < T) { sena++; if (ko.length > 1 && i === 0) return; }                                        // kom efter att den skulle ha visats
-    ko.splice(i, 0, { seq: ms2, t: mt, x: m.x, y: m.y, z: m.z, riktning: m.riktning, stig: m.stig, stallning: m.stallning, siktar: m.siktar, lever: m.lever, backar: m.backar, skyddad: m.skyddad, laddar: !!m.laddar, kurar: !!m.kurar, fonster: !!m.fonster, fart: m.fart, vapen: m.vapen, omrade: m.omrade });
+    ko.splice(i, 0, { seq: ms2, t: mt, x: m.x, y: m.y, z: m.z, riktning: m.riktning, stig: m.stig, stallning: m.stallning, siktar: m.siktar, lever: m.lever, backar: m.backar, skyddad: m.skyddad, laddar: !!m.laddar, kurar: !!m.kurar, fonster: !!m.fonster, fart: m.fart, vapen: m.vapen, omrade: m.omrade,
+      hornSida: m.hornSida || 0, hornU: m.hornU || 0, hornR: m.hornR || 0, oga: m.oga || 0, stod: !!m.stod, nere: !!m.nere, granat: !!m.granat, kastar: !!m.kastar });
     if (ko.length > 64) ko.shift();
   }
   // Motspelarens läge just nu, utjämnat. null om inget har kommit på länge.
@@ -86,9 +95,10 @@ export function skapaMottagare(val = NATVAL) {
     if (eftersl === null || Math.abs(mal - eftersl) > 0.5 || dt > 0.5) eftersl = mal; else eftersl += klamp(mal - eftersl, -val.ikapp * dt, val.bromsa * dt);      // klockan dras rätt lite i taget, aldrig i ryck
     T = nu - eftersl;
     let i = ko.length - 1; while (i > 0 && ko[i].t > T) i--;
-    const a = ko[i], b = ko[i + 1]; let f = 0, x = a.x, y = a.y, z = a.z, r = a.riktning, p = a.stig, fart = a.fart, k = a, nyGissar = false;
+    const a = ko[i], b = ko[i + 1]; let f = 0, x = a.x, y = a.y, z = a.z, r = a.riktning, p = a.stig, fart = a.fart, k = a, nyGissar = false, hu = a.hornU, og = a.oga;
     if (b && T >= a.t) {
-      if (Math.hypot(b.x - a.x, b.z - a.z) <= val.hoppLangd && b.omrade === a.omrade) { f = klamp((T - a.t) / Math.max(1e-4, b.t - a.t), 0, 1); x += (b.x - a.x) * f; y += (b.y - a.y) * f; z += (b.z - a.z) * f; r = vinkel(r + vinkel(b.riktning - a.riktning) * f); p += (b.stig - a.stig) * f; fart += (b.fart - a.fart) * f; }
+      if (Math.hypot(b.x - a.x, b.z - a.z) <= val.hoppLangd && b.omrade === a.omrade) { f = klamp((T - a.t) / Math.max(1e-4, b.t - a.t), 0, 1); x += (b.x - a.x) * f; y += (b.y - a.y) * f; z += (b.z - a.z) * f; r = vinkel(r + vinkel(b.riktning - a.riktning) * f); p += (b.stig - a.stig) * f; fart += (b.fart - a.fart) * f;
+        if (a.hornSida && a.hornSida === b.hornSida) hu += (b.hornU - a.hornU) * f; if (a.oga && b.oga) og += (b.oga - a.oga) * f; }
     } else if (!b && T > a.t) {
       nyGissar = T - a.t > intervall * 1.6;
       const c = ko[i - 1], g = Math.min(T - a.t, val.gissaMax);
@@ -98,6 +108,7 @@ export function skapaMottagare(val = NATVAL) {
     if (nyGissar && !gissar) hack++; gissar = nyGissar;
     if (i > 1) ko.splice(0, i - 1);
     ut.x = x; ut.y = y; ut.z = z; ut.riktning = r; ut.stig = p; ut.fart = fart; ut.stallning = k.stallning; ut.siktar = k.siktar; ut.lever = k.lever; ut.backar = k.backar; ut.skyddad = k.skyddad; ut.laddar = !!k.laddar; ut.kurar = !!k.kurar; ut.fonster = !!k.fonster; ut.vapen = k.vapen; ut.omrade = (b && f >= 1 ? b : k).omrade; ut.gissar = gissar;
+    ut.hornSida = k.hornSida; ut.hornU = hu; ut.hornR = k.hornR; ut.oga = og; ut.stod = k.stod; ut.nere = k.nere; ut.granat = k.granat; ut.kastar = k.kastar;
     return ut;
   }
   function matt(nu) {

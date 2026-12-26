@@ -1,0 +1,64 @@
+// Panorama 12 – hörnläget sett utifrån: motspelarens figur när hen står vid ett hushörn. js/horn.js är samma sak i första person.
+// Ren matematik: inget Three.js och ingen webbläsare, så allt här provas i Node (tester/hornfigur.test.mjs).
+//
+// Stående vid ett hörn till höger spelas figurens egna klipp: hörnläget, titta ut, sikta ut, skott och kast. Två av dem går inte av sig själva,
+// utan ställs på den bild som svarar mot hur långt ute den andra spelaren är (0 = hörnläget, 1 = fullt ute).
+// För hörn till vänster, på knä och liggande finns inga klipp än. Då flyttas den vanliga figuren så att huvudet hamnar där den andra
+// spelarens öga är: höften går en bit åt sidan, fötterna står kvar bakom hörnet och ryggen lutar resten av vägen.
+import { HORN, ogonvag } from './horn.js';
+
+export const HORNFIGUR = {
+  in: 0.25, ut: 0.2,           // tid att ställa sig i hörnläget och att lämna det (s)
+  byte: 0.2,                   // tid mellan två av klippen, till exempel från titta till sikta (s)
+  mjuk: 0.05,                  // så mjukt följer figuren det som kommer över nätet (s)
+  skottTon: 0.03, kastTon: 0.1,
+  kastVantar: 0.33,            // så långt in i kastet står figuren med granaten i handen tills den andra spelaren kastar (s i klippet)
+  kastFran: 0.5,               // och härifrån går svingen vidare. Handen släpper vid 0,63 s
+  hoftdel: 0.5,                // så stor del av vägen åt sidan tar höften. Ryggen tar resten
+  ryggMest: 0.62,              // mer än så lutar inte ryggen (radianer, 36 grader)
+  ute: 0.97                    // först så långt ute räknas man som i skjutläge
+};
+
+// Tillståndet för en figur i hörnläget. m = det som kom över nätet: { sida, riktning, u, siktar, nere, granat, kastar }.
+export function nyttHorn(m) { return { sida: m.sida, riktning: m.riktning, u: m.u, vu: m.u, siktar: !!m.siktar, m: m.siktar ? 1 : 0, nere: !!m.nere, skottT: -1, kastT: -1, kastar: false, sagt: false }; }
+export function foljHorn(h, m, dt) {
+  h.sida = m.sida; h.riktning = m.riktning; h.u = m.u; h.siktar = !!m.siktar; h.nere = !!m.nere;
+  h.vu += (h.u - h.vu) * (1 - Math.exp(-dt / HORNFIGUR.mjuk)); if (Math.abs(h.u - h.vu) < 0.003) h.vu = h.u;
+  h.m += ((h.siktar ? 1 : 0) - h.m) * (1 - Math.exp(-dt / 0.09));
+  // Granaten: handen tar den och väntar, och svingen går när den andra spelaren kastar. Ångrar hen sig går handen tillbaka till geväret.
+  const nytt = !!m.kastar && !h.sagt; h.sagt = !!m.kastar;                                     // samma kast sägs flera gånger: det är bara det första som räknas
+  if (nytt) { h.kastar = true; h.kastT = HORNFIGUR.kastFran; }
+  else if (!h.kastar) { if (m.granat) { if (h.kastT < 0) h.kastT = 0; } else h.kastT = -1; }
+  return h;
+}
+// Vilket klipp som gäller nu: { namn, tid (sekunder in i klippet, null = det går av sig självt), ton (övergångens tid) }.
+// langd(namn) = klippets längd i sekunder.
+export function hornklipp(h, dt, langd, ut = {}) {
+  const F = HORNFIGUR, svar = (namn, tid, ton) => { ut.namn = namn; ut.tid = tid; ut.ton = ton; return ut; };
+  if (h.kastT >= 0) { h.kastT += dt; if (!h.kastar) h.kastT = Math.min(h.kastT, F.kastVantar); if (h.kastT < langd('hornKast')) return svar('hornKast', h.kastT, F.kastTon); h.kastT = -1; h.kastar = false; }
+  if (h.skottT >= 0) { h.skottT += dt; if (h.skottT < langd('hornSkott') && h.vu >= F.ute && h.siktar) return svar('hornSkott', h.skottT, F.skottTon); h.skottT = -1; }
+  if (h.vu <= 0.004) return svar('hornSta', null, F.byte);
+  const namn = h.siktar ? 'hornSikta' : 'hornTitta'; return svar(namn, h.vu * langd(namn), F.byte);
+}
+// Finns det klipp för det här hörnet? Annars flyttas den vanliga figuren (huvudflytt).
+export const harHornklipp = (h, stallning) => h.sida === 1 && stallning === 'sta';
+
+const e = {};
+// Så långt från sin vanliga plats är ögat, i världens mått (m): { x, y, z }. Samma räkning som kameran i js/spelare.js.
+export function huvudflytt(h, stallning, ut = {}) {
+  ogonvag(h.vu, h.m, e); const s = Math.sin(h.riktning), c = Math.cos(h.riktning);
+  ut.x = s * e.fram + c * h.sida * e.sid; ut.z = -c * e.fram + s * h.sida * e.sid; ut.y = -e.ner * (HORN.stalldel[stallning] ?? 1); return ut;
+}
+// Delar upp flytten mellan höften och ryggen. hog = så långt ovanför ryggens led huvudet sitter (m).
+// Ger höftens flytt (hx, hy, hz) och ryggens lutning: vinkel (radianer) kring den vågräta axeln (ax, 0, az).
+export function delaFlytt(f, hog, ut = {}) {
+  const F = HORNFIGUR, L = Math.hypot(f.x, f.z), v = Math.min(F.ryggMest, Math.asin(Math.min(1, L * (1 - F.hoftdel) / Math.max(0.2, hog)))), kvar = L - Math.sin(v) * hog;
+  ut.vinkel = v; ut.hx = L > 1e-6 ? f.x / L * kvar : 0; ut.hz = L > 1e-6 ? f.z / L * kvar : 0; ut.hy = f.y + hog * (1 - Math.cos(v));      // ryggen sänker huvudet lite: höften sjunker så mycket mindre
+  ut.ax = L > 1e-6 ? f.z / L : 0; ut.az = L > 1e-6 ? -f.x / L : 0; return ut;                                                             // uppåt × riktningen: en vridning kring den lutar kroppen åt det hållet
+}
+// Benet: höftled H, fotled F, lårets och vadens längd, och åt vilket håll knät pekar (pol). Ger knäts plats. Räcker inte benet blir det rakt.
+export function knaplats(H, F, L1, L2, pol, ut = {}) {
+  let dx = F.x - H.x, dy = F.y - H.y, dz = F.z - H.z; const L0 = Math.hypot(dx, dy, dz) || 1e-6, L = Math.max(Math.abs(L1 - L2) + 0.02, Math.min((L1 + L2) * 0.999, L0)); dx /= L0; dy /= L0; dz /= L0;
+  const a = (L1 * L1 - L2 * L2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, L1 * L1 - a * a)), pr = pol.x * dx + pol.y * dy + pol.z * dz; let px = pol.x - dx * pr, py = pol.y - dy * pr, pz = pol.z - dz * pr; const pl = Math.hypot(px, py, pz) || 1;
+  ut.x = H.x + dx * a + px / pl * h; ut.y = H.y + dy * a + py / pl * h; ut.z = H.z + dz * a + pz / pl * h; ut.fattas = Math.max(0, L0 - (L1 + L2) * 0.999); return ut;
+}

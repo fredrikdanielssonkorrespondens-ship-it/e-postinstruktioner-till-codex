@@ -1,0 +1,38 @@
+// Hörnläget sett utifrån (js/hornfigur.js): rätt klipp vid rätt tid, huvudet på samma plats som den andra spelarens öga, och benen som når marken.
+// Kör:  node tester/hornfigur.test.mjs
+import { HORNFIGUR, nyttHorn, foljHorn, hornklipp, harHornklipp, huvudflytt, delaFlytt, knaplats } from '../js/hornfigur.js';
+import { ogonvag, HORN } from '../js/horn.js';
+let fel = 0, antal = 0; const ok = (v, namn, info = '') => { antal++; if (!v) { fel++; console.log('FEL  ' + namn + (info !== '' ? '  → ' + info : '')); } }, nara = (a, b, d = 1e-6) => Math.abs(a - b) <= d, dt = 1 / 60;
+const LANGD = { hornSta: 3, hornTitta: 1, hornSikta: 1, hornSkott: 0.5, hornKast: 1.5 }, langd = n => LANGD[n];
+const m = (o = {}) => ({ sida: 1, riktning: 0, u: 0, siktar: false, nere: false, granat: false, kastar: false, ...o }), kor = (h, o, sek) => { let k; for (let i = 0; i < Math.round(sek / dt); i++) { foljHorn(h, m(o), dt); k = hornklipp(h, dt, langd); } return { ...k }; };
+
+// --- klippen ---
+{ const h = nyttHorn(m()); let k = kor(h, {}, 0.5); ok(k.namn === 'hornSta' && k.tid === null, 'i hörnläget går klippet av sig självt', JSON.stringify(k));
+  k = kor(h, { u: 0.5 }, 0.6); ok(k.namn === 'hornTitta' && nara(k.tid, 0.5, 0.01), 'halvvägs ute: mitt i titta', JSON.stringify(k));
+  k = kor(h, { u: 1 }, 0.6); ok(k.namn === 'hornTitta' && nara(k.tid, 1, 1e-6), 'fullt ute: sista bilden', JSON.stringify(k));
+  k = kor(h, { u: 1, siktar: true }, 0.5); ok(k.namn === 'hornSikta' && nara(k.tid, 1, 1e-6) && h.m > 0.98, 'med siktet inne: sikta', JSON.stringify(k));
+  h.skottT = 0; k = kor(h, { u: 1, siktar: true }, 0.1); ok(k.namn === 'hornSkott' && k.tid > 0.05 && k.tid < 0.15, 'ett skott: rekylen', JSON.stringify(k)); k = kor(h, { u: 1, siktar: true }, 0.5); ok(k.namn === 'hornSikta' && h.skottT === -1, 'och sedan sikta igen', JSON.stringify(k));
+  k = kor(h, { u: 0 }, 0.6); ok(k.namn === 'hornSta', 'tillbaka bakom hörnet', JSON.stringify(k)); h.skottT = 0; k = kor(h, {}, 0.1); ok(k.namn === 'hornSta' && h.skottT === -1, 'inget rekylklipp bakom hörnet', JSON.stringify(k)); }
+// --- kastet ---
+{ const h = nyttHorn(m()); let k = kor(h, { granat: true }, 1); ok(k.namn === 'hornKast' && nara(k.tid, HORNFIGUR.kastVantar), 'med granaten i handen väntar figuren', JSON.stringify(k));
+  k = kor(h, { granat: false, kastar: true }, dt); ok(k.namn === 'hornKast' && nara(k.tid, HORNFIGUR.kastFran + dt, 1e-6), 'svingen börjar när den andra kastar', JSON.stringify(k));
+  k = kor(h, {}, 0.5); ok(k.namn === 'hornKast' && k.tid > 0.9, 'och går klart fast läget har släckts', JSON.stringify(k)); k = kor(h, {}, 0.7); ok(k.namn === 'hornSta' && !h.kastar, 'sedan hörnläget igen', JSON.stringify(k));
+  k = kor(h, { granat: true }, 0.4); k = kor(h, {}, 0.05); ok(k.namn === 'hornSta', 'ångrar hen sig går handen tillbaka', JSON.stringify(k));
+  k = kor(h, { granat: true }, 0.2); k = kor(h, { kastar: true }, 1.3); ok(k.namn === 'hornSta', 'ett kast till går också', JSON.stringify(k)); }
+// --- var klippen finns ---
+ok(harHornklipp({ sida: 1 }, 'sta') && !harHornklipp({ sida: -1 }, 'sta') && !harHornklipp({ sida: 1 }, 'kna') && !harHornklipp({ sida: 1 }, 'ligg'), 'klipp finns bara stående vid hörn till höger');
+// --- huvudets plats är kamerans: samma formel som i js/spelare.js, prövad mot väggens mått ---
+for (const sida of [1, -1]) for (const riktning of [0, 0.7, -2.1]) for (const u of [0, 0.4, 1]) for (const siktar of [false, true]) {
+  const h = nyttHorn(m({ sida, riktning, u, siktar })), f = huvudflytt(h, 'sta'), o = ogonvag(u, siktar ? 1 : 0), tx = Math.sin(riktning), tz = -Math.cos(riktning), nx = -Math.cos(riktning) * sida, nz = -Math.sin(riktning) * sida;
+  ok(nara(f.x, tx * o.fram - nx * o.sid) && nara(f.z, tz * o.fram - nz * o.sid) && nara(f.y, -o.ner), 'huvudet är där kameran är', `sida ${sida} riktning ${riktning} u ${u}`); }
+{ const h = nyttHorn(m({ u: 1 })); ok(nara(huvudflytt(h, 'ligg').y, 0) && nara(huvudflytt(h, 'kna').y, -ogonvag(1, 0).ner * HORN.stalldel.kna), 'liggande sjunker man inte, på knä lite'); ok(huvudflytt(h, 'sta').z < -0.35, 'fullt ute är huvudet förbi hörnets linje', huvudflytt(h, 'sta').z); }
+// --- höften och ryggen tar tillsammans hela vägen ---
+for (const f of [{ x: 0.1, y: -0.05, z: -0.05 }, { x: 0.2, y: -0.2, z: -0.49 }, { x: -0.6, y: 0, z: 0.4 }]) { const hog = 0.6, d = delaFlytt(f, hog), L = Math.hypot(f.x, f.z);
+  const huvud = { x: d.hx + f.x / L * Math.sin(d.vinkel) * hog, y: d.hy - hog * (1 - Math.cos(d.vinkel)), z: d.hz + f.z / L * Math.sin(d.vinkel) * hog }; ok(nara(huvud.x, f.x, 1e-9) && nara(huvud.y, f.y, 1e-9) && nara(huvud.z, f.z, 1e-9), 'huvudet hamnar rätt', JSON.stringify(huvud)); ok(d.vinkel <= HORNFIGUR.ryggMest + 1e-9, 'ryggen lutar inte för mycket', d.vinkel);
+  // vridningen kring axeln (ax, 0, az) för en punkt rakt upp åt flyttens håll
+  const s = Math.sin(d.vinkel), ut = { x: -d.az * s, z: d.ax * s }; ok(nara(ut.x * L, f.x * s, 1e-9) && nara(ut.z * L, f.z * s, 1e-9), 'axeln lutar åt rätt håll', JSON.stringify([ut, f])); }
+{ const d = delaFlytt({ x: 0, y: -0.1, z: 0 }, 0.6); ok(d.vinkel === 0 && d.hx === 0 && nara(d.hy, -0.1), 'bara nedåt: ingen lutning'); }
+// --- benet ---
+{ const H = { x: 0, y: 0.8, z: 0 }, F = { x: 0.1, y: 0.05, z: 0.1 }, k = knaplats(H, F, 0.42, 0.44, { x: 0, y: 0, z: 1 }), l = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z); ok(nara(l(H, k), 0.42, 1e-9) && nara(l(F, k), 0.44, 1e-9) && k.z > 0.1 && k.fattas === 0, 'lår och vad behåller sin längd och knät pekar framåt', JSON.stringify(k));
+  const r = knaplats(H, { x: 0.6, y: 0, z: 0 }, 0.42, 0.44, { x: 0, y: 0, z: 1 }); ok(r.fattas > 0.1 && nara(l(H, r), 0.42, 1e-6), 'räcker inte benet säger den hur mycket som fattas', JSON.stringify(r)); }
+console.log(fel ? `HÖRNFIGUR: ${fel} av ${antal} prov med fel` : `HÖRNFIGUR: alla ${antal} prov godkända`); process.exit(fel ? 1 : 0);

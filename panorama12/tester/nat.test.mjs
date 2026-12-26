@@ -18,16 +18,20 @@ const L0 = { x: 12.5, y: 3.25, z: -40.75, riktning: 2.5, stig: -0.3, stallning: 
   const n = lasMeddelande(packaLage(1, 0, { ...L0, stallning: 'ligg', siktar: false, lever: false, omrade: 't', riktning: 7 }));
   ok(n.stallning === 'ligg' && !n.siktar && !n.lever && n.omrade === 't' && nara(n.riktning, 7 - 2 * Math.PI, 1e-4), 'liggande, död, testbana och en vinkel över ett varv');
   ok(m.backar === false && lasMeddelande(packaLage(1, 0, { ...L0, backar: true })).backar === true && lasMeddelande(packaLage(1, 0, { ...L0, backar: true })).stallning === 'kna', 'att spelaren backar följer med, utan att störa det andra');
-  ok(packaLage(1, 0, L0).byteLength === 28, 'ett läge är 28 byte'); }
+  ok(packaLage(1, 0, L0).byteLength === 32, 'ett läge är 32 byte');
+  ok(m.hornSida === 0 && m.hornU === 0 && m.oga === 0 && !m.stod && !m.nere && !m.granat && !m.kastar, 'utan hörnläge och utan ögonhöjd är de nya fälten tomma');
+  const h = lasMeddelande(packaLage(1, 0, { ...L0, hornSida: 1, hornU: 0.62, hornR: -2.2, oga: 1.41, stod: true })), v = lasMeddelande(packaLage(1, 0, { ...L0, hornSida: -1, hornU: 1.4, hornR: 7, oga: 3, nere: true, granat: true, kastar: true }));
+  ok(h.hornSida === 1 && nara(h.hornU, 0.62, 0.009) && nara(h.hornR, -2.2, 1e-4) && nara(h.oga, 1.41, 0.006) && h.stod && !h.nere && !h.granat && !h.kastar, 'hörn till höger, hur långt ute, väggens riktning, ögats höjd och vapnet på muren följer med', JSON.stringify(h));
+  ok(v.hornSida === -1 && v.hornU === 1 && nara(v.hornR, 7 - 2 * Math.PI, 1e-4) && v.oga === 0 && !v.stod && v.nere && v.granat && v.kastar, 'hörn till vänster, granat och kast följer med. En orimlig ögonhöjd blir okänd', JSON.stringify(v)); }
 { const b = new Uint8Array(packaLage(1, 0, L0));
-  ok(lasMeddelande(b.slice(0, 27).buffer) === null && lasMeddelande(new ArrayBuffer(0)) === null && lasMeddelande(new ArrayBuffer(29)) === null, 'fel längd avvisas');
+  ok(lasMeddelande(b.slice(0, 31).buffer) === null && lasMeddelande(b.slice(0, 28).buffer) === null && lasMeddelande(new ArrayBuffer(0)) === null && lasMeddelande(new ArrayBuffer(33)) === null, 'fel längd avvisas, också den gamla på 28 byte');
   const c = b.slice(); new DataView(c.buffer).setFloat32(8, NaN, true); ok(lasMeddelande(c.buffer) === null, 'ett läge som inte är ett tal avvisas');
   const d = b.slice(); new DataView(d.buffer).setFloat32(16, 1e9, true); ok(lasMeddelande(d.buffer) === null, 'ett läge långt utanför banan avvisas');
   const e = b.slice(); e[1] = 3; ok(lasMeddelande(e.buffer) === null, 'en ställning som inte finns avvisas');
   const f = b.slice(); f[26] = 9; ok(lasMeddelande(f.buffer) === null, 'ett område som inte finns avvisas');
   const g = b.slice(); g[0] = 77; ok(lasMeddelande(g.buffer) === null && lasMeddelande('hej') === null && lasMeddelande(null) === null, 'okänd sort och skräp avvisas');
   ok(lasMeddelande(b).seq === 1, 'en byte-rad går lika bra som en buffert');
-  const r = slump(7); let kraschar = 0; for (let i = 0; i < 3000; i++) { const n = [8, 12, 28][i % 3], u = new Uint8Array(n); for (let k = 0; k < n; k++) u[k] = r() * 256; try { lasMeddelande(u.buffer); } catch (x) { kraschar++; } } ok(kraschar === 0, 'slumpade byte kraschar aldrig läsaren'); }
+  const r = slump(7); let kraschar = 0; for (let i = 0; i < 3000; i++) { const n = [8, 12, 32][i % 3], u = new Uint8Array(n); for (let k = 0; k < n; k++) u[k] = r() * 256; try { lasMeddelande(u.buffer); } catch (x) { kraschar++; } } ok(kraschar === 0, 'slumpade byte kraschar aldrig läsaren'); }
 { const p = lasMeddelande(packaPing(40000, 1.5)), q = lasMeddelande(packaPong(40000, 1500, 99.25));
   ok(p.typ === 'ping' && p.id === 40000 && p.t === 1500 && q.typ === 'pong' && q.id === 40000 && q.t === 1500 && q.t2 === 99250, 'fråga och svar för mätningen går att läsa'); }
 
@@ -55,6 +59,12 @@ const rak = t => ({ ...L0, x: 2 * t, z: -1.5 * t, y: 0, riktning: 0.9, fart: 2.5
   ok(hi - lo < 0.004 && lo > 0.13 && hi < 0.16, 'rent nät: jämn eftersläpning, fördröjningen plus två lägen', lo.toFixed(3) + '–' + hi.toFixed(3) + ' s');
   ok(m.tappade === 0 && m.tappProcent === 0 && m.hack === 0 && m.sena === 0 && nara(m.takt, 20, 0.6), 'rent nät: inget tappat, inga hack, 20 lägen i sekunden', JSON.stringify(m));
   ok(R.storstSteg < 2.5 / 60 * 1.15, 'rent nät: rörelsen är jämn från bild till bild', R.storstSteg.toFixed(4)); }
+
+// hörnläget över nätet: lutningen och ögats höjd glider jämnt mellan lägena, och släpps direkt när hörnläget lämnas
+{ const fas = t => (t - 3) / 1.2, vid = t => t < 3 || t > 6 ? { ...L0, oga: 1.66 } : { ...L0, hornSida: 1, hornR: 0.5, hornU: Math.max(0, Math.min(1, fas(t))), oga: 1.66 - 0.2 * Math.max(0, Math.min(1, fas(t))) };
+  let steg = 0, forra = null, topp = 0, efter = 0, fore = 0, lagst = 9; kor({ bana: vid, tid: 8, nat: { fordrojning: 0.05, ojamnhet: 0.02, tapp: 0.04 }, fro: 5, vidBild: (nu, l) => { if (!l) return; if (nu < 2.9) fore += Math.abs(l.hornSida) + l.hornU; if (nu > 6.6) efter += Math.abs(l.hornSida) + l.hornU; if (l.hornSida) { if (forra !== null) steg = Math.max(steg, Math.abs(l.hornU - forra)); forra = l.hornU; topp = Math.max(topp, l.hornU); lagst = Math.min(lagst, l.oga); } } });
+  ok(fore === 0 && efter === 0, 'hörnläget syns bara medan det gäller', fore + ' ' + efter); ok(topp === 1 && nara(lagst, 1.46, 0.006), 'fullt ute och lägsta ögonhöjden kommer fram', topp + ' ' + lagst);
+  ok(steg < 0.045, 'lutningen glider: aldrig mer än några procent mellan två bilder', steg.toFixed(3)); }
 
 // dåligt nät: ojämnt och 5 % tappat. Rörelsen ska ändå vara mjuk och ligga på banan.
 { let storst = 0; const R = kor({ bana: rak, tid: 30, fro: 3, nat: { fordrojning: 0.07, ojamnhet: 0.04, tapp: 0.05, klocka: -88.2 }, vidBild: (nu, l) => { if (!l || nu < 3) return; const sen = l.x / 2; storst = Math.max(storst, Math.abs(l.z + 1.5 * sen)); } });
@@ -137,7 +147,7 @@ const rak = t => ({ ...L0, x: 2 * t, z: -1.5 * t, y: 0, riktning: 0.9, fart: 2.5
   const varst = nattext({ ...m, rttMs: 1234.4, maxMs: 2797, tappProcent: 37.25, takt: 19.6, jitterMs: 412.2, hack: 128 }, { lage: 'ansluten', typ: 'direkt, säkra kanalen' });
   ok(varst.split('\n').every(r => r.length <= 24), 'ingen rad är längre än 24 tecken, också med stora tal', varst.split('\n').map(r => r.length).join(' '));
   ok(nattext(m, { lage: 'vantar' }) === 'Nät: väntar på motspelaren …' && nattext(m, { lage: 'fel', text: 'länken stämmer inte' }) === 'Nät: länken stämmer inte', 'raden säger när man väntar och när något är fel');
-  ok(PROTOKOLL === 8, 'protokollets nummer finns');
+  ok(PROTOKOLL === 9, 'protokollets nummer finns');
   ok(lasMeddelande(packaLage(1, 0, { ...L0, skyddad: true })).skyddad === true && lasMeddelande(packaLage(1, 0, L0)).skyddad === false && lasMeddelande(packaLage(1, 0, { ...L0, skyddad: true })).lever === true, 'att spelaren är skyddad följer med, utan att störa de andra flaggorna'); }
 
 // ---------- vem som är värd, länken och spärren i vanliga byggen ----------
