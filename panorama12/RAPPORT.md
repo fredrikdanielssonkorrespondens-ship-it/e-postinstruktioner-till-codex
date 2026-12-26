@@ -1,7 +1,71 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3p)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3q)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 3q – soldater vid hörn åt båda hållen, och gårdssaker på banorna
+
+Byggt och utlagt på förmiddagen 26 december 2026, bara i mappen `panorama12/prov/`. Kod `main` 354571c, sidan `gh-pages` 4698501. Samma provlänk och samma nyckel. På sidan ändrades 7 av 21 filer: `index.html`, `spel.js`, `paket.bin`, de tre banpaketen och `LICENSER.txt`. Version 7, Duell 1 och flygspelets mapp är orörda.
+3q är nästa steg efter "Fortsätt vidare med det som är svagt" (Fredrik, 26 december).
+**Förbindelsens version är 11 (var 10),** eftersom banorna har nya hinder. Den som har 3p eller äldre öppen måste ladda om sidan för att kunna spela mot någon.
+
+### Nytt för spelaren
+
+- **Datorns soldater tar hörn åt båda hållen.** I 3p tog de bara hörn till höger. Vid ett hörn till vänster lägger de geväret mot vänster axel, så att bara huvudet och vapnet kommer fram.
+- **Motspelaren syns göra rätt vid ett hörn till vänster:** titta ut, sikta från vänster axel, skjuta och kasta granaten med vänster hand, stående (figurchattens rörelser).
+- **Alla vapen hålls rätt från vänster axel.** Rörelserna är gjorda med gevär. Kulsprutepistoler, kulsprutor och pistoler får samma grepp spegelvänt.
+- **Gårdssaker på banorna:** pump med vattenho och mjölkkannor, cidertunnor, fruktlådor, korgar, hinkar, kärra, redskap och stegar. Mest i Byn, en grupp på Fältet och fyra på Prickskyttebanan (miljöchatten). De stoppar både steg och kulor där de är hårda.
+- **Ett snår på Prickskyttebanan** stod i vägdiket. Det är flyttat 4 meter, med sina tre gömställen.
+
+### FUNGERAR (provat här, i dator, på den låsta sidan om inget annat sägs)
+
+1. **Hela provrundan på den låsta sidan: 35 delar utan ett enda fel.** Samma runda som för 3p, med de nya banorna.
+2. **Soldater vid hörn åt båda hållen.** I kodprovet fanns 211 hörn på de tre banorna, 102 av dem till vänster. Datorsoldaterna sköt från båda sorterna på alla tre banorna (65 skott, 23 från vänsterhörn). Ingen fastnade och inget huvud var i väggen.
+3. **Striderna i webbläsaren** (på utvecklingssidan): 21 uppställda strider vid hörn, varannan till vänster. Åtta gånger valde en soldat hörnet, fyra av dem till vänster. Den som lutade sig ut syntes varje gång (120 av 120 avläsningar), och varken huvud eller pipa var i väggen (335 avläsningar).
+4. **Rätt hand håller i avtryckaren** för sju vapen åt båda hållen, och kastet görs med vänster hand vid ett hörn till vänster (mätt och bedömt på bild).
+5. **Gårdssakerna står på marken** på alla platser som provades (högst 1 cm fel), och datorsoldaterna fastnar inte i dem.
+6. **Kast runt hörnet på alla tre banorna, 48 av 48 på rätt längd,** med samma längder som i 3p.
+7. **Hörnläget mellan två fönster:** 42 kontroller utan fel.
+8. **Bildminnet:** 218 MB på Fältet med alla soldater, 214 i Byn och 201 på Prickskyttebanan. Det är 7 MB mer än i 3p på Fältet och Prickskyttebanan och lika mycket i Byn.
+9. **Kodproven är gröna,** med två kända undantag: fyra banor som inte visas än, och gömstället som soldaterna inte når. De långa proven av grupper, fönster och spel för två är också utan fel.
+10. **Efter utläggningen:** alla 21 filer på provsidan är likadana som i det provade bygget. Sidan startar, och uppvärmningen går att spela.
+
+### Rättat före utläggningen
+
+- **Händerna korsades framför ansiktet** vid hörn till vänster med alla vapen som inte är gevär. Greppen fanns bara för den som skjuter från höger.
+- **Provbilderna visade ibland ett vapen utan soldat.** Det var provets kamera, inte spelet.
+- **Provet kallade soldater bakom löv för fel.** Nu skiljer det på löv och hårda hinder.
+
+### FUNGERAR INTE eller är svagt
+
+- **På knä och liggande finns inga egna rörelser än.** Där lutas den vanliga figuren, och hos motspelaren syns ingen hand som kastar. De rörelserna är nästa leverans från figurchatten.
+- **Datorsoldaterna tar fortfarande hörn ganska sällan,** 5 till 8 procent av tiden i skydd i kodprovet.
+- **Vid två av vänsterhörnen på Fältet står en buske precis framför,** så soldaten syns knappt där.
+- **Med pistolgrepp sticker tummen ut lite** nära munnen, åt båda hållen. Det syns bara på nära håll.
+- **Liggande vid ett hörn är figurens huvud 11–12 cm för högt.**
+- **Utan gyro kan man inte luta sig ut.** Kastet går ändå, 4 meter.
+- **Dörrar, häckar, sandsäckar och väggar inne i hus räknas inte som hörn.**
+- **Lite mer att ladda ner,** på grund av gårdssakerna: Fältet 46,2 → 46,9 MB, Byn 41,4 → 42,9 och Prickskyttebanan 44,0 → 45,2.
+- Snåren gömmer sämre än buskarna, och datorsoldaterna når inte två av gömställena (gom_18a och gom_18b), som i 3n.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon.**
+- **Två riktiga telefoner mot varandra.**
+- Bildflytet på telefon med gårdssakerna och soldater vid hörnen.
+
+### Väntar på Fredriks ja, med i provversionen
+
+- **Att soldaten skjuter från vänster axel vid ett hörn till vänster.** Det går att stänga av med en inställning. Då tar datorsoldaterna bara hörn till höger, som i 3p.
+- Gårdssakernas utseende och det flyttade snåret.
+- Allt som stod under samma rubrik för 3p, 3o, 3n, 3m, 3l, 3k och 3j.
+
+### Inställningar som är nya
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Figuren skjuter från vänster axel vid ett hörn till vänster | ja | `HORNFIGUR.vansterAxel` i `js/hornfigur.js` |
+| Förbindelsens version | 11 | `PROTOKOLL` i `js/nat/lage.js` |
 
 ## Provversion 3p – datorsoldater vid husens hörn, vänster hand vid vänster hörn, lättare att ladda
 
