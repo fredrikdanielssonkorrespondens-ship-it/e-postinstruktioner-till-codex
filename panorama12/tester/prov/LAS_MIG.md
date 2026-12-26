@@ -107,6 +107,14 @@ Provet ser efter att spelaren får vapnet, att vapnet på marken försvinner, at
 
 `node husprov.js <utmapp>` provar huset i spelet för två på Prickskyttebanan, på den byggda sidan (samma två värden framför, och `P12_MOTESPLATS`): dörren öppnas hos båda, knappen "Öppna fönstret" visas och fönstret öppnas hos båda, spelarens tre medspelare tar var sitt fönster, spelaren går upp för trappan och syns på övervåningen hos motspelaren, och alla går ut igen. 15 kontroller.
 
+`P12_BANA=prick node fonsternat.js <utmapp>` provar soldaterna vid fönsterbrädan i spelet för två, på den byggda sidan (samma två värden framför, och `P12_MOTESPLATS`): spelarens gevärsskyttar tar var sitt fönster i huset, och motspelaren ska se dem i samma fönster, oftast i samma läge och med geväret på samma plats. 7 kontroller och en bild.
+
+`P12_BANA=prick node fonsterbild.js <utmapp>` tar bilder på en soldat vid fönsterbrädan, utifrån och inifrån, i varje läge (på knä, stående, på väg, nerduckad, skott). Provet stänger sedan fönstret framför den nerduckade soldaten och ser att soldaten öppnar det och att båda spelarna ser det öppet. Sist ställs motspelaren oskyddad framför fönstret, och tiden till första träffen mäts (`P12_TRAFF=0` hoppar över det, annars antal sekunder att vänta). 10 kontroller och 13 bilder.
+
+`P12_SEK=120 node ensamfonster.js` gör samma avläsning i Spela ensam på Prickskyttebanan: vilka av fiendens soldater som står vid en fönsterbräda, vilka lägen de går igenom, och att ingen är uppe bakom ett stängt fönster. Spelet stegas från provet, så resultatet beror inte på bildflytet.
+
+`node forestart.js <mapp med bygget>` mäter hur mycket som hämtas innan spelet går att starta, per bana, på den byggda sidan. Det är talet som ska stå under Storlek i rapporten. Provet skriver också hur många fönster varje bana har.
+
 ## Spela ensam (`ensamstart.js` och scenerna `ensam_*`)
 
 - `node ensamstart.js <utmapp>` trycker på riktigt på startsidans knappar: Spela ensam, uppdrag, svårighet, Starta och tillbaka till duellen. `P12_STORLEK=393x852` kör samma prov med telefonen upprätt.

@@ -1,7 +1,88 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3k)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3l)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 3l – soldaterna lägger geväret på fönsterbrädan
+
+Byggt och utlagt natten mot 26 december 2026, bara i mappen `panorama12/prov/`. Kod `main` 470db77, sidan `gh-pages` 9e046f2. Samma provlänk och samma nyckel. På sidan ändrades `index.html`, `spel.js` och `paket.bin`. Banornas paket är desamma som i 3k. Version 7, Duell 1 och flygspelets mapp är orörda.
+Fredrik skrev 26 december: "Den som jobbar med rörelser så det är viktigt att det går att lägga geväret när man stödjer sig nästan på fönsterramen i fönstrena."
+Koden kommer från samordningschatten (tre ändringar) och rörelserna från figurchatten (tio klipp per sida). Spelchatten lade in dem, rättade ett fel och provade.
+**Förbindelsens version är 8.** Den som har 3k kan inte spela mot den som har 3l: båda måste ladda om sidan.
+
+### Nytt för spelaren
+
+- **Soldater med gevär stannar vid fönstret.** De ligger på knä med geväret på brädan eller står lutade mot den, skjuter, duckar ner under fönstret och reser sig igen. Förut gick de åt sidan mellan skotten.
+- **Ett stängt fönster öppnas först.** Soldaten sträcker upp handen nerifrån, öppnar fönstret och reser sig sedan. Båda spelarna ser fönstret öppnas.
+- **Nerduckad är soldaten skymd** av väggen under fönstret, sett från marken utanför.
+- **Skytten minns var målet stod** under duckningen. Den som står still i det öppna blir därför träffad fortare än om skytten fick börja om varje gång.
+- Det gäller gevärsskyttar. Kulsprutan, kulsprutepistolen, BAR och pistolerna gör som förut.
+- **Syns inte än:** koden för gömställen i häck och snår är med, men ingen bana har några gömställen. De kommer med miljöchattens nya Prickskyttebana.
+
+### FUNGERAR (provat här, i dator, på den låsta sidan)
+
+1. **Två fönster mot varandra på Prickskyttebanan** (`fonsternat.js`, 7 av 7): spelarens gevärsskyttar tar var sitt fönster i huset. Motspelaren ser dem i samma fönster 47 av 47 gånger, i samma läge 39 av 47, och geväret ligger 5 cm ifrån.
+2. **Bilder i varje läge** (`fonsterbild.js`, 10 av 10, bilderna granskade). Inifrån: soldaten på knä med geväret på brädan, stående lutad mot fönstret, och hopkrupen under det. Utifrån, på 2,8 m: hjälm och gevär syns över brädan när soldaten är uppe, och ingenting när soldaten har duckat. Geväret, mätt vid sin egen nollpunkt, ligger 10 cm under brädans kant på knä, 17 cm över den stående och 39 cm under den nerduckad.
+3. **Stängt fönster:** provet stänger fönstret framför en nerduckad soldat. Soldaten öppnar det, och fönstret är öppet hos båda spelarna.
+4. **Stängt fönster när soldaten kommer fram** (felet som rättades, se nedan). Loggat fyra gånger i sekunden: nerduckad efter 5,3 s, öppnar efter 5,6 s, öppet hos båda efter 5,8 s, på knä efter 7,6 s. Aldrig uppe bakom stängda bågar under 55 s.
+5. **Spela ensam på Prickskyttebanan** (`ensamfonster.js`): två av fiendens gevärsskyttar står vid var sin bräda och går mellan knä, stående och nerduckad under två minuters speltid. Inga fel i konsolen.
+6. **Tid till första träffen:** motspelaren ställdes oskyddad 25 m framför fönstret, 10 m åt sidan, och blev träffad efter 2 s av första skottet. Det är ett enda försök. Samordningschatten har mätt i en olåst kopia på 45 m, sex försök per nivå: 8–34 s på svår, 7–46 s på normal, och ingen eller en träff inom 50 s på lätt.
+7. **Resten av rundan** (18 delar, alla gröna): tre soldater var på alla tre banorna 7 av 7 (platserna skiljer 0,0–1,1 m, skotten syns hos den andra: 83 av 83 och 192 av 192 på Prickskyttebanan, 21 av 21 och 7 av 7 i Byn, 13 av 13 på Fältet), duell 30 av 30, vapenbyte mitt i en match 24 av 24, vapenpaketen utan fel, tidiga tryck 23 av 23, startsidan 28 av 28 med texten "provversion 3l", ta ett vapen 20 av 20 på två banor, huset 15 av 15. Knapp- och mätscenerna gick utan konsolfel.
+8. **Kodprov.** 95 kodfiler utan syntaxfel. 34 korta provfiler gröna (banprovet klagar som förut bara på de fyra banmappar som inte ligger i arbetsmappen). Nya: fönsterklippen 3 944 av 3 944 och gömställena 13 av 13. De långa: fönstren 402 av 402, grupperna 77, 15 och 15, gruppstriden 25, nätet 37, 20 och 20.
+9. **Låsningen:** 21 filer, 17 paket, 217 rader i licenslistan, inga fel. Nyckeln står inte i någon öppen fil. De två filerna med rörelser ligger bara i det låsta paketet, inte i arkivet.
+10. **Den riktiga sidan efter utläggningen:** alla 21 filer är lika med det provade bygget, sidan visar "Spela ensam · provversion 3l", och spelet startar utan konsolfel.
+
+Bildminnet är oförändrat: Fältet 215 MB, Byn 235 MB, Prickskyttebanan 214 MB. Med alla soldater i bild är det inte mätt om.
+
+### Rättat före utläggningen
+
+- **Soldaten satt uppe bakom ett stängt fönster.** En soldat som kom fram till ett fönster som redan var stängt ställde sig direkt med geväret på brädan, bakom de stängda bågarna, i ungefär 12 sekunder. Först efter första duckningen öppnades fönstret. Felet syntes i det nya bildprovet, inte i kodprovet. Nu börjar soldaten nerduckad och öppnar fönstret först. Kodprovet har fått en kontroll som faller utan rättningen.
+- Provet `tester/soldatniva.test.mjs` kände inte till att fönsterrörelserna ligger i egna filer och föll. Det läser nu de två filerna.
+
+### FUNGERAR INTE eller är svagt
+
+- **Gömställena i häck och snår syns inte,** eftersom ingen bana har dem än. Koden är provad i kodprov, inte i webbläsare.
+- Motspelaren ser soldaten i ett annat läge än ägaren 8 av 47 gånger. Det är under själva rörelsen upp eller ner, då kopian ligger en aning efter.
+- Utifrån och nära syns bara hjälmen och geväret över brädan, eftersom husets golv ligger högre än marken utanför. Hur det ser ut på längre håll genom ett kikarsikte är inte granskat i bild.
+- Allt som stod under samma rubrik för 3k och 3j gäller fortfarande: MG 42 på knä bakom stenröse och timmerstapel, trädgårdsmurarna på Prickskyttebanan, norra sidan som vinner oftare, och bildminnet över riktmärket 200 MB.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon:** hur rörelserna ser ut där, och bildflytet.
+- Två riktiga telefoner mot varandra, och den riktiga mötesplatsen på nätet.
+- **Fönstren på Fältet och i Byn, och tornets gluggar.** Fönsterlistan har mått för brädan på alla fönster (11 på Fältet, 15 i Byn, 53 på Prickskyttebanan), så soldaterna kan använda brädan där också. Det är inte sett i bild.
+- Tiden till första träffen är mätt en enda gång av spelchatten.
+- Bilderna från knappscenerna och av alla 13 vapen granskades inte om. Scenerna kördes utan fel.
+
+### Väntar på Fredriks ja, med i provversionen
+
+- **Soldaternas rörelser vid fönstret** (figurchattens tio klipp per sida). Fredrik har inte sett dem än.
+- Allt som stod under samma rubrik för 3k och 3j.
+
+### Inställningar som är nya eller ändrade
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Brädans höjd över golvet där rörelserna passar | 0,91 m, högst 0,05 m ifrån | `BRADA.hojd` och `BRADA.slapp` i `js/fonster.js` |
+| Hur ofta soldaten väljer knä i stället för att stå | 6 gånger av 10 | `BRADA.knadel` |
+| Ligger målet brantare nedåt än så står soldaten upp | 0,055 (cirka 3 grader) | `BRADA.brant` |
+| Var figuren står vid fönstret | 0,65 m innanför väggen, 0,23 m till vänster om gevärets linje | `FONSTERKLIPP.bak` och `FONSTERKLIPP.vanster` i `js/klippkarta.js` |
+| När handen når fönsterbågen i öppningsrörelsen | 0,42 s | `FONSTERKLIPP.grepp` |
+| Tiden för geväret från bärläget till brädan | 0,45 s | `FONSTERKLIPP.in` |
+| Hur fort skytten i ett fönster glömmer målet under duckningen | 0,02 per sekund | `LAGVAL.fonsterMinns` i `js/lag.js` |
+| Ögats höjd hos en soldat som har duckat under fönstret | 0,72 m | `LAGVAL.oga.dold` |
+| Gömställe: så långt åt sidan går det att skjuta ut | 0,23 (13 grader) | `GOMVAL.vinkel` i `js/gomstallen.js` |
+| Gömställe: hur gärna en soldat väljer det framför en mur eller ett dike | häck 7, buske 4 | `GOMVAL.poang` |
+| Gömställe: minsta avstånd mellan två soldater i samma grupp | 30 m | `GOMVAL.isar` |
+| Förbindelsens version | 8 | `PROTOKOLL` i `js/nat/lage.js` |
+
+### Storlek
+
+Före start hämtas 50,6 MB på Fältet, 45,8 MB i Byn och 46,8 MB på Prickskyttebanan. Det är 0,13 MB mer än i 3k: de två filerna med rörelser och 9 kB kod. Talen är nu mätta i webbläsaren med `tester/prov/forestart.js`. Mätt på samma sätt ger 3k 50,4, 45,6 och 46,7 MB: talen i avsnitten för 3j och 3k var räknade för hand och låg 0,1 MB för högt. Hela mappen på sidan är 110,2 MB (110,0 i 3k).
+
+### Källor
+
+Rörelserna vid fönsterbrädan är figurchattens eget arbete, byggda med egna program på spelets skelett. Inga hämtade rörelser. Raden står i `KALLOR.md`. Filerna ligger bara i det låsta paketet.
 
 ## Provversion 3k – häckarna utan räta kanter
 

@@ -304,3 +304,17 @@ Mätt som förut, på den låsta sidan:
 | Match med alla soldater: Fältet, Byn, Prickskyttebanan | – | – | 231, 235 och 214 MB |
 
 Samma bildminne som i 3j. En häckbit har 4 750 trianglar på nära håll (förut 4 070) och 1 400 på nästa nivå (förut 1 180), enligt miljöchatten, med samma antal ritanrop. **Inget är mätt på telefon.**
+
+## Provversion 3l (26 december)
+
+Nytt i bilden: soldater med gevär står eller ligger på knä vid fönsterbrädan, duckar under fönstret och öppnar ett stängt fönster. Rörelserna är tio klipp per sida i två egna filer (0,34 MB tillsammans, 0,13 MB i paketet). De har inga nät och inga bilder, så ritanrop, trianglar och bildminne ändras inte.
+
+Mätt som förut, på den låsta sidan:
+
+| Läge | Ritanrop | Trianglar | Bildminne (uppskattat) |
+|---|---|---|---|
+| Fältet, ensam, uppvärmning | 105 | 185 000 | 215 MB |
+| Byn, ensam med grupp | 121 | 180 000 | 235 MB |
+| Prickskyttebanan, ensam med grupp | 83 | 132 000 | 214 MB |
+
+Nästan samma tal som i 3k: ett ritanrop, och på Fältet tusen trianglar, skiljer mellan körningarna. Bildminnet med alla soldater i bild är inte mätt om. **Inget är mätt på telefon.**
