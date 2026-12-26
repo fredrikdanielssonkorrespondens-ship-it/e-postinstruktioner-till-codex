@@ -12,12 +12,19 @@
 // Version 3: närmare än 75 cm från kameran tonas löven ut mjukt, bildpunkt för bildpunkt, och nära kameran löses kort som ses från kanten upp på samma sätt. Förut syntes det som små fyrkanter när man stod intill en buske.
 // Version 4: de platta fjärrträden är en enda skiva som vänder sig mot kameran, i samma ton som det runda trädet (se PLATT). Säden (skog/vetegras_...) är instanser: rutor om 5 x 5 m utan egen slumpton.
 // Trädens löv (N44_lov...) får tre saker till: kort som ses från kanten löses upp löv för löv i stället för att bli långa streck, löven tunnas inte ut på håll, och löv närmare än en halv meter från kameran försvinner i stället för att bli stora och suddiga.
+// Version 5: nära kameran försvinner löven fläck för fläck i lövens egen storlek (LOVBRUS), i stället för i ett prickmönster som syntes på skärmen när man satt i en buske eller stod vid ett övervuxet hörn. Fläckarna sitter fast på löven när man rör sig.
+const LOVBRUS = `
+ float lovHash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
+ float lovVarde( vec2 p ) { vec2 i = floor( p ), f = p - i; f = f * f * ( 3.0 - 2.0 * f );
+   return mix( mix( lovHash( i ), lovHash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( lovHash( i + vec2( 0.0, 1.0 ) ), lovHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }
+ float lovBrus( vec2 p ) { return smoothstep( 0.18, 0.82, 0.68 * lovVarde( p ) + 0.32 * lovVarde( p.yx * 2.7 + 11.3 ) ); }      // jämnt fördelat mellan 0 och 1
+`;
 const KANT = `
  #ifdef USE_MAP
  { vec3 lyta = normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ); float lk = abs( dot( lyta, normalize( vViewPosition ) ) );
    vec2 lc = floor( vMapUv * 112.0 ); float ls = fract( sin( dot( lc, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
    vec2 lx = dFdx( vMapUv ) * 1024.0, ly = dFdy( vMapUv ) * 1024.0; float lniva = max( 0.0, 0.5 * log2( max( dot( lx, lx ), dot( ly, ly ) ) ) );
-   float ld = length( vViewPosition ), ln = 1.0 - smoothstep( 2.2, 4.5, ld ), lg = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
+   float ld = length( vViewPosition ), ln = 1.0 - smoothstep( 2.2, 4.5, ld ), lg = ln > 0.0 ? lovBrus( vMapUv * 30.0 ) : 0.5;
    diffuseColor.a *= step( mix( 0.20 + 0.26 * ls, 0.26 + 0.16 * lg, ln ), lk ) * step( 0.02 + 0.98 * lg, smoothstep( 0.32, 0.75, ld ) ) * ( 1.0 + 0.22 * min( lniva, 4.0 ) ); }
  #endif
 `;
@@ -39,14 +46,14 @@ export function mattaLov(m) {
   const forr = m.onBeforeCompile, lov = /N44_lov(2|trad)/.test(m.name) && !/platt/.test(m.name), platt = /platt/.test(m.name);
   m.onBeforeCompile = function (s, r) {
     forr?.call(this, s, r); let f = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularF90 = 0.0;');
-    if (lov) f = f.replace('#include <alphatest_fragment>', KANT + '#include <alphatest_fragment>')
+    if (lov) f = f.replace('#include <common>', '#include <common>' + LOVBRUS).replace('#include <alphatest_fragment>', KANT + '#include <alphatest_fragment>')
       // normalerna pekar ut från kronan på båda sidor av kortet: vänd tillbaka det som Three.js vänder på baksidan
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n #ifdef DOUBLE_SIDED\n normal *= faceDirection;\n #ifdef USE_NORMALMAP_TANGENTSPACE\n tbn[2] = normal;\n #endif\n nonPerturbedNormal = normal;\n #endif');
     // de platta fjärrträden: en enda skiva som vänder sig mot kameran (se PLATT)
     if (platt) { f = f.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= vec3( 0.97, 1.02, 0.92 );').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n \n#if NUM_DIR_LIGHTS > 0\n normal = normalize( normal + viewMatrix[ 1 ].xyz * mix( 1.3, 0.2, smoothstep( - 0.8, 0.7, directionalLights[ 0 ].direction.z ) ) );\n#endif');
       s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + PLATT[0]).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + PLATT[1]); }
     s.fragmentShader = f; };
-  m.customProgramCacheKey = () => lov ? 'mattaLov3m' : platt ? 'mattaLov4p' : 'mattaLov1'; return m;
+  m.customProgramCacheKey = () => lov ? 'mattaLov5m' : platt ? 'mattaLov4p' : 'mattaLov1'; return m;
 }
 export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45, marginal = 1.5 }) {
   // bana.skuggmodell = namn som har en gemensam enkel skuggform (rutan med skuggmodell: true) och därför inte kastar skugga själva
