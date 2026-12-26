@@ -39,7 +39,9 @@ const ny = (x, z, yaw, st = 'kna', skymd = null) => { const blick = skapaBlick(T
 { const s = ny(10.2, 10, Math.PI / 2); ok(s.steg().g.id === 'b', 'andra öppningen'); for (let i = 0; i < 150; i++) { s.blick.finger(-12, 0, 0.002); s.steg(); } const a = (s.blick.B.yaw - Math.PI / 2) / G; for (let i = 0; i < 260; i++) { s.blick.finger(12, 0, 0.002); s.steg(); } const b = (s.blick.B.yaw - Math.PI / 2) / G;
   ok(a < -6 && a > -9.1 && b > 20 && b < 23.1, 'sex grader åt vänster, tjugo åt höger', a.toFixed(1) + ' ' + b.toFixed(1)); }
 // står man upp, eller är man inte i löven, är man inte gömd
-{ const s = ny(10, 10, 0, 'sta'); ok(s.steg() === null, 'stående sitter man inte i gömstället'); const t = ny(10, 10, 0, 'kna', () => false); ok(t.steg().gomd === false, 'syns man från sidorna är man inte gömd'); }
+{ const s = ny(10, 10, 0, 'sta'); ok(s.steg() === null, 'stående sitter man inte i gömstället'); const t = ny(10, 10, 0, 'kna', () => false); ok(t.steg().gomd === false, 'syns man från sidorna är man inte gömd');
+  const h = ny(10, 10, 0, 'kna', () => 3), hg = h.steg(); ok(hg.gomd === false && hg.halv === true, 'tre av sex sidor skymda: delvis gömd'); ok(h.steg(dt, 1).halv === false, 'och avslöjad efter ett skott');
+  const e = ny(10, 10, 0, 'kna', () => 1), eg = e.steg(); ok(!eg.gomd && !eg.halv, 'en sida räcker inte'); const f = ny(10, 10, 0, 'kna', () => 5), fg = f.steg(); ok(fg.gomd && !fg.halv, 'fem sidor: gömd, inte delvis'); }
 // utan gömställen på banan händer ingenting
 { const blick = skapaBlick(THREE), P = { x: 0, z: 0, lever: true, fartNu: 0 }, gom = skapaGomkansla({ P, blick, R: { S: { stallning: 'kna' } }, gomstallen: [], lutning: LUTNING }); ok(gom.uppdatera(dt) === null && P.gom === null, 'bana utan gömställen'); for (let i = 0; i < 200; i++) { blick.finger(12, 0, 0.002); blick.uppdatera(dt); } ok(blick.B.yaw > 3 && blick.B.tryck === 0, 'siktet är fritt som förut', blick.B.yaw); }
 console.log(fel ? `GÖMKÄNSLA: ${fel} FEL av ${n}` : `GÖMKÄNSLA: alla ${n} prov godkända`); process.exit(fel ? 1 : 0);

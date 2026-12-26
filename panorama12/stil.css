@@ -235,6 +235,7 @@ h2 { margin: 0; font-size: 21px; text-wrap: balance; } .ingress { margin: 0; col
 #stod, #gomd, #horn { justify-self: end; margin: 5px 0 0 auto; width: max-content; }
 #horn { font-style: normal; color: var(--mork); background: #d9cdb4; border: 1px solid rgba(60, 50, 30, 0.35); border-radius: 7px; padding: 0 6px; font-size: 11px; }
 #gomd { font-style: normal; color: #eaf3e2; background: rgba(46, 78, 44, 0.92); border: 1px solid rgba(190, 226, 170, 0.45); border-radius: 7px; padding: 0 6px; font-size: 11px; }
+#gomd.halv { background: rgba(96, 84, 36, 0.92); border-color: rgba(232, 214, 150, 0.45); color: #f3ecd6; }
 @media (orientation: portrait) { #besked { top: calc(var(--st) + 172px); } #kikare { top: calc(var(--st) + 110px + var(--kb) * 0.54); } }
 @media (orientation: landscape) { #kikare { top: calc(var(--st) + var(--rutrad)); right: calc(var(--sh) + 192px); } }
 @media (prefers-reduced-motion: reduce) { #hjarta.slar { transform: none; } }
