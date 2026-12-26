@@ -13,7 +13,7 @@ export const HORNFIGUR = {
   mjuk: 0.05,                  // så mjukt följer figuren det som kommer över nätet (s)
   skottTon: 0.03, kastTon: 0.1,
   kastVantar: 0.33,            // så långt in i kastet står figuren med granaten i handen tills den andra spelaren kastar (s i klippet)
-  kastFran: 0.5,               // och härifrån går svingen vidare. Handen släpper vid 0,63 s
+  kastFran: 0.5, granatEfter: 0.18,               // och härifrån går svingen vidare. Handen släpper vid 0,63 s
   hoftdel: 0.5,                // så stor del av vägen åt sidan tar höften. Ryggen tar resten
   ryggMest: 0.62,              // mer än så lutar inte ryggen (radianer, 36 grader)
   ute: 0.97                    // först så långt ute räknas man som i skjutläge

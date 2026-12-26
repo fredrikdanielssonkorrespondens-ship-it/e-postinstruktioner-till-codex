@@ -9,13 +9,18 @@ export function skapaBlick(THREE) {
   const zee = new THREE.Vector3(0, 0, 1), eul = new THREE.Euler(), q = new THREE.Quaternion(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), fram = new THREE.Vector3(), uppat = new THREE.Vector3(), D = Math.PI / 180;
   const B = { yaw: 0, pitch: 0, gyro: false, harFragat: false, svar: '', pitchMin: -1.25, pitchMax: 1.3 }, lov = skapaGyrolov();
   let senast = -1e9, antalProv = 0, forraYaw = null, yawAck = 0, enhPitch = 0, yaw0 = 0, pitch0 = 0, basYaw = 0, fYaw = 0, fPitch = 0, lada = null, villNolla = true, lyssnar = false, sekt = null;
-  let luta = 0, forraLuta = null, vidLuta = null, lasP = null, lasY = null, offP = 0, offY = 0, kvarY = 0, kvarP = 0, rulle = 0;      // luta = telefonens lutning runt sin egen tvärled, utan hopp förbi lodrätt
+  let luta = 0, forraLuta = null, vidLuta = null, lasP = null, lasY = null, offP = 0, offY = 0, kvarY = 0, kvarP = 0, rulle = 0, vidVrid = null, vridSida = 1, vridFran = null; const qVrid = new THREE.Quaternion(), hornet = new THREE.Vector3(), overst = new THREE.Vector3();      // luta = telefonens lutning runt sin egen tvärled, utan hopp förbi lodrätt
   function vidProv(e) {
     const p = provFranEvent(e); if (!p) return; senast = performance.now(); antalProv++; lov.handelse(p);
     eul.set(p.beta * D, p.alpha * D, -p.gamma * D, 'YXZ'); q.setFromEuler(eul).multiply(q1).multiply(q0.setFromAxisAngle(zee, -skarmGrader() * D));
     fram.set(0, 0, -1).applyQuaternion(q); uppat.set(0, 1, 0).applyQuaternion(q);
     { const v = Math.atan2(fram.y, uppat.y) / D; if (forraLuta === null) luta = v; else { let d = v - forraLuta; if (d > 180) d -= 360; if (d < -180) d += 360; luta += d; } forraLuta = v; if (vidLuta) vidLuta(luta, (Math.abs(e.timeStamp - senast) < 1000 ? e.timeStamp : senast) / 1000); }      // telefonens egen tid, så att en hackig bild inte ändrar farten
     { const r = rullning(fram.x, fram.y, fram.z, uppat.x, uppat.y, uppat.z); if (r !== null) rulle = r; }      // telefonens vridning kring blickaxeln, medsols = plus: hörnläget lutar sig ut med den (js/horn.js)
+    // Kastet runt ett hushörn (js/hornkast.js): hur telefonen har vridits sedan man tryckte. Övre hörnet (höger när hushörnet är till höger) framåt, och vridningen åt samma håll.
+    if (vidVrid) {
+      if (!vridFran) vridFran = q.clone().invert(); qVrid.copy(vridFran).multiply(q); hornet.set(0.42 * vridSida, 0.907, 0).applyQuaternion(qVrid); overst.set(0, 1, 0).applyQuaternion(qVrid);
+      vidVrid(Math.asin(Math.max(-1, Math.min(1, -hornet.z))) / D, vridSida * Math.atan2(overst.x, overst.y) / D, (Math.abs(e.timeStamp - senast) < 1000 ? e.timeStamp : senast) / 1000);
+    }
     const yaw = Math.atan2(fram.x, -fram.z); enhPitch = Math.asin(Math.max(-1, Math.min(1, fram.y)));
     if (forraYaw !== null && Math.abs(enhPitch) < 1.35) { let d = yaw - forraYaw; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; yawAck += d; }     // vik ut varven så att ±180° inte ger ett hopp
     forraYaw = yaw;
@@ -59,5 +64,7 @@ export function skapaBlick(THREE) {
   function vrid(rad, upp = 0) { kvarY += rad; kvarP += upp; }                       // vrid kroppen med ett drag. Gyrot fortsätter att sikta ovanpå.
   function las(hojd, sida) { lasP = hojd ? (lasP ?? B.pitch) : null; lasY = sida ? (lasY ?? B.yaw) : null; }
   function sattRiktning(yaw, pitch = 0) { kvarY = kvarP = 0; offP = offY = 0; if (lasP !== null) lasP = pitch; if (lasY !== null) lasY = yaw; basYaw = yaw; fYaw = 0; fPitch = pitch; yaw0 = yawAck; pitch0 = enhPitch; B.yaw = yaw; B.pitch = pitch; }
-  return { B, lov, fragaOmGyro, lyssna, nolla, uppdatera, finger, vrid, las, sattRiktning, get luta() { return luta; }, rulle: () => B.gyro ? rulle : 0, vidLutning(f) { vidLuta = f; }, raSida, raHojd, vidProv, kopplaLada(l) { lada = l; }, begransa(min, max) { B.pitchMin = min; B.pitchMax = max; }, sektor(o) { sekt = o; } };
+  return { B, lov, fragaOmGyro, lyssna, nolla, uppdatera, finger, vrid, las, sattRiktning, get luta() { return luta; }, rulle: () => B.gyro ? rulle : 0, vidLutning(f) { vidLuta = f; },
+    foljVridning(sida, f) { vidVrid = sida ? f : null; vridSida = sida || 1; vridFran = sida && antalProv && performance.now() - senast < 300 ? q.clone().invert() : null; },      // sida = 1 eller -1, 0 = sluta följa
+    raSida, raHojd, vidProv, kopplaLada(l) { lada = l; }, begransa(min, max) { B.pitchMin = min; B.pitchMax = max; }, sektor(o) { sekt = o; } };
 }

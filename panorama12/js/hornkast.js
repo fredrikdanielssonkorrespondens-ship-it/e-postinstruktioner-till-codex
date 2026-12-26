@@ -15,7 +15,7 @@ export const HORNKAST = {
   langst: 25,              // det längsta kastet, med full baksving och full fart (m)
   utanGyro: 4,             // utan gyro kastas granaten så här långt när man släpper knappen (m)
   ut: [0.6, 0.12],         // så långt från husväggen hamnar den: 0,6 m och 12 cm till för varje meter in
-  slapp: { sta: [0.284, 1.252, 0.555], kna: [0.284, 0.8, 0.555], ligg: [0.25, 0.3, 0.6] }      // där handen släpper, räknat från platsen vid hörnet: mot husväggens sida, uppåt, framåt (m). Stående: figurens egen rörelse
+  slapp: { sta: [0.3, 1.38, 0.555], kna: [0.3, 0.86, 0.555], ligg: [0.3, 0.14, 0.66] }      // där handen släpper, räknat från platsen vid hörnet: mot husväggens sida, uppåt, framåt (m). Som figurens egen rörelse, men 13 cm högre så att spelaren ser sin hand
 };
 const FONSTER = 0.045;     // farten räknas i bitar om minst 45 ms, så att en hackig sensor inte ger en för hög fart
 const langs = (l, v) => { if (v <= l[0][0]) return l[0][1]; for (let i = 1; i < l.length; i++) if (v <= l[i][0]) { const [a, b] = l[i - 1], [c, d] = l[i]; return b + (d - b) * (v - a) / (c - a); } return l[l.length - 1][1]; };
@@ -56,4 +56,4 @@ export function hornbana(h, y, stallning, langd, ut = {}) {
   const dx = mx - px, dz = mz - pz, L = Math.hypot(dx, dz), d = L * flyger(langd), hojdv = (8 + 27 * Math.min(1, langd / HORNKAST.langst)) * Math.PI / 180, c = Math.cos(hojdv);
   const v = Math.sqrt(9.81 * d * d / (2 * c * c * (upp + d * Math.tan(hojdv)))); ut.p = [px, y + upp, pz]; ut.v = [dx / L * v * c, v * Math.sin(hojdv), dz / L * v * c]; ut.mal = [mx, mz]; return ut;
 }
-const flyger = l => langs([[2, 0.8], [5, 0.8], [25, 0.8]], l);
+const flyger = l => langs([[2, 0.7], [5, 0.73], [8, 0.77], [25, 0.8]], l);      // uppmätt på gräs i spelet: ju kortare kast, desto större del rullar den

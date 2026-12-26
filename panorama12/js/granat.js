@@ -1,5 +1,6 @@
 // Panorama 12 – handgranat: kastbana som visas i förväg, studs mot samma hinder som stoppar kulor, stubin,
 // explosion med tryckvåg, splitter och rök, skada som stoppas av skydd (mur, vall, hus) och bildskakning.
+import { HORNKAST, hornbana } from './hornkast.js';
 import { I } from './installningar.js';
 import { hojd, underlag, vattendjup } from './mark.js';
 
@@ -26,7 +27,10 @@ export function skapaGranater(THREE, o) {
 
   // Var kastet börjar och med vilken fart (ur kamerans riktning, lite uppåt).
   // data = kast med telefonen (se kastsving.js): egen hastighet, och höjdvinkel mätt från blicken.
+  // I hörnläget kastas den alltid med en hand runt hörnet (js/hornkast.js): data.langd = så långt in, utan gyro HORNKAST.utanGyro.
+  const hornut = {};
   function utgang(pos, fart, data = null) {
+    const hn = P.horn && P.horn.aktiv ? P.horn : null; if (hn && (!data || data.horn)) { hornbana(hn, P.y, R.S.stallning, data ? data.langd : HORNKAST.utanGyro, hornut); pos.set(...hornut.p); fart.set(...hornut.v); return; } if (data && data.horn) data = null;
     kamera.getWorldPosition(pos); kamera.getWorldQuaternion(q); fram.set(0, 0, -1).applyQuaternion(q); hoger.set(1, 0, 0).applyQuaternion(q); upp.set(0, 1, 0).applyQuaternion(q);
     pos.addScaledVector(hoger, 0.16).addScaledVector(upp, 0.13).addScaledVector(fram, 0.6);
     const f = (data ? data.hastighet : I.granatKastFart) * (KASTFAKTOR[R.S.stallning] || 1), h = data ? data.hojdvinkel * Math.PI / 180 : 0.2; fart.copy(fram).multiplyScalar(Math.cos(h)).addScaledVector(upp, Math.sin(h)).normalize().multiplyScalar(f);
@@ -57,7 +61,7 @@ export function skapaGranater(THREE, o) {
     return prov.p;
   }
   function kasta() {
-    const m = form(false), g = { id: ++lopnr, p: new V(), v: new V(), m, t: 0, vila: false, snurr: new V(7 + Math.random() * 6, 3, 9 + Math.random() * 5), studs: null }; utgang(g.p, g.v, vapen.T.kastData); vapen.T.kastData = null;
+    const m = form(false), g = { id: ++lopnr, p: new V(), v: new V(), m, t: 0, vila: false, snurr: new V(7 + Math.random() * 6, 3, 9 + Math.random() * 5), studs: null, horn: !!(P.horn && P.horn.aktiv) }; utgang(g.p, g.v, vapen.T.kastData); vapen.T.kastData = null;
     // soldatens egen rörelse följer med
     const yaw = blickYaw(); g.v.x += Math.sin(yaw) * R.S.v * 0.6; g.v.z += -Math.cos(yaw) * R.S.v * 0.6;
     m.position.copy(g.p); scen.add(m); lista.push(g); egnaUte(); ljud.S.granatbygel(g.p.clone()); vid('kastad', g); return g;
@@ -80,9 +84,10 @@ export function skapaGranater(THREE, o) {
   }
   // En granat som motspelaren har kastat (nätspel). Den flyger och studsar här på samma sätt, men smäller när motspelarens
   // telefon säger till, och då på den plats som den telefonen anger. Kommer inget besked smäller den själv strax efter stubintiden.
-  function frammande(id, p, v, stubin) {
-    const m = form(true), g = { id, frammande: true, stubin: Math.min(12, Math.max(0.5, stubin || I.granatStubin)) + 1.2, p: new V(p[0], p[1], p[2]), v: new V(v[0], v[1], v[2]), m, t: 0, vila: false, snurr: new V(9, 3, 11), studs: null };
-    m.position.copy(g.p); scen.add(m); lista.push(g); return g;
+  // vanta = så länge dröjer det innan den syns (s): vid ett hushörn öppnar figuren handen en stund efter att beskedet har kommit.
+  function frammande(id, p, v, stubin, vanta = 0) {
+    const m = form(true), g = { id, frammande: true, stubin: Math.min(12, Math.max(0.5, stubin || I.granatStubin)) + 1.2, p: new V(p[0], p[1], p[2]), v: new V(v[0], v[1], v[2]), m, t: 0, vila: false, snurr: new V(9, 3, 11), studs: null, vanta };
+    m.position.copy(g.p); m.visible = !(vanta > 0); scen.add(m); lista.push(g); return g;
   }
   function small(id, p) {
     const i = lista.findIndex(g => g.frammande && g.id === id), g = i >= 0 ? lista.splice(i, 1)[0] : { id, frammande: true, m: new THREE.Object3D(), p: new V() };
@@ -90,7 +95,7 @@ export function skapaGranater(THREE, o) {
   }
   function uppdatera(dt) {
     for (let i = lista.length - 1; i >= 0; i--) {
-      const g = lista[i]; g.t += dt; let kvar = dt; while (kvar > 1e-5) { const s = Math.min(kvar, 0.012); steg(g, s); kvar -= s; if (g.plums) { const w = g.plums; g.plums = null; d.set(w.x, w.y, w.z); n.set(0, 1, 0); fx.traff('vatten', d, n); ljud.S.studs(d.clone(), 1, 'vatten'); } if (g.studs) { ljud.S.studs(g.p, g.studs.styrka, g.studs.material); g.snurr.multiplyScalar(0.5); g.studs = null; } }
+      const g = lista[i]; g.t += dt; let kvar = dt; if (g.vanta > 0) { g.vanta -= dt; kvar = 0; if (g.vanta <= 0) g.m.visible = true; } while (kvar > 1e-5) { const s = Math.min(kvar, 0.012); steg(g, s); kvar -= s; if (g.plums) { const w = g.plums; g.plums = null; d.set(w.x, w.y, w.z); n.set(0, 1, 0); fx.traff('vatten', d, n); ljud.S.studs(d.clone(), 1, 'vatten'); } if (g.studs) { ljud.S.studs(g.p, g.studs.styrka, g.studs.material); g.snurr.multiplyScalar(0.5); g.studs = null; } }
       g.m.position.copy(g.p); if (!g.vila) { g.m.rotation.x += g.snurr.x * dt; g.m.rotation.z += g.snurr.z * dt; } else lagg(g, dt);
       if (g.t >= (g.frammande ? g.stubin : I.granatStubin)) { lista.splice(i, 1); explodera(g); }
     }

@@ -1,0 +1,117 @@
+{
+ "forklaring": "Kast runt ett hushörn med en hand: telefonen vrids i olika fart, och platsen där granaten hamnar mäts. inat = så långt in längs den andra väggen, utfran = så långt ut från den.",
+ "fraga": "&nat=1&ensam=nej&vag=lokal&grupp=0&bana=prick",
+ "w": 393,
+ "h": 852,
+ "dpr": 1,
+ "touch": true,
+ "steg": [
+  {
+   "gor": "\nwindow.M = await import('/panorama12/js/horn.js');\nwindow.inne = (x, z) => !!(G.varld.K.vaning && G.varld.K.vaning.inne(x, G.spelare.P.y, z));\n// Går igenom alla höga lådor på banan och provar varje hörn från båda håll: 1,2 m före hörnet, 0,42 m från väggen.\nwindow.allaHorn = () => { const K = G.varld.K, ut = [], sedda = new Set(); let antal = 0;\n  for (const f of K.former) { if (f.typ !== 'lada' || !f.ga || !f.kula || !f.sikt || !{ sten: 1, tra: 1, metall: 1 }[f.material]) continue; if (f.y1 - G.markhojd(f.x, f.z) < 2.2) continue;\n    for (const sx of [1, -1]) for (const sz of [1, -1]) for (const langsX of [true, false]) { antal++;\n      const lx = langsX ? sx * (f.bx - 1.2) : sx * (f.bx + 0.42), lz = langsX ? sz * (f.bz + 0.42) : sz * (f.bz - 1.2), dlx = langsX ? sx : 0, dlz = langsX ? 0 : sz;\n      const x = f.x + lx * f.c + lz * f.s, z = f.z - lx * f.s + lz * f.c, rx = dlx * f.c + dlz * f.s, rz = -dlx * f.s + dlz * f.c, y = G.markhojd(x, z);\n      if (K.blockerad(x, z, 0.3, y + 0.35, y + 1.7)) continue;\n      const c = M.hittaHorn(K, x, y, z, rx, rz, 0.32, inne); if (!c) continue; const nyckel = Math.round(c.hx * 10) + ':' + Math.round(c.hz * 10) + ':' + c.sida; if (sedda.has(nyckel)) continue; sedda.add(nyckel);\n      ut.push({ namn: f.namn, sida: c.sida, x0: +x.toFixed(2), z0: +z.toFixed(2), rx: +rx.toFixed(3), rz: +rz.toFixed(3), hx: +c.hx.toFixed(2), hz: +c.hz.toFixed(2), x: +c.x.toFixed(2), z: +c.z.toFixed(2), kvar: +c.kvar.toFixed(2) }); } }\n  return { provade: antal, hittade: ut.length, lista: ut }; };\n"
+  },
+  {
+   "namn": "hörnen",
+   "gor": "\nconst r = allaHorn(); window.HORNEN = { hoger: r.lista.filter(h => h.namn.startsWith('stenhus_oppen') && h.sida === 1)[0], vanster: r.lista.filter(h => h.namn.startsWith('stenhus_oppen') && h.sida === -1)[0] };\nwindow.paus = ms => new Promise(f => setTimeout(f, ms));\n// Smyg fram till hörnet h i ställningen st, som i spelet, tills soldaten har stannat själv\nwindow.tillHorn = (h, st = 'sta') => { const P = G.spelare.P; G.hornlage.lamna(); G.handling(st); G.gyroprov(0, 0, 0); G.blick.B.gyro = true; G.stall(h.x0, h.z0, Math.atan2(h.rx, -h.rz), 0); G.stega(st === 'sta' ? 40 : 90, 1 / 60); G.gyroprov(0, 0, 0); G.R.framat(); G.R.sakta(); if (st === 'sta') G.R.sakta(); let n = 0; while (n < (st === 'ligg' ? 6000 : 900) && !(P.horn && P.horn.aktiv)) { G.stega(1, 1 / 60); if (n % 30 === 0) G.gyroprov(0, 0, 0); n++; } G.stega(40, 1 / 60); G.gyroprov(0, 0, 0); return !!(P.horn && P.horn.aktiv); };\n// Vrid telefonen i verklig tid: från [fram, runt] till [fram, runt] i farten v (grader per sekund). Spelet stegas lika fort. vid(tid) körs för varje steg.\nwindow.vridTelefon = async (fran, till, v, vid) => { const s = G.spelare.P.horn ? G.spelare.P.horn.sida : 1, L = Math.hypot(till[0] - fran[0], till[1] - fran[1]), T = L / v * 1000, t0 = performance.now(); let gjort = 0; for (;;) { const t = performance.now() - t0, k = Math.min(1, t / T), f = fran[0] + (till[0] - fran[0]) * k, w = fran[1] + (till[1] - fran[1]) * k; G.gyroprov(0, -f, w * s); const n = Math.floor(t / (1000 / 60)); while (gjort < n) { G.stega(1, 1 / 60); gjort++; } if (vid && vid(t)) return true; if (k >= 1) return false; await paus(8); } };\n// Stå still med telefonen i läget a en stund\nwindow.hall = async (a, ms, vid) => { const s = G.spelare.P.horn ? G.spelare.P.horn.sida : 1, t0 = performance.now(); let gjort = 0; while (performance.now() - t0 < ms) { G.gyroprov(0, -a[0], a[1] * s); const n = Math.floor((performance.now() - t0) / (1000 / 60)); while (gjort < n) { G.stega(1, 1 / 60); gjort++; } if (vid && vid()) return true; await paus(8); } return false; };\nwindow.kast = async (o) => { const T = G.vapen.T, P = G.spelare.P, h = P.horn; if (!h || !h.aktiv) return { fel: 'inget hörn' }; T.granater = 4; G.granater.rensa(); T.kast = -1; const fore = G.granater.lista.length; G.gyroprov(0, 0, 0); G.stega(5, 1 / 60); G.handling('granat'); G.stega(60, 1 / 60); G.gyroprov(0, 0, 0); G.handling('eld-ner'); await hall([0, 0], 120);\n  let g = null; const kastad = () => { if (!g && G.granater.lista.length > fore) { g = G.granater.lista[G.granater.lista.length - 1]; } return !!g; };\n  if (o.bak) { await vridTelefon([0, 0], [-o.bak, -o.bak], o.fart || 450); } const b = o.bak ? [-o.bak, -o.bak] : [0, 0], m = o.till || 14; if (!await vridTelefon(b, [m, m], o.fart, kastad)) await hall([m, m], 900, kastad);\n  if (!g) { G.handling('eld-upp'); return { fel: 'inget kast', besked: document.getElementById('besked').textContent }; } const hst = P.halsa, u0 = +h.u.toFixed(2), start = [g.p.x, g.p.y, g.p.z]; const data = (document.getElementById('besked').textContent.match(/\\d+/) || [])[0];\n  let umax = 0, n = 0; const plats = () => ({ inat: +(-((g.p.x - h.hx) * h.nx + (g.p.z - h.hz) * h.nz)).toFixed(2), utfran: +(((g.p.x - h.hx) * h.tx + (g.p.z - h.hz) * h.tz)).toFixed(2) }); let forst = null; while (n < 60 * 3.3 && G.granater.lista.includes(g)) { G.stega(1, 1 / 60); n++; if (!forst && g.p.y - G.markhojd(g.p.x, g.p.z) < 0.12) forst = plats(); umax = Math.max(umax, h.u); if (n % 20 === 0) G.gyroprov(0, -m, m * h.sida); } const slut = plats(); G.stega(60, 1 / 60); const uKvar = +h.u.toFixed(2); G.gyroprov(0, 0, 0); G.stega(20, 1 / 60); G.gyroprov(0, 0, 0); return { sagt: data, slar_i: forst, slut, halsa: [hst, P.halsa], uUnder: +umax.toFixed(2), uEfter: uKvar, hornetKvar: !!(P.horn && P.horn.aktiv) }; };\nG.I.ododlig = false; return { hoger: !!HORNEN.hoger, vanster: !!HORNEN.vanster };\n"
+  },
+  {
+   "namn": "framme vid höger hörn",
+   "gor": "return tillHorn(HORNEN.hoger);",
+   "bild": "a0_hornlage"
+  },
+  {
+   "namn": "granaten vald",
+   "gor": "G.handling('granat'); G.stega(60, 1/60); return { besked: document.getElementById('besked').textContent, kastar: G.vapen.T.kastFas };",
+   "bild": "a1_vald"
+  },
+  {
+   "namn": "håller in",
+   "gor": "G.gyroprov(0,0,0); G.handling('eld-ner'); await hall([0, 0], 500); const P = G.spelare.P; return { kv: +P.horn.kv.toFixed(2), gir: +(P.horn.gir * 57.3).toFixed(1), arm: G.vapen.T.hornArm };",
+   "bild": "a2_haller"
+  },
+  {
+   "namn": "telefonen 4 grader",
+   "gor": "await vridTelefon([0, 0], [4, 4], 30); await hall([4, 4], 150); return { arm: G.vapen.T.hornArm, kastad: G.granater.lista.length };",
+   "bild": "a3_pavag"
+  },
+  {
+   "namn": "kastet går",
+   "gor": "const ok = await vridTelefon([4, 4], [14, 14], 130, () => G.granater.lista.length > 0) || await hall([14, 14], 600, () => G.granater.lista.length > 0); return { kastad: ok, besked: document.getElementById('besked').textContent };",
+   "bild": "a4_slapp"
+  },
+  {
+   "namn": "strax efter",
+   "gor": "G.stega(8, 1/60); return 1;",
+   "bild": "a5_efter"
+  },
+  {
+   "namn": "en halv sekund efter",
+   "gor": "G.stega(24, 1/60); return { u: +G.spelare.P.horn.u.toFixed(2), last: G.hornlage.H.last };",
+   "bild": "a6_sen"
+  },
+  {
+   "namn": "ut: vänta in smällen",
+   "gor": "const P = G.spelare.P; G.stega(260, 1/60); G.gyroprov(0,0,0); G.stega(30, 1/60); return { halsa: P.halsa, vapen: G.vapen.T.kast };"
+  },
+  {
+   "namn": "höger: jättelångsamt 20",
+   "gor": "return kast({ fart: 20 });"
+  },
+  {
+   "namn": "höger: långsamt 60",
+   "gor": "return kast({ fart: 60 });"
+  },
+  {
+   "namn": "höger: 130",
+   "gor": "return kast({ fart: 130 });"
+  },
+  {
+   "namn": "höger: snabbt 220",
+   "gor": "return kast({ fart: 220 });"
+  },
+  {
+   "namn": "höger: mycket snabbt 500",
+   "gor": "return kast({ fart: 500, till: 40 });"
+  },
+  {
+   "namn": "höger: baksving 30, fart 250",
+   "gor": "return kast({ bak: 30, fart: 250, till: 25 });"
+  },
+  {
+   "namn": "höger: baksving 60, fart 450",
+   "gor": "return kast({ bak: 60, fart: 450, till: 40 });"
+  },
+  {
+   "namn": "framme vid vänster hörn",
+   "gor": "return tillHorn(HORNEN.vanster);"
+  },
+  {
+   "namn": "vänster: långsamt 60",
+   "gor": "return kast({ fart: 60 });"
+  },
+  {
+   "namn": "vänster: snabbt 220",
+   "gor": "return kast({ fart: 220 });"
+  },
+  {
+   "namn": "på knä vid höger hörn",
+   "gor": "return tillHorn(HORNEN.hoger, 'kna');"
+  },
+  {
+   "namn": "på knä: 60",
+   "gor": "return kast({ fart: 60 });"
+  },
+  {
+   "namn": "för liten vridning: inget kast",
+   "gor": "G.gyroprov(0,0,0); G.handling('granat'); G.stega(60, 1/60); G.handling('eld-ner'); await hall([0,0], 100); await vridTelefon([0,0],[3,3],40); await hall([3,3],200); G.handling('eld-upp'); G.stega(2, 1/60); const ut = { granater: G.granater.lista.length, vald: G.vapen.granatVald(), besked: document.getElementById('besked').textContent }; G.handling('granat'); G.stega(40,1/60); return ut;"
+  },
+  {
+   "namn": "utan gyro: släpp",
+   "gor": "G.blick.B.gyro = false; G.blick.B.harFragat = false; G.handling('granat'); G.stega(60, 1/60); G.handling('eld-ner'); G.stega(30, 1/60); return { medTelefon: G.vapen.T.medTelefon, kv: +G.spelare.P.horn.kv.toFixed(2) };",
+   "bild": "b1_utan_gyro"
+  },
+  {
+   "namn": "utan gyro: kastat",
+   "gor": "const h = G.spelare.P.horn; G.handling('eld-upp'); G.stega(20, 1/60); const g = G.granater.lista[0]; if (!g) return 'ingen granat'; G.stega(170, 1/60); return { inat: +(-((g.p.x - h.hx) * h.nx + (g.p.z - h.hz) * h.nz)).toFixed(2), utfran: +(((g.p.x - h.hx) * h.tx + (g.p.z - h.hz) * h.tz)).toFixed(2) };"
+  }
+ ]
+}

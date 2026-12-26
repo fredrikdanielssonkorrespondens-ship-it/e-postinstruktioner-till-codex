@@ -31,6 +31,7 @@ import { skapaHandlingar } from './handling.js';
 import { skapaGlasspel } from './glasspel.js';
 import { skapaIntro, harSettIntro } from './intro.js';
 import { skapaHud } from './hud.js';
+import { skapaHornkast, hornbana } from './hornkast.js';
 import { skapaKastsving } from './kastsving.js';
 import { skapaOversikt } from './oversikt.js';
 import { VAGAR, KANT, TESTBANA, GARD } from './karta.js';
@@ -146,7 +147,7 @@ async function bygg() {
   gomkansla = skapaGomkansla({ P, blick, R, gomstallen: (varld.bana || {}).gomstallen || [], lutning: LUTNING, vid: spelarHandelse,
     skymd: g => GOMKANSLA.sidor.filter(a => { const x = g.x + Math.sin(g.ut + a) * GOMKANSLA.sidorAvstand, z = g.z - Math.cos(g.ut + a) * GOMKANSLA.sidorAvstand; return !varld.K.fritt(x, markhojd(x, z) + 1.5, z, g.x, markhojd(g.x, g.z) + OGA[R.S.stallning], g.z, 'sikt'); }).length });       // antalet skymda riktningar, mätt från platsen, inte från var man råkar sitta inom den       // känslan i gömställena: siktet tar emot mot grenarna
   // hörnläget (js/horn.js): stanna före ett hushörn när man smyger längs väggen, och luta sig ut med telefonen
-  hornlage = skapaHornlage({ P, K: varld.K, R, blick, vid: spelarHandelse, tillaten: () => !(natspel && natspel.ansluten), kropp: st => KROPP[st], siktar: () => vapen.T.sikta && vapen.T.laddar < 0 && vapen.T.kast < 0 && !vapen.T.ner,
+  hornlage = skapaHornlage({ P, K: varld.K, R, blick, vid: spelarHandelse, kastar: hornKastar, kropp: st => KROPP[st], siktar: () => vapen.T.sikta && vapen.T.laddar < 0 && vapen.T.kast < 0 && !vapen.T.ner,
     inne: (x, z) => !!(varld.K.vaning && varld.K.vaning.inne(x, P.y, z)), malfart: st => { const f = farter(st); return Math.hypot(f[Math.min(R.S.vaxel, f.length - 1)], R.S.sida ? sidFart(st, R.S.sidaSnabb) : 0); } });
   fonster = oppnaFonster(varld.K, (skyddsplatser || {}).platser, { placering: (varld.bana || {}).placering, alla: !!BANINFO.oppnaFonster }); soldater.sattFonster(fonster);      // hål i husen där fönstren står öppna: blickar och kulor går igenom, och tyskar kan stå där
   { const fm = await fagelfiler; if (fm && fm.every(Boolean)) faglar = skapaFaglar(THREE, { scen, K: varld.K, modeller: { kraka: fm[0], hona: fm[1], tupp: fm[2] }, bana: BANA, pa: !!I.faglarPa, vid: fagelHandelse });
@@ -288,7 +289,7 @@ function handling(vad, data) {
   switch (vad) {
     case 'eld-ner': if (vapen.granatVald()) return granatHall(); ljud.S.avtryckare(); vapen.T.eldNere = true; return handling('eld');
     case 'eld-upp': vapen.T.eldNere = false; if (vapen.T.hallerIn) granatSlapp(!!data); break;
-    case 'eld-avbrot': vapen.T.eldNere = false; vapen.T.hallerIn = false; sving.avbryt(); break;
+    case 'eld-avbrot': vapen.T.eldNere = false; vapen.T.hallerIn = false; sving.avbryt(); hornSlut(); break;
     case 'eld': if (vapen.skjut(soldater, varld.mal)) { knack(14); if (hornlage) hornlage.sank(); } else if (vapen.T.varfor === 'springer') hud.besked('Sakta ner för att skjuta.', 1.6); else if (vapen.T.varfor === 'tomt' && vapen.T.klamrar <= 0) hud.besked('Slut på ammunition.', 2); else if (vapen.vantarPaSmall()) hud.besked('Vapnet tas upp när granaten har exploderat.', 1.8); break;
     case 'stopp': R.stanna(); break;
     case 'gyro-prova': provaGyro(); break;
@@ -297,7 +298,7 @@ function handling(vad, data) {
     case 'sta': case 'kna': case 'ligg': spelare.stallning(vad); break;
     case 'upp': spelare.upp(); break;
     case 'ner': spelare.ner(); break;
-    case 'granat': if (vapen.granatVald()) { granatAngra(); break; } if (!valjGranat()) break; if (kastTips++ < 3) hud.besked(blick.B.gyro ? 'Håll in granaten. Sving telefonen bakåt, sedan framåt, och släpp.' : 'Håll in granaten och sikta. Släpp för att kasta.', 4.5); break;
+    case 'granat': if (vapen.granatVald()) { granatAngra(); break; } if (!valjGranat()) break; if (iHornet()) { if (hornKastTips++ < 4) hud.besked(hornKastText(), 5); break; } if (kastTips++ < 3) hud.besked(blick.B.gyro ? 'Håll in. Sving telefonen bakåt och framåt, och släpp.' : 'Håll in granaten och sikta. Släpp för att kasta.', 4.5); break;
     case 'granat-ner': if (valjGranat()) granatHall(); break;                 // tangenten G: välj och håll i ett
     case 'granat-upp': if (vapen.T.hallerIn) granatSlapp(false); break;
     case 'andas': { const holl = P.hallerAndan; spelare.hallAndan(!!data); if (data) ljud.S.andas(true); else if (holl) ljud.S.andas(false); break; }
@@ -310,18 +311,29 @@ function handling(vad, data) {
 // ---------- handgranat med telefonen ----------
 // Välj granat: skjutknappen blir en granat och bilden slutar följa telefonen i höjdled. Håll in, sving bakåt och framåt, släpp.
 function valjGranat() { if (vapen.borjaKast()) { vapen.T.medTelefon = blick.B.gyro; return true; } hud.besked(vapen.T.granater <= 0 ? 'Inga granater kvar.' : 'Vänta tills händerna är fria.', 1.6); return false; }
-function granatHall() { if (!vapen.T.hallerIn) ljud.S.granatsprint(); vapen.T.hallerIn = true; vapen.T.medTelefon = blick.B.gyro; if (blick.B.gyro) sving.start(blick.luta, performance.now() / 1000); knack(10); }
-function granatAngra() { vapen.avbrytKast(); sving.avbryt(); kastLas = Math.min(kastLas, 0.01); hud.besked('Vapnet igen.', 1.2); }
+function granatHall() { if (!vapen.T.hallerIn) ljud.S.granatsprint(); vapen.T.hallerIn = true; vapen.T.medTelefon = blick.B.gyro; const h = iHornet(); if (blick.B.gyro && h) { hornSving = true; hornkast.start(); blick.foljVridning(h.sida, (fram, runt, t) => { const k = hornkast.matning(fram, runt, t); if (k) hornKastat(k); }); } else if (blick.B.gyro) sving.start(blick.luta, performance.now() / 1000); knack(10); }
+function granatAngra() { vapen.avbrytKast(); sving.avbryt(); hornSlut(); kastLas = Math.min(kastLas, 0.01); hud.besked('Vapnet igen.', 1.2); }
 function granatSlapp(utanfor) {
   const T = vapen.T; T.hallerIn = false;
   if (!T.medTelefon) { if (utanfor) granatAngra(); else vapen.slappKast(); return; }
+  if (hornSving) { const k = hornkast.slapp(); if (k) hornKastat(k); else { hornSlut(); hud.besked(hornKastText(), 4); } return; }
   const k = sving.slapp(performance.now() / 1000); if (!k.ok) { hud.besked('Sving telefonen bakåt och sedan framåt innan du släpper.', 3); return; }
   T.kastData = k; vapen.slappKast(); knack(25); hud.besked(`Kast: ${Math.round(k.kraft * 100)} % kraft, ${Math.round(k.hojdvinkel)}° ${k.hojdvinkel >= 0 ? 'uppåt' : 'neråt'}`, 2.6);
 }
 blick.vidLutning((v, s) => sving.matning(v, s));
+// I hörnläget kastas granaten med en hand runt hushörnet (js/hornkast.js): håll in, och vrid telefonen så att det övre hörnet går framåt och runt.
+// Kastet går av sig självt när telefonen har kommit förbi 5 grader och bromsar in. Man behöver inte släppa knappen.
+const hornkast = skapaHornkast(), hornUt = {}; let hornSving = false, hornKastTips = 0;
+function iHornet() { const h = spelare && spelare.P.horn; return h && h.aktiv ? h : null; }
+function hornKastText() { const h = iHornet(), at = h && h.sida < 0 ? 'vänstra' : 'högra'; return blick.B.gyro ? `Håll in. Vrid telefonens övre ${at} hörn framåt och runt.` : 'Håll in granaten. Släpp för att kasta runt hörnet.'; }
+function hornSlut() { hornSving = false; hornkast.avbryt(); blick.foljVridning(0); }
+function hornKastat(k) { hornSlut(); const T = vapen.T; if (!vapen.granatVald()) return; T.hallerIn = false; T.kastData = { horn: true, langd: k.langd, fart: k.fart, bak: k.bak }; vapen.slappKast(); knack(25); hud.besked(`Kast runt hörnet: cirka ${Math.round(k.langd)} meter in`, 2.6); }
+function hornKastar() { const T = vapen.T; return T.kast < 0 || T.kastFas > 2 ? 0 : T.hallerIn || T.kastFas === 1 || (T.kastFas === 2 && T.kast < 0.3) ? 2 : T.kastFas === 0 ? 1 : 0; }
 function granatSteg(dt) {        // håll bilden still medan granaten är vald och en kort stund efter kastet
-  const T = vapen.T, vald = vapen.granatVald(); T.arm += ((T.hallerIn && sving.pa ? Math.max(0, Math.min(1, sving.ut / 55)) : vald && T.hallerIn ? 0.6 : 0) - T.arm) * (1 - Math.exp(-dt / 0.05));
-  svingStor = vald ? T.hallerIn && (svingStor || Math.abs(sving.ut) > 18) : svingStor && kastLas > 0;            // under en stor sving står bilden still även i sidled
+  const T = vapen.T, vald = vapen.granatVald(), hn = iHornet(); if (hornSving && !hn) { hornSlut(); if (T.hallerIn) sving.start(blick.luta, performance.now() / 1000); }      // man gick från hörnet medan man höll in: vanligt kast
+  { const A = T.hornArm, mitt = hornSving ? (hornkast.nu[0] + hornkast.nu[1]) / 2 : 0, pa = hn && hornKastar() > 1, m = (tid, mal, nu) => nu + (mal - nu) * (1 - Math.exp(-dt / tid)); if (hn) { A.sida = hn.sida; A.ligg = R.S.stallning === 'ligg'; if (vald || T.kastFas === 1) A.mal = hornbana(hn, P.y, R.S.stallning, 4, hornUt).p; } A.k = m(0.09, pa ? 1 : 0, A.k); A.runt = m(0.05, pa && T.kastFas > 0 ? 1 : hornSving ? Math.max(0, Math.min(1, mitt / 9)) : 0, A.runt); A.bak = hornSving ? Math.max(0, Math.min(1, -mitt / 40)) : 0; }
+  T.arm += ((hornSving ? T.hornArm.bak : T.hallerIn && sving.pa ? Math.max(0, Math.min(1, sving.ut / 55)) : vald && T.hallerIn ? 0.6 : 0) - T.arm) * (1 - Math.exp(-dt / 0.05));
+  svingStor = vald ? T.hallerIn && (svingStor || hornSving || Math.abs(sving.ut) > 18) : svingStor && kastLas > 0;            // under en stor sving står bilden still även i sidled
   if (vald) kastLas = 0.7; else if (kastLas > 0) kastLas -= dt; blick.las(kastLas > 0, svingStor);
 }
 function rorelseHandelse(typ, S) {

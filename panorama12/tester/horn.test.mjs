@@ -122,5 +122,12 @@ const hus = (o = {}) => K => K.laggLada({ x: -5.16, z: -2.5, bx: 4.84, bz: 7.5, 
   hl.sank(); sik = true; steg(400); ok(P.horn.vapenUpp < 0.03, 'med siktet inne stannar vapnet nere', P.horn.vapenUpp); sik = false;
   hl.sank(); steg(20); rull = 12; steg(60); ok(P.horn.vapenUpp > 0.95 && P.horn.nere === 0, 'börjar man luta sig går vapnet upp igen', P.horn.vapenUpp);
   rull = 30; steg(90); ok(hl.sank() === false, 'utlutad går det inte att sänka: då gäller siktet'); }
+// med granaten framme står huvudet kvar bakom hörnet, och blicken vrids mot hörnet medan man kastar
+for (const sida of [1, -1]) { const K = med(sida > 0 ? hus() : K => K.laggLada({ x: 5.16, z: -2.5, bx: 4.84, bz: 7.5, y0: 0, y1: 5, material: 'sten' })), P = { x: sida * 0.1, y: 0, z: 3.2, lever: true }, S = { stallning: 'sta', vaxel: 1, back: false, sida: 0 }, R = { S, stanna() { S.vaxel = 0; } };
+  let rull = 0, kast = 0; const hl = skapaHornlage({ P, K, R, blick: { B: { yaw: Math.PI }, rulle: () => rull }, kastar: () => kast, malfart: () => S.vaxel ? 0.45 : 0 }), dt = 1 / 60, steg = antal => { for (let i = 0; i < antal; i++) { hl.uppdatera(dt); if (S.vaxel) { const q = K.flytta(P.x, P.z, P.x, P.z + 0.45 * dt, 0.32, 0, 1.8); P.x = q.x; P.z = q.z; } } }, vart = sida > 0 ? 'höger' : 'vänster';
+  if (sida > 0 !== (P.x > 0)) throw new Error('fel provplats'); steg(600); if (!P.horn) { P.x = -0.15 * sida; P.z = 3.2; S.vaxel = 1; steg(600); }
+  ok(P.horn && P.horn.sida === sida, 'hörn till ' + vart + ' för kastet', JSON.stringify(P.horn)); kast = 1; rull = 40 * sida; steg(120); ok(P.horn.u === 0, vart + ': med granaten i handen lutar man sig inte ut', P.horn.u); ok(Math.abs(P.horn.gir) < 1e-6, vart + ': blicken är fri tills man håller in knappen', P.horn.gir);
+  kast = 2; steg(90); ok(nara(P.horn.gir * sida, HORN.kastBlick * Math.PI / 180, 0.01), vart + ': blicken vrids mot hörnet medan man kastar', P.horn.gir); kast = 0; steg(120); ok(P.horn.u === 0, vart + ': efter kastet står man kvar tills telefonen har varit tillbaka', P.horn.u); ok(Math.abs(P.horn.gir) < 0.01, vart + ': blicken är tillbaka', P.horn.gir);
+  rull = 2 * sida; steg(5); rull = 40 * sida; steg(120); ok(P.horn.u > 0.98, vart + ': sedan lutar man sig ut som vanligt', P.horn.u); }
 
 console.log(fel ? `HÖRNLÄGET: ${fel} FEL av ${n}` : `HÖRNLÄGET: alla ${n} prov godkända`); process.exit(fel ? 1 : 0);

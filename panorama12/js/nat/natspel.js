@@ -14,6 +14,7 @@ import { TORG } from '../karta.js';
 import { hojd } from '../mark.js';
 import { byggRapport } from './rapport.js';
 import { skapaGruppnat } from './gruppnat.js';
+import { HORNFIGUR } from '../hornfigur.js';
 
 export const NATVERSION = 'provversion 3o';
 // Platser runt byn där man börjar och börjar om. Alla ligger på fri mark, och ingen står i ett hinder (provat i webbläsare).
@@ -100,7 +101,7 @@ export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu
       if (banfel && !val.vard) vid({ typ: 'bytbana', bana: b }); if (!versionsfel && !banfel && K.vaning) fonster(K.vaning.oppnaLista()); return; }
     if (versionsfel || banfel) return;
     if (m.t === 'sk') { const r = punkt(m.r), e = punkt(m.e); if (r && e) vid({ typ: 'motskott', soldat: mot, riktning: r, slut: e, normal: punkt(m.n), material: typeof m.mat === 'string' ? m.mat.slice(0, 16) : '', vapen: IDN[m.v | 0] || IDN[0] }); if (e && G) G.motSkott(e); }
-    else if (m.t === 'gr') { const p = punkt(m.p), v = punkt(m.v); if (p && v && Math.hypot(v[0], v[1], v[2]) < 60 && granater.lista.length < 12) granater.frammande(m.id | 0, p, v, +m.s || 0); }
+    else if (m.t === 'gr') { const p = punkt(m.p), v = punkt(m.v); if (p && v && Math.hypot(v[0], v[1], v[2]) < 60 && granater.lista.length < 12) granater.frammande(m.id | 0, p, v, +m.s || 0, m.h ? HORNFIGUR.granatEfter : 0); }
     else if (m.t === 'fo') { if (Array.isArray(m.l)) for (const q of m.l.slice(0, 40)) if (Array.isArray(q) && typeof q[0] === 'string' && q[0].length < 60) vid({ typ: 'fonster', id: q[0], oppet: q[1] === 1 }); }
     else if (m.t === 'va') { if (G) G.vapenTaget(m.d === 1, m.i | 0); }
     else if (m.t === 'gx') { const p = punkt(m.p); if (p) granater.small(m.id | 0, p); }
@@ -167,7 +168,7 @@ export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu
   // Jag kastade en granat, och den smällde.
   function tagitVapen(s) { const v = G && G.vems(s); if (v && ansluten()) vag.skickaSakert({ t: 'va', d: v[0], i: v[1] }); }      // vapnet försvinner från marken också hos den andra
   function fonster(l) { if (l.length && ansluten()) vag.skickaSakert({ t: 'fo', l }); }              // l = [[id, 1 öppet eller 0 stängt], …]
-  function granatKastad(g, stubin) { if (ansluten()) vag.skickaSakert({ t: 'gr', id: g.id, p: tal3(g.p), v: tal3(g.v), s: stubin }); }
+  function granatKastad(g, stubin) { if (ansluten()) vag.skickaSakert({ t: 'gr', id: g.id, p: tal3(g.p), v: tal3(g.v), s: stubin, ...(g.horn ? { h: 1 } : {}) }); }
   function granatSmall(id, pos) { minTraff = nu(); if (ansluten()) vag.skickaSakert({ t: 'gx', id, p: tal3(pos) }); }
   // Det som står i hörnet: ställningen, eller varför det inte räknas just nu.
   function duelltext() {
