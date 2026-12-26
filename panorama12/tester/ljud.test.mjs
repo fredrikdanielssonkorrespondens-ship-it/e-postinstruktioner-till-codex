@@ -14,7 +14,7 @@ const pa = readdirSync(rot + 'ljud').filter(n => n.endsWith('.mp3')).map(n => n.
 const { LJUDFILER } = await import('../js/ljud.js');
 ok(LJUDFILER.every(n => pa.includes(n)), 'varje ljud i listan finns som fil: saknas ' + LJUDFILER.filter(n => !pa.includes(n)));
 ok(pa.every(n => LJUDFILER.includes(n)), 'ingen ljudfil ligger oanvänd i mappen (den skulle följa med i paketet): ' + pa.filter(n => !LJUDFILER.includes(n)));
-ok(new Set(LJUDFILER).size === LJUDFILER.length && KARTFILER.length === 389, 'inga dubbletter, och kartan har 389 filer: ' + KARTFILER.length);
+ok(new Set(LJUDFILER).size === LJUDFILER.length && KARTFILER.length === 397, 'inga dubbletter, och kartan har 397 filer: ' + KARTFILER.length);
 { const nya = new Set(Object.values(NYA).flatMap(g => g.filer)), forsta = KARTFILER.findIndex(n => nya.has(n)), sl = Object.values(SLINGOR).map(s => KARTFILER.indexOf(s.fil)); ok(nya.size === 178 && forsta === KARTFILER.length - 178 && sl.every(i => i < forsta && i >= forsta - 3), 'det gamla avkodas först, sedan de långa slingorna, och de 178 nya ljuden sist'); }
 for (const [namn, g] of Object.entries(GRUPPER)) ok(g.filer.length > 0 && g.volym > 0 && g.volym <= 3 && (g.ton ?? 0) <= 0.15 && (g.db ?? 0) <= 3 && g.ref > 0, 'rimliga värden i gruppen ' + namn);
 for (const [namn, s] of Object.entries(SLINGOR)) ok(s.fran >= 0 && s.till > s.fran + 10 && s.volym > 0, 'slingan ' + namn + ' har början och slut');

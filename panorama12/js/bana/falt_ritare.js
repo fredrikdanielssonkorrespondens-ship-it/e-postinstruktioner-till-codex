@@ -20,6 +20,20 @@ const KANT = `
    diffuseColor.a *= step( mix( 0.20 + 0.26 * ls, 0.26 + 0.16 * lg, ln ), lk ) * step( 0.02 + 0.98 * lg, smoothstep( 0.32, 0.75, ld ) ) * ( 1.0 + 0.22 * min( lniva, 4.0 ) ); }
  #endif
 `;
+// Fjärrträden är två skivor i kors med samma bild. Med ljus efter var sin riktning blev den ena mörk och den andra ljus, och kronan delades av ett mörkt kryss.
+// Nu ritas bara den ena skivan, och den vrids runt stammen så att den alltid vetter mot kameran. Hälften av träden visar bilden spegelvänd, så att de inte ser lika ut.
+// Rundningen i kronan ligger i normalbilden, och räknas därför alltid från det håll man tittar. Löven på det runda trädet pekar åt alla håll och fångar ljus även mot solen: därför lutas normalen uppåt, mest när solen står framför kameran.
+const PLATT = [`
+ mat4 pM = modelMatrix;
+ #ifdef USE_INSTANCING
+  pM = modelMatrix * instanceMatrix;
+ #endif
+ vec3 pV = cameraPosition - pM[ 3 ].xyz; vec2 pD = vec2( dot( pM[ 0 ].xyz, pV ), dot( pM[ 2 ].xyz, pV ) ); pD /= max( length( pD ), 0.0001 );
+ float pS = fract( sin( dot( pM[ 3 ].xz, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) < 0.5 ? - 1.0 : 1.0, pVisa = step( 0.5, pS * normal.z ); pD *= pS;
+ mat3 pR = mat3( pD.y, 0.0, - pD.x, 0.0, 1.0, 0.0, pD.x, 0.0, pD.y ); objectNormal = pR * objectNormal;
+`, `
+ transformed = pVisa * ( pR * position + ( transformed - position ) );          // det som vinden har flyttat följer med
+`];
 export function mattaLov(m) {
   const forr = m.onBeforeCompile, lov = /N44_lov(2|trad)/.test(m.name) && !/platt/.test(m.name), platt = /platt/.test(m.name);
   m.onBeforeCompile = function (s, r) {
@@ -27,10 +41,11 @@ export function mattaLov(m) {
     if (lov) f = f.replace('#include <alphatest_fragment>', KANT + '#include <alphatest_fragment>')
       // normalerna pekar ut från kronan på båda sidor av kortet: vänd tillbaka det som Three.js vänder på baksidan
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n #ifdef DOUBLE_SIDED\n normal *= faceDirection;\n #ifdef USE_NORMALMAP_TANGENTSPACE\n tbn[2] = normal;\n #endif\n nonPerturbedNormal = normal;\n #endif');
-    // de platta fjärrträden är två skivor i kors: den som ses från kanten göms
-    if (platt) f = f.replace('#include <alphatest_fragment>', '{ vec3 py = normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ); diffuseColor.a *= step( 0.30, abs( dot( py, normalize( vViewPosition ) ) ) ); }\n#include <alphatest_fragment>');
+    // de platta fjärrträden: en enda skiva som vänder sig mot kameran (se PLATT)
+    if (platt) { f = f.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= vec3( 0.97, 1.02, 0.92 );').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n \n#if NUM_DIR_LIGHTS > 0\n normal = normalize( normal + viewMatrix[ 1 ].xyz * mix( 1.3, 0.2, smoothstep( - 0.8, 0.7, directionalLights[ 0 ].direction.z ) ) );\n#endif');
+      s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + PLATT[0]).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + PLATT[1]); }
     s.fragmentShader = f; };
-  m.customProgramCacheKey = () => lov ? 'mattaLov3m' : platt ? 'mattaLov2p' : 'mattaLov1'; return m;
+  m.customProgramCacheKey = () => lov ? 'mattaLov3m' : platt ? 'mattaLov4p' : 'mattaLov1'; return m;
 }
 export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45, marginal = 1.5 }) {
   // bana.skuggmodell = namn som har en gemensam enkel skuggform (rutan med skuggmodell: true) och därför inte kastar skugga själva

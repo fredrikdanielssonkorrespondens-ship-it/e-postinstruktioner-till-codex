@@ -48,6 +48,9 @@ export const GRUPPER = {
   traff_jord: { filer: serie('traff_jord', 3), volym: 0.8, ton: 0.12, db: 3, ref: 36 },
   traff_metall: { filer: serie('traff_metall', 3), volym: 1.5, ton: 0.12, db: 3, ref: 45, eko: 0.2 },
   traff_sack: { filer: serie('traff_sack', 3), volym: 0.7, ton: 0.12, db: 3, ref: 36 },              // sandsäck och kropp
+  // Fönsterglas (ljudchatten omgång 13 och 37, väntar på Fredriks ja)
+  glas_hal: { filer: serie('glas_hal_a', 4), volym: 1.0, ton: 0.08, db: 2, ref: 29 },                // rutan sitter kvar
+  glas_krossad: { filer: serie('glasruta_krossas_a', 4), volym: 1.1, ton: 0.06, db: 1, ref: 41 },    // skärvorna landar 0,2 till 1,5 s efter
   forbi: { filer: serie('kula_forbi', 3), volym: 1.2, ton: 0.12, db: 3, ref: 30 }
 };
 // Medspelarnas rop. Var och en har en egen röst (a, b, c) och byter aldrig. Ett rop i taget: js/grupp.js bestämmer när.
