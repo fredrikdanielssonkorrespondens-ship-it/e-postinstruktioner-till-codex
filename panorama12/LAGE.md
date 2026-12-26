@@ -1,6 +1,6 @@
-# Läget i spelchatten – morgonen 26 december 2026
+# Läget i spelchatten – förmiddagen 26 december 2026
 
-Provversion 3n är ute sedan morgonen 26 december (3g till 3n kom samma dygn). Hörnläget är med i Spela ensam. Nästa jobb är att motspelaren ser det, och kastet med en hand runt hörnet. Här står vad som är klart, vad som är halvklart och vad som väntar.
+Provversion 3o är ute sedan förmiddagen 26 december (3g till 3o kom samma dygn). Hörnläget är med både i Spela ensam och mot en annan spelare, och granaten kastas med en hand runt hörnet. Nu är det Fredriks telefonprov som avgör vad som görs härnäst. Här står vad som är klart, vad som är halvklart och vad som väntar.
 Den som tar vid börjar här, och läser sedan `RAPPORT.md` (det översta avsnittet) och `INSTRUKTION.md`.
 
 ## Klart och utlagt
@@ -9,9 +9,9 @@ Den som tar vid börjar här, och läser sedan `RAPPORT.md` (det översta avsnit
 |---|---|---|
 | Normandie Panorama 12, version 7 | spelets vanliga länk | Orörd. Fredrik har inte provat allt på telefon. |
 | Duell 1 (två spelare) | mappen `duell/` | Orörd. Inte provad på två riktiga telefoner. |
-| **Provversion 3n** (som 3m, plus hörnläget i Spela ensam, skylten "Delvis gömd", stöd på knä för kulsprutan, sex snår på Prickskyttebanan och ett lugnare utseende på startsidan, menyerna, övningen och spelets överkant) | mappen `prov/` | Utlagd på morgonen 26 december (`gh-pages` e2b90a7, från `main` c914970). Provad på den låsta sidan i dator, inte på telefon. Förbindelsens version är 8 sedan 3l: den som har 3k eller äldre måste ladda om sidan. |
+| **Provversion 3o** (som 3n, plus hörnläget mot en annan spelare, granatkast med en hand runt hörnet, motspelarens vapen på en mur och mjukare löv nära ögat) | mappen `prov/` | Utlagd på förmiddagen 26 december (`gh-pages` 3aa4b95, från `main` 01be03a). Provad på den låsta sidan i dator, inte på telefon. Förbindelsens version är 9: den som har 3n eller äldre måste ladda om sidan. |
 
-- Koden till 3n ligger i `main`. Sidan ligger i grenen `gh-pages`, som delas med flygspelet i mappen `flyg/`: hämta alltid grenen precis före en ändring, och ändra bara `panorama12/prov/`.
+- Koden till 3o ligger i `main`. Sidan ligger i grenen `gh-pages`, som delas med flygspelet i mappen `flyg/`: hämta alltid grenen precis före en ändring, och ändra bara `panorama12/prov/`.
 - Länkarna med nyckel har Fredrik fått i spelchatten. Nyckeln ska aldrig ligga i arkivet.
 
 ## Halvklart
@@ -31,7 +31,7 @@ Sedan tidigare finns grenen `vilande-nya-ljud` (kulsprutans ljuddel, lagd åt si
 
 ## Nästa steg, i den här ordningen
 
-1. **Hörnläget, del 2 (provversion 3o).** Del 1 är ute i Spela ensam sedan 3n (`js/horn.js`): stoppet, lutningen med telefonen och skott längs väggen. Kvar: (a) motspelaren ser lutningen, med figurchattens rörelser (`klipp_horn`, version 1, bara i låsta paket) och nytt versionsnummer för förbindelsen, (b) ögats höjd skickas med, så att huvudets träffyta följer med också när vapnet vilar på en mur, (c) kastet med en hand runt hörnet: 5 grader framåt och medsols, 2 meter vid mycket långsam rörelse, 3–4 vid långsam, 5 och längre vid snabbare, och upp till 25 med baksving. Räkningen för figuren (`js/hornfigur.js`) och kastet (`js/hornkast.js`) är skriven och provad för sig, inte inkopplad. Figurchattens version 2 kommer och ska gå att byta in.
+1. **Hörnläget, det som är kvar.** Allt som Fredrik bad om 26 december är byggt och ute sedan 3o: stoppet (`js/horn.js`), motspelarens figur (`js/hornfigur.js` och `js/soldat.js`) och kastet runt hörnet (`js/hornkast.js`). Kvar: figurens egna rörelser på knä, liggande och vid hörn till vänster. Figurchattens version 2 kommer, och ska gå att byta in genom att lägga till klippen i `modeller/klipp_horn_tysk.glb`. Tills dess lutas den vanliga figuren, och hos motspelaren syns ingen hand som kastar där. Sju hörn på Prickskyttebanan och ett på Fältet har en buske som skymmer: fråga miljöchatten.
 2. Fredriks telefonprov går före allt annat: granatkastet med riktig handrörelse, trycket under kikaren, stödet mot mur, gömställena, soldaterna vid fönsterbrädan, huset och tornet på Prickskyttebanan, fönsterknappen, häckarna, knappen för att ta ett vapen, och två telefoner mot varandra med tre soldater var. Ett fel som stör spelet rättas direkt.
 3. Snåren på Prickskyttebanan: 11 av 17 platser ger bara "Delvis gömd". Fråga Fredrik om de ska bli tätare, eller om glesa snår är bra för att se ut.
 4. Bildminnet: 214–235 MB med alla soldater, mot riktmärket 200. Vapenhyllans bilder kan släppas när menyn stängs.
@@ -47,6 +47,7 @@ Sedan tidigare finns grenen `vilande-nya-ljud` (kulsprutans ljuddel, lagd åt si
 - Hur vapenhyllorna ser ut (version 3 med mässingsskylt är ute sedan 3g). Jag har inte sett något godkännande.
 - Prickskyttebanan, spelbildens nya utseende och den korta armen på de tio vapen som inte hade den i 3g: med i provversionen, inte godkända.
 - Knappen för allt speciellt (utseende och plats): med i provversionen, inte godkänd.
+- Kastet runt hörnet, motspelarens figur vid hörnet och löven nära ögat (3o): med i provversionen, inte sedda på telefon eller godkända.
 - Hörnläget, skylten "Delvis gömd", de sex snåren och det nya utseendet på startsidan, menyerna, övningen och hjärtat (3n): med i provversionen, inte godkända. Fredrik har fått bilder på hörnläget och utseendet men inte svarat än.
 - Nya Prickskyttebanan med gömställena, stödet mot mur, kulsprutans benstöd och känslan i gömstället (3m): med i provversionen, inte sedda eller godkända av Fredrik.
 - Kyrktornet, hur dörrar och fönster rör sig, häckarnas nya fot, och soldaternas rörelser vid fönsterbrädan: med i provversionen, inte godkända. Gårdshuset har Fredrik sagt ja till för provversionen ("Ja kör", 26 december).
@@ -105,3 +106,6 @@ Det här går inte att spara i ett öppet arkiv. Försvinner containern behöver
 33. Stoppa bygget om en ersättning inte träffar allt. Byggverktyget bytte ut titelbilden på ett ställe, och den nya stilen använde den på två. Räkna träffarna och avbryt om någon blir kvar, annars syns felet först på den färdiga sidan.
 34. Kontrollera rapportens meningar mot provens utskrifter innan den sparas. Utkastet sa att granatkastet var provat vid två hus, men det var kört vid ett.
 35. En funktion som bara gäller ensam ska provas med en ansluten motspelare också, och igen efter att motspelaren har gått (`tester/prov/hornnat.js`).
+36. Gå tillbaka till samma plats i provet. Hörnet stoppade fint första gången men inte den andra, eftersom spelet mindes att man nyss hade lämnat det. Ett prov som bara går fram en gång hittar inte det.
+37. Hur mycket en ändring i bilden kostar går att mäta också utan grafikkort: rita samma vy flera gånger på det förra bygget och på det nya, turvis, och jämför tiderna. Talen säger inget om telefonen, men skillnaden syns.
+38. När något flyger ur handen: räkna ut handens plats från samma tal som startpunkten för det som flyger. Då kan de inte hamna på var sin sida om hörnet.

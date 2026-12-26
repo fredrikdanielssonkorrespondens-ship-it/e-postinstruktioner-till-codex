@@ -1,7 +1,100 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3n)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3o)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 3o – hörnläget mot en annan spelare, och kastet runt hörnet
+
+Byggt och utlagt på förmiddagen 26 december 2026, bara i mappen `panorama12/prov/`. Kod `main` 01be03a, sidan `gh-pages` 3aa4b95. Samma provlänk och samma nyckel. På sidan ändrades `index.html`, `spel.js` och `paket.bin`. Version 7, Duell 1 och flygspelets mapp är orörda.
+Fredrik skrev 26 december om kastet: "Om handgranat är vald i hörpos så kastas granaten med ena handen runt hörnet genom att hålla inne granatknappen och genom att vrida telefonen så högra hörnet på telefonen pekar både 5 grader framåt och medsols. Här behövs ingen baksving. JätteLångsam rörelse kastas handgrabwten två meter in, långsam 3-4, snabb 5+. Med baksving upp till 25 meter."
+**Förbindelsens version är 9 (var 8).** Den som har 3n eller äldre öppen måste ladda om sidan för att kunna spela mot någon.
+
+### Nytt för spelaren
+
+- **Hörnläget gäller nu också mot en annan spelare.** I 3n var det avstängt så fort en motspelare var ansluten.
+- **Motspelaren ser lutningen.** Figuren står vid hörnet, tittar fram, siktar, skjuter och drar sig tillbaka. Huvudets träffyta följer med: det går att träffa ett huvud som sticker fram, men inte ett som är bakom hörnet.
+- **Granatkast runt hörnet med en hand.** Välj granaten i hörnläget, håll in knappen och vrid telefonen så att det övre högra hörnet går framåt och runt (det vänstra vid ett hörn till vänster). Kastet går av sig självt när vridningen bromsar in. Huvudet står kvar bakom hörnet hela tiden.
+- **Farten bestämmer längden:** jättelångsamt 2 meter in, långsamt 3–4, snabbt 5 och mer. Drar man telefonen bakåt först (baksving) går det upp till 25 meter.
+- **Backar man en bit från hörnet stannar man där igen** nästa gång. Förut krävdes en hel meter, så att man kunde gå rakt ut i det fria.
+- **Motspelaren ser att vapnet ligger på en mur,** och huvudet är på rätt höjd bakom den.
+- **Löven alldeles nära ögat** har mjukare kanter i stället för ett prickigt mönster (samordningschattens ändring).
+
+### FUNGERAR (provat här, i dator, på den låsta sidan)
+
+1. **Hörnläget mellan två fönster, 42 kontroller utan fel** (`tester/prov/hornnat.js`, Prickskyttebanan). Provat stående vid ett hörn till höger och ett till vänster, och på knä vid ett hörn till höger. A stannar själv 35 cm före hörnet med motspelaren ansluten. Bakom hörnet ser B inte huvudet. Vid 30 grader ser B det, på den plats där A:s öga är: 6 cm fel med figurchattens rörelser (stående vid ett hörn till höger) och 10 cm utan.
+2. **Skott åt båda hållen.** När A tittar fram träffar B huvudet. När A har dragit sig tillbaka går ett skott mot samma plats förbi. Med siktet inne vid 40 grader skjuter A längs väggen och träffar B.
+3. **Kastet runt hörnet, mätt från hörnet till där granaten ligger när den smäller:**
+
+   | Telefonens rörelse | Tänkt | Uppmätt |
+   |---|---|---|
+   | jättelångsam (20 grader per sekund) | 2 m | 2,0 m |
+   | långsam (60 och 130) | 3 och 4 m | 2,9 och 4,0 m |
+   | snabb (220) | 5 m | 4,9 m |
+   | mycket snabb (500) | 8 m | 8,0 m |
+   | baksving 30 grader | 12 m | 11,6–12,1 m |
+   | baksving 45 grader | 20 m | 19,9 m |
+   | baksving 60 grader | 25 m | 24,3–24,9 m |
+
+   Samma längder vid ett hörn till vänster (provat med 3, 5, 12 och 25 meter), på knä och liggande (3, 5 och 25 meter: 2,9–3,1, 4,9–5,0 och 24,3–24,9). Mätt på den låsta sidan: 2 till 12 meter stående vid ett hörn till höger, 3 och 5 meter till vänster, 3 meter på knä, och 3, 5 och 25 meter liggande. Resten är mätt på utvecklingssidan, med samma kod. Den som kastar tar ingen skada bakom hörnet.
+4. **För liten vridning ger inget kast** (3 grader provat): granaten är kvar i handen, och en text säger hur man gör.
+5. **Granaten smäller på samma plats i båda fönstren** (0,00 m isär i tre prov av tre).
+6. **Vapnet kommer upp först efter smällen,** 0,7 sekunder senare vid hörnet, och aldrig direkt till sikte. Det vanliga kastet i det fria är oförändrat (12 olika svingar mätta på utvecklingssidan, upp till 25 meter).
+7. **Motspelarens vapen på en mur.** Figurens öga hamnar på spelarens höjd stående bakom murar på 1,15–1,7 meter och på knä bakom 0,8–1,4 meter (mätt på utvecklingssidan).
+8. **Datorsoldaterna och hörnet** (som i 3n): bakom hörnet i 20 sekunder aldrig sedd, utlutad i 40 sekunder 15 skott och 3 träffar.
+9. **Hela provrundan på den låsta sidan: 29 delar utan ett enda fel.** Hörnläget, kastet, Spela ensam, spel för två, tre medspelare var på alla tre banorna, alla 13 vapen, kikaren, stödet mot mur, gömställena, fönstren, huset och att ta vapen från fallna.
+10. **De långa kodproven är gröna:** soldaterna vid fönstren (402), gruppernas uppträdande på alla tre banorna (107), spelet för två med medspelare (77) och gruppstriden på Prickskyttebanan (25).
+11. **De nya löven kostar nästan ingenting.** Samma vy från sex gömställen på Prickskyttebanan ritades med den förra koden och den nya, turvis: 1–2 procent skillnad på fem platser och 5 procent på den sjätte.
+12. **Efter utläggningen:** alla 21 filer på provsidan är likadana som i det provade bygget. Sidan startar, och uppvärmningen går att spela.
+
+Före start hämtas 50,7 MB på Fältet, 45,8 MB i Byn och 48,4 MB på Prickskyttebanan (i 3n: 50,6, 45,8 och 48,3). Ökningen är figurens rörelser vid hörnet. Bildminnet är oförändrat: 214–235 MB.
+
+### Rättat före utläggningen
+
+- **Handen svingade åt fel håll** i första försöket: granaten flög runt hörnet men armen gick åt andra hållet. Nu följer handen telefonen till platsen där granaten börjar.
+- **Liggande täckte ärmen hela bilden** när handen gick fram. Handen släpper nu lägre.
+- **Hörnet stoppade inte andra gången** om man bara hade backat en halv meter. Det syntes när provet gick tillbaka till samma hörn.
+- **Handens rörelse hoppade till vid släppet** i det vanliga kastet. Det felet fanns före 3o.
+- **Två hjälptexter klipptes av** överst på en smal skärm. De är kortare nu.
+
+### FUNGERAR INTE eller är svagt
+
+- **Egna rörelser finns bara för den som står vid ett hörn till höger.** På knä, liggande och vid hörn till vänster lutas den vanliga figuren. Huvudet är på rätt plats, men hos motspelaren syns granaten komma runt hörnet utan att handen kastar. Figurchatten gör fler rörelser.
+- **Liggande vid ett hörn är figurens huvud 11–13 cm högre** än ögat hos den som ligger där.
+- **Utan gyro kan man inte luta sig ut.** Kastet går ändå: håll in och släpp, då landar granaten 4 meter in.
+- **Datorsoldaterna använder inte hörnläget själva,** och de kastar inte runt hörn.
+- **Dörrar och portar, häckar, vallar, sandsäckar och väggar inne i hus räknas inte som hörn.** Bara husens ytterhörn.
+- **Buskar skymmer sikten vid 7 av hörnen på Prickskyttebanan och ett på Fältet** (samordningschattens räkning).
+- **Snåren gömmer sämre än buskarna,** och datorsoldaterna når inte två av gömställena (gom_18a och gom_18b), som i 3n.
+- Allt annat som stod under samma rubrik för 3m, 3l, 3k och 3j gäller fortfarande.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon.** Telefonens vridning är låtsad i provet. Om kastet går när man väntar sig det, om 5 grader är lagom och om "långsamt" och "snabbt" stämmer med handen vet bara den som håller i telefonen.
+- **Två riktiga telefoner mot varandra.** Provet är två fönster på samma dator, med mycket kortare fördröjning än ett mobilnät.
+- Kastet vid hörnen på Fältet och i Byn. Det är provat vid tre stenhus på Prickskyttebanan.
+- Kast runt hörnet med telefonen liggande.
+
+### Väntar på Fredriks ja, med i provversionen
+
+- **Hörnläget, kastet runt hörnet och figurens rörelser vid hörnet** (figurchattens version 1).
+- **Löven nära ögat** (samordningschatten).
+- Allt som stod under samma rubrik för 3n, 3m, 3l, 3k och 3j.
+
+### Inställningar som är nya
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Så mycket måste telefonen vridas, både framåt och runt | 5 grader | `HORNKAST.grans` i `js/hornkast.js` |
+| Kastet går när vridningen har bromsat till | hälften av den högsta farten, eller efter 0,2 s | `HORNKAST.bromsat` och `HORNKAST.senast` |
+| Fart (grader per sekund) och längd (m) | 20: 2, 60: 3, 130: 4, 220: 5, 500: 8 | `HORNKAST.fart` |
+| Baksving räknas från | 10 grader bakåt | `HORNKAST.bak` |
+| Längsta kastet | 25 m | `HORNKAST.langst` |
+| Utan gyro | 4 m | `HORNKAST.utanGyro` |
+| Blicken vrids mot hörnet medan man kastar | 34 grader | `HORN.kastBlick` i `js/horn.js` |
+| Samma hörn stoppar igen när man har backat | 0,3 m (annars 1,0 m) | `HORN.igenBak` och `HORN.igen` |
+| Armens läge i kastet | | `HORNARM` i `js/vapenhander.js` |
+| Granaten syns hos motspelaren när figuren öppnar handen | efter 0,18 s | `HORNFIGUR.granatEfter` i `js/hornfigur.js` |
+
 
 ## Provversion 3n – hörnläget, delvis gömd, sex snår och lugnare utseende
 
