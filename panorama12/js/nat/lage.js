@@ -6,7 +6,7 @@
 // Mottagaren ritar motspelaren en liten stund efter verkligheten (eftersläpningen) och glider mellan två lägen som redan
 // har kommit fram. Då syns varken hack eller hopp när ett meddelande dröjer eller försvinner.
 
-export const PROTOKOLL = 5;                      // höjs när meddelandena ändras, så att två olika versioner inte spelar ihop (4: medspelarna, gruppnat.js. 5: prickskyttebanan och soldaternas räckvidd per bana)
+export const PROTOKOLL = 6;                      // höjs när meddelandena ändras, så att två olika versioner inte spelar ihop (4: medspelarna, gruppnat.js. 6: fönster som öppnas. 5: prickskyttebanan och soldaternas räckvidd per bana)
 export const NATVAL = {
   takt: 20,            // lägen per sekund som skickas
   pingTid: 0.5,        // sekunder mellan mätningarna av fördröjning

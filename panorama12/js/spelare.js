@@ -18,6 +18,7 @@ const KSP_SKAK = { sta: 7.0, kna: 3.5, ligg: 0.6 };               // kulspruta: 
 const LUGN = 0.5;                                                 // allt svaj och all skakning gånger detta: Fredrik ville ha hälften i alla lägen (26 december). Efter en rusning, med hög puls, skakar det mer: se RUSAT
 const RUSAT = { svaj: 4.6, skak: 3.6 };                          // så mycket mer strax efter en rusning, när pulsen är hög (P.trott 1). Går över på nio sekunder
 const SVAJ_KRYPER = 0.42;                                         // svaj medan man kryper (ligger man still är det noll)
+const BRADA = { over: 0.2, hogst: 0.6 };                         // ögat över fönsterbrädan när geväret ligger på den, och hur högt man får resa sig och ändå ha stöd
 const SKAK_STOD = 0.35;                                           // andel av skakningen som är kvar när vapnet vilar mot ett stöd
 
 // plats (frivilligt): { start: { x, z, riktning }, grans: { x0, x1, z0, z1 } } för en annan bana än byn (se banvarld.js).
@@ -62,7 +63,9 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
     } else P.fartNu = 0;
     if (K.vaning) K.vaning.steg(P, dt); else P.y = hojd(P.x, P.z);        // golv, trappor och mjukt fall i hus med våningar (js/vaningshus.js)
     // --- ögonhöjd: mjuk övergång mellan stå, knä och ligg ---
-    const mal = OGA[st], tau = mal < P.oga ? 0.1 : 0.2; P.oga += (mal - P.oga) * (1 - Math.exp(-dt / tau));
+    // Vid ett öppet fönster läggs geväret på fönsterbrädan när man siktar: ögat söker sig till höjden där framstocken vilar. Tittar man brant ner reser man sig lite över kanten.
+    P.brada = null; if (I.stodPa && P.lever && st !== 'ligg' && P.siktar && P.fartNu < 0.6 && K.vaning) { const w = K.vaning.fonsterVid(P.x, P.y, P.z, b.yaw); if (w && w.oppet) { const o = w.fonster.brost - P.y + BRADA.over + Math.max(0, Math.tan(-b.pitch)) * (w.avstand + 0.3); if (o < OGA.sta + 0.05 && o - OGA[st] < 0.35 && o - (w.fonster.brost - P.y) < BRADA.hogst) P.brada = o; } }
+    const mal = P.brada ?? OGA[st], tau = mal < P.oga ? 0.1 : 0.2; P.oga += (mal - P.oga) * (1 - Math.exp(-dt / tau));
     // --- gung i steget / kryptaget ---
     const maxf = farter(st)[farter(st).length - 1] || 1, rel = Math.min(1, P.fartNu / maxf), ph = P.fas * Math.PI * 2;
     let gy = 0, gx = 0, roll = 0;
@@ -79,7 +82,7 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
     if (P.hallerAndan) { P.luft -= dt / Math.max(0.5, I.hallAndanTid); if (P.luft <= 0) { P.luft = 0; P.hallerAndan = false; P.andfadd = 1; vid('andas-ut'); } } else { P.luft = Math.min(1, P.luft + dt / (I.hallAndanTid * 1.4)); P.andfadd = Math.max(0, P.andfadd - dt / 2.5); }
     P.stod = false; P.stodNamn = '';
     if (I.stodPa) {
-      if (st === 'ligg') { P.stod = true; P.stodNamn = 'marken'; }
+      if (st === 'ligg') { P.stod = true; P.stodNamn = 'marken'; } else if (P.brada !== null) { P.stod = Math.abs(P.oga - P.brada) < 0.06; P.stodNamn = 'fönsterbrädan'; }
       else { const oy = P.y + P.oga, tr = K.strale(P.x, oy - 0.3, P.z, sy, 0, -cy, 0.95, 'ga', { mark: false }); if (tr && tr.form && tr.form.y1 > oy - 0.52 && tr.form.y1 < oy - 0.07 && tr.form.kula) { P.stod = true; P.stodNamn = tr.form.namn || 'stöd'; } }
     }
     P.fingerT = Math.max(0, (P.fingerT || 0) - dt);

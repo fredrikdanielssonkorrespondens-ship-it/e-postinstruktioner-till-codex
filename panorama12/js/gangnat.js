@@ -28,18 +28,19 @@ export function stegaVag(s, order, fart, dt, K, hojd) {
   while (kvar > 1e-6 && order.i < order.vag.length) {
     const p = order.vag[order.i], dx = p[0] - s.x, dz = p[1] - s.z, L = Math.hypot(dx, dz); if (L < 0.12) { order.i++; continue; }
     const steg = Math.min(L, kvar), nx = s.x + dx / L * steg, nz = s.z + dz / L * steg, r = order.fri ? { x: nx, z: nz } : K.flytta(s.x, s.z, nx, nz, 0.3, s.y, KROPP), g = Math.hypot(r.x - s.x, r.z - s.z);
-    s.x = r.x; s.z = r.z; if (!order.fri) s.y = hojd(s.x, s.z); s.malR = Math.atan2(dx, -dz); gick += g; kvar -= steg; if (g < steg * 0.5) break;       // stötte i något
+    s.x = r.x; s.z = r.z; if (!order.fri) s.y = hojd(s.x, s.z); else if (p[2] !== undefined) s.golv = s.y += (p[2] - s.y) * steg / L; s.malR = Math.atan2(dx, -dz); gick += g; kvar -= steg; if (g < steg * 0.5) break;       // stötte i något
   }
   s.fart = dt > 0 ? gick / dt : 0; if (order.i >= order.vag.length) return 'framme';
   order.trog = gick < fart * dt * 0.35 ? (order.trog || 0) + dt : 0; return order.trog > 1 ? 'fast' : 'gar';
 }
 
-export function skapaGangnat({ K, hojd, grans, ruta = RUTA }) {
+export function skapaGangnat({ K, hojd, grans, ruta = RUTA, iHus = null }) {
   const x0 = grans.x0, z0 = grans.z0, nx = Math.max(1, Math.round((grans.x1 - grans.x0) / ruta)), nz = Math.max(1, Math.round((grans.z1 - grans.z0) / ruta)), N = nx * nz;
   const H = new Float32Array(N), fri = new Uint8Array(N), lank = new Uint16Array(N), kant = new Uint8Array(N);      // lank: åtta bitar "uträknad" och åtta bitar "går"
   const mx = i => x0 + (i + 0.5) * ruta, mz = j => z0 + (j + 0.5) * ruta, steg = K.STEG_UPP - (ruta < 1 ? 0.045 : 0.005);      // små rutor används där det är trångt och brant: en soldat som går en decimeter bredvid sin väg ska också komma över kanten
   // h: marken där soldaten kommer ifrån, inte där hinderet står. I en backe avgör det om han kan kliva över en sten, precis som i K.flytta.
-  const hindrad = (x, z, h = hojd(x, z)) => !!K.blockerad(x, z, RADIE, h + steg, h + KROPP, 'ga');
+  // iHus(x, z): platser som inte hör till nätet, till exempel inne i hus med våningar (där går soldaterna efter js/husvag.js)
+  const hindrad = (x, z, h = hojd(x, z)) => (iHus !== null && iHus(x, z)) || !!K.blockerad(x, z, RADIE, h + steg, h + KROPP, 'ga');
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const c = j * nx + i, x = mx(i), z = mz(j); H[c] = hojd(x, z); fri[c] = hindrad(x, z, H[c]) ? 0 : 1; }
   const rutaVid = (x, z) => { const i = Math.floor((x - x0) / ruta), j = Math.floor((z - z0) / ruta); return i < 0 || j < 0 || i >= nx || j >= nz ? -1 : j * nx + i; };
   const plats = c => [mx(c % nx), mz((c / nx) | 0)];

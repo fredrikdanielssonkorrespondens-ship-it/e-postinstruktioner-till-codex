@@ -94,5 +94,8 @@ export function skapaGlasspel(THREE, { scen, rutor, ark = null, arkdata = null, 
   function nollstall() { for (let i = 0; i < rutor.length; i++) if (glas.lage(i) !== fran[i]) glas.satt(i, fran[i]); visa(); rensaSkarvor(); }
   function satt(nu) { igang = !!nu; grupp.visible = igang; if (!igang) rensaSkarvor(); }
   function tillstand() { const t = { hel: 0, hal: 0, krossad: 0, skarvor: aktiva, faller: 0 }; for (let i = 0; i < rutor.length; i++) t[glas.lage(i)]++; for (const s of S) if (s.lage === 1) t.faller++; return t; }
-  return { antal: rutor.length, rutor, grupp, kula, linje, explosion, uppdatera, nollstall, satt, tillstand, lage: lageAv, sattRuta: (id, l) => { glas.satt(id, l); visa(); }, get igang() { return igang; }, get skarvor() { return S; } };
+  // Rutor som sitter i en båge som går att öppna följer med den. bagar = V.bagar i js/vaningshus.js, med rutornas id i d.glas.
+  const fast = []; function folj(bagar) { const nr = new Map(rutor.map((r, i) => [String(r.id), i])); for (const q of bagar) for (const id of q.d.glas || []) { const i = nr.get(String(id)); if (i !== undefined) fast.push({ q, i, v: 0, m: [...rutor[i].mitt], r: [...rutor[i].riktning] }); } vridBagar(); }
+  function vridBagar() { for (const f of fast) { const v = f.q.v; if (v === f.v) continue; f.v = v; const c = Math.cos(v), s = Math.sin(v), r = rutor[f.i], x = f.m[0] - f.q.x, z = f.m[2] - f.q.z; r.mitt = [f.q.x + x * c + z * s, f.m[1], f.q.z - x * s + z * c]; r.riktning = [f.r[0] * c + f.r[1] * s, -f.r[0] * s + f.r[1] * c]; glas.ritaOm(f.i); } }
+  return { folj, vridBagar, antal: rutor.length, rutor, grupp, kula, linje, explosion, uppdatera, nollstall, satt, tillstand, lage: lageAv, sattRuta: (id, l) => { glas.satt(id, l); visa(); }, get igang() { return igang; }, get skarvor() { return S; } };
 }

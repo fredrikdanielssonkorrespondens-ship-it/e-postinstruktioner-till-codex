@@ -20,7 +20,7 @@ export const TYSK_GRUPP = [{ roll: 'skytt', vapen: 'mp40', figur: 'tysk_e', chef
 export const GRUPPUPPDRAG = Object.fromEntries(Object.entries(SCENARIER).filter(([, sc]) => sc.grupp));
 const hyp = Math.hypot, lever = s => s.lever && s.synlig !== false;
 
-export function skapaGruppstrid({ soldater, spelare, ledare, nat, K, hojd, start, platser = null, undvik = [], fonster = [], vid = () => {}, slump = Math.random, uppdrag = GRUPPUPPDRAG }) {
+export function skapaGruppstrid({ soldater, spelare, ledare, nat, K, hojd, start, platser = null, undvik = [], fonster = [], hus = null, vid = () => {}, slump = Math.random, uppdrag = GRUPPUPPDRAG }) {
   const P = spelare.P, lag = soldater.lag, pott = skapaPott(1), L = { scenario: null, niva: null, N: null, fas: 'vila', tid: 0, alla: [], egna: [], grupper: [], reserv: [], fallna: 0, skott: 0, omgang: 0, slut: null, antal: 0, mina: null };
   const syns = (x, z) => { const y = hojd(x, z); return hyp(P.x - x, P.z - z) < 14 || [0.4, 1.6].some(h => K.fritt(P.x, P.y + Math.max(0.6, P.oga), P.z, x, y + h, z, 'sikt')); };
 
@@ -42,8 +42,8 @@ export function skapaGruppstrid({ soldater, spelare, ledare, nat, K, hojd, start
     const iHus = plan.flatMap(q => q.w), forst = defs.length; for (const w of iHus) defs.push({ ...(w.glugg ? TYSK_GRUPP[2] : FONSTERSKYTT), x: w.eld.x, z: w.eld.z, golv: w.y, riktning: w.riktning, stallning: 'sta', sida: 1, grupp: 'fonster' });
     lag.L.traff[0] = EGNA.traff; lag.L.inrikt[0] = EGNA.inrikt; lag.L.takt[0] = EGNA.takt; lag.L.motSoldat[1] = EGNA.motDem; lag.L.traff[1] = N.traff * ((sc.skarpa || {})[niva] || 1); lag.L.inrikt[1] = N.inrikt; lag.L.takt[1] = N.takt; lag.L.lugn[0] = 0; lag.L.lugn[1] = 25;      // 25 lugna sekunder i början, om spelaren inte skjuter eller går nära
     L.alla = soldater.stallUpp(defs); L.egna = L.alla.slice(0, 3); L.egna.forEach((s, i) => { s.nr = i; }); for (const s of L.alla) { s.levde = true; s.bort = 0; }
-    L.mina = skapaGrupp({ sida: 0, ledare, nat, K, hojd, platser, undvik, tyst: true, slump, pott, vid }); L.mina.satt(L.egna);
-    for (const d of delar) nyGrupp(d.g, d.gi, L.alla.slice(d.fran, d.fran + d.n)); if (iHus.length) { const l = L.alla.slice(forst), G = skapaFonstergrupp({ alla: fonster, slump, vid }); G.satt(l.map((s, i) => [s, iHus[i]])); L.grupper.push({ G, A: STILLA, g: sc.grupper[0], gi: -1, l }); } L.antal = L.alla.length - 3 + L.reserv.reduce((n, q) => n + q.n, 0); vid('borjar', lage()); return true;
+    L.mina = skapaGrupp({ hus, sida: 0, ledare, nat, K, hojd, platser, undvik, tyst: true, slump, pott, vid }); L.mina.satt(L.egna);
+    for (const d of delar) nyGrupp(d.g, d.gi, L.alla.slice(d.fran, d.fran + d.n)); if (iHus.length) { const l = L.alla.slice(forst), G = skapaFonstergrupp({ alla: fonster, slump, vid, husvag: hus && hus.husvag }); G.satt(l.map((s, i) => [s, iHus[i]])); L.grupper.push({ G, A: STILLA, g: sc.grupper[0], gi: -1, l }); } L.antal = L.alla.length - 3 + L.reserv.reduce((n, q) => n + q.n, 0); vid('borjar', lage()); return true;
   }
   const narmaste = (x, z) => { let b = null; for (const m of lag.egna(0)) { if (!m.lever || m.skyddad) continue; const d = hyp(m.x - x, m.z - z); if (!b || d < b.d) b = { x: m.x, y: m.y + 1.4, z: m.z, d }; } return b; };
   function nyGrupp(g, gi, l) {
@@ -54,7 +54,7 @@ export function skapaGruppstrid({ soldater, spelare, ledare, nat, K, hojd, start
   // vanliga soldater som letar upp spelaren. Bara den som står dold bredvid fönstret kan gå, så ingen försvinner mitt framför ögonen på någon.
   function lamnaHuset(o) {
     const vi = [P, ...L.egna.filter(lever)], ser = (x, z) => vi.some(m => hyp(m.x - x, m.z - z) < 13 || [0.4, 1.6].some(h => K.fritt(m.x, m.y + 1.6, m.z, x, hojd(x, z) + h, z, 'sikt'))), l = [];
-    for (const s of o.G.G.alla) { if (!lever(s) || s.grp.lage !== 'dold') continue; const f = s.grp.plats.glugg ? s.grp.plats : K.former[s.grp.plats.hus], bort = Math.atan2(f.x - P.x, -(f.z - P.z)); let p = null;
+    for (const s of o.G.G.alla) { if (!lever(s) || s.grp.lage !== 'dold') continue; const f = s.grp.plats.glugg || typeof s.grp.plats.hus === 'string' ? s.grp.plats : K.former[s.grp.plats.hus], bort = Math.atan2(f.x - P.x, -(f.z - P.z)); let p = null;
       for (const r of [7, 8.5, 10, 12]) { for (const v of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]) { const q = nat.narmast(f.x + Math.sin(bort + v) * r, f.z - Math.cos(bort + v) * r, 1.5); if (q && !ser(q[0], q[1]) && !L.alla.some(k => k !== s && lever(k) && hyp(k.x - q[0], k.z - q[1]) < 1.5)) { p = q; break; } } if (p) break; } if (p) l.push([s, p]); }
     for (const [s, p] of l) { const halsa = s.halsa; o.G.slapp(s); soldater.nyttLiv(s, { x: p[0], z: p[1], riktning: Math.atan2(P.x - p[0], -(P.z - p[1])) }); s.halsa = halsa; nyGrupp({ ...o.g, lage: 'anfall', sida: slump() < 0.5 ? 1 : -1 }, -1, [s]); }
     return l.length > 0;

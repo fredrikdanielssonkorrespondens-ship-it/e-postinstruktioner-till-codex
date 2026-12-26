@@ -41,6 +41,9 @@ export const SOLDATVAPEN = {
 // Så ser motspelarens vapen ut i hens händer. Namnen till vänster är spelarens vapen (js/vapenlista.js): spelarens karbin har kikarsikte, soldaternas har det inte.
 export const FIGURVAPEN = { kar98k: 'kar98kz', garandjarn: 'garand' };
 export const figurvapen = id => FIGURVAPEN[id] || id;
+// Och tvärtom: vilket av spelarens vapen får man när man plockar upp soldatens? null = det finns inte för spelaren.
+export const SPELARVAPEN = { kar98kz: 'kar98k', garand: 'garandjarn', ksp: 'mg42', gevar: 'kar98k' };
+export const spelarvapen = (namn, finns) => { const id = SPELARVAPEN[namn] || namn; return finns[id] ? id : null; };
 // Kulsprutan s sköt nyss ett skott: när kommer nästa? Samma räkning i spelet (js/soldat.js) och i proven (tester/stridsim.mjs).
 // Ger true när skuren är slut. s.skurVila blir true när den långa vilan börjar, så att han kan ta skydd under tiden (js/grupp.js).
 export function skurtakt(s, k, slump = Math.random) {

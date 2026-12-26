@@ -29,6 +29,7 @@ export function oppnaFonster(K, platser, { placering = [], alla = false, val = F
   for (const p of platser || []) {
     if (p.typ === 'glugg' && p.eld && p.y !== undefined) { ut.push({ id: p.id, x: p.x, z: p.z, y: p.y, riktning: p.riktning, eld: p.eld, hus: p.hus || p.id, nx: Math.sin(p.riktning), nz: -Math.cos(p.riktning), hal: null, glugg: true }); continue; }
     if (p.typ !== 'fonster' || !p.eld || p.y === undefined) continue; const nx = Math.sin(p.riktning), nz = -Math.cos(p.riktning);
+    if (K.vaning && p.hus && K.vaning.hus.some(h => h.id === p.hus)) { ut.push({ id: p.id, x: p.x, z: p.z, y: p.y, riktning: p.riktning, eld: p.eld, hus: p.hus, nx, nz, hal: null }); continue; }      // ett hus man kan gå in i: fönstret är redan ett riktigt hål
     const inne = (f, x, z) => { const dx = x - f.x, dz = z - f.z; return Math.abs(dx * f.c - dz * f.s) < f.bx && Math.abs(dx * f.s + dz * f.c) < f.bz; }, f = K.former.find(q => q.typ === 'lada' && q.kula && q.y0 < p.y + 0.5 && q.y1 > p.y + 1.5 && inne(q, p.eld.x, p.eld.z)); if (!f) continue;
     if (!alla && !/_oppen/.test(f.namn || '') && !placering.some(q => /_oppen/.test(q.modell || '') && hyp(q.x - f.x, q.z - f.z) < 3)) continue;
     let d = 0; while (d < 2.5 && inne(f, p.eld.x + nx * d, p.eld.z + nz * d)) d += 0.02; const hal = { x: p.eld.x + nx * d, z: p.eld.z + nz * d, y0: p.y + val.under, y1: p.y + val.over, halv: val.halv, nx, nz };
@@ -52,9 +53,10 @@ export function valjFonster(alla, antal, { K, hojd, nat, fran, till, nara = [], 
 export const valjGluggar = (alla, antal, slump = Math.random) => alla.filter(w => w.glugg).map(w => [slump(), w]).sort((a, b) => a[0] - b[0]).slice(0, antal).map(q => q[1]);
 
 // En grupp fönsterskyttar. Har samma yta som grupperna i js/grupp.js, så att js/gruppstrid.js kan behandla dem lika.
-export function skapaFonstergrupp({ alla: fonster, slump = Math.random, vid = () => {}, val = FONSTERVAL }) {
+export function skapaFonstergrupp({ alla: fonster, slump = Math.random, vid = () => {}, val = FONSTERVAL, husvag = null }) {
   const V = w => w.glugg ? val.glugg : val;
   const G = { alla: [], strid: false, hot: null, tid: 0, ropT: 0 }, tagna = new Set(), ut = w => ({ x: w.eld.x + w.nx * 40, z: w.eld.z + w.nz * 40 });
+  const tag = (s, w) => { const l = G.alla; satt([[s, w]]); G.alla = [...l, s]; };                            // en till, som har gått dit själv
   function satt(par) {
     G.alla = par.map(p => p[0]); for (const [s, w] of par) { tagna.add(w.id); Object.assign(s, { golv: w.y, x: w.eld.x, z: w.eld.z, y: w.y, riktning: w.riktning, stallning: 'sta', eldForbud: false, order: null, framme: false });
       s.grp = { lage: 'uppe', plats: w, t: mellan(val.vakt, slump()), sett: s.beskjuten || 0, ganger: 1, tryckt: 0, laddar: 0, skottSedan: s.skott || 0, skott0: s.skott || 0, skymd0: s.skymd || 0, kvar: Math.round(mellan(V(w).skott, slump())), sag: false, utan: 0 }; }
@@ -65,7 +67,7 @@ export function skapaFonstergrupp({ alla: fonster, slump = Math.random, vid = ()
   function byt(s) {
     const a = s.grp, w = a.plats, h = G.hot; a.ganger = 0; a.utan = 0; let b = null, bp = -1e9;
     for (const q of fonster) { if (q === w || w.glugg || q.glugg || q.hus !== w.hus || Math.abs(q.y - w.y) > 0.6 || tagna.has(q.id)) continue; const d = h ? hyp(h.x - q.x, h.z - q.z) || 1 : 1, po = (h ? ((h.x - q.x) * q.nx + (h.z - q.z) * q.nz) / d * 2 : 0) + slump(); if (po > bp) { bp = po; b = q; } }
-    if (!b || (h && bp < 0)) return false; tagna.delete(w.id); tagna.add(b.id); a.plats = b; a.lage = 'byter'; ga(s, b.x, b.z, 'ga', 2.2); return true;
+    if (!b || (h && bp < 0)) return false; tagna.delete(w.id); tagna.add(b.id); a.plats = b; a.lage = 'byter'; ga(s, b.x, b.z, 'ga', 2.2); const v = husvag && husvag.vag(w.hus, s, { x: b.x, z: b.z, y: b.y }); if (v) s.order.vag = v; return true;
   }
   function valjMal(s) { let b = null, bp = -1e9; for (const m of s.synliga || []) { if (!m.lever || m.skyddad) continue; const d = hyp(m.x - s.x, m.z - s.z); if (d > val.langst) continue; const p = -d * 0.03 + (m === s.mal ? 0.7 : 0) + (m.stallning === 'sta' ? 0.5 : 0) - (G.alla.some(o => o !== s && lever(o) && o.mal === m) ? 0.5 : 0); if (p > bp) { bp = p; b = m; } } return b; }
   function styr(s, dt) {
@@ -92,7 +94,7 @@ export function skapaFonstergrupp({ alla: fonster, slump = Math.random, vid = ()
   function granat(p) { for (const s of G.alla) if (lever(s) && hyp(s.x - p.x, s.z - p.z) < 6) { s.grp.tryckt = 4; if (s.grp.lage === 'uppe' || s.grp.lage === 'fram') undan(s); } }
   // Han lämnar huset (js/gruppstrid.js har hittat en plats åt honom ute).
   function slapp(s) { tagna.delete(s.grp.plats.id); G.alla = G.alla.filter(o => o !== s); s.framme = s.fast = s.laddar = false; s.order = s.titta = s.mal = null; }
-  return { satt, uppdatera, larm, granat, slapp, fallen() {}, ater() {}, get G() { return G; } };
+  return { satt, tag, uppdatera, larm, granat, slapp, fallen() {}, ater() {}, get G() { return G; } };
 }
 // Fönsterskyttarna går ingenstans, så de har en ledare som bara finns till namnet.
 export const STILLA = { x: 0, y: 0, z: 0, uppdatera() {}, bytLage() {}, satt() {}, tryckPa() {} };

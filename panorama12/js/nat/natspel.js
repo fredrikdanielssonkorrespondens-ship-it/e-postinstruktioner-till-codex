@@ -97,10 +97,11 @@ export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu
     if (m.t === 'hej') { versionsfel = m.v === PROTOKOLL ? '' : 'ni har olika versioner. Ladda om sidan på båda telefonerna.';
       const b = typeof m.b === 'string' && /^[a-z0-9_]{1,20}$/.test(m.b) ? m.b : 'by'; banfel = versionsfel || b === bana ? '' : b;
       motHarGrupp = m.g === 1; sattGrupp(motHarGrupp && (val.grupp || !val.vard));         // båda måste ha medspelare, och värden bestämmer
-      if (banfel && !val.vard) vid({ typ: 'bytbana', bana: b }); return; }
+      if (banfel && !val.vard) vid({ typ: 'bytbana', bana: b }); if (!versionsfel && !banfel && K.vaning) fonster(K.vaning.oppnaLista()); return; }
     if (versionsfel || banfel) return;
     if (m.t === 'sk') { const r = punkt(m.r), e = punkt(m.e); if (r && e) vid({ typ: 'motskott', soldat: mot, riktning: r, slut: e, normal: punkt(m.n), material: typeof m.mat === 'string' ? m.mat.slice(0, 16) : '', vapen: IDN[m.v | 0] || IDN[0] }); if (e && G) G.motSkott(e); }
     else if (m.t === 'gr') { const p = punkt(m.p), v = punkt(m.v); if (p && v && Math.hypot(v[0], v[1], v[2]) < 60 && granater.lista.length < 12) granater.frammande(m.id | 0, p, v, +m.s || 0); }
+    else if (m.t === 'fo') { if (Array.isArray(m.l)) for (const q of m.l.slice(0, 40)) if (Array.isArray(q) && typeof q[0] === 'string' && q[0].length < 60) vid({ typ: 'fonster', id: q[0], oppet: q[1] === 1 }); }
     else if (m.t === 'gx') { const p = punkt(m.p); if (p) granater.small(m.id | 0, p); }
     else if (!G || !G.besked(m)) D.tagEmot(m);
   };
@@ -161,6 +162,7 @@ export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu
     if (G) { const del = G.mittSkott(d, n => (TRAFFYTOR[n] || TRAFFYTOR.kropp).skada * (vapen.D.skada || 1)); if (del) vid({ typ: 'traff', del }); }
   }
   // Jag kastade en granat, och den smällde.
+  function fonster(l) { if (l.length && ansluten()) vag.skickaSakert({ t: 'fo', l }); }              // l = [[id, 1 öppet eller 0 stängt], …]
   function granatKastad(g, stubin) { if (ansluten()) vag.skickaSakert({ t: 'gr', id: g.id, p: tal3(g.p), v: tal3(g.v), s: stubin }); }
   function granatSmall(id, pos) { minTraff = nu(); if (ansluten()) vag.skickaSakert({ t: 'gx', id, p: tal3(pos) }); }
   // Det som står i hörnet: ställningen, eller varför det inte räknas just nu.
@@ -171,5 +173,5 @@ export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu
   // Värden slår av eller på medspelarna. Den andra telefonen gör likadant när hälsningen kommer fram.
   function medspelare(ja) { val.grupp = !!ja; minne.spara(MEDMINNE, ja ? '1' : '0'); sattGrupp(val.grupp && motHarGrupp); if (vag.lage.lage === 'ansluten') hej(); }
   vag.starta();
-  return { medspelare, grupp: G, egna: () => G && G.pa ? G.egna : null, kamrater: () => G ? G.kamrater() : null, egetSkott(d) { if (G) G.egetSkott(d.s, d.m, d.r, d.langd, d.tr); }, granat(p, kvar) { if (G) G.granat(p, kvar); }, uppdatera, skott, granatKastad, granatSmall, duelltext, hjalp, felrapport, forsokIgen, nyMatch: () => D.nyMatch(), duell: D, vag, soldat: mot, get rad() { return rad; }, get kort() { return kort; }, get ansluten() { return ansluten(); }, get motspelare() { return mott; }, matt: () => N.matt(nu()), lank: () => natlank(val, undefined, true, bana), bana, get banfel() { return banfel; }, stang() { if (G) G.satt(false); soldater.styr(mot, null); soldater.slappStyrd(mot); if (G) G.deras.forEach(soldater.slappStyrd); P.skyddad = P.duell = false; vag.stang(); } };
+  return { medspelare, grupp: G, egna: () => G && G.pa ? G.egna : null, kamrater: () => G ? G.kamrater() : null, egetSkott(d) { if (G) G.egetSkott(d.s, d.m, d.r, d.langd, d.tr); }, granat(p, kvar) { if (G) G.granat(p, kvar); }, uppdatera, skott, fonster, granatKastad, granatSmall, duelltext, hjalp, felrapport, forsokIgen, nyMatch: () => D.nyMatch(), duell: D, vag, soldat: mot, get rad() { return rad; }, get kort() { return kort; }, get ansluten() { return ansluten(); }, get motspelare() { return mott; }, matt: () => N.matt(nu()), lank: () => natlank(val, undefined, true, bana), bana, get banfel() { return banfel; }, stang() { if (G) G.satt(false); soldater.styr(mot, null); soldater.slappStyrd(mot); if (G) G.deras.forEach(soldater.slappStyrd); P.skyddad = P.duell = false; vag.stang(); } };
 }

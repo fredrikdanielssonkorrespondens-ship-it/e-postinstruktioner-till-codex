@@ -2,7 +2,7 @@
 // Kroppen rörs av färdiga klipp (se klippkarta.js). Armarna räknas ut i stället: geväret ställs dit soldaten bär eller
 // siktar, och sedan läggs båda händerna på geväret (tvåledad IK). Därför sitter greppet i alla ställningar.
 import { I } from './installningar.js';
-import { hojd, normal as marknormal, vattendjup, vadfart, LIGGDJUP } from './mark.js';
+import { hojd as mark, normal as marknormal, vattendjup, vadfart, LIGGDJUP } from './mark.js';
 import { FIENDER } from './karta.js';
 import { KLIPP, KLIPPFART, FRYS, BEN, GEVAR98, KIND, TRAFFYTOR, EN_GANG, DYK, FALLPLATS, FALLJUD, FALLSTART } from './klippkarta.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
@@ -28,6 +28,7 @@ const FOTHOJD = 0.026;                                     // fotledens höjd ö
 // gltf = de tyska soldaterna.  amerikaner = filen med usa_a_lod0 och uppåt.  soldatvapen = modeller/soldatvapen.glb (js/soldatvapen.js).
 // De två sista får saknas: då bär alla tyska uniformer och de vapen som finns.
 export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta = null, amerikaner = null, soldatvapen = null, extraKlipp = null, fx, ljud, vid = () => {}, fiender = true }) {
+  const hojd = K.vaning ? K.vaning.bottenhojd : mark;                    // vid och i ett hus med golv: stegen och golvet, inte marken under
   const V = THREE.Vector3, Q = THREE.Quaternion, M4 = THREE.Matrix4, P = spelare.P, UPP = new V(0, 1, 0), XAX = new V(1, 0, 0), ZAX = new V(0, 0, 1);
   const a = new V(), b = new V(), c = new V(), d = new V(), e = new V(), f = new V(), n = new V(), p0 = new V(), p1 = new V(), pB = new V(), pS = new V(), skala = new V(), axel = new V();
   const q1 = new Q(), q2 = new Q(), q3 = new Q(), q4 = new Q(), qB = new Q(), qS = new Q(), qKropp = new Q(), qKant = new Q().setFromAxisAngle(ZAX, -0.07), m1 = new M4(), m2 = new M4(), RS = { t: 0, d: 0 };
@@ -63,6 +64,8 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     if (VM.kar98k) VM.gevar = VM.kar98k; if (VM.mg42) VM.ksp = VM.mg42;          // också de andra soldaterna får de nya
   }
   const vapenAv = def => VM[def.vapen] || (def.ksp || (SOLDATVAPEN[def.vapen] || {}).ksp ? VM.ksp : null) || VM.gevar;
+  // Vapnet som ligger närmast på marken eller golvet, från en som har fallit och som ingen redan har tagit.
+  function vapenVid(x, y, z, r = 1.3) { let b = null, bd = r; for (const s of lista) { if (s.lever || s.vapenTaget || s.dodT < 0.7 || !s.vap || !s.gevar.visible) continue; const g = s.gevar.position, d = Math.min(Math.hypot(g.x - x, g.z - z), Math.hypot(s.x - x, s.z - z)); if (d < bd && Math.abs(g.y - y) < 0.9) { bd = d; b = s; } } return b && { soldat: b, vapen: b.vap.namn }; }
   function bytVapen(s, vap) { s.kpist = !!vap.kpist; if (s.vap === vap) return; s.vap = vap; s.vapNiva = 0; s.gevar.geometry = vap.geo[0]; s.gevar.material = vap.mat; }
 
   // ---------- soldaterna: varianter i tre nivåer. Alla i en familj (tysk, usa) delar skelett, klipp och de tre bilderna (färg, yta, normal) ----------
@@ -449,6 +452,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   // Jag träffade motspelaren, och träffen räknades: hen rycker till.
   function styrdTraff(s) { if (s.lever) rycka(s); }
   function styrdSteg(s, dt) {
+    s.golv = s.y - hojd(s.x, s.z) > 0.15 ? s.y : undefined;            // i ett hus: kroppen lutas efter golvet, inte efter marken under
     const fart = s.fart || 0, ror = fart > 0.12; s.rorSig = ror; s.krypFas += fart * dt / 0.3;
     const bas = s.stallning === 'sta' ? (fart > 2.4 && s.F.klipp.spring && !s.backar ? s.medspelare && s.F.klipp.springLag ? 'springLag' : 'spring' : ror ? 'ga' : 'sta') : s.stallning === 'kna' ? (ror && s.F.klipp.knaGa ? 'knaGa' : s.kurar && s.F.klipp.kura ? 'kura' : 'kna') : ror && s.F.klipp.kryp ? 'kryp' : 'ligg';
     // stegen följer farten, och klippet spelas baklänges när motspelaren backar
@@ -632,6 +636,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     for (let k = 0; k < lista.length; k++) {
       const s = lista[k], aktiv = s.omrade === P.omrade && s.synlig !== false, syns = aktiv && !(s.skyddad && s.lever && Math.floor(t * 5) % 2 === 1);      // en skyddad motspelare blinkar
       if (s.rot.visible !== syns) { s.rot.visible = syns; s.gevar.visible = syns; if (!syns) { s.linjer.visible = false; flackar.dolj(k); } }
+      if (s.vapenTaget) { if (s.lever) s.vapenTaget = false; s.gevar.visible = syns && s.lever; }
       if (!aktiv) continue;
       if (s.klar) { if (s.passiv && (s.dodT += dt) > 6) aterstall(s); continue; }
       // långt borta och ovetande: räkna bara var tredje bildruta
@@ -670,5 +675,5 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   if (fiender) FIENDER.forEach((def, i) => lista.push(skapa(def, i, 'a', false)));
   DOCKOR.forEach((def, i) => lista.push(skapa({ ...def, riktning: Math.PI, uppgift: 'vakt' }, FIENDER.length + i, 't', true)));
   uppdatera(0.001, 0);
-  return { lugna, lista, uppdatera, valjNivaer, flackar, provgrepp: { G98: GEVAR98, POL, KIND, om() { byggGrepp(); for (const s of lista) knytHander(s.F, s.B); } }, strale, traffad, explosion, hordSkott, kvar, nollstall, larma, fall, skapaStyrd, slappStyrd, styr, styrdSkott, styrdTraff, stallUpp, sattSvarighet, forbi, lag, jag, nyttLiv, FAM, VM };
+  return { vapenVid, lugna, lista, uppdatera, valjNivaer, flackar, provgrepp: { G98: GEVAR98, POL, KIND, om() { byggGrepp(); for (const s of lista) knytHander(s.F, s.B); } }, strale, traffad, explosion, hordSkott, kvar, nollstall, larma, fall, skapaStyrd, slappStyrd, styr, styrdSkott, styrdTraff, stallUpp, sattSvarighet, forbi, lag, jag, nyttLiv, FAM, VM };
 }

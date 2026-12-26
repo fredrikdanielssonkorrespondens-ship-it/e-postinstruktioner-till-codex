@@ -25,6 +25,7 @@ export function skapaHud(o) {
   tryck('eld', () => vid('eld-ner'), (e, avbrot) => vid(e.type === 'pointercancel' ? 'eld-avbrot' : 'eld-upp', avbrot)); tryck('sikta', () => vid('sikta')); tryck('ladda', () => vid('ladda')); for (const st of ['sta', 'kna', 'ligg']) tryck(st, () => vid(st)); tryck('stopp', () => vid('stopp'));
   tryck('granat', () => vid('granat')); tryck('andas', () => vid('andas', true), () => vid('andas', false));
   tryck('menyknapp', () => {}, (e, avbrot) => { if (!avbrot) vid('meny'); }); tryck('karta', () => vid('karta')); tryck('ammo', () => {}, (e, avbrot) => { if (!avbrot) vid('ladda'); });
+  tryck('gor', () => {}, (e, avbrot) => { if (!avbrot) vid('gor'); });
   tryck('vapenknapp', () => {}, (e, avbrot) => { if (!avbrot) vid('vapenval'); });
   // ---- zoomratten: dra uppåt = zooma in, neråt = zooma ut ----
   { const el = $('rattZoom'); let d = null;
@@ -108,6 +109,8 @@ export function skapaHud(o) {
   const delar = { huvud: $('menyHuvud'), inst: $('menyInst'), hjalp: $('menyHjalp'), gyro: $('menyGyro'), vapen: $('menyVapen'), nat: $('menyNat') };
   // Vapenmenyn (vapenmeny.js). Bilderna ligger i det låsta paketet, så menyn byggs först när laddaren finns: hud.bilder(laddare.adress).
   let vapenmeny = null, valt = I.vapen;
+  // Knappen för allt speciellt (js/handling.js): h = { text, bild } eller null
+  let gorNu = ''; function handling(h) { const n = h ? h.text : ''; if (n === gorNu) return; gorNu = n; const k = $('gor'); k.hidden = !h; if (h) { k.dataset.bild = h.bild || 'hand'; k.classList.toggle('lugn', !!h.svag); k.setAttribute('aria-label', h.text); $('gorText').textContent = h.text; } }
   function valtVapen(id) { valt = id; if (!vapenmeny || !FAKTA[id]) return; vapenmeny.vald(id); $('vapenknapp').innerHTML = vapenmeny.mask(id) + `<small>${FAKTA[id].kort}</small>`; $('sikta').classList.toggle('oppet', !FAKTA[id].zoom); }
   // Texten på menyns knapp medan ett vapen hämtas, eller när det inte gick (se valjVapen i huvud.js).
   function vapenStatus(id, text) { if (vapenmeny) vapenmeny.status(id, text); }
@@ -142,5 +145,5 @@ export function skapaHud(o) {
   function visaKanter() { hud.classList.remove('kantvisa'); void hud.offsetWidth; hud.classList.add('kantvisa'); }
   function visa(pa) { hud.hidden = !pa; }
   function fel(text) { const f = $('fel'); f.textContent = text; f.hidden = false; }
-  return { visa, besked, valtVapen, vapenStatus, bilder, uppdatera, kamrater, kamratmarken, ratt, helsikte, malTraff, skada, blixt, oppnaMeny, stangMeny, fel, gyro, visaKanter, get menyOppen() { return !meny.hidden; }, get gyroOppen() { return !meny.hidden && !delar.gyro.hidden; }, get natOppen() { return !meny.hidden && !delar.nat.hidden; }, get vapenOppen() { return !meny.hidden && !delar.vapen.hidden; }, rensaKikare() { kikTraffar.clear(); kik.hidden = true; } };
+  return { visa, besked, handling, valtVapen, vapenStatus, bilder, uppdatera, kamrater, kamratmarken, ratt, helsikte, malTraff, skada, blixt, oppnaMeny, stangMeny, fel, gyro, visaKanter, get menyOppen() { return !meny.hidden; }, get gyroOppen() { return !meny.hidden && !delar.gyro.hidden; }, get natOppen() { return !meny.hidden && !delar.nat.hidden; }, get vapenOppen() { return !meny.hidden && !delar.vapen.hidden; }, rensaKikare() { kikTraffar.clear(); kik.hidden = true; } };
 }

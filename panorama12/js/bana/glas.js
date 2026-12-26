@@ -28,7 +28,7 @@ export function skapaGlas(THREE, rutor, { ark = null, arkdata = null, farg = 0xa
   function rita(i) { const r = rutor[i], s = lage[i] && i % 2 ? -1 : 1, h = lage[i] && i % 4 > 1 ? -1 : 1; Z.set(r.riktning[0], 0, r.riktning[1]).normalize(); X.crossVectors(Y, Z); M.makeBasis(X.multiplyScalar(r.bredd * s), new THREE.Vector3(0, r.hojd * h, 0), Z); M.setPosition(r.mitt[0], r.mitt[1], r.mitt[2]); slag.forEach((o, k) => { o.setMatrixAt(i, k === lage[i] ? M : NOLL); o.instanceMatrix.needsUpdate = true; }); }
   rutor.forEach((r, i) => { lage[i] = Math.max(0, NAMN.indexOf(r.lage)); rita(i); });
   return {
-    grupp, antal: n, lage: i => NAMN[lage[i]], satt(i, l) { lage[i] = NAMN.indexOf(l); rita(i); },
+    grupp, antal: n, lage: i => NAMN[lage[i]], satt(i, l) { lage[i] = NAMN.indexOf(l); rita(i); }, ritaOm: rita,                     // ritaOm: rutan har flyttats (ett fönster som öppnas)
     skjut(i, narahall = false) { lage[i] = narahall || lage[i] ? 2 : 1; rita(i); return NAMN[lage[i]]; },
     traff(x, y, z, dx, dy, dz, langd) {
       let bast = null;
