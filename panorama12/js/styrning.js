@@ -37,6 +37,8 @@ export function skapaRorelse(vidHandelse = () => {}) {
   // sidsteg: summan av fingrarna i kantzonerna och tangenterna. Ett finger på var kant tar ut varandra.
   function raknaSida() { let k = 0, snabb = false; for (const f of fingrar.values()) if (f.typ === 'kant') { k += f.kant; snabb = snabb || f.snabb; } S.sidaSnabb = snabb; const r = Math.sign(Math.sign(k) + yttre); if (r !== S.sida) { S.sida = r; sag(r ? 'sidled' : 'sidled-slut'); } }
   function sida(r) { yttre = Math.sign(r) || 0; raknaSida(); }
+  // Hörnläget (js/horn.js) stannar soldaten fast fingret ligger kvar i kantzonen: fingret räknas som släppt tills det lyfts och sätts ner igen.
+  function slappSida() { for (const f of fingrar.values()) if (f.typ === 'kant') f.typ = 'slut'; yttre = 0; raknaSida(); }
   // fingrar
   // kant: -1 eller 1 när fingret sätts ner i en kantzon (se kantzon ovan). Då är fingret ett sidstegsfinger tills det lyfts.
   function ner(id, x, y, t, kant = 0) { kant = Math.sign(kant) || 0; fingrar.set(id, { x0: x, y0: y, t0: t, typ: kant ? 'kant' : null, kant, snabb: !!kant && kantTryck.kant === kant && t - kantTryck.t <= I.dubbelTid }); if (kant) raknaSida(); }
@@ -70,5 +72,5 @@ export function skapaRorelse(vidHandelse = () => {}) {
     return S;
   }
   const namn = () => S.back ? 'Backar' : VAXELNAMN[S.stallning][Math.min(S.vaxel, VAXELNAMN[S.stallning].length - 1)];
-  return { S, framat, sakta, stanna, bakat, sida, ner, flytt, upp, avbryt, tick, sattStallning, uppdatera, namn, get fingrar() { return fingrar.size; } };
+  return { S, framat, sakta, stanna, bakat, sida, slappSida, ner, flytt, upp, avbryt, tick, sattStallning, uppdatera, namn, get fingrar() { return fingrar.size; } };
 }

@@ -8,10 +8,12 @@ import { MIX, VETESTEG } from './ljudkarta.js';
 import { skapaVarld } from './varld.js';
 import { BANOR, lasBana, spelbana, banlank, farBytaBana, minnesvakt } from './bana.js';
 import { skapaBanvarld, laddaBandata } from './banvarld.js';
-import { skapaRorelse, kantzon, vridning, VRID_MAX } from './styrning.js';
+import { skapaRorelse, kantzon, vridning, VRID_MAX, farter, sidFart } from './styrning.js';
 import { skapaBlick } from './blick.js';
+import { skarmGrader } from './delat/sensor.js';
 import { skapaTillSafari } from './tillsafari.js';
-import { skapaSpelare, LUTNING, OGA } from './spelare.js';
+import { skapaSpelare, LUTNING, OGA, KROPP } from './spelare.js';
+import { skapaHornlage } from './horn.js';
 import { skapaGomkansla, GOMKANSLA } from './gomkansla.js';
 import { skapaVapen } from './vapen.js';
 import { hamtaNya } from './vapenhander.js';
@@ -143,6 +145,9 @@ async function bygg() {
   soldater = skapaSoldater(THREE, { scen, K: varld.K, spelare, gltf: soldat, gevar: kar98k, kulspruta: nastet, amerikaner, soldatvapen, extraKlipp: soldatklipp, fonsterKlipp: { tysk: fonsterTysk, usa: fonsterUsa }, fx, ljud, vid: soldatHandelse, fiender: !NAT.pa && BY }); granater.kopplaSoldater(soldater); FINNS_MEDSPELARE = !!(amerikaner && soldatvapen); skyddsplatser = varld.skyddsplatser || byskydd || null;
   gomkansla = skapaGomkansla({ P, blick, R, gomstallen: (varld.bana || {}).gomstallen || [], lutning: LUTNING, vid: spelarHandelse,
     skymd: g => GOMKANSLA.sidor.filter(a => { const x = g.x + Math.sin(g.ut + a) * GOMKANSLA.sidorAvstand, z = g.z - Math.cos(g.ut + a) * GOMKANSLA.sidorAvstand; return !varld.K.fritt(x, markhojd(x, z) + 1.5, z, g.x, markhojd(g.x, g.z) + OGA[R.S.stallning], g.z, 'sikt'); }).length >= GOMKANSLA.sidorDolda });       // mätt från platsen, inte från var man råkar sitta inom den       // känslan i gömställena: siktet tar emot mot grenarna
+  // hörnläget (js/horn.js): stanna före ett hushörn när man smyger längs väggen, och luta sig ut med telefonen
+  hornlage = skapaHornlage({ P, K: varld.K, R, blick, vid: spelarHandelse, kropp: st => KROPP[st], siktar: () => vapen.T.sikta && vapen.T.laddar < 0 && vapen.T.kast < 0 && !vapen.T.ner,
+    inne: (x, z) => !!(varld.K.vaning && varld.K.vaning.inne(x, P.y, z)), malfart: st => { const f = farter(st); return Math.hypot(f[Math.min(R.S.vaxel, f.length - 1)], R.S.sida ? sidFart(st, R.S.sidaSnabb) : 0); } });
   fonster = oppnaFonster(varld.K, (skyddsplatser || {}).platser, { placering: (varld.bana || {}).placering, alla: !!BANINFO.oppnaFonster }); soldater.sattFonster(fonster);      // hål i husen där fönstren står öppna: blickar och kulor går igenom, och tyskar kan stå där
   { const fm = await fagelfiler; if (fm && fm.every(Boolean)) faglar = skapaFaglar(THREE, { scen, K: varld.K, modeller: { kraka: fm[0], hona: fm[1], tupp: fm[2] }, bana: BANA, pa: !!I.faglarPa, vid: fagelHandelse });
     if (faglar && faglar.antal) { const skott = ljud.S.skott; ljud.S.skott = function (namn, pos, ...mer) { if (pos) faglar.small(pos.x, pos.z, 'skott'); return skott.call(this, namn, pos, ...mer); }; } }      // andras skott skrämmer också
@@ -221,7 +226,7 @@ function oppnaNat() { if (natspel || !NAT.pa) return; P.bas = natStart(); const 
 // ---------- ensamspelet ----------
 const ensamIgang = () => !!(ENSAM && ensam && ensam.lage().fas !== 'vila');
 // Två regissörer: js/ensam.js för uppdragen där man är ensam, och js/gruppstrid.js för dem där man har medspelare. De har samma yta.
-const regier = {}; let gomkansla = null, gangnat = null, FINNS_MEDSPELARE = false, skyddsplatser = null, fonster = [];
+const regier = {}; let gomkansla = null, hornlage = null, hornTips = 0, hornEld = 0, gangnat = null, FINNS_MEDSPELARE = false, skyddsplatser = null, fonster = [];
 RACKVIDD.k = BANINFO.rackvidd || 1;
 const gang = () => { if (!gangnat) { gangnat = skapaGangnat({ K: varld.K, hojd: markhojd, grans: varld.bana ? varld.bana.bana : BANINFO.omrade, ruta: BANINFO.ruta, iHus: varld.vaning ? varld.vaning.iHus : null }); gangnat.forbered(); } return gangnat; };
 const gahojd = (x, z) => varld.vaning ? varld.vaning.bottenhojd(x, z) : markhojd(x, z);
@@ -267,7 +272,7 @@ let harMarken = false, harVisat = false;
 function startaSpel() {
   $('start').hidden = true; intro.stang(); hud.visa(true); lage = 'spel'; forraMs = performance.now(); villStarta = false;
   if (!lada) { lada = monteraGyrobox({ spel: 'panorama12', axlar: [{ id: 'sida', funktion: 'Sikta i sidled', axel: 'vridning' }, { id: 'hojd', funktion: 'Sikta i höjdled', axel: 'lutning' }], standard: { sida: { spann: 90 }, hojd: { spann: 60 } },
-      funktion: id => blick.B.gyro ? (id === 'sida' ? 'Sikta i sidled' : 'Sikta i höjdled') : 'Gyro av', aktiv: () => aktivAxel, nollText: 'Nollställ gyro', kalibrera: () => { if (!blick.B.gyro) return provaGyro(); blick.nolla(); hud.besked('Nollställt: så här håller du rakt fram.', 2); }, las: id => id === 'sida' ? blick.raSida() : blick.raHojd(), tillampa: () => {} }); blick.kopplaLada(lada); }
+      funktion: id => blick.B.gyro ? (id === 'sida' ? 'Sikta i sidled' : 'Sikta i höjdled') : 'Gyro av', aktiv: () => aktivAxel, nollText: 'Nollställ gyro', kalibrera: () => { if (!blick.B.gyro) return provaGyro(); blick.nolla(); if (hornlage) hornlage.nolla(); hud.besked('Nollställt: så här håller du rakt fram.', 2); }, las: id => id === 'sida' ? blick.raSida() : blick.raHojd(), tillampa: () => {} }); blick.kopplaLada(lada); }
   if (ENSAM && !ensamIgang()) { harVisat = true; nyOmgang(); }
   if (!harVisat) { harVisat = true; hud.besked(NAT.pa ? `Motspelaren börjar ${BANINFO.motsatt}. Först till ${DUELLVAL.malPoang} vinner.` : BY ? 'Tre uppdrag: kulsprutan, ammunitionen och gården. Gula rutor på kartan visar vägen.' : BANINFO.titel + ': gå runt och se dig om. Här finns inga fiender än.', 7);
     if (vakt && vakt.steg) setTimeout(() => hud.besked('Banan visas med lättare ytor, eftersom sidan stängdes av förra gången.', 6), 7600); }
@@ -284,7 +289,7 @@ function handling(vad, data) {
     case 'eld-ner': if (vapen.granatVald()) return granatHall(); ljud.S.avtryckare(); vapen.T.eldNere = true; return handling('eld');
     case 'eld-upp': vapen.T.eldNere = false; if (vapen.T.hallerIn) granatSlapp(!!data); break;
     case 'eld-avbrot': vapen.T.eldNere = false; vapen.T.hallerIn = false; sving.avbryt(); break;
-    case 'eld': if (vapen.skjut(soldater, varld.mal)) knack(14); else if (vapen.T.varfor === 'springer') hud.besked('Sakta ner för att skjuta.', 1.6); else if (vapen.T.varfor === 'tomt' && vapen.T.klamrar <= 0) hud.besked('Slut på ammunition.', 2); else if (vapen.vantarPaSmall()) hud.besked('Vapnet tas upp när granaten har exploderat.', 1.8); break;
+    case 'eld': if (vapen.skjut(soldater, varld.mal)) { knack(14); if (hornlage) hornlage.sank(); } else if (vapen.T.varfor === 'springer') hud.besked('Sakta ner för att skjuta.', 1.6); else if (vapen.T.varfor === 'tomt' && vapen.T.klamrar <= 0) hud.besked('Slut på ammunition.', 2); else if (vapen.vantarPaSmall()) hud.besked('Vapnet tas upp när granaten har exploderat.', 1.8); break;
     case 'stopp': R.stanna(); break;
     case 'gyro-prova': provaGyro(); break;
     case 'sikta': if (vapen.vantarPaSmall()) { hud.besked('Vapnet tas upp när granaten har exploderat.', 1.8); break; } vapen.siktaPa(); break;
@@ -352,6 +357,8 @@ function fiendekvist(dt) {
 function spelarHandelse(typ, d) {
   if (typ === 'gom-prassel') { ljud.S.kvist(null, 0.35 + 0.5 * d); ljud.S.tyg(0.5); knack(5); return; }       // pipan tar i en gren i gömstället (js/gomkansla.js)
   if (typ === 'gom-in') { ljud.S.tyg(0.8); return; } if (typ === 'gom-ut') return;
+  if (typ === 'horn-in') { ljud.S.tyg(0.6); knack(8); if (hornTips++ < 3) hud.besked(blick.B.gyro ? 'Hörnläge. Vrid telefonen ' + (d.sida > 0 ? 'medsols' : 'motsols') + ' för att titta runt hörnet.' : 'Hörnläge. Med gyro lutar man sig ut genom att vrida telefonen.', 3.2); return; }      // js/horn.js
+  if (typ === 'horn-ut') return;
   if (typ === 'stod-landar') { ljud.S.vilar(d); knack(8); return; }       // vapnet läggs på en mur eller en kant (js/stod.js)
   if (typ === 'steg') { if (d.inne) d.underlag = d.inne; if (d.underlag === 'vatten') { mPlask.set(P.x + P.fram.x * 0.45, P.y + P.djup, P.z + P.fram.z * 0.45); fx.traff('vatten', mPlask, UPPAT); } if (d.stallning === 'ligg') ljud.S.kryp(d.underlag, 0.6 + d.fart * 6); else { ljud.S.steg(d.underlag, d.sprint ? 1.25 : d.stallning === 'kna' ? 0.55 : 0.5 + Math.min(0.5, d.fart * 0.25), d.sprint); if (d.underlag === 'lov' && d.stallning === 'sta' && d.fart > 1 && --kvist <= 0) { kvist = MIX.kvistSteg[0] + Math.floor(Math.random() * (MIX.kvistSteg[1] - MIX.kvistSteg[0])); ljud.S.kvist(); } if (d.sprint && --skrammel <= 0) { skrammel = MIX.skrammelSteg[0] + Math.floor(Math.random() * (MIX.skrammelSteg[1] - MIX.skrammelSteg[0] + 1)); ljud.S.utrustning(); } } }
   else if (typ === 'stallning') { ljud.S.tyg(); if (d === 'ligg') { ljud.S.laggerSig(stegunderlag(P.x, P.z)); ljud.S.utrustning(1.3); } }
@@ -364,6 +371,7 @@ function spelarHandelse(typ, d) {
   else if (typ === 'andas-ut') ljud.S.andas(false);
 }
 function vapenHandelse(typ, d) {
+  if (typ === 'sparrad' && d === 'hörnet') { if (hornlage && hornlage.sank()) hornEld = 0.9; else hud.besked('Sikta och luta dig ut runt hörnet för att skjuta.', 2.2); return; }       // utan lutning sänks vapnet och skottet går rakt fram
   if (typ === 'sparrad') { hud.besked('Vapnet tar i ' + (d || 'ett hinder') + '. Backa lite.', 1.8); ljud.S.stoter(d === 'träet' || d === 'häcken' ? 'tra' : 'sten'); }
   else if (typ === 'mal') hud.malTraff(d);
   else if (typ === 'plat') hud.besked('Träff på stålplattan, ' + d.avstand + ' m.', 2);
@@ -619,12 +627,19 @@ handlingar.lagg('fonster', () => { const V = varld.vaning, w = V && P.fartNu < 1
 // Ett vapen från en fallen soldat. Det tar samma plats som ett val i vapenmenyn.
 handlingar.lagg('vapen', () => { const v = P.fartNu < 1.5 && vapen.T.ads < 0.3 && vapen.T.laddar < 0 ? soldater.vapenVid(P.x, P.y, P.z) : null, id = v && spelarvapen(v.vapen, VAPEN); if (!id || id === vapen.id || vapenPaVag) return null;
   return { text: 'Ta ' + VAPEN[id].namn.split(',')[0], bild: 'hand', vikt: 0.5, gor() { valjVapen(id).then(ja => { if (ja) { v.soldat.vapenTaget = true; if (natspel) natspel.tagitVapen(v.soldat); knack(12); } }); } }; });
+// Bara för prov: låtsas att telefonen hålls så här (grader): riktning, lutning uppåt och vridning medsols kring blickaxeln.
+function gyroprov(riktning, upp = 0, medsols = 0) {
+  const D = Math.PI / 180, qk = new THREE.Quaternion().setFromEuler(new THREE.Euler(upp * D, -riktning * D, -medsols * D, 'YXZ'));
+  const qd = qk.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), skarmGrader() * D)).multiply(new THREE.Quaternion(Math.SQRT1_2, 0, 0, Math.SQRT1_2)), e = new THREE.Euler().setFromQuaternion(qd, 'YXZ');
+  blick.vidProv({ alpha: e.y / D, beta: e.x / D, gamma: -e.z / D, timeStamp: performance.now() });
+}
 function steg(dt) {
   t += dt;
   if (varld.vaning) varld.dorrar(dt, [P, ...soldater.lista.filter(s => s.lever && !s.passiv)]); if (glasrutor && varld.vaning) glasrutor.vridBagar();
   P.siktar = vapen.T.ads > 0.3; P.villSikta = vapen.T.sikta && vapen.T.laddar < 0 && vapen.T.kast < 0 && !vapen.T.ner;       // villSikta: bakom en mur måste man resa sig innan siktet går fram (js/stod.js)
   hud.handling(handlingar.uppdatera(dt, P.lever));
   if (gomkansla) gomkansla.uppdatera(dt, vapen.T.sedanSkott);
+  if (hornlage) { hornlage.uppdatera(dt); if (hornEld > 0) { hornEld -= dt; const h = spelare.P.horn; if (!h || !h.aktiv) hornEld = 0; else if (vapen.T.kanSkjuta && h.vapenUpp < 0.03) { hornEld = 0; handling('eld'); } } }
   spelare.uppdatera(dt, t); granatSteg(dt); fiendekvist(dt); vapen.uppdatera(dt, t); if (vapen.D.auto && vapen.T.eldNere && vapen.T.kanSkjuta) { vapen.skjut(soldater, varld.mal); knack(6); } granater.uppdatera(dt); if (glasrutor) glasrutor.uppdatera(dt); if (natspel) { natspel.uppdatera(dt, true); granatvarning(); for (const [s, q] of motSkurar) if (t - q.t > 0.2) { ljud.S.skurSlut(q.p, q.ljud); motSkurar.delete(s); } } if (ensamIgang()) { ensam.uppdatera(dt); granatvarning(); } soldater.uppdatera(dt, t); if (faglar) faglar.uppdatera(dt, P.x, P.z, soldater.lista); fx.uppdatera(dt); varld.uppdatera(kamera.position, t, kamera); smallar(dt);
   for (const m of varld.mal) if (m.typ === 'plat' && (m.fart || m.sving)) { m.fart += (-m.sving * 38 - m.fart * 1.5) * dt; m.sving += m.fart * dt; m.arm.rotation.x = m.sving; if (Math.abs(m.sving) < 0.002 && Math.abs(m.fart) < 0.01) m.sving = m.fart = 0; }
   ljud.lyssnare(kamera.position.x, kamera.position.y, kamera.position.z, blick.B.yaw); if (P.omrade !== ljudOmrade) { ljudOmrade = P.omrade; ljud.bakgrund({ strid: P.omrade !== 't' }); } const mina = natspel ? natspel.egna() : ensamIgang() && ensam.egna ? ensam.egna() : null, kamrater = !mina ? null : natspel ? natspel.kamrater() : ensam.lage().kamrater; hud.kamrater(kamrater); oversikt.uppdatera(P.x, P.z, blick.B.yaw, P.omrade, mina ? mina.filter(s => s.lever) : undefined, mina && !natspel ? ensam.sista() : undefined); kamratljud(dt, mina); rumsprov(dt); andning(dt);
@@ -633,7 +648,7 @@ function steg(dt) {
   const rs = blick.raSida(), rh = blick.raHojd(), ds = Math.abs(rs - forraRa[0]), dh = Math.abs(rh - forraRa[1]); forraRa = [rs, rh]; axelT -= dt; if (axelT <= 0 && (ds > 0.05 || dh > 0.05)) { const ny = ds > dh * 1.3 ? 'sida' : dh > ds * 1.3 ? 'hojd' : aktivAxel; if (ny !== aktivAxel) { aktivAxel = ny; axelT = 0.5; } }
   const w = innerWidth, h = innerHeight; hud.ratt(vapen.rattPaSkarm(w, h)); { const l = vapen.linsPaSkarm(w, h); hud.helsikte(l.hel && l.syns, l, vapen.sikte.zoomId ? I[vapen.sikte.zoomId] : 1, vapen.T.skott <= 0); }
   const T = vapen.T;
-  hud.uppdatera(dt, { fart: Math.round(P.fartNu / Math.max(0.1, I.maxFart) * 100), ork: Math.ceil(P.ork * 20 - 1e-6) * 5, sprang: Math.ceil(P.ork * I.orkSprangTid - 1e-6), orkSlut: P.orkSlut, stallning: R.S.stallning, fartnamn: R.S.sida ? ((R.S.sidaSnabb ? 'Snabbt sidsteg ' : 'Sidsteg ') + (R.S.sida < 0 ? 'vänster' : 'höger')) : R.namn(), sida: R.S.sida, gyroAv: !blick.B.gyro, stod: P.stod && T.ads > 0.5, gomd: !!(P.gom && P.gom.gomd), halsa: P.halsa, luft: P.luft, hallerAndan: P.hallerAndan, skott: T.skott, klamrar: T.klamrar, mag: vapen.D.magasin, granater: T.granater, ads: T.ads, sikta: T.sikta, kanSkjuta: T.kanSkjuta, varfor: T.varfor, lever: P.lever,
+  hud.uppdatera(dt, { fart: Math.round(P.fartNu / Math.max(0.1, I.maxFart) * 100), ork: Math.ceil(P.ork * 20 - 1e-6) * 5, sprang: Math.ceil(P.ork * I.orkSprangTid - 1e-6), orkSlut: P.orkSlut, stallning: R.S.stallning, fartnamn: R.S.sida ? ((R.S.sidaSnabb ? 'Snabbt sidsteg ' : 'Sidsteg ') + (R.S.sida < 0 ? 'vänster' : 'höger')) : R.namn(), sida: R.S.sida, gyroAv: !blick.B.gyro, stod: P.stod && T.ads > 0.5, gomd: !!(P.gom && P.gom.gomd), horn: !!(P.horn && P.horn.aktiv), halsa: P.halsa, luft: P.luft, hallerAndan: P.hallerAndan, skott: T.skott, klamrar: T.klamrar, mag: vapen.D.magasin, granater: T.granater, ads: T.ads, sikta: T.sikta, kanSkjuta: T.kanSkjuta, varfor: T.varfor, lever: P.lever,
     uppdrag: natspel ? natspel.duelltext() : ensamIgang() ? ensam.text() : P.omrade === 't' ? 'Testbana' : uppdrag.text(P.x, P.z), granatVald: vapen.granatVald(), zoomtext: vapen.zoomtext(), fpstext: fpsText, nattext: natspel ? natspel.kort : '' });
 }
 function bild(ms) {
@@ -649,7 +664,7 @@ requestAnimationFrame(ms => { forraMs = ms; requestAnimationFrame(bild); });
 
 // ---------- provkrokar (bara med ?prov i adressen): används för automatiska prov och bilder ----------
 function provkrokar() {
-  window.__p12 = { THREE, markhojd, husvag: () => husen().husvag, siktbild, valjVapen: id => bytTill(id), hamtaOchValj: valjVapen, renderer, kamera, R, blick, ljud, laddare, I, hud, handling, sving, get varld() { return varld; }, get skyddsplatser() { return skyddsplatser; }, get fonster() { return fonster; }, rumnu: () => rumForra, get spelare() { return spelare; }, get vapen() { return vapen; }, get granater() { return granater; }, uppdrag, get soldater() { return soldater; }, get fx() { return fx; }, get marken() { return marken; }, get faglar() { return faglar; }, get glas() { return glasrutor; }, get t() { return t; },
+  window.__p12 = { THREE, markhojd, husvag: () => husen().husvag, siktbild, valjVapen: id => bytTill(id), hamtaOchValj: valjVapen, renderer, kamera, R, blick, ljud, laddare, I, hud, handling, sving, get varld() { return varld; }, get skyddsplatser() { return skyddsplatser; }, get fonster() { return fonster; }, rumnu: () => rumForra, get spelare() { return spelare; }, get hornlage() { return hornlage; }, gyroprov, get vapen() { return vapen; }, get granater() { return granater; }, uppdrag, get soldater() { return soldater; }, get fx() { return fx; }, get marken() { return marken; }, get faglar() { return faglar; }, get glas() { return glasrutor; }, get t() { return t; },
     starta() { harBorjat = true; provStyrd = true; startaSpel(); }, kor(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) { steg(dt); kamera.updateWorldMatrix(true, false); } rita(); kamratmarken(); return renderer.info.render; }, stega(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) { steg(dt); kamera.updateWorldMatrix(true, false); } },       // kamerans plats räknas om efter varje steg, som när spelet ritar varje bild: vapnets hinderkoll (js/vapen.js) läser den
     stall(x, z, yaw = 0, pitch = 0) { P.x = x; P.z = z; blick.sattRiktning(yaw, pitch); }, bana(n) { bytBana(n); }, NAT, BANA, vakt, kval, get natspel() { return natspel; }, get ensam() { return ensam; }, get ENSAM() { return ENSAM; }, valjEnsam, valjDuell, nyOmgang, fri(pa = true) { provStyrd = !pa; } };
 }

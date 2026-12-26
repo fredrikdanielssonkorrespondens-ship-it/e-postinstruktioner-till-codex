@@ -33,6 +33,13 @@ export const SCHEMA = [
   { id: 'spelarRadie', grupp: 'Kollision', namn: 'Soldatens bredd (radie)', varde: 0.32, min: 0.2, max: 0.6, steg: 0.02, enhet: 'm' },
   { id: 'vapenTillbaka', grupp: 'Kollision', namn: 'Hur långt geväret dras tillbaka vid hinder', varde: 0.3, min: 0.05, max: 0.5, steg: 0.01, enhet: 'm' },
   { id: 'visaFormer', grupp: 'Kollision', namn: 'Provläge: visa osynliga hinder', varde: false, typ: 'bool' },
+  // --- Hörnläget (js/horn.js)
+  { id: 'hornPa', grupp: 'Hörnläge', namn: 'Stanna själv före ett hushörn när man smyger längs väggen', varde: true, typ: 'bool' },
+  { id: 'hornFart', grupp: 'Hörnläge', namn: 'Stoppet gäller under så här stor del av maxfarten', varde: 15, min: 5, max: 40, steg: 1, enhet: '%' },
+  { id: 'hornBorjar', grupp: 'Hörnläge', namn: 'Vrid telefonen så här mycket innan man börjar luta sig ut', varde: 5, min: 2, max: 15, steg: 1, enhet: '°' },
+  { id: 'hornTittar', grupp: 'Hörnläge', namn: 'Hela huvudet är förbi hörnet när telefonen är vriden', varde: 30, min: 15, max: 60, steg: 1, enhet: '°' },
+  { id: 'hornSiktar', grupp: 'Hörnläge', namn: 'Med siktet inne: man kan skjuta längs väggen när telefonen är vriden', varde: 40, min: 20, max: 70, steg: 1, enhet: '°' },
+  { id: 'hornMotroll', grupp: 'Hörnläge', namn: 'Så mycket står bilden emot när telefonen vrids (0 = bilden följer telefonen helt)', varde: 50, min: 0, max: 100, steg: 10, enhet: '%' },
   // --- Sikte (steg 3)
   { id: 'vapen', grupp: 'Sikte', namn: 'Gevär', varde: 'garand', typ: 'val', val: [['garand', 'M1 Garand, rödpunkt'], ['kar98k', 'Kar 98k, kikarsikte'], ['garandjarn', 'M1 Garand, vanligt sikte'], ['springfield', 'Springfield, kikarsikte 6×'], ['enfield', 'Enfield, kikarsikte 10×'], ['mg42', 'MG 42, kulspruta'], ['g43', 'Gewehr 43, kikarsikte 4×'], ['thompson', 'Thompson, kulsprutepistol'], ['carbine', 'M1 Carbine, vanligt sikte'], ['bar', 'BAR, kulspruta'], ['colt', 'Colt M1911, pistol'], ['p38', 'Walther P38, pistol'], ['garandm84', 'M1 Garand, kikarsikte 2,2× (senare spel)']] },
   { id: 'prickStorlek', grupp: 'Sikte', namn: 'Röda prickens storlek', varde: 3, min: 1.5, max: 8, steg: 0.5, enhet: 'px' },

@@ -1,0 +1,80 @@
+{
+ "forklaring": "Hörnläget vid ett riktigt hus: smyga längs väggen, stanna själv före hörnet, luta sig ut med telefonen, sikta, skjuta och gå vidare.",
+ "fraga": "&nat=1&ensam=nej&vag=lokal&grupp=0&bana=prick",
+ "w": 393,
+ "h": 852,
+ "touch": true,
+ "steg": [
+  {
+   "gor": "\nwindow.M = await import('/panorama12/js/horn.js');\nwindow.inne = (x, z) => !!(G.varld.K.vaning && G.varld.K.vaning.inne(x, G.spelare.P.y, z));\n// Går igenom alla höga lådor på banan och provar varje hörn från båda håll: 1,2 m före hörnet, 0,42 m från väggen.\nwindow.allaHorn = () => { const K = G.varld.K, ut = [], sedda = new Set(); let antal = 0;\n  for (const f of K.former) { if (f.typ !== 'lada' || !f.ga || !f.kula || !f.sikt || !{ sten: 1, tra: 1, metall: 1 }[f.material]) continue; if (f.y1 - G.markhojd(f.x, f.z) < 2.2) continue;\n    for (const sx of [1, -1]) for (const sz of [1, -1]) for (const langsX of [true, false]) { antal++;\n      const lx = langsX ? sx * (f.bx - 1.2) : sx * (f.bx + 0.42), lz = langsX ? sz * (f.bz + 0.42) : sz * (f.bz - 1.2), dlx = langsX ? sx : 0, dlz = langsX ? 0 : sz;\n      const x = f.x + lx * f.c + lz * f.s, z = f.z - lx * f.s + lz * f.c, rx = dlx * f.c + dlz * f.s, rz = -dlx * f.s + dlz * f.c, y = G.markhojd(x, z);\n      if (K.blockerad(x, z, 0.3, y + 0.35, y + 1.7)) continue;\n      const c = M.hittaHorn(K, x, y, z, rx, rz, 0.32, inne); if (!c) continue; const nyckel = Math.round(c.hx * 10) + ':' + Math.round(c.hz * 10) + ':' + c.sida; if (sedda.has(nyckel)) continue; sedda.add(nyckel);\n      ut.push({ namn: f.namn, sida: c.sida, x0: +x.toFixed(2), z0: +z.toFixed(2), rx: +rx.toFixed(3), rz: +rz.toFixed(3), hx: +c.hx.toFixed(2), hz: +c.hz.toFixed(2), x: +c.x.toFixed(2), z: +c.z.toFixed(2), kvar: +c.kvar.toFixed(2) }); } }\n  return { provade: antal, hittade: ut.length, lista: ut }; };\n"
+  },
+  {
+   "namn": "hörnet som provas",
+   "gor": "const r = allaHorn(); window.HN = r.lista.filter(h => h.namn.startsWith('stenhus_oppen') && h.sida === 1)[0]; window.YAW = Math.atan2(HN.rx, -HN.rz); window.rapport = () => { const P = G.spelare.P, h = P.horn, k = G.kamera.position, T = G.vapen.T; return { horn: h ? { aktiv: h.aktiv, sida: h.sida, u: +h.u.toFixed(3), k: +h.k.toFixed(2), gir: +(h.gir * 57.2958).toFixed(1), vapenUpp: +h.vapenUpp.toFixed(2), vinkel: +h.vinkel.toFixed(1) } : null, plats: [+(P.x - HN.x).toFixed(3), +(P.z - HN.z).toFixed(3)], vaxel: G.R.S.vaxel, skylt: !document.getElementById('horn').hidden, ogaForbiHornet: +(((k.x - HN.hx) * HN.rx + (k.z - HN.hz) * HN.rz)).toFixed(3), ogaHojd: +(k.y - P.y).toFixed(3), ads: +T.ads.toFixed(2), kanSkjuta: T.kanSkjuta, varfor: T.varfor, besked: (document.getElementById('besked').textContent || '').slice(0, 70) }; }; window.haller = (rull, n, upp = 0, sida = 0) => { for (let i = 0; i < n; i++) { G.gyroprov(sida, upp, rull); G.stega(1, 1 / 60); } }; return { bana: G.BANA, horn: HN };"
+  },
+  {
+   "namn": "före: smyger längs väggen",
+   "gor": "G.stall(HN.x0, HN.z0, YAW, 0); G.stega(5, 1/60); G.R.framat(); G.R.sakta(); G.R.sakta(); G.stega(40, 1/60); return { vaxel: G.R.S.vaxel, fart: +G.spelare.P.fartNu.toFixed(2), procent: Math.round(G.spelare.P.fartNu / G.I.maxFart * 100) };",
+   "bild": "sten_1_fore"
+  },
+  {
+   "namn": "stannar själv före hörnet",
+   "gor": "let n = 0; while (n < 900 && !(G.spelare.P.horn && G.spelare.P.horn.aktiv)) { G.stega(1, 1/60); n++; } const efter = n / 60; G.stega(60, 1/60); return { sekunder: +efter.toFixed(2), ...rapport() };",
+   "bild": "sten_2_hornlage"
+  },
+  {
+   "namn": "eld utan att luta sig: vapnet sänks och skottet går rakt fram",
+   "gor": "const T = G.vapen.T, fore = T.skott; G.handling('eld'); const direkt = fore - T.skott; G.stega(40, 1/60); const k = G.kamera, f = new G.THREE.Vector3(0, 0, -1).applyQuaternion(k.quaternion); return { skottDirekt: direkt, skottEfter: fore - T.skott, vapenUpp: +G.spelare.P.horn.vapenUpp.toFixed(2), riktningLangsVaggen: +(Math.acos(Math.max(-1, Math.min(1, f.x * HN.rx + f.z * HN.rz))) * 57.2958).toFixed(1), besked: (document.getElementById('besked').textContent || '').slice(0, 50) };",
+   "bild": "sten_2b_eld_fram"
+  },
+  {
+   "namn": "vapnet upp igen efter en stund",
+   "gor": "G.stega(200, 1/60); return { vapenUpp: +G.spelare.P.horn.vapenUpp.toFixed(2), horn: G.spelare.P.horn.aktiv };"
+  },
+  {
+   "namn": "gyro: rakt hållen",
+   "gor": "G.blick.B.harFragat = true; haller(0, 20); return { gyro: G.blick.B.gyro, rulle: +G.blick.rulle().toFixed(2), ...rapport() };"
+  },
+  {
+   "namn": "4 grader: ingenting",
+   "gor": "haller(4, 60); return { rulle: +G.blick.rulle().toFixed(2), ...rapport() };"
+  },
+  {
+   "namn": "17,5 grader: halvvägs",
+   "gor": "haller(17.5, 90); return { rulle: +G.blick.rulle().toFixed(2), ...rapport() };",
+   "bild": "sten_3_halvvags"
+  },
+  {
+   "namn": "30 grader: huvudet förbi kanten",
+   "gor": "haller(30, 90); return { rulle: +G.blick.rulle().toFixed(2), ...rapport() };",
+   "bild": "sten_4_tittar"
+  },
+  {
+   "namn": "skott utan sikte går inte",
+   "gor": "G.handling('eld'); haller(30, 3); return rapport();"
+  },
+  {
+   "namn": "siktet in vid 30 grader",
+   "gor": "G.vapen.siktaPa(true); haller(30, 90); return rapport();",
+   "bild": "sten_5_sikte_30"
+  },
+  {
+   "namn": "40 grader: skjutläge",
+   "gor": "haller(40, 120); return rapport();",
+   "bild": "sten_6_sikte_40"
+  },
+  {
+   "namn": "skott längs väggen",
+   "gor": "const T = G.vapen.T, fore = T.skott; G.handling('eld'); haller(40, 20); const k = G.kamera, f = new G.THREE.Vector3(0, 0, -1).applyQuaternion(k.quaternion); return { skott: fore - T.skott, riktningMotVaggB: +(Math.acos(Math.max(-1, Math.min(1, f.x * -HN.rz * HN.sida + f.z * HN.rx * HN.sida))) * 57.2958).toFixed(1), ...rapport() };"
+  },
+  {
+   "namn": "tillbaka: telefonen rak",
+   "gor": "G.vapen.siktaPa(false); haller(0, 90); return rapport();"
+  },
+  {
+   "namn": "går vidare med fingret",
+   "gor": "G.R.framat(); haller(0, 90); const P = G.spelare.P; return { horn: P.horn ? 'kvar' : null, vaxel: G.R.S.vaxel, forbiHornet: +(((P.x - HN.hx) * HN.rx + (P.z - HN.hz) * HN.rz)).toFixed(2), skylt: !document.getElementById('horn').hidden };",
+   "bild": "sten_7_vidare"
+  }
+ ]
+}

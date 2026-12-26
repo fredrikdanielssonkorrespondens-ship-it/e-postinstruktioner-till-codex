@@ -113,15 +113,17 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
     // --- kameran ---
     const dod = P.lever ? 0 : Math.min(1, (P.dodT = (P.dodT || 0) + dt) / 0.9);
     if (P.lever) P.dodT = 0;
-    let ky = P.y + P.oga + gy - dod * (P.oga - 0.22);
-    const kx = P.x + cy * gx, kz = P.z + sy * gx;
+    // Hörnläget (js/horn.js): ögat flyttas ut runt hörnet i väggens mått, blicken vrids med och bilden står emot telefonens vridning.
+    const hn = P.horn || null, hgir = hn ? hn.gir : 0;
+    let ky = P.y + P.oga + gy - dod * (P.oga - 0.22) - (hn ? hn.ner * (1 - dod) : 0);
+    const kx = P.x + cy * gx + (hn ? hn.tx * hn.fram - hn.nx * hn.sid : 0), kz = P.z + sy * gx + (hn ? hn.tz * hn.fram - hn.nz * hn.sid : 0);
     // aldrig under marken: titta också en bit framför ögat (viktigt i sluttningar och liggande)
     ky = Math.max(ky, hojd(kx, kz) + 0.16 + (djup > 0 ? djup : 0), hojd(kx + sy * 0.3, kz - cy * 0.3) + 0.13, hojd(kx + sy * 0.6, kz - cy * 0.6) + 0.07);
-    kamera.position.set(kx, ky, kz); kamera.rotation.set(b.pitch + rk.p + sky - dod * 0.5, -(b.yaw + rk.y + skx), roll + dod * 0.9, 'YXZ');
+    kamera.position.set(kx, ky, kz); kamera.rotation.set(b.pitch + rk.p + sky - dod * 0.5, -(b.yaw + hgir + rk.y + skx), roll + (hn ? hn.rull : 0) + dod * 0.9, 'YXZ');
     // Omgivningen zoomar aldrig: förstoringen syns bara inne i siktet (siktbild.js). Vapnet kommer lite närmare när man siktar.
     P.hel = (P.hel || 0) + ((P.helsikte ? 1 : 0) - (P.hel || 0)) * (1 - Math.exp(-dt / 0.07)); if (P.hel < 0.003) P.hel = 0; if (P.hel > 0.997) P.hel = 1;       // helskärmssikte: vapnet förstoras tills linsen fyller skärmen
     P.vapenSkala = 1 + 0.5 * P.sikt + Math.max(0, (P.helSkala || 1.5) - 1.5) * P.hel * P.sikt; const fov = synfalt(); if (Math.abs(kamera.fov - fov) > 0.01) { kamera.fov = fov; kamera.updateProjectionMatrix(); }
-    P.fram.set(sy * Math.cos(b.pitch), Math.sin(b.pitch), -cy * Math.cos(b.pitch));
+    P.fram.set(Math.sin(b.yaw + hgir) * Math.cos(b.pitch), Math.sin(b.pitch), -Math.cos(b.yaw + hgir) * Math.cos(b.pitch)); P.ogaNu = ky - P.y;
     return P;
   }
   return { P, uppdatera, stallning, ner, upp, hallAndan, rekyl, skaka, skada, tillOmrade, get fovBas() { return fovBas; } };

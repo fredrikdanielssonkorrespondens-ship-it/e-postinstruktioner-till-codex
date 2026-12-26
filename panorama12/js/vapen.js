@@ -6,6 +6,7 @@ import { skapaSikte } from './sikte.js';
 import { skapaKikarsikte } from './kikarsikte.js';
 import { VAPEN } from './vapenlista.js';
 import { STOD, stodOver } from './stod.js';
+import { HORN } from './horn.js';
 import { skapaVapenhander, hindersank, LADDA_NY } from './vapenhander.js';
 
 // Helskärmssikte: ett tryck på kikarsiktet när man siktar gör att siktbilden fyller skärmen. andel = linsens radie som del av skärmens kortaste sida.
@@ -95,6 +96,10 @@ export function skapaVapen(THREE, o) {
   const hindernamn = tr => tr.mark ? 'marken' : HINDER[tr.material] || 'ett hinder';
   const burenPose = () => R.S.stallning === 'ligg' ? 'ligg' : R.S.stallning === 'kna' ? 'kna' : 'hoft';
   function sparr(dt) {
+    // Hörnläget (js/horn.js): vapnet hålls upprätt tätt intill kroppen, så att inget sticker förbi hörnet.
+    // Med siktet inne sänks det i skjutläge när man har lutat sig ut. Då gäller den vanliga spärren igen.
+    const upp = P.horn ? P.horn.vapenUpp : 0;
+    if (upp > 0.02) { const m = (nu, v) => nu + (v - nu) * (1 - Math.exp(-dt / 0.07)); T.hindDrag = m(T.hindDrag, 0); T.hindLyft = m(T.hindLyft, 0); T.hindVinkel = m(T.hindVinkel, 0); T.hindradSikte = true; T.hindrad = true; T.hindTyp = 'hörnet'; return; }
     const vill = T.sikta && T.laddar < 0 && T.kast < 0 ? 'sikta' : burenPose(); let drag = 0, vinkel = 0, lyft = 0, typ = '';
     let h = fri(vill, 0, 0);
     if (h && vill === 'sikta') { typ = hindernamn(h.tr); h = fri(burenPose(), 0, 0) || { fattas: 0.01, tr: h.tr }; T.hindradSikte = true; } else T.hindradSikte = false;
@@ -218,6 +223,7 @@ export function skapaVapen(THREE, o) {
     if (lad > 0) { for (let i = 0; i < 6; i++) mal[i] += (POSE.ladda[i] + ((D.lagen ? D.lagen.laddaLigg[i] : nya.pa && D.laddaHall ? POSE.laddaLigg[i] : POSE.ladda[i]) - POSE.ladda[i]) * T.liggK - mal[i]) * lad; }
     if (nya.granat) { T.kastSank = T.kast < 0 ? Math.max(0, T.kastSank - dt / 0.35) : T.kastFas === 0 ? Math.max(T.kastSank, del(T.kast, 0, 0.2)) : T.kastFas < 3 ? 1 : 1 - del(T.kast, 0, 0.4); mal[1] -= T.kastSank * 0.6; mal[3] -= T.kastSank * 0.5; }       // båda händerna behövs till granaten: geväret sänks ur bild
     else if (kast > 0) for (let i = 0; i < 6; i++) mal[i] += (POSE.kast[i] - mal[i]) * kast * 0.9;
+    { const hu = (P.horn ? P.horn.vapenUpp : 0) * (1 - lad) * (1 - kast) * (nya.granat ? 1 - T.kastSank : 1); if (hu > 0) for (let i = 0; i < 6; i++) mal[i] += HORN.vapenPose[i] * hu; }       // hörnläget: vapnet upprätt tätt intill kroppen (js/horn.js)
     for (let i = 0; i < 6; i++) pose[i] = mal[i];
     if (T.byter > 0 || T.ner) { const b = T.ner ? mjuk(T.ner) : mjuk(T.byter); pose[1] -= b * (nya.pa ? 0.75 : 0.35); pose[3] -= b * 0.5; }          // det nya geväret lyfts upp
     // gung i steget och kryptaget (händerna sitter kvar på geväret)
