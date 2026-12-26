@@ -1,7 +1,68 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3r)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3s)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 3s – på knä vid hörn, åt båda hållen
+
+Byggt och utlagt på eftermiddagen 26 december 2026, bara i mappen `panorama12/prov/`. Kod `main` acd0e4c, sidan `gh-pages` d4bfc25. Samma provlänk och samma nyckel. På sidan ändrades 3 av 21 filer: `index.html`, `spel.js` och `paket.bin`. Version 7, Duell 1 och flygspelets mapp är orörda.
+3s är nästa steg efter "Fortsätt vidare med det som är svagt" (Fredrik, 26 december).
+**Förbindelsens version är 13 (var 12):** en telefon med 3r skulle visa en soldat på knä vid hörnet med huvudet för högt. Den som har 3r eller äldre öppen måste ladda om sidan för att kunna spela mot någon.
+
+### Nytt för spelaren
+
+- **På knä vid ett hörn ser soldaten ut som en människa på knä.** Motspelaren och datorns soldater står på knä intill väggen, tittar fram, siktar, skjuter och kastar granat, till höger och till vänster (figurchattens rörelser). Förut var det den vanliga figuren som lutades, utan en hand som kastade.
+- **Datorns soldater går ibland ner på knä vid hörnet.** Då kommer huvudet fram lägre än man väntar sig. Det gäller också Spela ensam.
+- **Rättat: geväret pekar dit soldaten tittar.** Vid ett hörn pekade pipan 4 grader för lågt på figuren. Skotten gick rätt, men det såg fel ut.
+- **Rättat: granaten i vänster hand** hölls upp och ner vid hörn till vänster.
+- **Rättat: kameran hoppar inte** när man reser sig eller går ner på knä medan man lutar sig ut.
+
+### FUNGERAR (provat här, i dator, på den låsta sidan om inget annat sägs)
+
+1. **Hela provrundan: 39 delar utan ett enda fel,** 36 av dem på den låsta sidan och striderna (3 delar) på utvecklingssidan. Samma runda som för 3r, och fyra nya delar för hörnen på knä.
+2. **Figuren på knä vid hörnet,** tysk och amerikan, till höger och till vänster: huvudet är där spelarens kamera är (högst 2 cm fel när det syns), ingen kroppsdel eller pipa är inne i väggen, och pipan pekar exakt dit soldaten tittar, också med blicken upp och ner. Rätt hand håller i avtryckaren med sju vapen, och bytet mellan stående och knä går mjukt.
+3. **Mot en annan spelare, två fönster:** 71 kontroller utan fel, stående och på knä, till höger och till vänster. Bakom hörnet går det inte att träffa. Det går att träffa huvudet när det tittar fram. Granaten smäller på samma plats i båda fönstren.
+4. **Datorns soldater i spelet för två:** på alla tre banorna ser båda spelarna samma hörn, samma ställning och samma rörelse. I 271 jämförelser, 119 av dem på knä, skilde huvudets plats som mest 4 cm.
+5. **Striderna i webbläsaren** (på utvecklingssidan): 21 uppställda strider. Soldaterna var vid hörn i 74 sekunder, 28 av dem på knä, och sköt 16 skott därifrån. Inget huvud och ingen pipa var i väggen, och rörelsen var rätt varje gång.
+6. **I kodprovet** (40 strider per bana) skjuter soldaterna oftare från hörn på Fältet (145 skott mot 118 utan knäställningen), och ungefär som förut i Byn (91 mot 86) och på Prickskyttebanan (99 mot 104).
+7. **Kast runt hörnet på alla tre banorna, 48 av 48 på rätt längd,** 24 till höger och 24 till vänster.
+8. **Kodproven är gröna,** med ett känt undantag: fyra banor som inte visas än. De åtta långa proven av grupper, fönster och spel för två är också utan fel.
+9. **Efter utläggningen:** alla 21 filer på provsidan är likadana som i det provade bygget. Sidan startar, och uppvärmningen går att spela.
+
+### Så är det gjort
+
+- **Rörelserna** ligger i samma två filer som de stående (`klipp_horn_tysk.glb` och `klipp_horn_usa.glb`), nu 26 i varje. Spelet väljer efter ställning och sida (`HORNVARIANTER` i `js/klippkarta.js`).
+- **Datorsoldaten väljer höjd bara när hen är helt skyddad,** och bara om skottfältet är fritt så lågt. Är det inte det reser hen sig nästa gång. Poängen för att välja ett hörn är orörda.
+- **Pipans riktning** räknades från kolven till mynningen, och den linjen lutar. Nu räknas den längs pipan.
+
+### FUNGERAR INTE eller är svagt
+
+- **Figurchattens egna anmärkningar på knärörelserna:** soldaten sitter mycket djupt när hen lutar sig helt ut, knäskålen går 1,4–3 cm ner i marken, kolven skaver upp till 6 mm mot bröstet, och kasthanden går genom kolven under några bilder.
+- **Liggande finns inga egna rörelser vid hörn än.** De är nästa leverans från figurchatten. Tills dess lutas den vanliga figuren, och ingen hand syns kasta.
+- **Datorsoldaterna tar fortfarande hörn ganska sällan,** 7 till 10 procent av tiden i skydd i kodprovet. De väljer oftast en mur eller en sten.
+- **Minnestoppen när banan byggs** är lika hög som i 3r.
+- Nedladdningen före start är 0,16 MB större än i 3r: Fältet 47,1 MB, Byn 43,1 och Prickskyttebanan 45,4.
+- Resten av listan för 3q gäller fortfarande, utom det som 3r rättade.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon.**
+- **Två riktiga telefoner mot varandra.**
+
+### Väntar på Fredriks ja, med i provversionen
+
+- Rörelserna på knä vid hörn, och att datorns soldater går ner på knä där.
+- Allt som stod under samma rubrik för 3r, 3q, 3p, 3o, 3n, 3m, 3l, 3k och 3j.
+
+### Inställningar som är nya
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Hur ofta en datorsoldat väljer knä vid ett hörn | 45 % | `HORNPLATS.kna` i `js/hornplats.js` |
+| Så långt fram och så lågt sitter mynningen, stående och på knä | 1,0 m fram, 10 och 3 cm under ögat | `HORNPLATS.mynning` i `js/hornplats.js` |
+| Tid att gå mellan stående och knä i hörnläget (figuren) | 0,3 s | `HORNFIGUR.stallning` i `js/hornfigur.js` |
+| Så mjukt flyttas kameran när man byter ställning utlutad | 0,15 s | `HORN.stallMjuk` i `js/horn.js` |
+| Förbindelsens version | 13 | `PROTOKOLL` i `js/nat/lage.js` |
 
 ## Provversion 3r – ljuden tar mindre minne, och friare hörn
 
