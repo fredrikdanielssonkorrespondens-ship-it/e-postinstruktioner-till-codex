@@ -71,7 +71,8 @@ const spel = (await build({ ...gemensamt, entryPoints: [join(rot, 'js/huvud.js')
 if (!NAT && /RTCPeerConnection/.test(spel)) throw new Error('Nätbiblioteket följde med i ett vanligt bygge.');
 const forst = (await build({ ...gemensamt, entryPoints: [join(rot, 'js/egenlank.js')], legalComments: 'none' })).outputFiles[0].text;
 const css = async f => (await build({ entryPoints: [join(rot, f)], minify: true, charset: 'utf8', target: ['safari15.4', 'chrome100'], write: false, logLevel: 'error' })).outputFiles[0].text;
-let stil = await css('stil.css') + await css('js/delat/gyrobox.css'); stil = en(stil, /url\("?bilder\/titel\.webp"?\)/.exec(stil)[0], 'var(--titel,linear-gradient(#2b3226,#12160f))');
+let stil = await css('stil.css') + await css('js/delat/gyrobox.css'); let titlar = 0; stil = stil.replace(/url\(["']?bilder\/titel\.webp["']?\)/g, () => { titlar++; return 'var(--titel,linear-gradient(#2b3226,#12160f))'; });      // titelbilden ligger i det låsta startpaketet
+if (!titlar || /bilder\/titel/.test(stil)) throw new Error('Titelbilden hittades inte i stil.css.');
 // Figurerna på knapparna (bilder/symboler) ligger i det låsta startpaketet. På sidan står en genomskinlig mask i deras ställe
 // tills js/egenlank.js har öppnat paketet och lagt in dem.
 let figurer = 0; stil = stil.replace(/url\(["']?bilder\/symboler\/[a-z_]+\.png["']?\)/g, () => { figurer++; return 'linear-gradient(transparent,transparent)'; });

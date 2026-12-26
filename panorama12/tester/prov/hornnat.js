@@ -1,0 +1,23 @@
+// Hörnläget i spelet för två, i en riktig webbläsare: två fönster på samma dator.
+// Kör:  node hornnat.js <utmapp>      (P12_ADRESS och P12_NYCKEL som i vapenplock.js. Banan måste ha ett hus med ytterhörn: P12_BANA=prick)
+// A smyger mot hushörnet två gånger: med motspelaren ansluten och sedan utan. Hörnen hittas med samma kod som i scener/horn_sten.json.
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
+const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index.html', ut = process.argv[2] || 'ut', BANA = process.env.P12_BANA || 'prick';
+const NYCKEL = process.env.P12_NYCKEL || '', skriv = console.log; console.log = (...a) => skriv(...a.map(x => NYCKEL && typeof x === 'string' ? x.split(NYCKEL).join('<nyckel>') : x));
+const vanta = ms => new Promise(r => setTimeout(r, ms)), HITTA = JSON.parse(fs.readFileSync(path.join(__dirname, 'scener/horn_sten.json'), 'utf8')).steg.slice(0, 2).map(s => s.gor);
+(async () => {
+  fs.mkdirSync(ut, { recursive: true }); let fel = 0; const ok = (v, namn, info = '') => { if (!v) fel++; console.log((v ? 'OK   ' : 'FEL  ') + namn + (info !== '' ? '  → ' + info : '')); return v; };
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding'] });
+  const sam = await b.newContext({ viewport: { width: 390, height: 720 }, deviceScaleFactor: 1, hasTouch: true }), logg = [];
+  const ny = async (namn, adress) => { const p = await sam.newPage(); p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/GPU stall|GL Driver|WebGL: INVALID|Automatic fallback|favicon|404/.test(t)) logg.push(namn + ': ' + t.slice(0, 260)); }); p.on('pageerror', e => logg.push(namn + ' SIDFEL: ' + String(e.stack || e).slice(0, 500))); await p.goto(adress); await p.waitForFunction('window.__p12 && !document.getElementById("starta").disabled', null, { timeout: 110000 }); return p; };
+  const A = await ny('A', ADRESS + '?prov&nat=1&ensam=nej&vag=lokal&grupp=0&bana=' + BANA + (NYCKEL ? '#' + NYCKEL : '')), B = await ny('B', await A.evaluate(() => window.__p12.natspel.lank()) + '&gast=1');
+  for (const p of [A, B]) await p.evaluate(() => { const G = window.__p12; document.getElementById('intro').hidden = true; G.starta(); document.getElementById('intro').hidden = true; let t0 = performance.now(); window.__takt = setInterval(() => { const t = performance.now(), n = Math.min(4, Math.round((t - t0) * 0.03)); if (n > 0) { t0 += n / 0.03; G.stega(n, 1 / 30); } }, 33); });
+  const tills = async (f, ms) => { const t0 = Date.now(); let v; while (Date.now() - t0 < ms) { v = await f(); if (v) return v; await vanta(200); } return null; };
+  ok(await tills(() => A.evaluate(() => { const N = window.__p12.natspel; return N.ansluten && N.duell.fas === 'spel'; }), 20000), 'matchen har börjat');
+  for (const kod of HITTA) await A.evaluate(k => { const F = Object.getPrototypeOf(async function () {}).constructor; return new F('G', k)(window.__p12).then(() => 1); }, kod);
+  const smyg = () => A.evaluate(() => { const G = window.__p12, P = G.spelare.P; G.hornlage.lamna(); G.stall(HN.x0, HN.z0, YAW, 0); G.stega(5, 1 / 60); G.R.framat(); G.R.sakta(); G.R.sakta(); let n = 0; while (n < 420 && !(P.horn && P.horn.aktiv)) { G.stega(1, 1 / 60); n++; } const ut = { ansluten: G.natspel.ansluten, aktiv: !!(P.horn && P.horn.aktiv), sekunder: +(n / 60).toFixed(2), forbiHornet: +((P.x - HN.hx) * HN.rx + (P.z - HN.hz) * HN.rz).toFixed(2), skylt: !document.getElementById('horn').hidden }; G.R.stoppa && G.R.stoppa(); return ut; });
+  const med = await smyg(); ok(med.ansluten && !med.aktiv && !med.skylt && med.forbiHornet > 0.3, 'med motspelaren ansluten: han går förbi hörnet utan att stanna', JSON.stringify(med)); await A.screenshot({ path: ut + '/a_med_motspelare.png' });
+  await B.close(); const borta = await tills(() => A.evaluate(() => !window.__p12.natspel.ansluten), 40000); ok(borta, 'motspelaren har gått');
+  if (borta) { const utan = await smyg(); ok(!utan.ansluten && utan.aktiv && utan.forbiHornet < 0, 'utan motspelare: han stannar själv före hörnet', JSON.stringify(utan)); await vanta(500); await A.screenshot({ path: ut + '/a_utan_motspelare.png' }); }
+  ok(logg.length === 0, 'inga fel i konsolen', logg.slice(0, 4).join(' | ')); console.log(fel ? fel + ' FEL' : 'ALLT GICK BRA'); await b.close(); process.exit(fel ? 1 : 0);
+})().catch(e => { console.log('AVBRÖTS', String(e.stack || e).slice(0, 700)); process.exit(1); });
