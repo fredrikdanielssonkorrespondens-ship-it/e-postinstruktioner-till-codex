@@ -96,6 +96,7 @@ if (fs.existsSync(R)) for (const namn of fs.readdirSync(R)) {
   const lage = lista.map(r => r.lage), av = i => lage[i], FO = glasFonster(lista); let fran = 0, djupast = 0, grundast = 9, utan = 0, skymda = 0, snett = 0, snettTraff = 0, storst = 0;
   for (const f of new Set(FO)) storst = Math.max(storst, f.u1 - f.u0, f.y1 - f.y0);
   lista.forEach((r, i) => {
+    if (r.bage) return;          // rutan sitter i ett fönster som går att öppna: där är väggen ett riktigt hål (js/vaningshus.js)
     const [x, y, z] = r.mitt, [nx, nz] = r.riktning, f = FO[i]; if (r.lage === 'krossad') fran++;
     ok(Math.abs(Math.hypot(nx, nz) - 1) < 0.01 && r.bredd > 0.1 && r.hojd > 0.1 && r.bredd < 1.3 && r.hojd < 1.3, `${namn}: ruta ${i} har rimliga mått`);
     // Rutan sitter inne i husets låda. Gå rakt ut från rutan tills punkten har lämnat de lådor som rutan sitter i: där tar väggen emot kulan.
