@@ -1,7 +1,81 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3s)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3t)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 3t – liggande vid hörn, åt båda hållen
+
+Byggt och utlagt på eftermiddagen 26 december 2026, bara i mappen `panorama12/prov/`. Kod `main` 25d42b8, sidan `gh-pages` 08057ab. Samma provlänk och samma nyckel. På sidan ändrades `index.html`, `spel.js` och `paket.bin`. Version 7, Duell 1 och flygspelets mapp är orörda.
+3t är nästa steg efter "Fortsätt vidare med det som är svagt" (Fredrik, 26 december).
+**Förbindelsens version är 14 (var 13):** en telefon med 3s saknar rörelserna för liggande. Den som har 3s eller äldre öppen måste ladda om sidan för att kunna spela mot någon.
+
+### Nytt för spelaren
+
+- **Liggande vid ett hörn ser soldaten ut som en människa som ligger.** Motspelaren och datorns soldater ligger intill väggen, tittar fram, siktar, skjuter och kastar granat, till höger och till vänster (figurchattens rörelser).
+- **Datorns soldater lägger sig ibland vid hörnet.** Då kommer huvudet fram nere vid marken. Det gäller också Spela ensam.
+- **Den som ligger vid ett hörn ser något.** Gräset närmast trycks ner i den egna bilden. Förut syntes bara grässtrån vid en del hörn på Fältet.
+- **Vapnet ligger på marken tills man siktar.** Så här skjuter man runt hörnet liggande: sikta och luta dig ut. Trycker man på skjut utan att luta sig tas vapnet upp, och skottet går rakt fram.
+- **Granaten går över lådor.** Står något lågt strax runt hörnet kastas den i en högre båge, så att den når dit spelet säger. Förut studsade den tillbaka, oftast när man låg.
+- **Rättat: en liggande motspelare syns där hen är.** Figuren ritades ungefär 65 cm för långt fram, också mitt på fältet.
+- **Rättat: soldaterna rycker inte till** när en rörelse avbryts av en annan. Huvudet kunde hoppa upp till 41 cm mellan två bilder.
+- **Rättat: soldater som darrade.** Med fienden närmare än sju meter la sig en soldat och reste sig för varje skott, mer än fyra gånger i sekunden.
+- **Rättat: huvudet i väggen** under ett par bilder när en soldat sprang fram till ett hörn.
+
+### FUNGERAR (provat här, i dator, på den låsta sidan om inget annat sägs)
+
+1. **Hela provrundan på den låsta sidan: 43 delar.** 40 gick utan fel direkt. De tre andra visade två saker: låga granatkast studsade mot lådor vid hörnet, och provet för två spelare tog slut när matchen gjorde det. Båda är rättade. Elva delar som rör kast, start och spelet för två kördes sedan om utan fel på precis den sida som ligger ute.
+2. **Figuren som ligger vid hörnet,** tysk och amerikan, till höger och till vänster: huvudet är där spelarens kamera är (högst 4 cm fel), pipan pekar dit soldaten tittar (0,1 grad fel), och vapnet är på rätt höjd över marken med alla provade vapen. I en sluttning kan huvudet vara 9 cm fel medan soldaten är dold.
+3. **Mot en annan spelare, två fönster:** 103 kontroller utan fel, stående, på knä och liggande, till höger och till vänster. Bakom hörnet går det inte att träffa. Det går att träffa huvudet när det tittar fram. Granaten smäller på samma plats i båda fönstren.
+4. **Datorns soldater i spelet för två:** på alla tre banorna ser båda spelarna samma hörn, samma ställning och samma rörelse. I 463 jämförelser, 82 av dem liggande, skilde huvudets plats som mest 8 cm.
+5. **Striderna i webbläsaren** (på utvecklingssidan): 21 uppställda strider. Soldaterna var vid hörn i 102 sekunder, 21 av dem liggande, och sköt 14 skott därifrån. Inget huvud och ingen pipa var i väggen, och rörelsen var rätt varje gång.
+6. **Ingen darrning längre:** i 30 simulerade matcher i kodprovet darrade soldaterna 19 gånger förut och ingen gång nu.
+7. **Kast runt hörnet på alla tre banorna, 84 av 84 på rätt längd,** 28 i varje ställning, hälften åt varje håll. I kodprovet kastas en granat runt alla 202 hörn i alla ställningar: 196 av 3 636 kast blev för korta förut, nu 49. Inget studsar tillbaka till hörnet.
+8. **Kodproven är gröna,** med ett känt undantag: fyra banor som inte visas än. De åtta långa proven av grupper, fönster och spel för två är också gröna. Gruppstriden på svårt får nu ta en halvtimme i provet, för en av nio strider tog 22 minuter.
+9. **Efter utläggningen:** alla 21 filer på provsidan är likadana som i det provade bygget. Sidan startar, och uppvärmningen går att spela.
+
+### Så är det gjort
+
+- **Rörelserna** ligger i samma två filer som de stående (`klipp_horn_tysk.glb` och `klipp_horn_usa.glb`), nu 36 i varje.
+- **Mjuka byten:** Three.js börjar alltid om från noll när en övertoning avbryts av en ny. Nu börjar varje byte från det som syns just då (`tona` och `stegaToner` i `js/soldat.js`). Det gäller alla soldaternas rörelser.
+- **Gräset** sänks i ytans egen kod (`tryck` i `js/bana/vind.js`): inga nya bilder och inga nya ritanrop. Andra spelare och datorns soldater ser gräset som förut.
+- **Kastet** provas i förväg mot banans hinder, i samma steg som det riktiga kastet, en gång per hörn, ställning och längd. Den lägsta bågen som når fram väljs.
+- **Datorsoldaten** står stilla bakom väggen en kort stund innan höjden väljs, är kvar ute en kvarts sekund efter skottet så att rekylen syns, och går sista metern fram till väggen i stället för att springa.
+
+### FUNGERAR INTE eller är svagt
+
+- **Figurchattens egna anmärkningar på rörelserna:** soldaten glider mer än hen kryper (benen tar inga kryptag), högerhanden går upp till 4 cm in i kinden vid sikte, magen går 1–2 cm ner i marken (4 cm på en av tyskarna), och fingrarna går genom geväret under några bilder.
+- **Huvudet sticker fram upp till 9 cm förbi hörnet** medan en liggande soldat kastar granat. Stående och på knä är det dolt eller nästan dolt.
+- **Det finns ingen egen rörelse för att lägga sig vid hörnet.** Soldaten tonar från stående eller knä till liggande på en halv sekund.
+- **Datorsoldaterna tar fortfarande hörn ganska sällan.** De väljer oftast en mur eller en sten.
+- **På svårt på Prickskyttebanan kan en strid bli lång:** den längsta av nio simulerade tog 22 minuter. Så var det också i 3s.
+- **Alla hörn går inte att använda liggande** för datorns soldater: marken, en buske eller en sten är i vägen vid 40 procent av dem på Fältet, 46 procent i Byn och 22 procent på Prickskyttebanan.
+- Nedladdningen före start är 0,16 MB större än i 3s: Fältet 47,3 MB, Byn 43,3 och Prickskyttebanan 45,5.
+- Resten av listan för 3q gäller fortfarande, utom det som 3r och 3s rättade.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon.**
+- **Två riktiga telefoner mot varandra.**
+
+### Väntar på Fredriks ja, med i provversionen
+
+- Rörelserna liggande vid hörn, att datorns soldater lägger sig där, och att gräset trycks ner.
+- Allt som stod under samma rubrik för 3s, 3r, 3q, 3p, 3o, 3n, 3m, 3l, 3k och 3j.
+
+### Inställningar som är nya
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Hur ofta en datorsoldat lägger sig vid ett hörn | 20 % (på knä 45 %, annars stående) | `HORNPLATS.ligg` i `js/hornplats.js` |
+| Så länge står datorsoldaten stilla innan höjden väljs | 0,3 s | `HORNPLATS.lugn` i `js/hornplats.js` |
+| Så länge är datorsoldaten kvar ute efter ett skott | 0,25 s | `HORNPLATS.kvar` i `js/hornplats.js` |
+| Tid att lägga sig eller resa sig vid hörnet | 0,65 s för datorns soldater, 0,4 s för en spelares figur | `HORNFIGUR.staLigg` och `stallningLigg` i `js/hornfigur.js` |
+| Sista biten fram till en husvägg går soldaten | 1,1 m, i 2 meter per sekund | `VAGGSTEG` i `js/gangnat.js` |
+| Gräset trycks ner för den som ligger vid ett hörn | 2,4 m runt en punkt 0,7 m framför ögat | `HORN.gras` i `js/horn.js` |
+| Så stor del av gräsets höjd trycks ner | 85 % | `VIND.tryck` i `js/bana/vind.js` |
+| Granaten provas i en högre båge om något står i vägen | 12, 24, 36 och 48 grader högre | `HORNKAST.hogre` i `js/hornkast.js` |
+| Så nära den sagda längden räknas som rätt | 0,5 m eller 15 % | `HORNKAST.nara` i `js/hornkast.js` |
+| Förbindelsens version | 14 | `PROTOKOLL` i `js/nat/lage.js` |
 
 ## Provversion 3s – på knä vid hörn, åt båda hållen
 

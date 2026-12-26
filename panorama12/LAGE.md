@@ -1,6 +1,6 @@
 # Läget i spelchatten – eftermiddagen 26 december 2026
 
-Provversion 3s är ute sedan eftermiddagen 26 december (3g till 3s kom samma dygn). Motspelaren och datorns soldater har egna rörelser på knä vid husens hörn, åt båda hållen. Sedan 3r tar ljuden en fjärdedel mindre minne, och hörnen på Fältet och Prickskyttebanan är friare. Sedan 3q: datorns soldater använder husens hörn åt båda hållen, motspelaren syns skjuta från vänster axel och kasta med vänster hand vid ett hörn till vänster, och gårdssaker står på banorna. Nu är det Fredriks telefonprov som avgör vad som görs härnäst. Här står vad som är klart, vad som är halvklart och vad som väntar.
+Provversion 3t är ute sedan eftermiddagen 26 december (3g till 3t kom samma dygn). Motspelaren och datorns soldater har egna rörelser stående, på knä och liggande vid husens hörn, åt båda hållen. Sedan 3r tar ljuden en fjärdedel mindre minne, och hörnen på Fältet och Prickskyttebanan är friare. Sedan 3q: datorns soldater använder husens hörn åt båda hållen, motspelaren syns skjuta från vänster axel och kasta med vänster hand vid ett hörn till vänster, och gårdssaker står på banorna. Nu är det Fredriks telefonprov som avgör vad som görs härnäst. Här står vad som är klart, vad som är halvklart och vad som väntar.
 Den som tar vid börjar här, och läser sedan `RAPPORT.md` (det översta avsnittet) och `INSTRUKTION.md`.
 
 ## Klart och utlagt
@@ -9,9 +9,9 @@ Den som tar vid börjar här, och läser sedan `RAPPORT.md` (det översta avsnit
 |---|---|---|
 | Normandie Panorama 12, version 7 | spelets vanliga länk | Orörd. Fredrik har inte provat allt på telefon. |
 | Duell 1 (två spelare) | mappen `duell/` | Orörd. Inte provad på två riktiga telefoner. |
-| **Provversion 3s** (som 3r, plus rörelser på knä vid hörn, datorsoldater som går ner på knä där, och tre rättningar: pipan, granaten i vänster hand och kameran) | mappen `prov/` | Utlagd på eftermiddagen 26 december (`gh-pages` d4bfc25, från `main` acd0e4c). Provad på den låsta sidan i dator, inte på telefon. Förbindelsens version är 13: den som har 3r eller äldre måste ladda om sidan. |
+| **Provversion 3t** (som 3s, plus rörelser liggande vid hörn, datorsoldater som lägger sig där, gräs som trycks ner för den som ligger, mjuka byten mellan alla rörelser, ingen darrning i närstrid och granater som går över lådor vid hörn) | mappen `prov/` | Utlagd på eftermiddagen 26 december (`gh-pages` 08057ab, från `main` 25d42b8). Provad på den låsta sidan i dator, inte på telefon. Förbindelsens version är 14: den som har 3s eller äldre måste ladda om sidan. |
 
-- Koden till 3s ligger i `main`. Sidan ligger i grenen `gh-pages`, som delas med flygspelet i mappen `flyg/`: hämta alltid grenen precis före en ändring, och ändra bara `panorama12/prov/`.
+- Koden till 3t ligger i `main`. Sidan ligger i grenen `gh-pages`, som delas med flygspelet i mappen `flyg/`: hämta alltid grenen precis före en ändring, och ändra bara `panorama12/prov/`.
 - Länkarna med nyckel har Fredrik fått i spelchatten. Nyckeln ska aldrig ligga i arkivet.
 
 ## Halvklart
@@ -31,7 +31,7 @@ Sedan tidigare finns grenen `vilande-nya-ljud` (kulsprutans ljuddel, lagd åt si
 
 ## Nästa steg, i den här ordningen
 
-1. **Hörnläget, det som är kvar.** Allt som Fredrik bad om 26 december är byggt och ute sedan 3o: stoppet (`js/horn.js`), motspelarens figur (`js/hornfigur.js` och `js/soldat.js`) och kastet runt hörnet (`js/hornkast.js`). Kvar: figurens egna rörelser liggande (stående finns åt båda hållen sedan 3q, på knä sedan 3s). Figurchatten skickar dem när de är klara. Lägg ihop dem med de som finns med `verktyg/sla_ihop_klipp.py` och byt filerna `modeller/klipp_horn_tysk.glb` och `modeller/klipp_horn_usa.glb`: namnen står redan i `HORNVARIANTER` i `js/klippkarta.js`. Säger Fredrik nej till att skjuta från vänster axel: sätt `HORNFIGUR.vansterAxel` till `false`. Tills dess lutas den vanliga figuren, och hos motspelaren syns ingen hand som kastar där. Rörelserna `vagg_sidsteg` och `horn_in` finns i filen men används inte än.
+1. **Hörnläget, det som är kvar.** Allt som Fredrik bad om 26 december är byggt och ute sedan 3o: stoppet (`js/horn.js`), motspelarens figur (`js/hornfigur.js` och `js/soldat.js`) och kastet runt hörnet (`js/hornkast.js`). Figurens egna rörelser finns åt båda hållen: stående sedan 3q, på knä sedan 3s, liggande sedan 3t. Kvar är telefonprovet. Nya rörelser läggs ihop med de som finns med `verktyg/sla_ihop_klipp.py`. Nästa leverans från figurchatten är soldaten bakom en mur. Säger Fredrik nej till att skjuta från vänster axel: sätt `HORNFIGUR.vansterAxel` till `false`. Rörelserna `vagg_sidsteg` och `horn_in` finns i filen men används inte än.
 2. Fredriks telefonprov går före allt annat: granatkastet med riktig handrörelse, trycket under kikaren, stödet mot mur, gömställena, soldaterna vid fönsterbrädan, huset och tornet på Prickskyttebanan, fönsterknappen, häckarna, knappen för att ta ett vapen, och två telefoner mot varandra med tre soldater var. Ett fel som stör spelet rättas direkt.
 3. Snåren på Prickskyttebanan: 11 av 17 platser ger bara "Delvis gömd". Fråga Fredrik om de ska bli tätare, eller om glesa snår är bra för att se ut.
 4. Minnet: bilderna tar 201–218 MB med alla soldater, mot riktmärket 200. Ljuden tar 78–82 MB sedan 3r (104–108 före): bakgrunderna i en kanal, fler ljud i halva takten, och filerna släpps efter uppackningen. Nya ljud: mät dem med `verktyg/diskant.cjs` innan de läggs i `HALVTAKT`. Vapenhyllans bilder (cirka 27 MB) kan släppas när menyn stängs. Toppen under laddningen kommer när banan byggs, inte när paketen låses upp: 430–530 MB i datorns webbläsare, och den varierar mellan körningarna. Upplåsningen tar 211 MB sedan 3r (278 före). Att läsa in högst fyra modeller åt gången provades i 3r och gav ingen skillnad. Mät på telefon först.
@@ -47,6 +47,7 @@ Sedan tidigare finns grenen `vilande-nya-ljud` (kulsprutans ljuddel, lagd åt si
 - Hur vapenhyllorna ser ut (version 3 med mässingsskylt är ute sedan 3g). Jag har inte sett något godkännande.
 - Prickskyttebanan, spelbildens nya utseende och den korta armen på de tio vapen som inte hade den i 3g: med i provversionen, inte godkända.
 - Knappen för allt speciellt (utseende och plats): med i provversionen, inte godkänd.
+- Rörelserna liggande vid hörn, att datorns soldater lägger sig där, och att gräset trycks ner (3t): med i provversionen, inte sedda på telefon eller godkända.
 - Rörelserna på knä vid hörn, och att datorns soldater går ner på knä där (3s): med i provversionen, inte sedda på telefon eller godkända.
 - Skjuta från vänster axel vid ett hörn till vänster, och gårdssakernas utseende (3q): med i provversionen, inte sedda på telefon eller godkända.
 - Datorsoldaterna vid husens hörn, vänster hand vid hörn till vänster, figurens rörelser version 2 och de flyttade buskarna (3p): med i provversionen, inte sedda på telefon eller godkända.
@@ -132,3 +133,10 @@ Det här går inte att spara i ett öppet arkiv. Försvinner containern behöver
 52. Mät vapnets riktning längs pipan. Linjen från kolven till mynningen lutar några grader, och då pekar pipan fel.
 53. En sak som byter hand måste vändas: granaten som satt rätt i höger hand hölls upp och ner i vänster.
 54. Datorns soldater går inte in i den egna spelarens skottlinje. Ett prov som ställer spelaren bakom hörnet med blicken mot det får därför nästan aldrig dit någon.
+55. Three.js övertoning (`crossFadeFrom`) börjar alltid från noll och ett. Avbryts den av en ny hoppar kroppen, upp till 41 cm. Tona i stället från den vikt varje rörelse har just då.
+56. Välj provplatser där det som ska provas går att göra. Vid de första hörnen kunde ingen soldat skjuta liggande, och provet sa ändå "inga fel".
+57. En springande figur lutar sig en halv meter framåt. Låt den gå sista metern fram till en vägg, annars är huvudet inne i den.
+58. Räkna hur ofta en soldat byter ställning. Mer än fyra gånger på en sekund ser ut som en darrning, och syns inte i ett prov som bara räknar skott.
+59. Titta på den egna bilden i varje ställning på varje bana. Mätningarna var gröna, men på Fältet såg den som låg bara gräs.
+60. Prova kast runt alla hörn, inte bara de fria. Rundans två röda delar var riktiga fel: en låg båge slår i minsta låda.
+61. Ett prov som spelar mot en annan måste räkna med reglerna. Matchen tar slut vid fem fall, så varje del börjar med en ny match.
