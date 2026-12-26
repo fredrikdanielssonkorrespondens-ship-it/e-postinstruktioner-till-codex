@@ -1,6 +1,6 @@
 # Läget i spelchatten – förmiddagen 26 december 2026
 
-Provversion 3o är ute sedan förmiddagen 26 december (3g till 3o kom samma dygn). Hörnläget är med både i Spela ensam och mot en annan spelare, och granaten kastas med en hand runt hörnet. Nu är det Fredriks telefonprov som avgör vad som görs härnäst. Här står vad som är klart, vad som är halvklart och vad som väntar.
+Provversion 3p är ute sedan förmiddagen 26 december (3g till 3p kom samma dygn). Datorns soldater använder husens hörn, granaten kastas med vänster hand vid ett hörn till vänster, och sidan är lättare att ladda. Nu är det Fredriks telefonprov som avgör vad som görs härnäst. Här står vad som är klart, vad som är halvklart och vad som väntar.
 Den som tar vid börjar här, och läser sedan `RAPPORT.md` (det översta avsnittet) och `INSTRUKTION.md`.
 
 ## Klart och utlagt
@@ -9,9 +9,9 @@ Den som tar vid börjar här, och läser sedan `RAPPORT.md` (det översta avsnit
 |---|---|---|
 | Normandie Panorama 12, version 7 | spelets vanliga länk | Orörd. Fredrik har inte provat allt på telefon. |
 | Duell 1 (två spelare) | mappen `duell/` | Orörd. Inte provad på två riktiga telefoner. |
-| **Provversion 3o** (som 3n, plus hörnläget mot en annan spelare, granatkast med en hand runt hörnet, motspelarens vapen på en mur och mjukare löv nära ögat) | mappen `prov/` | Utlagd på förmiddagen 26 december (`gh-pages` 3aa4b95, från `main` 01be03a). Provad på den låsta sidan i dator, inte på telefon. Förbindelsens version är 9: den som har 3n eller äldre måste ladda om sidan. |
+| **Provversion 3p** (som 3o, plus datorsoldater vid husens hörn, vänster hand vid hörn till vänster, flyttade buskar vid knutarna, mindre minne och mindre att ladda ner) | mappen `prov/` | Utlagd på förmiddagen 26 december (`gh-pages` 534d6bd, från `main` 81c9607). Provad på den låsta sidan i dator, inte på telefon. Förbindelsens version är 10: den som har 3o eller äldre måste ladda om sidan. |
 
-- Koden till 3o ligger i `main`. Sidan ligger i grenen `gh-pages`, som delas med flygspelet i mappen `flyg/`: hämta alltid grenen precis före en ändring, och ändra bara `panorama12/prov/`.
+- Koden till 3p ligger i `main`. Sidan ligger i grenen `gh-pages`, som delas med flygspelet i mappen `flyg/`: hämta alltid grenen precis före en ändring, och ändra bara `panorama12/prov/`.
 - Länkarna med nyckel har Fredrik fått i spelchatten. Nyckeln ska aldrig ligga i arkivet.
 
 ## Halvklart
@@ -31,10 +31,10 @@ Sedan tidigare finns grenen `vilande-nya-ljud` (kulsprutans ljuddel, lagd åt si
 
 ## Nästa steg, i den här ordningen
 
-1. **Hörnläget, det som är kvar.** Allt som Fredrik bad om 26 december är byggt och ute sedan 3o: stoppet (`js/horn.js`), motspelarens figur (`js/hornfigur.js` och `js/soldat.js`) och kastet runt hörnet (`js/hornkast.js`). Kvar: figurens egna rörelser på knä, liggande och vid hörn till vänster. Figurchattens version 2 kommer, och ska gå att byta in genom att lägga till klippen i `modeller/klipp_horn_tysk.glb`. Tills dess lutas den vanliga figuren, och hos motspelaren syns ingen hand som kastar där. Sju hörn på Prickskyttebanan och ett på Fältet har en buske som skymmer: fråga miljöchatten.
+1. **Hörnläget, det som är kvar.** Allt som Fredrik bad om 26 december är byggt och ute sedan 3o: stoppet (`js/horn.js`), motspelarens figur (`js/hornfigur.js` och `js/soldat.js`) och kastet runt hörnet (`js/hornkast.js`). Kvar: figurens egna rörelser på knä, liggande och vid hörn till vänster. Figurchatten skickar dem en del i taget. Byt filerna `modeller/klipp_horn_tysk.glb` och `modeller/klipp_horn_usa.glb`: namnen står redan i `HORNVARIANTER` i `js/klippkarta.js`, och datorsoldaterna tar vänsterhörn av sig själva när rörelserna finns. Tills dess lutas den vanliga figuren, och hos motspelaren syns ingen hand som kastar där. Rörelserna `vagg_sidsteg` och `horn_in` finns i filen men används inte än.
 2. Fredriks telefonprov går före allt annat: granatkastet med riktig handrörelse, trycket under kikaren, stödet mot mur, gömställena, soldaterna vid fönsterbrädan, huset och tornet på Prickskyttebanan, fönsterknappen, häckarna, knappen för att ta ett vapen, och två telefoner mot varandra med tre soldater var. Ett fel som stör spelet rättas direkt.
 3. Snåren på Prickskyttebanan: 11 av 17 platser ger bara "Delvis gömd". Fråga Fredrik om de ska bli tätare, eller om glesa snår är bra för att se ut.
-4. Bildminnet: 214–235 MB med alla soldater, mot riktmärket 200. Vapenhyllans bilder kan släppas när menyn stängs.
+4. Minnet: bilderna tar 194–214 MB med alla soldater, mot riktmärket 200. Ljuden tar 85–89 MB uppackade, och fyra långa stereoslingor är 19 av dem (`js/ljud.js`, samordningschattens). Vapenhyllans bilder (cirka 27 MB) kan släppas när menyn stängs. Toppen under laddningen kommer när banan byggs, inte när paketen låses upp (mätt på datorn: som mest 537–593 MB i webbläsaren, varav 312–502 redan vid upplåsningen). Mät på telefon först.
 5. På knä bakom ett stenröse eller en timmerstapel tar MG 42 i hindret, och bakom trädgårdsmurarna på Prickskyttebanan (1,55 m) sänks geväret ur bild. Se om vapnet ska lyftas högre eller om hindren ska ändras.
 6. Smått i bilden: hyllblockets mitt ligger på skyltens tryckyta. Fråga samordningschatten om det ska ändras.
 7. Norra sidan vinner oftare när datorstyrda lag möts i kodprovet: 7 av 10 på Fältet, 8 av 10 i Byn, 5 av 10 med 3 oavgjorda på Prickskyttebanan (3j och 3k). Samordningschatten vet om det.
@@ -47,6 +47,7 @@ Sedan tidigare finns grenen `vilande-nya-ljud` (kulsprutans ljuddel, lagd åt si
 - Hur vapenhyllorna ser ut (version 3 med mässingsskylt är ute sedan 3g). Jag har inte sett något godkännande.
 - Prickskyttebanan, spelbildens nya utseende och den korta armen på de tio vapen som inte hade den i 3g: med i provversionen, inte godkända.
 - Knappen för allt speciellt (utseende och plats): med i provversionen, inte godkänd.
+- Datorsoldaterna vid husens hörn, vänster hand vid hörn till vänster, figurens rörelser version 2 och de flyttade buskarna (3p): med i provversionen, inte sedda på telefon eller godkända.
 - Kastet runt hörnet, motspelarens figur vid hörnet och löven nära ögat (3o): med i provversionen, inte sedda på telefon eller godkända.
 - Hörnläget, skylten "Delvis gömd", de sex snåren och det nya utseendet på startsidan, menyerna, övningen och hjärtat (3n): med i provversionen, inte godkända. Fredrik har fått bilder på hörnläget och utseendet men inte svarat än.
 - Nya Prickskyttebanan med gömställena, stödet mot mur, kulsprutans benstöd och känslan i gömstället (3m): med i provversionen, inte sedda eller godkända av Fredrik.
@@ -63,6 +64,8 @@ Det här går inte att spara i ett öppet arkiv. Försvinner containern behöver
 - Kopian med miljöchattens packade Fält, som glaset provades i. Den hämtas om från miljöchattens gren i biblioteket.
 - Provbilder och utskrifter från provrundorna. De går att köra om.
 - **Så är arbetsmappen ordnad sedan 3g.** Mappen `banor/falt` innehåller det NYA Fältet, men arkivet har kvar det gamla: filerna där är märkta så att git inte ser ändringen (`git update-index --skip-worktree`), och nya filer i mappen står i `.git/info/exclude`. Samma sak gäller två gamla fjärrljud som är undanlagda och de 360 nya ljudfilerna. Kör `git status` före varje sparande: bara kod och text ska synas.
+- **Alla tre banorna har sedan 3p tre nya filer var** (`_bana.json`, `_kollision.json` och `_himmel.bin`) ur version 41f70d9 av miljöchattens gren i biblioteket (grenen `chatt2-miljo-gatubit`, mappen `leverans_chatt_2/banor_packade`). Resten av filerna är oförändrade. De tre hör ihop: byt alltid alla tre. De förra ligger kvar i spelchattens arbetsmapp.
+- **Soldaternas och soldatvapnens modeller har sedan 3p mindre ytkartor** (`verktyg/halvera_bilder.py`). Kör verktyget igen om de packas om eller byts. Originalen ligger kvar i arbetsmappen.
 - **Prickskyttebanan kommer sedan 3n ur version 773b037** (3m: d87a1dd) av miljöchattens gren i biblioteket (samma mapp, `leverans_chatt_2/banor_packade/prick`). Mappen `ljud` finns inte där: de 33 ljuden behålls från den förra. De förra (970612d och d87a1dd) ligger kvar i spelchattens arbetsmapp.
 - Fältet och Byn (och före 3m också Prickskyttebanan) kommer sedan 3k ur miljöchattens gren i biblioteket, version 970612d, mappen `leverans_chatt_2/banor_packade`. Ta just den version som samordningschatten nämner, inte en senare. Prickskyttebanans 33 ljud, bankortet, armar version 12 och glasljuden kommer ur samordningschattens paket på Drive. Mappen `banor/prick/` och glasljuden står i `.gitignore`.
 - Nya Fältet och nya Byn kommer ur miljöchattens gren i biblioteket (mappen `leverans_chatt_2/banor_packade`). Soldater, lätta vapen, armar version 11, vapenhyllans bilder version 3 och ljuden kommer ur samordningschattens paket på Drive. Allt måste hämtas om ifall containern försvinner.
@@ -109,3 +112,10 @@ Det här går inte att spara i ett öppet arkiv. Försvinner containern behöver
 36. Gå tillbaka till samma plats i provet. Hörnet stoppade fint första gången men inte den andra, eftersom spelet mindes att man nyss hade lämnat det. Ett prov som bara går fram en gång hittar inte det.
 37. Hur mycket en ändring i bilden kostar går att mäta också utan grafikkort: rita samma vy flera gånger på det förra bygget och på det nya, turvis, och jämför tiderna. Talen säger inget om telefonen, men skillnaden syns.
 38. När något flyger ur handen: räkna ut handens plats från samma tal som startpunkten för det som flyger. Då kan de inte hamna på var sin sida om hörnet.
+39. Ett prov som säger "inga fel" när ingenting hände är värdelöst. Låt provet räkna hur många gånger det som ska provas verkligen inträffade, och klaga om det är noll. Vänta inte på att det ska hända av sig själv: ställ upp läget.
+40. Låt koden själv säga till när samma fil läses två gånger. På utvecklingssidan märks det inte, men det tar tid och minne, och på den låsta sidan kan filen redan vara borta.
+41. Uppackade filer ligger kvar i minnet tills någon släpper dem. Mät vad sidan håller kvar efter laddningen, inte bara bilderna: här var det 57–67 MB.
+42. Titta i paketet efter filer som ingen bana använder. De laddas ner ändå.
+43. Mät hur länge bilden står still när man trycker på en knapp. Det tunga arbetet hör hemma under laddningen, medan stapeln syns.
+44. Halvera ytkartor bara efter en jämförelse på nära håll. Färg och blankhet klarade det, men i den tyska uniformens djupkarta försvann tygets väv.
+45. När telefonen ligger ned är det ett annat hörn av den som pekar uppåt. Provets låtsade handrörelse måste följa med, annars provas fel sak.

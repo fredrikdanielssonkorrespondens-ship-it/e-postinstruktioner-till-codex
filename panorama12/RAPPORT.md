@@ -1,7 +1,85 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3o)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3p)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 3p – datorsoldater vid husens hörn, vänster hand vid vänster hörn, lättare att ladda
+
+Byggt och utlagt på förmiddagen 26 december 2026, bara i mappen `panorama12/prov/`. Kod `main` 81c9607, sidan `gh-pages` 534d6bd. Samma provlänk och samma nyckel. På sidan ändrades `index.html`, `spel.js`, `paket.bin` och de tre banornas paket. Version 7, Duell 1 och flygspelets mapp är orörda.
+Fredrik skrev 26 december: "Fortsätt vidare med det som är svagt". 3p tar itu med flera av de saker som stod som svaga i 3o.
+**Förbindelsens version är 10 (var 9).** Den som har 3o eller äldre öppen måste ladda om sidan för att kunna spela mot någon.
+
+### Nytt för spelaren
+
+- **Datorns soldater använder husens hörn,** både fiender och medspelare. De står dolda bakom knuten, lutar sig ut, skjuter ett par skott och drar sig in (samordningschattens kod, `js/hornplats.js`). I spelet för två syns samma sak på båda telefonerna.
+- **Vid ett hörn till vänster kastar du granaten med vänster hand.** Har du redan granaten i handen när du kommer fram byts handen nedanför bildkanten.
+- **Fri sikt längs väggen vid fler hörn.** Miljöchatten har flyttat buskar och träd från knutarna på alla tre banorna.
+- **Figuren vid hörnet håller geväret med båda händerna** och lutar hela kroppen ut (figurchattens version 2, stående vid ett hörn till höger). Ditt öga följer samma väg som figurens huvud, så att motspelaren ser huvudet där du faktiskt tittar.
+- **Mindre att ladda ner:** 4,4 MB mindre på varje bana.
+- **Nästan ingen paus när du trycker Starta.** Soldaternas gångvägar räknas nu ut medan laddningsstapeln syns.
+- **Tipset om hur man kastar visas tre gånger för varje sida,** inte tre gånger totalt.
+
+### FUNGERAR (provat här, i dator, på den låsta sidan om inget annat sägs)
+
+1. **Hela provrundan på den låsta sidan: 35 delar utan ett enda fel.** Hörnläget, kasten, striderna vid hörnen (på utvecklingssidan), Spela ensam, spel för två, tre medspelare var på alla tre banorna, alla 13 vapen, kikaren, stödet mot mur, gömställena, fönstren, huset och att ta vapen från fallna.
+2. **Kast runt hörnet på alla tre banorna, 48 av 48 på rätt längd.** Fyra hörn per bana, två till höger och två till vänster. På Prickskyttebanan hölls telefonen liggande.
+
+   | Tänkt | Uppmätt |
+   |---|---|
+   | 3 m | 2,8–3,0 m |
+   | 5 m | 4,7–5,1 m |
+   | 12 m | 10,7–13,0 m |
+   | 25 m | 23,9–26,1 m |
+
+   Vid hörn till vänster kastar vänster hand, vid hörn till höger högra handen.
+3. **Datorsoldaterna vid hörnen.** Provet ställde upp 21 strider vid hushörn, sju på varje bana. I 7 av dem valde en soldat hörnet. Den som lutade sig ut syntes varje gång (107 av 107 avläsningar), och varken huvud eller pipa var i väggen (311 avläsningar). I en tidigare körning av samma prov var ett huvud i väggen i 1 av 751 avläsningar. Det gick inte att få fram igen.
+4. **Hörnläget mellan två fönster:** 42 kontroller utan fel, också med den nya ögonvägen.
+5. **Fler hörn med fri sikt.** Efter att buskarna flyttades har 13 av 30 högerhörn på Fältet fritt skottfält (förut 10), 24 av 54 på Prickskyttebanan (förut 21) och 20 av 25 i Byn.
+6. **Mindre att ladda ner:** Fältet 50,7 → 46,2 MB, Byn 45,8 → 41,4 och Prickskyttebanan 48,4 → 44,0.
+7. **Mindre minne när banan är laddad.** Paketens filer tar 3–4 MB i stället för 57–67. Bilderna tar 203 MB på Fältet (förut 215), 214 i Byn (förut 235) och 194 på Prickskyttebanan (förut 214).
+8. **Bilden står nästan inte still när man trycker Starta:** 18–53 tusendels sekunder på den här datorn, förut 149–421 (mätt på utvecklingssidan). Hur det känns på telefon är inte provat.
+9. **Kodproven är gröna:** soldaterna vid fönstren (402), gruppernas uppträdande (107), spelet för två med medspelare (77), gruppstriden på Prickskyttebanan (25) och datorsoldaterna vid hörnen (136). Två kända undantag: fyra banor som inte visas än, och gömstället som soldaterna inte når.
+10. **Efter utläggningen:** alla 21 filer på provsidan är likadana som i det provade bygget. Sidan startar, och uppvärmningen går att spela.
+
+### Rättat före utläggningen
+
+- **Samma dörr och samma fönsterbågar lästes in om och om igen på Prickskyttebanan,** en gång för varje dörr och fönster. Det syntes först när laddaren fick säga till om en fil läses två gånger.
+- **Paketens filer låg kvar i minnet hela spelet** fast de redan var inlästa.
+- **Övningsbyns modeller och bilder följde med till provsidan** fast den banan inte går att öppna där.
+- **Provet av soldaterna vid hörnen sa "inga fel" när ingen soldat hade använt ett hörn.** Nu säger det att ingenting är provat.
+
+### FUNGERAR INTE eller är svagt
+
+- **Datorsoldaterna tar hörn ganska sällan,** 2 till 7 procent av tiden i skydd i kodprovet. De tar bara hörn till höger. Hörn till vänster kommer när figurchatten har gjort de rörelserna.
+- **Figurens egna rörelser finns bara för den som står vid ett hörn till höger.** Vid hörn till vänster, på knä och liggande lutas den vanliga figuren, och hos motspelaren syns ingen hand som kastar.
+- **Liggande vid ett hörn är figurens huvud 11–12 cm för högt.**
+- **Utan gyro kan man inte luta sig ut.** Kastet går ändå, 4 meter.
+- **Minnestoppen medan banan laddas är i stort sett oförändrad.** Det är efter laddningen som spelet tar mindre plats.
+- **Dörrar, häckar, sandsäckar och väggar inne i hus räknas inte som hörn.**
+- **Ett snår på Prickskyttebanan växer i ett dike,** enligt samordningschatten. Det flyttas i nästa version.
+- Snåren gömmer sämre än buskarna, och datorsoldaterna når inte två av gömställena (gom_18a och gom_18b), som i 3n.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon.** Om minnet och laddningen märks bättre där vet vi först när Fredrik har provat.
+- **Två riktiga telefoner mot varandra.**
+- Bildflytet på telefon med soldater vid hörnen.
+
+### Väntar på Fredriks ja, med i provversionen
+
+- Datorsoldaterna vid hörnen, vänster hand vid vänster hörn, figurens rörelser version 2 och de flyttade buskarna.
+- Allt som stod under samma rubrik för 3o, 3n, 3m, 3l, 3k och 3j.
+
+### Inställningar som är nya
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Fienden måste finnas i det här hållet för att soldaten ska ta hörnet (90 = längs husväggen) | 58 till 91,5 grader | `HORNPLATS.fran` och `HORNPLATS.till` i `js/hornplats.js` |
+| Så gärna väljer soldaten ett hörn framför en mur | 9 | `HORNPLATS.poang` |
+| Tid att luta sig ut och att dra sig in | 0,7 s och 0,35 s | `HORNPLATS.ut` och `HORNPLATS.hem` |
+| Så långt runt ledaren letas hörn upp | 45 m | `HORNPLATS.forbered` |
+| Vilken hand som kastar | vänster vid hörn till vänster, annars höger | `kasthand` i `js/hornfigur.js` |
+| Filer som inte följer med till provsidan | övningsbyns egna | `BARA_OVNINGSBYN` i `js/bana.js` |
 
 ## Provversion 3o – hörnläget mot en annan spelare, och kastet runt hörnet
 
