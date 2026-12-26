@@ -24,6 +24,7 @@ import { OGA, MYNNING_KSP } from './gangnat.js';
 import { skapaHusfolje } from './husfolje.js';
 import { RACKVIDD } from './lag.js';
 import { GOMVAL, provaGom } from './gomstallen.js';
+import { HORNPLATS, hornhall, provaHorn } from './hornplats.js';
 
 export const GRUPPVAL = {
   // var var och en går när det är lugnt: [meter åt höger, meter framåt] från ledaren. Kulsprutan får den tredje.
@@ -52,9 +53,10 @@ export function skapaPott(perBild = 1) { let kvar = perBild; const rop = [-99, -
 // platser: skyddsplatser.json från miljöchatten, eller null.  pott: delas mellan grupperna.  vid('rop', { s, vad }) säger till ljudet.
 // narmast: så här nära fienden går ingen frivilligt (meter).
 // undvik: [[x, z, r], ...] grindar, portar och broar där ingen får slå sig ner.  tyst: true = håll elden tills ledaren har skjutit.
+// horn: banans hushörn (skapaHornplatser i js/hornplats.js), eller null. Skyttar som har hörnets klipp (s.hornklipp) tar skydd där och lutar sig ut.
 // Banans öppningar { x, z, bredd, typ } som undvik: en dörr eller en trång passage mellan två hus hålls fri, men husknuten bredvid får användas.
 export const sparrar = (oppningar = []) => oppningar.map(o => [o.x, o.z, o.typ === 'dorr' ? 0.9 : o.typ === 'trang' ? 0.2 + o.bredd / 2 : 0.8 + o.bredd / 2]);
-export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, undvik = [], tyst = false, slump = Math.random, vid = () => {}, val = GRUPPVAL, pott = skapaPott(), narmast = val.strid.narmastFiende, hus = null }) {
+export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, undvik = [], tyst = false, slump = Math.random, vid = () => {}, val = GRUPPVAL, pott = skapaPott(), narmast = val.strid.narmastFiende, hus = null, horn = null }) {
   const L = ledare, G = { alla: [], tid: 0, strid: false, stridT: 0, lugnT: 0, minne: new Map(), hot: null, flank: null, flankT: 8, sok: 0, ropT: 0, rop: {}, eldFri: !tyst, egna: [], sista: null };
   const led = { x: L.x, z: L.z, fart: 0, kx: 0, kz: -1, kurs: L.riktning || 0, stilla: 9, spar: [[L.x, L.z]], ankare: { x: L.x, z: L.z }, fallen: false };
   const lever = s => s.lever && s.synlig !== false, levande = () => G.alla.filter(lever), V = s => s.roll === 'ksp' ? val.ksp : val.skytt;
@@ -125,7 +127,7 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
   // ---------- att välja plats ----------
   const andras = s => { const ut = []; for (const o of G.alla) if (o !== s && lever(o)) { ut.push([o.x, o.z]); if (o.grp.plats) ut.push([o.grp.plats.x, o.grp.plats.z]); }
     for (const m of G.egna) if (m.lever && !m.arSpelare && !G.alla.includes(m.soldat) && hyp(m.x - s.x, m.z - s.z) < 40) { ut.push([m.x, m.z]); const p = m.soldat && m.soldat.grp && m.soldat.grp.plats; if (p) ut.push([p.x, p.z]); } return ut; };
-  const dold = (s, h) => { const y = hojd(s.x, s.z), pl = s.grp.plats; return (pl && pl.lag === 'ligg' ? [0.3] : [0.5, 1.0]).every(d => !K.fritt(h.x, h.y, h.z, s.x, y + d, s.z, pl && pl.typ === 'gom' ? 'sikt' : 'kula')); };
+  const dold = (s, h) => { const y = hojd(s.x, s.z), pl = s.grp.plats; return (pl && pl.horn ? [0.5, 1.0, 1.55] : pl && pl.lag === 'ligg' ? [0.3] : [0.5, 1.0]).every(d => !K.fritt(h.x, h.y, h.z, s.x, y + d, s.z, pl && pl.typ === 'gom' ? 'sikt' : 'kula')); };
   // hur stort skottfält har eldplatsen? Antal fria riktningar av fem, inom 30 grader åt var sida, 35 meter bort
   function skottfalt(e, h) { const y = hojd(e.x, e.z) + MYNNING_KSP[e.st][0], r = mot(e.x, e.z, h.x, h.z); let n = 0; for (const d of [-0.52, -0.26, 0, 0.26, 0.52]) { const x = e.x + Math.sin(r + d) * 35, z = e.z - Math.cos(r + d) * 35; if (K.fritt(e.x + Math.sin(r + d) * 1.2, y, e.z - Math.cos(r + d) * 1.2, x, hojd(x, z) + 1.1, z, 'kula')) n++; } return n; }
   // Bästa skyddet runt en punkt (kring), på rätt sida om hoten, nära ledaren men inte i vägen för honom. Ger { x, z, lag, eld, vag } eller null.
@@ -137,14 +139,15 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
       const framfor = (hyp(L.x - h.x, L.z - h.z) - dH); kand.push({ x, z, nod, dS, grov: extra - dM * 0.42 - dS * 0.3 - Math.max(0, framfor - 7) * 0.5 + slump() * 1.2 });
     };
     if (egnaPlatser) for (const p of egnaPlatser) if (Math.abs(p.x - kring.x) < radie && Math.abs(p.z - kring.z) < radie && Math.abs(vink(p.riktning - mot(p.x, p.z, h.x, h.z))) < (p.typ === 'gom' ? GOMVAL.vinkel : 0.95)) { if (p.typ !== 'gom') lagg(p.x, p.z, 4 + (ksp && p.ksp ? 4 : 0), p); else if (!ksp && !G.alla.some(q => q !== s && q.lever && q.grp && q.grp.plats && q.grp.plats.typ === 'gom' && hyp(q.grp.plats.x - p.x, q.grp.plats.z - p.z) < GOMVAL.isar)) lagg(p.x, p.z, 4 + GOMVAL.poang[p.sort], p); }
+    if (horn && !ksp && s.hornklipp) for (const p of horn.vid(kring.x, kring.z, radie)) if (s.hornklipp(p) && hornhall(p, h)) lagg(p.x, p.z, 4 + HORNPLATS.poang, p);
     const R = Math.ceil(radie); for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) { const c = nat.rutaVid(kring.x + dx, kring.z + dz); if (c < 0) continue; const p = nat.plats(c); if (!nat.fri(p[0], p[1]) || !nat.vidKant(c)) continue; lagg(p[0], p[1], 0, null); }
     kand.sort((a, b) => b.grov - a.grov); const dolda = []; let n = 0;
-    for (const k of kand) { if (n++ >= prova * 2.5 || dolda.length >= prova) break; const gom = k.nod && k.nod.typ === 'gom', sk = gom ? provaGom(k.nod, h, { K, hojd, ser: nat.ser }) : nat.provaSkydd(k.x, k.z, h, false); if (!sk) continue; let p = k.grov + (sk.lag === 'kna' ? 3 : 0); for (const m of H.slice(1)) if (K.fritt(m.x, m.y, m.z, k.x, sk.y + (sk.lag === 'kna' ? 0.8 : 0.3), k.z, 'kula')) p -= 3.5; dolda.push({ ...k, lag: sk.lag, y: sk.y, poang: p }); }
+    for (const k of kand) { if (n++ >= prova * 2.5 || dolda.length >= prova) break; const gom = k.nod && k.nod.typ === 'gom', sk = gom ? provaGom(k.nod, h, { K, hojd, ser: nat.ser }) : k.nod && k.nod.typ === 'horn' ? provaHorn(k.nod, h, { K, hojd }) : nat.provaSkydd(k.x, k.z, h, false); if (!sk) continue; let p = k.grov + (sk.lag === 'kna' ? 3 : 0); for (const m of H.slice(1)) if (K.fritt(m.x, m.y, m.z, k.x, sk.y + (sk.lag === 'kna' ? 0.8 : 0.3), k.z, 'kula')) p -= 3.5; dolda.push({ ...k, lag: sk.lag, y: sk.y, poang: p, hornEld: k.nod && k.nod.typ === 'horn' ? sk.eld : null }); }
     dolda.sort((a, b) => b.poang - a.poang); const klara = [];
-    for (const k of dolda.slice(0, ksp ? 5 : 4)) { const e = k.nod && k.nod.typ === 'gom' ? { ...k.nod.eld } : nat.eldplats(k.x, k.z, k.y, k.lag, h, ksp); k.eld = e; if (e) { if (iVagen(e.x, e.z)) k.poang -= 5; if (forbiLedaren(e, h)) k.poang -= ksp ? 7 : 4; k.poang += 6 - hyp(e.x - k.x, e.z - k.z) * 1.5; if (ksp) k.poang += skottfalt(e, h) * 1.3; } if (e || !maste) klara.push(k); }
+    for (const k of dolda.slice(0, ksp ? 5 : 4)) { const e = k.hornEld || (k.nod && k.nod.typ === 'gom') ? { ...(k.hornEld || k.nod.eld) } : nat.eldplats(k.x, k.z, k.y, k.lag, h, ksp); k.eld = e; if (e) { if (iVagen(e.x, e.z)) k.poang -= 5; if (forbiLedaren(e, h)) k.poang -= ksp ? 7 : 4; k.poang += 6 - hyp(e.x - k.x, e.z - k.z) * 1.5; if (ksp) k.poang += skottfalt(e, h) * 1.3; } if (e || !maste) klara.push(k); }
     klara.sort((a, b) => b.poang - a.poang);
-    for (const k of klara.slice(0, 2)) { const v = vagTill(s, k.x, k.z, { max: 5000, langst: Math.max(14, k.dS * 2.3 + 6) }); if (v && k.nod && k.nod.typ === 'gom') v.push([k.x, k.z]);       // sista biten till exakt rätt ställe: öppningen är bara 0,7 meter bred
-      if (v) return { x: k.x, z: k.z, lag: k.lag, eld: k.eld || null, vag: v, typ: k.nod ? k.nod.typ : null }; }
+    for (const k of klara.slice(0, 2)) { const v = vagTill(s, k.hornEld ? k.nod.fore[0] : k.x, k.hornEld ? k.nod.fore[1] : k.z, { max: 5000, langst: Math.max(14, k.dS * 2.3 + 6) }); if (v && k.nod && (k.nod.typ === 'gom' || k.hornEld)) v.push([k.x, k.z]);       // sista biten till exakt rätt ställe: öppningen är bara 0,7 meter bred
+      if (v) return { x: k.x, z: k.z, lag: k.lag, eld: k.eld || null, vag: v, typ: k.nod ? k.nod.typ : null, horn: k.hornEld ? k.nod : null }; }
     return null;
   }
   // Ett naturligt ställe att vila på när det är lugnt: helst vid en mur, ett hus eller i ett dike, vänd utåt.
@@ -170,7 +173,7 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
   // ---------- order ----------
   function ga(s, vag, satt, fart) { s.framme = s.fast = false; s.order = { vag, i: 0, satt, fart }; }
   function stanna(s) { s.order = null; s.framme = s.fast = false; s.fart = 0; }
-  function tillSkydd(s, sk, satt = 'spring') { const a = s.grp; a.fram = false; a.plats = { x: sk.x, z: sk.z, lag: sk.lag, eld: sk.eld, oppen: !!sk.oppen, typ: sk.typ, mot: G.hot ? { x: G.hot.x, z: G.hot.z } : null }; a.lage = 'gar'; a.miss = 0; a.utan = 0; a.gangerUppe = 0; a.senastBytt = 0; s.eldForbud = true; s.mal = null; s.eldMot = null; ga(s, sk.vag, satt); s.order.slut = sk.oppen && G.eldFri && sk.eld ? sk.eld.st : sk.lag; }
+  function tillSkydd(s, sk, satt = 'spring') { const a = s.grp; a.fram = false; a.plats = { x: sk.x, z: sk.z, lag: sk.lag, eld: sk.eld, oppen: !!sk.oppen, typ: sk.typ, horn: sk.horn || null, mot: G.hot ? { x: G.hot.x, z: G.hot.z } : null }; a.lage = 'gar'; a.miss = 0; a.utan = 0; a.gangerUppe = 0; a.senastBytt = 0; s.eldForbud = true; s.mal = null; s.eldMot = null; ga(s, sk.vag, satt); s.order.slut = sk.oppen && G.eldFri && sk.eld ? sk.eld.st : sk.lag; }
   function gaNer(s, tid) { const a = s.grp, p = a.plats; s.eldForbud = true; s.mal = null; s.eldMot = null; if (p && !p.oppen && hyp(p.x - s.x, p.z - s.z) > 0.5) { a.lage = 'tillbaka'; ga(s, [[p.x, p.z]], p.lag === 'ligg' && s.stallning === 'ligg' ? 'kryp' : 'huka'); mothot(s); } else { a.lage = 'nere'; s.stallning = p ? p.lag : 'kna'; } a.t = tid; }
   // Inget skydd inom räckhåll: han lägger sig eller går ner på knä där han står och skjuter därifrån, och söker igen om en stund.
   function oppet(s) { if (!G.eldFri) { const q = s.grp; stanna(s); q.plats = { x: s.x, z: s.z, lag: 'ligg', eld: { x: s.x, z: s.z, st: 'ligg' }, oppen: true }; q.lage = 'nere'; q.t = 1; q.senastBytt = 0; s.stallning = 'ligg'; s.eldForbud = true; return; } const a = s.grp, langt = G.hot && avst(s, G.hot) > 32; stanna(s); a.plats = { x: s.x, z: s.z, lag: 'ligg', eld: { x: s.x, z: s.z, st: langt || s.roll === 'ksp' ? 'ligg' : 'kna' }, oppen: true }; a.lage = 'uppe'; a.t = mellan(V(s).uppe, slump()); a.skott0 = s.skott || 0; a.skymd0 = s.skymd || 0; a.kvarSkott = Math.round(mellan(V(s).skott, slump())); a.sag = false; s.stallning = a.plats.eld.st; s.eldForbud = false; }
@@ -284,7 +287,7 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
         if (L.behover && a.t > 0.3 && a.tryckt <= 0 && a.laddar <= 0) { a.t = 0.3; rop(s, 'tacker', 15); }       // ledaren laddar om eller är sårad: upp och täck honom
         if (a.fram) { if (a.tryckt > 0) a.fram = false; else if (!pott.ta()) break; else { a.fram = false; framat(s); break; } }       // den tunga sökningen framåt får en egen bildruta
         if (a.tryckt > 0 || a.t > 0 || a.laddar > 0 || a.vilar > 0 || !h || !G.eldFri) break;
-        const e = a.plats && a.plats.eld;
+        const e = a.plats && a.plats.eld; if (e && a.plats.horn && !hornhall(a.plats.horn, h)) a.utan = 2;      // fienden har flyttat sig: han går inte att nå runt det här hörnet längre
         if (!e || a.utan >= 2) {         // härifrån ser han inget: en annan plats i närheten, där det går att skjuta
           if (!far(s)) break; if (a.plats && !e) a.plats.eld = nat.eldplats(s.x, s.z, hojd(s.x, s.z), a.plats.lag, h, ksp);
           if (a.utan >= 2 || !a.plats || !a.plats.eld) { const sk = hittade(s, sokSkydd(s, { kring: hemma(s), radie: 13, langst: ksp ? val.strid.langst.ksp : val.strid.langst.skytt + 3, maste: true, inte: a.plats })); a.utan = 0; if (sk) { tillSkydd(s, sk); break; } if (++a.miss >= 2 && G.eldFri && a.tryckt <= 0) { a.miss = 0; if ((s.synliga || []).some(m => m.lever) && !(a.hindrad > 0)) { oppet(s); break; } G.last = (G.last || 0) + 1; a.fram = true; break; } } a.t = mellan(v.nere, slump()) + 1; break;
@@ -295,7 +298,7 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
         const m = valjMal(s); s.mal = m; s.eldMot = null; if (m) { a.sag = true; if (!G.sagTid) G.sagTid = G.tid; }
         // ser han ingen: kulsprutan håller nere fienden där han senast syntes, skyttarna väntar
         if (!m && h && !h.osaker && h.t < (ksp ? 6 : 1.5) && (s.skott || 0) - a.skott0 < a.kvarSkott) s.eldMot = { x: h.x, y: h.y - 0.3, z: h.z };
-        if ((s.skymd || 0) > a.skymd0 + (ksp ? 2 : 0)) { if (a.plats) a.plats.eld = null; a.utan++; if (a.plats && a.plats.oppen) { a.hindrad = 4; if ((s.synliga || []).some(q => q.lever && avst(q, s) < 9) && flyttaPa(s)) break; a.plats = null; a.lage = 'nere'; s.stallning = 'kna'; s.eldForbud = true; a.t = 0; a.koll = 0; a.senastBytt = 9; } else gaNer(s, 0.5); break; }
+        if ((s.skymd || 0) > a.skymd0 + (ksp ? 2 : 0)) { if (a.plats) { a.plats.eld = null; if (a.plats.horn) { a.plats.horn = null; a.plats.typ = null; a.plats.lag = 'kna'; } } a.utan++; if (a.plats && a.plats.oppen) { a.hindrad = 4; if ((s.synliga || []).some(q => q.lever && avst(q, s) < 9) && flyttaPa(s)) break; a.plats = null; a.lage = 'nere'; s.stallning = 'kna'; s.eldForbud = true; a.t = 0; a.koll = 0; a.senastBytt = 9; } else gaNer(s, 0.5); break; }
         const tom = (s.skott || 0) - a.skottSedan >= v.magasin, vilar = ksp && !!s.skurVila;                    // kulsprutans långa vila tar han nere i skyddet
         if ((nytt > 0 && (!ksp || nytt > 1 || slump() < 0.5)) || tom || vilar || ((s.skott || 0) - a.skott0 >= a.kvarSkott && !s.skur) || a.t <= 0) {
           if (nytt <= 0) { if (a.sag) a.utan = 0; else a.utan++; }
@@ -342,6 +345,8 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
     const d = hyp(px, pz), v = Math.min(d, Math.max(1.8, moter ? fart : 0)) * dt / d, r = K.flytta(s.x, s.z, s.x + px * v, s.z + pz * v, 0.3, s.y, 1.7), g = hyp(r.x - s.x, r.z - s.z); s.x = r.x; s.z = r.z; s.y = hojd(s.x, s.z);
     if (moter && g < d * v * 0.4 && (a.runtT = (a.runtT || 0) + dt) > 0.3) { a.runt = -a.runt; a.runtT = 0; }      // där var det trångt: andra hållet
   }
+  // Vid ett hushörn: js/hornplats.js för ut och in kroppen, och js/soldat.js ritar.
+  function vidHorn(s) { const a = s.grp, p = a.plats, h = p && p.horn; s.horn = h && lever(s) && !s.hus && !s.order && (a.lage === 'nere' || a.lage === 'uppe') && hyp(h.x - s.x, h.z - s.z) < HORNPLATS.vid ? h : null; s.hornUt = !!s.horn && a.lage === 'uppe'; }
   // Långt efter eller fast: ställ honom närmare om ingen människa ser det, varken platsen han lämnar eller den nya.
   function hjalpEfter(s, fiender) {
     const a = s.grp, d = avst(s, L); if (!(d > val.borta || (a.fastT >= 4 && d > 12)) || !L.lever || !pott.ta()) return; const ogon = fiender.filter(m => m.arSpelare && m.lever); if (L.manniska !== false) ogon.push(L);
@@ -350,7 +355,7 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
     for (let k = 0; k < 14; k++) { const v = r + (slump() - 0.5) * 2.4, q = 13 + slump() * 10, p = k < 4 && sp.length > 18 ? sp[Math.max(0, sp.length - 16 - k * 3)] : nat.narmast(L.x + Math.sin(v) * q, L.z - Math.cos(v) * q, 3); if (!p || syns(p[0], p[1]) || fiender.some(m => m.lever && hyp(m.x - p[0], m.z - p[1]) < 30) || !nat.vag(p[0], p[1], L.x, L.z, { max: 4000, langst: 70 })) continue; ater(s, { x: p[0], z: p[1] }); G.flyttade = (G.flyttade || 0) + 1; return; }
   }
   // Soldaten börjar om på en ny plats (efter att ha fallit, eller för att han var långt borta).
-  function ater(s, plats) { if (HF) HF.nollstall(s); if (plats) { s.x = plats.x; s.z = plats.z; s.y = hojd(s.x, s.z); } const i = s.grp ? s.grp.plats0 : G.alla.indexOf(s); s.grp = nyttLage(i); s.grp.sett = s.beskjuten || 0; s.grp.skottSedan = s.skott || 0; Object.assign(s, { order: null, framme: false, fast: false, eldForbud: true, mal: null, eldMot: null, titta: null, laddar: false, duckar: 0, synliga: s.synliga || [] }); if (G.strid) s.grp.reagera = 0.2; }
+  function ater(s, plats) { if (HF) HF.nollstall(s); if (plats) { s.x = plats.x; s.z = plats.z; s.y = hojd(s.x, s.z); } const i = s.grp ? s.grp.plats0 : G.alla.indexOf(s); s.grp = nyttLage(i); s.grp.sett = s.beskjuten || 0; s.grp.skottSedan = s.skott || 0; Object.assign(s, { order: null, framme: false, fast: false, eldForbud: true, mal: null, eldMot: null, titta: null, laddar: false, duckar: 0, synliga: s.synliga || [], horn: null, hornUt: false }); if (G.strid) s.grp.reagera = 0.2; }
   // En bra plats för den som kommer tillbaka: bakom ledaren, minst så långt från alla fiender och utom synhåll för dem.
   function omstartsplats(fiender, minst = 35) {
     const r = G.hot ? mot(G.hot.x, G.hot.z, L.x, L.z) : led.kurs + Math.PI; let reserv = null;
@@ -385,6 +390,7 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
     if (G.strid && !G.visat && G.stridT > 1.2 && G.hot && !G.hot.osaker) { G.visat = true; vinka('dar', 6); } stegaVink(dt, l);
     if (G.strid) { samordna(dt); prata(); } for (const s of l) { if (granatNara(s, dt)) continue; if (G.strid) styr(s, dt); else gaMed(s, dt); }
     for (const s of l) { isar(s, dt); hjalpEfter(s, fiender); }
+    if (horn) { horn.forbered(L.x, L.z); for (const s of G.alla) vidHorn(s); }
   }
   return { satt, uppdatera, larm, granat, ater, vinka, omstartsplats, snyggt() { rop(levande().sort((a, b) => avst(a, L) - avst(b, L))[0], 'snyggt', 14); }, fallen(s) { rop(levande().sort((a, b) => avst(a, s) - avst(b, s))[0], 'fallen', 5); }, get G() { return G; }, get led() { return led; }, lage: () => ({ strid: G.strid, levande: levande().length, hot: G.hot && { x: G.hot.x, z: G.hot.z, t: G.hot.t } }) };
 }

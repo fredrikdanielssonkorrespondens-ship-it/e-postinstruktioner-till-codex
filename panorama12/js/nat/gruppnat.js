@@ -78,8 +78,8 @@ export function lasGrupp(buf) {
 //   { typ: 'fiende', hant: 'fallen', nr, av: 'jag' | 'kamrat' | null }      en av motspelarens soldater föll
 //   { typ: 'kamrat', hant: 'fallen' | 'tillbaka', nr }          en av mina
 //   { typ: 'rop', s, vad }                                      en av mina ropar, eller en av deras (s.sida säger vilken)
-export function skapaGruppnat({ D, soldater, P, mot, ledare, nat, K, hojd, platser = null, undvik = [], hus = null, slump = Math.random, vid = () => {}, skickaSakert = () => {}, val = GRUPPNAT }) {
-  const lag = soldater.lag, pott = skapaPott(1), mina = skapaGrupp({ hus, sida: 0, ledare, nat, K, hojd, platser, undvik, tyst: true, slump, pott, vid: (typ, d) => vid({ typ, ...d }) });
+export function skapaGruppnat({ D, soldater, P, mot, ledare, nat, K, hojd, platser = null, undvik = [], hus = null, horn = null, slump = Math.random, vid = () => {}, skickaSakert = () => {}, val = GRUPPNAT }) {
+  const lag = soldater.lag, pott = skapaPott(1), mina = skapaGrupp({ hus, horn, sida: 0, ledare, nat, K, hojd, platser, undvik, tyst: true, slump, pott, vid: (typ, d) => vid({ typ, ...d }) });
   const mottagare = Array.from({ length: val.antal }, () => skapaMottagare({ ...NATVAL, takt: val.takt, buffertMin: 0.12, buffertMax: 0.5 }));
   const liv = Array.from({ length: val.antal }, () => Math.floor(slump() * 256)), bort = liv.map(() => 0), levde = liv.map(() => false), traffad = Array.from({ length: val.antal + 1 }, () => ({ t: -99, av: null }));
   let egna = [], deras = [], pa = false, skydd = 0, tid = 0, seq = 0, nasta = 0, skottId = 0, ko = [], vantande = [], skrap = 0, byte = 0, start = null, igang = true, forraT0 = -1e9; const sedda = new Map();
@@ -140,7 +140,7 @@ export function skapaGruppnat({ D, soldater, P, mot, ledare, nat, K, hojd, plats
   function ut(t) {
     if (!pa || !egna.length || t < nasta) return null; const steg = 1 / val.takt; nasta = t - nasta > 2 * steg ? t + steg : nasta + steg; ko = ko.filter(q => q.sant < val.skottOm && tid - q.tid < 1);
     const sk = ko.length > val.skottMax ? ko.slice().sort((a, b) => a.sant - b.sant || a.tid - b.tid).slice(0, val.skottMax) : ko; for (const q of sk) q.sant++;
-    const buf = packaGrupp(seq, t, egna.map((s, i) => ({ stallning: s.stallning, siktar: !s.order && !s.eldForbud && !!s.larm, lever: s.lever, skyddad: s.skyddad, laddar: !!s.laddar, kurar: s.fk ? s.fk.vill === 'nere' : !!s.kurar, fonster: !!s.fk, liv: liv[i], x: s.x, z: s.z, riktning: s.riktning, stig: stigning(s), upp: s.golv != null ? s.y - hojd(s.x, s.z) : 0, fart: s.order && igang ? s.fart : 0 })), sk.map(q => ({ ...q, tid: t - (tid - q.tid) }))); seq = (seq + 1) & 65535; byte += buf.byteLength; return buf;
+    const buf = packaGrupp(seq, t, egna.map((s, i) => ({ stallning: s.stallning, siktar: s.horn ? !!s.hornUt : !s.order && !s.eldForbud && !!s.larm, lever: s.lever, skyddad: s.skyddad, laddar: !!s.laddar, kurar: s.fk ? s.fk.vill === 'nere' : !!s.kurar, fonster: !!s.fk || !!s.horn, liv: liv[i], x: s.x, z: s.z, riktning: s.riktning, stig: stigning(s), upp: s.golv != null ? s.y - hojd(s.x, s.z) : 0, fart: s.order && igang ? s.fart : 0 })), sk.map(q => ({ ...q, tid: t - (tid - q.tid) }))); seq = (seq + 1) & 65535; byte += buf.byteLength; return buf;
   }
   const arMitt = buf => { try { return (ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) : new Uint8Array(buf))[0] === val.typ; } catch (e) { return false; } };
   function tagEmot(buf, t) {

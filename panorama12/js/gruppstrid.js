@@ -20,7 +20,7 @@ export const TYSK_GRUPP = [{ roll: 'skytt', vapen: 'mp40', figur: 'tysk_e', chef
 export const GRUPPUPPDRAG = Object.fromEntries(Object.entries(SCENARIER).filter(([, sc]) => sc.grupp));
 const hyp = Math.hypot, lever = s => s.lever && s.synlig !== false;
 
-export function skapaGruppstrid({ soldater, spelare, ledare, nat, K, hojd, start, platser = null, undvik = [], fonster = [], hus = null, vid = () => {}, slump = Math.random, uppdrag = GRUPPUPPDRAG }) {
+export function skapaGruppstrid({ soldater, spelare, ledare, nat, K, hojd, start, platser = null, undvik = [], fonster = [], hus = null, horn = null, vid = () => {}, slump = Math.random, uppdrag = GRUPPUPPDRAG }) {
   const P = spelare.P, lag = soldater.lag, pott = skapaPott(1), L = { scenario: null, niva: null, N: null, fas: 'vila', tid: 0, alla: [], egna: [], grupper: [], reserv: [], fallna: 0, skott: 0, omgang: 0, slut: null, antal: 0, mina: null };
   const syns = (x, z) => { const y = hojd(x, z); return hyp(P.x - x, P.z - z) < 14 || [0.4, 1.6].some(h => K.fritt(P.x, P.y + Math.max(0.6, P.oga), P.z, x, y + h, z, 'sikt')); };
 
@@ -42,13 +42,13 @@ export function skapaGruppstrid({ soldater, spelare, ledare, nat, K, hojd, start
     const iHus = plan.flatMap(q => q.w), forst = defs.length; for (const w of iHus) defs.push({ ...(w.glugg ? TYSK_GRUPP[2] : FONSTERSKYTT), x: w.eld.x, z: w.eld.z, golv: w.y, riktning: w.riktning, stallning: 'sta', sida: 1, grupp: 'fonster' });
     lag.L.traff[0] = EGNA.traff; lag.L.inrikt[0] = EGNA.inrikt; lag.L.takt[0] = EGNA.takt; lag.L.motSoldat[1] = EGNA.motDem; lag.L.traff[1] = N.traff * ((sc.skarpa || {})[niva] || 1); lag.L.inrikt[1] = N.inrikt; lag.L.takt[1] = N.takt; lag.L.lugn[0] = 0; lag.L.lugn[1] = 25;      // 25 lugna sekunder i början, om spelaren inte skjuter eller går nära
     L.alla = soldater.stallUpp(defs); L.egna = L.alla.slice(0, 3); L.egna.forEach((s, i) => { s.nr = i; }); for (const s of L.alla) { s.levde = true; s.bort = 0; }
-    L.mina = skapaGrupp({ hus, sida: 0, ledare, nat, K, hojd, platser, undvik, tyst: true, slump, pott, vid }); L.mina.satt(L.egna);
+    L.mina = skapaGrupp({ hus, horn, sida: 0, ledare, nat, K, hojd, platser, undvik, tyst: true, slump, pott, vid }); L.mina.satt(L.egna);
     for (const d of delar) nyGrupp(d.g, d.gi, L.alla.slice(d.fran, d.fran + d.n)); if (iHus.length) { const l = L.alla.slice(forst), G = skapaFonstergrupp({ alla: fonster, slump, vid, husvag: hus && hus.husvag }); G.satt(l.map((s, i) => [s, iHus[i]])); L.grupper.push({ G, A: STILLA, g: sc.grupper[0], gi: -1, l }); } L.antal = L.alla.length - 3 + L.reserv.reduce((n, q) => n + q.n, 0); vid('borjar', lage()); return true;
   }
   const narmaste = (x, z) => { let b = null; for (const m of lag.egna(0)) { if (!m.lever || m.skyddad) continue; const d = hyp(m.x - x, m.z - z); if (!b || d < b.d) b = { x: m.x, y: m.y + 1.4, z: m.z, d }; } return b; };
   function nyGrupp(g, gi, l) {
     let cx = 0, cz = 0; for (const s of l) { cx += s.x / l.length; cz += s.z / l.length; } const p = nat.narmast(cx, cz, 6) || [cx, cz], N = L.N, st = L.scenario.start === 'B' ? start.B : start.A;
-    const A = skapaAnforare({ nat, hojd, x: p[0], z: p[1], mal: g.lage === 'forsvar' ? [p] : [[st.x, st.z]], lage: g.lage, sida: g.sida, slump, stopp: N.stopp, paus: [N.paus[0] + 2, N.paus[1] + 3], narmaste }), G = skapaGrupp({ sida: 1, ledare: A, nat, K, hojd, platser, undvik, slump, pott, vid, narmast: N.stopp * 0.55 }); G.satt(l); L.grupper.push({ G, A, g, gi, l });
+    const A = skapaAnforare({ nat, hojd, x: p[0], z: p[1], mal: g.lage === 'forsvar' ? [p] : [[st.x, st.z]], lage: g.lage, sida: g.sida, slump, stopp: N.stopp, paus: [N.paus[0] + 2, N.paus[1] + 3], narmaste }), G = skapaGrupp({ horn, sida: 1, ledare: A, nat, K, hojd, platser, undvik, slump, pott, vid, narmast: N.stopp * 0.55 }); G.satt(l); L.grupper.push({ G, A, g, gi, l });
   }
   // Fönsterskyttarna lämnar husen när de är ensamma kvar eller när det har varit tyst länge: ut på baksidan, dit ingen av oss ser, och sedan är de
   // vanliga soldater som letar upp spelaren. Bara den som står dold bredvid fönstret kan gå, så ingen försvinner mitt framför ögonen på någon.

@@ -47,7 +47,7 @@ export function malAvSpelare(P, { id = 'spelare', sida = 0, skada = () => {} } =
 export const HUVUDRADIE = 0.17;
 // En soldat, egen eller styrd över nätet.
 export function malAvSoldat(s, { id = null, skada = () => {} } = {}) {
-  return { id: id || 's' + s.i, arSpelare: false, soldat: s, skada, get sida() { return s.sida; }, get x() { return s.x; }, get y() { return s.y; }, get z() { return s.z; }, get oga() { return s.dold ? LAGVAL.oga.dold : LAGVAL.oga[s.stallning] || 1.6; }, get stallning() { return s.stallning; }, get fart() { return s.rorSig || s.styrd ? s.fart || 0 : 0; }, get lever() { return s.lever && s.synlig !== false; }, get skyddad() { return !!s.skyddad; } };
+  return { id: id || 's' + s.i, arSpelare: false, soldat: s, skada, get sida() { return s.sida; }, get x() { return s.x; }, get y() { return s.y; }, get z() { return s.z; }, get oga() { return s.dold ? LAGVAL.oga.dold : LAGVAL.oga[s.stallning] || 1.6; }, get stallning() { return s.stallning; }, get fart() { return s.rorSig || s.styrd ? s.fart || 0 : 0; }, get lever() { return s.lever && s.synlig !== false; }, get skyddad() { return !!s.skyddad; }, get huvud() { return s.huvud || null; } };
 }
 
 export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
@@ -62,11 +62,11 @@ export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
   function uppdatera(dt) { L.tid += dt; L.stralar = 0; for (const q of [0, 1]) if (L.lugn[q] > 0) L.lugn[q] -= dt; for (const [id, t] of tur) if (t > 0) tur.set(id, t - dt); }
 
   // ---------- se ----------
-  const ogon = s => s.y + val.oga[s.dold ? 'dold' : s.stallning];
-  const fri = (s, m, d = 99) => { L.stralar++; return K.fritt(s.x, ogon(s), s.z, m.x, m.y + Math.max(0.22, m.oga - 0.1), m.z, d < val.buske[m.stallning] ? 'kula' : 'sikt') || (!!m.huvud && K.fritt(s.x, ogon(s), s.z, m.huvud.x, m.huvud.y, m.huvud.z, 'sikt')) || (rojd(m) && d > val.lovdjup + 1 && genomLov(s, m, d)); };
+  const ogon = s => s.huvud ? s.huvud.y : s.y + val.oga[s.dold ? 'dold' : s.stallning], ox = s => s.huvud ? s.huvud.x : s.x, oz = s => s.huvud ? s.huvud.z : s.z;      // lutar han sig ut runt ett hörn ser han därifrån
+  const fri = (s, m, d = 99) => { L.stralar++; return K.fritt(ox(s), ogon(s), oz(s), m.x, m.y + Math.max(0.22, m.oga - 0.1), m.z, d < val.buske[m.stallning] ? 'kula' : 'sikt') || (!!m.huvud && K.fritt(ox(s), ogon(s), oz(s), m.huvud.x, m.huvud.y, m.huvud.z, 'sikt')) || (rojd(m) && d > val.lovdjup + 1 && genomLov(s, m, d)); };
   // Den som skjuter ur en buske syns en stund, men bara genom löven närmast honom. En häck längre fram skymmer som vanligt.
   const rojd = m => m.skotT !== undefined && L.tid - m.skotT < val.rojd;
-  function genomLov(s, m, d) { const k = 1 - val.lovdjup / d, y0 = ogon(s), y1 = m.y + Math.max(0.22, m.oga - 0.1), x = s.x + (m.x - s.x) * k, y = y0 + (y1 - y0) * k, z = s.z + (m.z - s.z) * k; L.stralar += 2; return K.fritt(s.x, y0, s.z, x, y, z, 'sikt') && K.fritt(x, y, z, m.x, y1, m.z, 'kula'); }
+  function genomLov(s, m, d) { const k = 1 - val.lovdjup / d, y0 = ogon(s), y1 = m.y + Math.max(0.22, m.oga - 0.1), x0 = ox(s), z0 = oz(s), x = x0 + (m.x - x0) * k, y = y0 + (y1 - y0) * k, z = z0 + (m.z - z0) * k; L.stralar += 2; return K.fritt(x0, y0, z0, x, y, z, 'sikt') && K.fritt(x, y, z, m.x, y1, m.z, 'kula'); }
   // Fyller s.synliga med de mål han ser. Högst två strålar per gång: målet han skjuter på, och ett av de andra i tur och ordning.
   function se(s, dts) {
     const syn = s.syn || (s.syn = new Map()), vaken = s.larm || s.vaksam > 0; s.synTur = s.synTur || 0; const kand = [];
