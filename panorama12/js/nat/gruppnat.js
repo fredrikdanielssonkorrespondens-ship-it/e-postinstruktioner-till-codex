@@ -184,6 +184,9 @@ export function skapaGruppnat({ D, soldater, P, mot, ledare, nat, K, hojd, plats
     motSkott(slut) { if (!pa || !motMal.lever) return; const d = hyp(mot.x - P.x, mot.z - P.z), fel = () => (slump() - 0.5) * Math.min(16, 2 + d * 0.1); markSkott(motMal, { x: mot.x, y: mot.y + (mynningAv(mot) || [1.4])[0], z: mot.z }, slut); if (d < 240) mina.larm({ x: mot.x + fel(), y: mot.y + 1.4, z: mot.z + fel() }); },
     granat(p, kvar) { if (pa) mina.granat(p, kvar); },
     snyggt() { if (pa) mina.snyggt(); },
+    // Ett vapen har tagits från en fallen soldat: [1 = en av mina, 0 = en av motspelarens, nummer]. Hos den andra är det tvärtom.
+    vems(s) { const i = egna.indexOf(s), j = deras.indexOf(s); return i >= 0 ? [1, i] : j >= 0 ? [0, j] : null; },
+    vapenTaget(min, i) { const s = (min ? deras : egna)[i]; if (s && !s.lever) s.vapenTaget = true; },
     // Var jag börjar om: aldrig där någon av dem ser mig eller är nära, och helst nära mina egna. null = ingen sådan plats finns just nu.
     nyPlats(lista) {
       if (!pa) return null; const F = lag.fiender(0).filter(m => m.lever), E = egna.filter(s => s.lever), nara = (l, p) => l.reduce((m, q) => Math.min(m, hyp(q.x - p.x, q.z - p.z)), Infinity);

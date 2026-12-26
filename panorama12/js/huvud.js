@@ -609,7 +609,7 @@ handlingar.lagg('fonster', () => { const V = varld.vaning, w = V && P.fartNu < 1
   return { text: ja ? 'Öppna fönstret' : 'Stäng fönstret', bild: 'fonster', vikt: 1, svag: !ja, gor() { V.oppna(id, ja); if (natspel) natspel.fonster([[id, ja ? 1 : 0]]); knack(8); } }; });
 // Ett vapen från en fallen soldat. Det tar samma plats som ett val i vapenmenyn.
 handlingar.lagg('vapen', () => { const v = P.fartNu < 1.5 && vapen.T.ads < 0.3 && vapen.T.laddar < 0 ? soldater.vapenVid(P.x, P.y, P.z) : null, id = v && spelarvapen(v.vapen, VAPEN); if (!id || id === vapen.id || vapenPaVag) return null;
-  return { text: 'Ta ' + VAPEN[id].namn.split(',')[0], bild: 'hand', vikt: 0.5, gor() { valjVapen(id).then(ja => { if (ja) { v.soldat.vapenTaget = true; knack(12); } }); } }; });
+  return { text: 'Ta ' + VAPEN[id].namn.split(',')[0], bild: 'hand', vikt: 0.5, gor() { valjVapen(id).then(ja => { if (ja) { v.soldat.vapenTaget = true; if (natspel) natspel.tagitVapen(v.soldat); knack(12); } }); } }; });
 function steg(dt) {
   t += dt;
   if (varld.vaning) varld.dorrar(dt, [P, ...soldater.lista.filter(s => s.lever && !s.passiv)]); if (glasrutor && varld.vaning) glasrutor.vridBagar();
