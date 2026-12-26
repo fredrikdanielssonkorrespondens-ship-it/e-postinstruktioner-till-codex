@@ -1,7 +1,67 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3q)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3r)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 3r – ljuden tar mindre minne, och friare hörn
+
+Byggt på förmiddagen och utlagt vid lunchtid 26 december 2026, bara i mappen `panorama12/prov/`. Kod `main` c4f8411, sidan `gh-pages` f0251d9. Samma provlänk och samma nyckel. På sidan ändrades 5 av 21 filer: `index.html`, `spel.js`, två banpaket (Fältet och Prickskyttebanan) och `LICENSER.txt`. Version 7, Duell 1 och flygspelets mapp är orörda.
+3r är nästa steg efter "Fortsätt vidare med det som är svagt" (Fredrik, 26 december).
+**Förbindelsens version är 12 (var 11),** eftersom några buskar har flyttats. Den som har 3q eller äldre öppen måste ladda om sidan för att kunna spela mot någon.
+
+### Nytt för spelaren
+
+- **Ljuden tar ungefär en fjärdedel mindre av telefonens minne.** De ska låta som förut. Meningen är att telefonen lättare ska orka, och att sidan inte ska laddas om av sig själv.
+- **Friare hörn på Fältet och Prickskyttebanan.** Buskar som hängde in framför husknutarna är vridna eller flyttade (miljöchatten).
+- **Ett gömställe till på Prickskyttebanan** går att nå för datorns soldater (snåret gom_18).
+
+### FUNGERAR (provat här, i dator, på den låsta sidan om inget annat sägs)
+
+1. **Hela provrundan på den låsta sidan: 35 delar utan ett enda fel.** Samma runda som för 3q, med de flyttade buskarna.
+2. **Ljudminnet.** Uppackade ljud och ljudfiler tog tillsammans 104 MB på Fältet och i Byn och 108 MB på Prickskyttebanan. Nu tar de 78 och 82 MB (räknat i 48 000 svängningar i sekunden, som är det vanliga på telefoner).
+3. **Ljudet är sig likt.** Styrkan i varje öra skiljer högst 0,6 dB från förut, och de långa bakgrunderna går ihop utan klick. Alla 438 ljud packas upp.
+4. **Ljudet kommer tillbaka efter en paus** på alla tre banorna. Pausen låtsades vara en låst telefon.
+5. **Upplåsningen av paketen** tar 211 MB som mest i webbläsaren, mot 278 förut.
+6. **Hörnen är friare.** På Fältet har 31 av 60 hörn fritt skottfält (26 i 3q), på Prickskyttebanan 54 av 101 (49 i 3q). I Byn är det 41 av 50 som förut. I kodprovet sköt datorsoldaterna 70 skott från hörn, 26 av dem från vänsterhörn. Ingen fastnade och inget huvud var i väggen.
+7. **Striderna i webbläsaren** (på utvecklingssidan): 21 uppställda strider vid hörn. Sju gånger valde en soldat hörnet, fyra av dem till vänster. Den som lutade sig ut syntes varje gång (148 av 148 avläsningar). Vid de två vänsterhörnen på Fältet som hade en buske i vägen syns soldaten nu.
+8. **Gömstället gom_18** nås av datorns soldater. Kodprovet för gömställen är helt grönt (93 av 93).
+9. **Kast runt hörnet på alla tre banorna, 48 av 48 på rätt längd,** och hörnläget mellan två fönster: 42 kontroller utan fel.
+10. **Kodproven är gröna,** med ett känt undantag: fyra banor som inte visas än. De åtta långa proven av grupper, fönster och spel för två är också utan fel.
+11. **Efter utläggningen:** alla 21 filer på provsidan är likadana som i det provade bygget. Sidan startar, och uppvärmningen går att spela.
+
+### Så är det gjort
+
+- **Vind, fåglar och strid långt borta** ligger i en kanal i minnet i stället för två. Vinden är olika i vänster och höger öra, så den spelas två gånger förskjuten, en i varje öra. Då är bredden kvar.
+- **Ljudfilen släpps** när ljudet är uppackat.
+- **Fler ljud packas upp i halva takten:** kamraternas steg i gräs och på sten, fåglar, gamla dörrar, några fall, och två signaler. Regeln är mätt: bara ljud som ligger under −57 dB över 11 kHz (`verktyg/diskant.cjs`). Spelarens egna steg är orörda.
+- **De låsta paketen öppnas ett i taget,** och varje fil lämnas vidare så fort den är klar.
+
+### FUNGERAR INTE eller är svagt
+
+- **Minnestoppen när banan byggs är lika hög som förut.** Att öppna paketen tar 67 MB mindre, men toppen kommer strax efteråt. Att läsa in färre modeller åt gången provades också och hjälpte inte, så det togs bort.
+- **På knä och liggande finns inga egna rörelser vid hörn än.** De är nästa leverans från figurchatten.
+- **Datorsoldaterna tar fortfarande hörn ganska sällan,** 5 till 10 procent av tiden i skydd i kodprovet.
+- Resten av listan för 3q gäller fortfarande, utom buskarna vid vänsterhörnen och gömstället gom_18, som är rättade.
+- Nedladdningen är lika stor som i 3q: Fältet 46,9 MB, Byn 42,9 och Prickskyttebanan 45,2.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon.** Det gäller också om sidan laddas om mer sällan, och om ljudet kommer tillbaka när telefonen har varit låst. I datorn är det provat med en låtsad låsning.
+- **Två riktiga telefoner mot varandra.**
+
+### Väntar på Fredriks ja, med i provversionen
+
+- Allt som stod under samma rubrik för 3q, 3p, 3o, 3n, 3m, 3l, 3k och 3j.
+
+### Inställningar som är nya
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Så lika måste öronen vara för att ett bakgrundsljud ska läggas ihop | 0,6 | `ENKANAL.lika` i `js/ljud.js` |
+| Ljud som packas upp i halva takten | 166 av 438 | `HALVTAKT` i `js/ljudkarta.js` |
+| Gräns för halva takten | −57 dB över 11 kHz | provet i `tester/ljud.test.mjs` |
+| Filer som packas upp samtidigt ur ett låst paket | 4 | `SAMTIDIGT` i `js/paket.js` |
+| Förbindelsens version | 12 | `PROTOKOLL` i `js/nat/lage.js` |
 
 ## Provversion 3q – soldater vid hörn åt båda hållen, och gårdssaker på banorna
 

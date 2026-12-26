@@ -1,6 +1,6 @@
-# Läget i spelchatten – förmiddagen 26 december 2026
+# Läget i spelchatten – mitt på dagen 26 december 2026
 
-Provversion 3q är ute sedan förmiddagen 26 december (3g till 3q kom samma dygn). Datorns soldater använder husens hörn åt båda hållen, motspelaren syns skjuta från vänster axel och kasta med vänster hand vid ett hörn till vänster, och gårdssaker står på banorna. Nu är det Fredriks telefonprov som avgör vad som görs härnäst. Här står vad som är klart, vad som är halvklart och vad som väntar.
+Provversion 3r är ute sedan lunchtid 26 december (3g till 3r kom samma dygn). Ljuden tar en fjärdedel mindre minne, och hörnen på Fältet och Prickskyttebanan är friare. Sedan 3q: datorns soldater använder husens hörn åt båda hållen, motspelaren syns skjuta från vänster axel och kasta med vänster hand vid ett hörn till vänster, och gårdssaker står på banorna. Nu är det Fredriks telefonprov som avgör vad som görs härnäst. Här står vad som är klart, vad som är halvklart och vad som väntar.
 Den som tar vid börjar här, och läser sedan `RAPPORT.md` (det översta avsnittet) och `INSTRUKTION.md`.
 
 ## Klart och utlagt
@@ -9,9 +9,9 @@ Den som tar vid börjar här, och läser sedan `RAPPORT.md` (det översta avsnit
 |---|---|---|
 | Normandie Panorama 12, version 7 | spelets vanliga länk | Orörd. Fredrik har inte provat allt på telefon. |
 | Duell 1 (två spelare) | mappen `duell/` | Orörd. Inte provad på två riktiga telefoner. |
-| **Provversion 3q** (som 3p, plus soldater vid hörn åt båda hållen, figurens rörelser vid hörn till vänster, gårdssaker på banorna och ett flyttat snår) | mappen `prov/` | Utlagd på förmiddagen 26 december (`gh-pages` 4698501, från `main` 354571c). Provad på den låsta sidan i dator, inte på telefon. Förbindelsens version är 11: den som har 3p eller äldre måste ladda om sidan. |
+| **Provversion 3r** (som 3q, plus mindre minne för ljuden, paket som låses upp ett i taget, och flyttade buskar vid hörn och gömställe 18) | mappen `prov/` | Utlagd vid lunchtid 26 december (`gh-pages` f0251d9, från `main` c4f8411). Provad på den låsta sidan i dator, inte på telefon. Förbindelsens version är 12: den som har 3q eller äldre måste ladda om sidan. |
 
-- Koden till 3q ligger i `main`. Sidan ligger i grenen `gh-pages`, som delas med flygspelet i mappen `flyg/`: hämta alltid grenen precis före en ändring, och ändra bara `panorama12/prov/`.
+- Koden till 3r ligger i `main`. Sidan ligger i grenen `gh-pages`, som delas med flygspelet i mappen `flyg/`: hämta alltid grenen precis före en ändring, och ändra bara `panorama12/prov/`.
 - Länkarna med nyckel har Fredrik fått i spelchatten. Nyckeln ska aldrig ligga i arkivet.
 
 ## Halvklart
@@ -34,7 +34,7 @@ Sedan tidigare finns grenen `vilande-nya-ljud` (kulsprutans ljuddel, lagd åt si
 1. **Hörnläget, det som är kvar.** Allt som Fredrik bad om 26 december är byggt och ute sedan 3o: stoppet (`js/horn.js`), motspelarens figur (`js/hornfigur.js` och `js/soldat.js`) och kastet runt hörnet (`js/hornkast.js`). Kvar: figurens egna rörelser på knä och liggande (stående finns åt båda hållen sedan 3q). Figurchatten skickar dem en del i taget. Lägg ihop dem med de som finns med `verktyg/sla_ihop_klipp.py` och byt filerna `modeller/klipp_horn_tysk.glb` och `modeller/klipp_horn_usa.glb`: namnen står redan i `HORNVARIANTER` i `js/klippkarta.js`. Säger Fredrik nej till att skjuta från vänster axel: sätt `HORNFIGUR.vansterAxel` till `false`. Tills dess lutas den vanliga figuren, och hos motspelaren syns ingen hand som kastar där. Rörelserna `vagg_sidsteg` och `horn_in` finns i filen men används inte än.
 2. Fredriks telefonprov går före allt annat: granatkastet med riktig handrörelse, trycket under kikaren, stödet mot mur, gömställena, soldaterna vid fönsterbrädan, huset och tornet på Prickskyttebanan, fönsterknappen, häckarna, knappen för att ta ett vapen, och två telefoner mot varandra med tre soldater var. Ett fel som stör spelet rättas direkt.
 3. Snåren på Prickskyttebanan: 11 av 17 platser ger bara "Delvis gömd". Fråga Fredrik om de ska bli tätare, eller om glesa snår är bra för att se ut.
-4. Minnet: bilderna tar 201–218 MB med alla soldater, mot riktmärket 200. Ljuden tar 85–89 MB uppackade, och fyra långa stereoslingor är 19 av dem (`js/ljud.js`, samordningschattens). Vapenhyllans bilder (cirka 27 MB) kan släppas när menyn stängs. Toppen under laddningen kommer när banan byggs, inte när paketen låses upp (mätt på datorn: som mest 537–593 MB i webbläsaren, varav 312–502 redan vid upplåsningen). Mät på telefon först.
+4. Minnet: bilderna tar 201–218 MB med alla soldater, mot riktmärket 200. Ljuden tar 78–82 MB sedan 3r (104–108 före): bakgrunderna i en kanal, fler ljud i halva takten, och filerna släpps efter uppackningen. Nya ljud: mät dem med `verktyg/diskant.cjs` innan de läggs i `HALVTAKT`. Vapenhyllans bilder (cirka 27 MB) kan släppas när menyn stängs. Toppen under laddningen kommer när banan byggs, inte när paketen låses upp: 430–530 MB i datorns webbläsare, och den varierar mellan körningarna. Upplåsningen tar 211 MB sedan 3r (278 före). Att läsa in högst fyra modeller åt gången provades i 3r och gav ingen skillnad. Mät på telefon först.
 5. På knä bakom ett stenröse eller en timmerstapel tar MG 42 i hindret, och bakom trädgårdsmurarna på Prickskyttebanan (1,55 m) sänks geväret ur bild. Se om vapnet ska lyftas högre eller om hindren ska ändras.
 6. Smått i bilden: hyllblockets mitt ligger på skyltens tryckyta. Fråga samordningschatten om det ska ändras.
 7. Norra sidan vinner oftare när datorstyrda lag möts i kodprovet: 7 av 10 på Fältet, 8 av 10 i Byn, 5 av 10 med 3 oavgjorda på Prickskyttebanan (3j och 3k). Samordningschatten vet om det.
@@ -65,6 +65,7 @@ Det här går inte att spara i ett öppet arkiv. Försvinner containern behöver
 - Kopian med miljöchattens packade Fält, som glaset provades i. Den hämtas om från miljöchattens gren i biblioteket.
 - Provbilder och utskrifter från provrundorna. De går att köra om.
 - **Så är arbetsmappen ordnad sedan 3g.** Mappen `banor/falt` innehåller det NYA Fältet, men arkivet har kvar det gamla: filerna där är märkta så att git inte ser ändringen (`git update-index --skip-worktree`), och nya filer i mappen står i `.git/info/exclude`. Samma sak gäller två gamla fjärrljud som är undanlagda och de 360 nya ljudfilerna. Kör `git status` före varje sparande: bara kod och text ska synas.
+- **Fältet och Prickskyttebanan har sedan 3r sex nya filer ur version 18808dc** av miljöchattens gren (buskarna vid hörnen och gömställe 18): bana, himmel och kollision för var och en. Resten är som i nästa punkt.
 - **Alla tre banorna kommer sedan 3q ur version 7510651** av miljöchattens gren i biblioteket (hela mapparna, med gårdssakerna i `gard/`). Raderna om gårdssakerna i banornas `LICENSER.txt` är omskrivna här: de ligger öppet på sidan. Prickskyttebanans mapp `ljud/` följer inte med leveransen: behåll den. Det som står i nästa punkt gällde 3p.
 - **Alla tre banorna har sedan 3p tre nya filer var** (`_bana.json`, `_kollision.json` och `_himmel.bin`) ur version 41f70d9 av miljöchattens gren i biblioteket (grenen `chatt2-miljo-gatubit`, mappen `leverans_chatt_2/banor_packade`). Resten av filerna är oförändrade. De tre hör ihop: byt alltid alla tre. De förra ligger kvar i spelchattens arbetsmapp.
 - **Soldaternas och soldatvapnens modeller har sedan 3p mindre ytkartor** (`verktyg/halvera_bilder.py`). Kör verktyget igen om de packas om eller byts. Originalen ligger kvar i arbetsmappen.
@@ -124,3 +125,6 @@ Det här går inte att spara i ett öppet arkiv. Försvinner containern behöver
 46. Ett grepp som är gjort för höger axel räcker inte för vänster. Spegla det i vapnets mittplan i stället för att bygga ett nytt för varje vapen, och mät vilken hand som är bakerst.
 47. Skilj på löv och väggar när provet frågar om någon syns. Löv i vägen är inget fel, en vägg är det.
 48. Text som följer med en leverans kan hamna öppet på sidan. Läs källraderna innan bygget, och ta bort det som är privat.
+49. Mät flera gånger när minnet jämförs. Samma sida gav 434 till 529 MB som mest, så en enda mätning säger ingenting.
+50. Ett stereoljud som är olika i öronen får inte läggas ihop till en kanal: styrkan försvinner. Spela ena sidan två gånger förskjuten i stället.
+51. Skriv regeln som ett mått i provet, inte som en lista med undantag. Då avgör mätningen när nästa ljud kommer.
