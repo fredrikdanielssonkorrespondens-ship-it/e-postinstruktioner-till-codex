@@ -1,7 +1,91 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3d)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3f)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 3e och 3f – nya armar, vapenhyllor och spel för två
+
+Byggt och utlagt sent den 25 december 2026, bara i mappen `panorama12/prov/`. 3e: kod `main` 29b2a43, 87748a9 och 4bb9ff8, sidan `gh-pages` 0ac3221. 3f, en rättning en knapp timme senare: kod `main` 74f9ca5, sidan `gh-pages` 064d688. Ligger på samma provlänk som förut. **Version 7, Duell 1 och flygspelet är orörda** (kontrollsummorna är desamma som före).
+Fredrik bad om en version för två spelare med bättre armar så snabbt som möjligt. Därför gick 3e ut med ett kortare prov än vanligt: först det som spelet för två behöver, resten efter utläggningen.
+**3e hade ett fel som jag inte hade provat för:** tryckte man på "Spela mot en annan" innan laddningen stod på "Klart" fastnade startsidan, och bara en omladdning hjälpte. Samordningschatten hittade det. Det är rättat i 3f.
+
+### FUNGERAR (provat här, i dator)
+- **Nytt i 3f: knapparna på startsidan fungerar medan sidan laddar.** "Spela mot en annan" byter till duellen direkt och kopierar inbjudan, och förbindelsen öppnas när banan är klar.
+  "Spela ensam" och byte av bana fungerar också under laddningen. Provat med långsamt nät och tryck vid ungefär 20 % laddat, stående och liggande (23 kontroller var).
+  Samma prov ger 12 fel på 3e. Inget annat skiljer 3f från 3e: bara sidan och koden är nya, alla paket är samma filer.
+- **Nya armar och händer på alla 13 vapen** (vapenchattens version 10). Varje vapen har egen modell, eget grepp och egen omladdning.
+  Provat i webbläsaren med varje vapen, stående och liggande: rätt modell, fullt magasin, går att sikta, skjuta och ladda om.
+- **13 vapen att välja på** (förut 6): M1 Garand i tre utföranden, Kar 98k, Gewehr 43, Springfield, Lee-Enfield, M1 Carbine, Thompson, BAR, MG 42, Colt M1911 och Walther P38.
+- **Vapenknappen nere till vänster** visar vapnet man har. Ett tryck öppnar vapenhyllorna: varje vapen ligger på en hylla, och på raden under står namn, sort, land,
+  kaliber, magasin, skott per minut, förstoring, kulans fart och vikt. Ett tryck på hyllan tar vapnet och stänger menyn. Stående telefon visar en hylla i bredd, liggande två.
+- **Omladdningen sker av sig själv** när magasinet är tomt. Vill man ladda tidigare trycker man på ammunitionen uppe till höger. Knappen Ladda är borta.
+- **Knappen uppe till vänster heter Nollställ gyro.** Är gyrot av sätts det på med samma knapp. Knappen "Gyro av" är borta.
+- **Livrutan är liten:** ett hjärta och orken i procent. Hjärtat töms uppifrån när man blir träffad och slår fortare när man är trött eller skadad.
+- **Uppdragsraden** står liten överst, över rutorna. I spelet för två står ställningen där ("Du 1 – 0 motspelaren").
+- **Skjutknappen är röd**, granatknappen har en bild av en granat, och siktknappen visar ett kikarsikte eller ett öppet sikte efter vapnet.
+- **Spelet för två, två fönster i telefonstorlek mot den byggda sidan:** hel match till fem via inbjudan, på Fältet (30 kontroller) och i Byn (28). Fönstren hittar varandra och ser varandra röra sig, och skott, träff, skada, död, omstart, kulvin, nedslag och granat stämmer för båda. Matchen slutar vid fem, och Ny match nollställer båda.
+- **Olika vapen i samma match:** Thompson mot MG 42, byte till Colt på hyllan mitt i matchen utan att förbindelsen bryts, och sedan karbinen (24 kontroller). Var och en vet vilket vapen den andra har.
+- **Skada efter vapen i spelet för två:** gevär och kulsprutor som förut, karbinen 70 procent, pistolerna och Thompson hälften. Mätt mellan två fönster.
+- **MG 42 skjuter 1 200 skott i minuten** (20–21 i sekunden, mätt). Alla skotten kommer fram till motspelaren, som hör kulsprutans ljud.
+- **Varje vapen ligger i ett eget låst paket.** Vid start hämtas bara det valda vapnet. Ett annat hämtas när man väljer det: hyllan säger "Hämtar vapnet …",
+  och går det inte står det "Gick inte att hämta. Tryck igen." Man har kvar sitt gamla vapen så länge. Ett vapen som redan är hämtat hämtas inte igen. Provat med avbrutet nät och nytt försök (15 kontroller).
+- **Källraden för vapnen står i spelet**, under "Så spelar du", med länk till alla källor och licenser.
+- **Namnet på utgåvan** är "Spela ensam · provversion 3f". Står det något annat har telefonen kvar den gamla sidan: ladda om.
+- **Prov:** alla 26 enhetsprov gröna. På utvecklingssidan utan fel: knapparna och hyllorna stående och liggande, fingerprovet för vapenbyte,
+  duellen mellan två fönster med fem olika vapen (24 kontroller), och gyroproven app, första besöket, nej, Safari, kant, kast och introduktion.
+- **På det byggda 3e, efter utläggningen: 24 provkörningar utan fel.** Alla 13 vapen ett och ett, stående och liggande. Knapparna och hyllorna liggande. Spela ensam (uppvärmning, anfall, den dolda regeln och bilderna).
+  Kikarsiktet i helskärm, startsidan liggande, minnesvakten, gyro via den egna länken och visaren, orken, vinden, siktet på långt håll, skottmärkena och fåglarna.
+- **På det byggda 3f:** spelet för två som ovan, startsidan (27 kontroller), vapenpaketen, knapparna stående och det tidiga trycket. Allt utan fel.
+- **Den levande länken, öppnad som en telefon:** startsidan visar "Spela ensam · provversion 3f", spelet startar på Fältet med "Uppvärmning: 3 kvar av 3", inga fel. Filerna på sidan är byte för byte de provade.
+
+### FUNGERAR INTE eller är svagt
+- **Motspelarens vapen ritas bara som gevär eller kulspruta.** Har motspelaren Thompson eller pistol ser man ett gevär i händerna. Ljudet och skadan är rätt.
+- **Sju vapen lånar närmaste skottljud:** Gewehr 43 låter som Kar 98k, och Thompson, karbinen, BAR, pistolerna och Garanden med kikarsikte låter som Garanden. Egna ljud kommer med ljudpaketet.
+- **Thompsons sikte fyller mycket av bilden** när man siktar. Det hör till modellen och förbättras av vapenchatten.
+- **Spelet är större:** 43,8 MB hämtas vid start mot 39,6 MB förut, och varje nytt vapen 1,2–2,4 MB när man väljer det.
+  Det bryter mot regeln att allt ska hämtas före start. Gjort så för att starten inte skulle växa med 21 MB.
+- **Bildminnet har ökat:** uppskattat 219 MB mot 192 MB på samma plats på Fältet (mätt på det byggda 3e, lika efter tre vapenbyten och med alla vapen hämtade). Riktmärket är 200 MB.
+  De nya vapnen och händerna har större bilder. Om det märks på telefonen vet jag inte.
+- **I spelet för två kommer hälsan tillbaka av sig själv** några sekunder efter en träff. Det är som förut, men det syns tydligare nu när hjärtat fylls på.
+- **Liggande telefon: den stora kartan täcker knapparna till vänster** tills man trycker på kartan igen. Så var det förut också.
+- **Det som stod under provversion 3 till 3d gäller fortfarande.**
+
+### INTE TESTAT
+- **Ingenting av det nya på en riktig telefon:** armarna i rörelse, hyllorna under fingret, den nya knappraden och bildflytet.
+- **Två riktiga telefoner mot varandra.** Allt om spelet för två är provat mellan två fönster i samma dator.
+- **Det tidiga trycket på den levande sidan** har jag inte kunnat prova härifrån, för mötesplatsen nås inte. Samordningschatten har provat det där: startsidan byter till duellen utan fel.
+- **På 3f-bygget är bara spelet för två, startsidan och vapenpaketen provade.** Resten är provat på 3e-bygget, som skiljer sig från 3f bara i rättningen.
+- **Ett av mina prov är fel, inte spelet:** gyroprovet via den egna länken flyttar spelaren till övningsbanan, som inte finns på Fältet. Då ger kartan ett sidfel i provet.
+  Knappen till övningsbanan är dold på Fältet, så det kan inte hända i spelet. Provet ska rättas, och kartan bör tåla det ändå.
+- Den öppna mötesplatsen och reservvägen för förbindelsen går inte att nå härifrån (som förut).
+
+### Väntar på Fredriks ja, används i provversionen
+- **Armarna och händerna.** Fredrik bad om de bästa som fanns nu. De är inte slutgodkända och förbättras vidare av vapenchatten.
+- **Vapenhyllornas utseende.** Fredrik har fått bilder men jag har inte sett något godkännande. En ny version med mässingsskylt på hyllkanten finns från samordningschatten. Den ligger inlagd men okörd i grenen `halvklart-vapenhylla-v3` och tas med i nästa samling ändringar.
+- **Skadan per vapen, vapnens egna paket och att motspelaren ritas med närmaste vapen** är mina val. De stod inte i någon kommentar.
+
+### Inställningar som är nya eller ändrade
+| Inställning (i menyn) | Värde nu | Går att ställa |
+|---|---|---|
+| Sikte → Gevär (samma val som på vapenhyllorna) | M1 Garand, rödpunkt | 13 vapen |
+| Sikte → Förstoring i Gewehr 43-siktet (ratten) | 4 × | 2–6 × |
+| Sikte → Förstoring i Garandens kikarsikte (ratten) | 2,2 × | 2,2–4 × |
+
+I koden, inte i menyn: kulsprutans takt (`skottTid` 0,05 s för `mg42` i `js/vapenlista.js`), skadan per vapen (`skada` i samma fil: 0,5 för Thompson, Colt och P38, 0,7 för karbinen),
+tiden innan ett tomt vapen laddar om (`laddaSnart` i `js/vapen.js`, drygt en halv sekund) och spärren mot dubbeltryck i menyer (350 ms, `menyTid` i `js/hud.js`).
+
+### Storlek
+| | Provversion 3d | Provversion 3e |
+|---|---|---|
+| Spelets kod | 1,25 MB | 1,28 MB |
+| Modeller, bilder och ljud (hämtas vid start) | 13,0 MB | 14,9 MB, och 2,2 MB för det valda vapnet |
+| Övriga vapen (hämtas när de väljs) | – | 1,2–2,4 MB styck, 21,7 MB för alla tolv paketen |
+| Banan Fältet (hämtas bara när den spelas) | 25,2 MB | 25,2 MB (oförändrad) |
+| Allt som hämtas vid start på Fältet | 39,6 MB | 43,8 MB |
+
+### Källor
+Vapnen: TastyTony och Pichuliru, "Ultimate Low Poly Guns", CC BY 4.0, omarbetade av vapenchatten. Händer och ärmar: Godot XR Tools och MakeHuman (CC0), tyg från ambientCG och trä från Poly Haven (CC0).
+Vapenhyllornas bilder är ritade av samordningschatten ur samma modeller, med trä från Poly Haven (CC0). Allt ligger bara i de låsta paketen. Se `KALLOR.md`.
 
 ## Provversion 3d – fåglar som blir skrämda
 
