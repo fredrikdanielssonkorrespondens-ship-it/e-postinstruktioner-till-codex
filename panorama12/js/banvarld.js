@@ -84,7 +84,7 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   }
   const falt = await skapaFalt(THREE, { bana, ladda, skugga: ljus.R + 5 });       // bara det som står inom solskuggans ruta kastar skugga
   // Dörrbladen: en egen modell var, med nollpunkten i gångjärnet. De vrids efter vinkeln i js/vaningshus.js.
-  const dorrblad = []; if (vaning) for (const q of vaning.dorrar) { if (!q.d.modell) continue; const g = (await ladda(q.d.modell + '.glb')).scene.clone(true); g.position.set(q.x, q.y, q.z); g.rotation.y = q.hem + q.v; g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); falt.grupp.add(g); dorrblad.push([q, g]); }
+  const dorrblad = []; if (vaning) for (const q of vaning.dorrar) { if (!q.d.modell) continue; const g = (await ladda(q.d.modell + '_lod0.glb')).scene.clone(true); g.position.set(q.x, q.y, q.z); g.rotation.y = q.hem + q.v; g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); falt.grupp.add(g); dorrblad.push([q, g]); }
   const dorrar = (dt, personer) => { if (vaning && vaning.uppdatera(dt, personer)) for (const [q, g] of dorrblad) g.rotation.y = q.hem + q.v; };
   // Vind i gräs, vete och löv (js/bana/vind.js). Läggs på ytorna här, innan himmelsljuset ansluts: det bygger vidare på samma shader.
   // res.vind === false: ingen vind läggs in alls, och då kostar den ingenting. bana.vindMot = dit vinden blåser, i grader (0 = norr).
