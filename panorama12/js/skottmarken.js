@@ -146,7 +146,8 @@ export function skapaSkottmarken(THREE, { scen, bild, data, max = 96, storlek = 
     let dx, dy, dz; if (riktning) { dx = riktning.x; dy = riktning.y; dz = riktning.z; } else { dx = -normal.x; dy = -normal.y; dz = -normal.z; }
     const l = Math.hypot(dx, dy, dz); if (l < 1e-6) return null; dx /= l; dy /= l; dz /= l;
     let r = Y.sok(pos.x - dx * SOKNING.bakom, pos.y - dy * SOKNING.bakom, pos.z - dz * SOKNING.bakom, dx, dy, dz, SOKNING.bakom + (material === 'tra' ? 1.2 : SOKNING.fram)); sokta++;
-    if (!r && material === 'tra') r = Y.sok(pos.x + normal.x * 0.3, pos.y + normal.y * 0.3, pos.z + normal.z * 0.3, -normal.x, -normal.y, -normal.z, 1);      // smal stam: kulan tog i kanten av kollisionens cylinder. Sök rakt in mot mitten
+    // Smala och lutande stammar står inte mitt i kollisionens raka cylinder: sök rakt in mot mitten, och sedan lite åt sidorna.
+    if (!r && material === 'tra') for (const o of [0, 0.12, -0.12, 0.24, -0.24, 0.36, -0.36]) { r = Y.sok(pos.x + normal.x * 0.3 - dz * o, pos.y, pos.z + normal.z * 0.3 + dx * o, dx, dy, dz, 1.2); if (r) break; }
     if (!r) { senaste = null; return null; }
     const m = markeFor(r.material, r.u, r.v); svarPos.set(r.x, r.y, r.z); svarN.set(r.nx, r.ny, r.nz); svar.fx = m ? m.fx : null; svar.marke = -1; svar.yta = r.material;
     if (m && m.grupp) {
