@@ -12,4 +12,10 @@ ok(kast(90, 2000, -10).hastighet <= I.kastMax + 1e-9 && kast(9, 70, 0).hastighet
 for (const hz of [30, 60, 100]) ok(nara(kast(50, 300, 0, { hz }).kraft, kast(50, 300, 0).kraft, 0.05), 'samma kraft vid ' + hz + ' mätningar per sekund');
 for (let i = 0; i < 20; i++) ok(nara(kast(50, 300, 0, { brus: 1 }).kraft, kast(50, 300, 0).kraft, 0.09), 'darr stör inte');
 ok(nara(kast(120, 450, 40, { v0: 0 }).hojdvinkel, 55, 0.5), 'sving förbi lodrätt');
+// Kort baksving och långsam sving framåt ger ett kort kast, och utan full baksving når man aldrig det hårdaste kastet (provversion 3m).
+{ const k = kast(20, 150, 0); ok(k.ok && k.hastighet > 3.5 && k.hastighet < 5, 'kort baksving och långsam framåt = kort kast: ' + k.hastighet.toFixed(2)); }
+{ const k = kast(9, 70, 0); ok(k.ok && k.hastighet < 3.2, 'det svagaste kastet går under 3,2 m/s: ' + k.hastighet.toFixed(2)); }
+{ const k = kast(20, 900, 0); ok(k.kraft < 0.56, 'kort baksving ger aldrig mer än drygt halva kraften, hur fort man än svingar: ' + k.kraft.toFixed(2)); }
+{ const k = kast(60, 150, 0); ok(nara(k.kraft, 1 / 3, 0.03), 'full baksving och en tredjedels fart = en tredjedels kraft: ' + k.kraft.toFixed(2)); }
+ok(I.kastMax <= 14 && FART_MIN <= 2.5, 'det hårdaste kastet är cirka 25 meter (13,5 m/s) och det svagaste cirka två och en halv');
 console.log(fel ? `KASTSVING: ${fel} FEL av ${antal}` : `KASTSVING: alla ${antal} prov godkända`); process.exit(fel ? 1 : 0);

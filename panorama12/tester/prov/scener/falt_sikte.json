@@ -4,6 +4,7 @@
  "w": 844,
  "h": 390,
  "dpr": 2,
+ "installningar": { "kikarBorjarMinst": false },
  "steg": [
   {
    "namn": "start",

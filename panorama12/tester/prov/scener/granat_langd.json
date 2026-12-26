@@ -1,0 +1,65 @@
+{
+ "forklaring": "Kastlängder med telefonen på plan mark: baksving (grader), framåtsving (grader per sekund) och släpp (grader från utgångsläget). nedslag = första nedslaget, smaller = där granaten exploderar, i meter från spelaren. Gyrot låtsas vara på och svingen matas in för hand, så provet säger inget om hur det känns i handen.",
+ "w": 393,
+ "h": 852,
+ "touch": true,
+ "steg": [
+  {
+   "gor": "G.bana('t'); G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; G.I.fiendeTraff = 0; G.stall(360.4, 9.6, 0, 0); G.stega(60); window.klar = async () => { for (let i = 0; i < 40 && !G.vapen.T.kanSkjuta; i++) { await G.vapen.nya.vantaKlar(); G.stega(20); } }; window.besked = () => { const e = document.getElementById('besked'); return e && e.classList.contains('syns') ? e.textContent : ''; }; window.folj = (max = 700) => { const T = G.vapen.T, gr = G.granater, P = G.spelare.P; let t = 0, kastad = -1, small = -1, uppe = -1, kan = -1, flest = 0, sist = null; const faser = []; for (let i = 0; i < max; i++) { G.stega(1, 1 / 60); t += 1 / 60; const n = gr.lista.filter(g => !g.frammande).length; flest = Math.max(flest, n); if (n) { const g = gr.lista[gr.lista.length - 1]; sist = [g.p.x, g.p.y, g.p.z]; } if (kastad < 0 && n > 0) kastad = t; if (kastad >= 0 && small < 0 && n === 0) small = t; if (uppe < 0 && kastad >= 0 && T.kast < 0) uppe = t; if (kan < 0 && uppe >= 0 && T.kanSkjuta) { kan = t; break; } } return { kastad: +kastad.toFixed(2), small: +small.toFixed(2), vapnetUppe: +uppe.toFixed(2), kanSkjuta: +kan.toFixed(2), flestUte: flest, sikta: T.sikta, ads: +T.ads.toFixed(2), langd: sist ? +Math.hypot(sist[0] - P.x, sist[2] - P.z).toFixed(1) : -1 }; };window.kast = (bak, fart, slut) => { const T = G.vapen.T, gr = G.granater, P = G.spelare.P; T.granater = 4; G.handling('granat'); G.stega(30); G.blick.B.gyro = true; G.handling('eld-ner'); T.medTelefon = true; const K = G.sving, v0 = G.blick.luta || 0, dt = 1 / 60, tb = 0.5; let t = performance.now() / 1000 + 0.01; for (let s = dt; s <= tb; s += dt) K.matning(v0 + bak * s / tb, t += dt); let v = v0 + bak; K.matning(v, t += dt); while (v - v0 > slut + 1e-9) { v = Math.max(v0 + slut, v - fart * dt); K.matning(v, t += dt); } G.handling('eld-upp'); const d = T.kastData ? { ok: true, kraft: +T.kastData.kraft.toFixed(3), fart: +T.kastData.hastighet.toFixed(2), vinkel: Math.round(T.kastData.hojdvinkel) } : { ok: false, besked: besked() }; G.blick.B.gyro = false; if (!d.ok) { if (G.vapen.granatVald()) G.handling('granat'); G.stega(400); return { bak, fart, slut, ...d }; } let sist = null, tid = 0, forst = null, hogst = 0; for (let i = 0; i < 900; i++) { G.stega(1, 1 / 60); const g = gr.lista[gr.lista.length - 1]; if (g) { tid += 1 / 60; sist = [g.p.x, g.p.y, g.p.z]; hogst = Math.max(hogst, g.p.y - P.y); if (!forst && g.studs === null && g.t > 0.1 && g.p.y - G.markhojd(g.p.x, g.p.z) < 0.12) forst = +Math.hypot(g.p.x - P.x, g.p.z - P.z).toFixed(1); } else if (sist) break; } G.stega(200); return { bak, fart, slut, ...d, nedslag: forst, smaller: sist ? +Math.hypot(sist[0] - P.x, sist[2] - P.z).toFixed(1) : -1, hogst: +hogst.toFixed(1), halsa: Math.round(P.halsa) }; }; return { mark: [0, 5, 10, 20, 30].map(d => +G.markhojd(360.4, 9.6 - d).toFixed(2)), fram: [+G.spelare.P.fram.x.toFixed(2), +G.spelare.P.fram.z.toFixed(2)], kastMax: G.I.kastMax };",
+   "namn": "banan",
+   "kor": 1
+  },
+  {
+   "namn": "kast",
+   "gor": "return kast(9, 70, 0);"
+  },
+  {
+   "namn": "kast",
+   "gor": "return kast(12, 100, 0);"
+  },
+  {
+   "namn": "kast",
+   "gor": "return kast(20, 150, 0);"
+  },
+  {
+   "namn": "kast",
+   "gor": "return kast(20, 450, 0);"
+  },
+  {
+   "namn": "kast",
+   "gor": "return kast(40, 250, 0);"
+  },
+  {
+   "namn": "kast",
+   "gor": "return kast(60, 150, 0);"
+  },
+  {
+   "namn": "kast",
+   "gor": "return kast(60, 300, 0);"
+  },
+  {
+   "namn": "kast",
+   "gor": "return kast(60, 450, 0);"
+  },
+  {
+   "namn": "kast",
+   "gor": "return kast(60, 450, 15);"
+  },
+  {
+   "namn": "kast",
+   "gor": "return kast(60, 450, 25);"
+  },
+  {
+   "namn": "kast",
+   "gor": "return kast(60, 450, 35);"
+  },
+  {
+   "namn": "kast",
+   "gor": "return kast(90, 900, 25);"
+  },
+  {
+   "namn": "kast",
+   "gor": "return kast(3, 400, 0);"
+  }
+ ]
+}

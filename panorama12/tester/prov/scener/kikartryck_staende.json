@@ -1,0 +1,139 @@
+{
+ "forklaring": "Riktiga tryck på skärmen med telefonen upprätt (Lee-Enfield): ett tryck på gevärets stål nedanför kikaren ger hela kikarbilden, ett tryck vid sidan av vapnet gör det inte. Kikaren börjar på minsta förstoring när man börjar sikta, vredet finns kvar i hela kikarbilden och vrider upp den steg för steg, och förstoringen finns kvar så länge man siktar.",
+ "w": 393,
+ "h": 852,
+ "touch": true,
+ "steg": [
+  {
+   "gor": "G.bana('t'); G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; G.I.fiendeTraff = 0; G.stall(360.4, 9.6, 0, 0); G.stega(60); window.klar = async () => { for (let i = 0; i < 40 && !G.vapen.T.kanSkjuta; i++) { await G.vapen.nya.vantaKlar(); G.stega(20); } }; window.v = async id => { if (G.vapen.T.sikta) { G.vapen.siktaPa(false); G.stega(40); } if (G.hamtaOchValj) await G.hamtaOchValj(id); else G.valjVapen(id); G.stega(20); await klar(); G.stega(60); }; window.lage = () => { const T = G.vapen.T, e = document.getElementById('rattZoom'), r = e.getBoundingClientRect(), l = G.vapen.linsPaSkarm(innerWidth, innerHeight); return { hel: !!T.hel, zoom: G.I[G.vapen.sikte.zoomId], text: G.vapen.zoomtext(), lins: Math.round(l.hel ? l.rHel : l.r), vred: !e.hidden && getComputedStyle(e).visibility !== 'hidden' ? [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2), Math.round(r.width)] : null, vaxel: G.R.S.vaxel }; }; window.dra = px => { const e = document.getElementById('rattZoom'), r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, h = (typ, dy) => e.dispatchEvent(new PointerEvent(typ, { pointerId: 77, pointerType: 'touch', clientX: x, clientY: y - dy, bubbles: true, cancelable: true })); h('pointerdown', 0); const n = Math.ceil(Math.abs(px) / 5); for (let i = 1; i <= n; i++) h('pointermove', px * i / n); h('pointerup', px); G.stega(10, 1 / 60); };",
+   "kor": 1
+  },
+  {
+   "namn": "sikta enfield",
+   "gor": "await v('enfield'); G.vapen.siktaPa(true); G.stega(70, 1 / 60); return lage();",
+   "kor": 2,
+   "bild": "st_1_pa_vapnet"
+  },
+  {
+   "namn": "tryck 196,560 (vill hel)",
+   "tryck": [
+    196,
+    560
+   ],
+   "gor": "G.stega(40, 1 / 60); const a = lage(); return { hel: a.hel, ratt: a.hel === true, zoom: a.zoom };"
+  },
+  {
+   "tryck": [
+    196,
+    426
+   ],
+   "gor": "G.stega(40, 1 / 60); const a = lage(); if (a.hel) return { FEL: 'gick inte tillbaka' };"
+  },
+  {
+   "namn": "tryck 270,600 (vill hel)",
+   "tryck": [
+    270,
+    600
+   ],
+   "gor": "G.stega(40, 1 / 60); const a = lage(); return { hel: a.hel, ratt: a.hel === true, zoom: a.zoom };"
+  },
+  {
+   "tryck": [
+    196,
+    426
+   ],
+   "gor": "G.stega(40, 1 / 60); const a = lage(); if (a.hel) return { FEL: 'gick inte tillbaka' };"
+  },
+  {
+   "namn": "tryck 300,600 (vill inget)",
+   "tryck": [
+    300,
+    600
+   ],
+   "gor": "G.stega(40, 1 / 60); const a = lage(); return { hel: a.hel, ratt: a.hel === false, zoom: a.zoom };"
+  },
+  {
+   "namn": "tryck 196,705 (vill inget)",
+   "tryck": [
+    196,
+    705
+   ],
+   "gor": "G.stega(40, 1 / 60); const a = lage(); return { hel: a.hel, ratt: a.hel === false, zoom: a.zoom };"
+  },
+  {
+   "namn": "tryck 60,500 (vill inget)",
+   "tryck": [
+    60,
+    500
+   ],
+   "gor": "G.stega(40, 1 / 60); const a = lage(); return { hel: a.hel, ratt: a.hel === false, zoom: a.zoom };"
+  },
+  {
+   "namn": "tryck mitt på linsen (vill hel)",
+   "tryck": [
+    196,
+    426
+   ],
+   "gor": "G.stega(40, 1 / 60); const a = lage(); return { hel: a.hel, ratt: a.hel === true, zoom: a.zoom };"
+  },
+  {
+   "tryck": [
+    196,
+    426
+   ],
+   "gor": "G.stega(40, 1 / 60); const a = lage(); if (a.hel) return { FEL: 'gick inte tillbaka' };"
+  },
+  {
+   "namn": "hel: minsta förstoring",
+   "tryck": [
+    196,
+    560
+   ],
+   "gor": "G.stega(40, 1 / 60); return lage();",
+   "kor": 2,
+   "bild": "st_2_hel_minst"
+  },
+  {
+   "namn": "vredet 70 punkter upp",
+   "gor": "dra(70); return lage();",
+   "kor": 2,
+   "bild": "st_3_hel_lite_mer"
+  },
+  {
+   "namn": "vredet 400 punkter upp",
+   "gor": "dra(400); return lage();",
+   "kor": 2,
+   "bild": "st_4_hel_mest"
+  },
+  {
+   "namn": "vredet 14 punkter ner",
+   "gor": "dra(-14); return lage();"
+  },
+  {
+   "namn": "tillbaka till vapnet",
+   "tryck": [
+    196,
+    426
+   ],
+   "gor": "G.stega(40, 1 / 60); return lage();",
+   "kor": 2,
+   "bild": "st_5_pa_vapnet_igen"
+  },
+  {
+   "namn": "hel igen medan man siktar",
+   "tryck": [
+    196,
+    560
+   ],
+   "gor": "G.stega(40, 1 / 60); return lage();"
+  },
+  {
+   "namn": "sikta av och på",
+   "gor": "G.handling('sikta'); G.stega(40, 1 / 60); G.handling('sikta'); G.stega(70, 1 / 60); return lage();"
+  },
+  {
+   "namn": "inställningen av",
+   "gor": "G.I.kikarBorjarMinst = false; dra(40); const a = lage(); G.handling('sikta'); G.stega(40, 1 / 60); G.handling('sikta'); G.stega(70, 1 / 60); const b = lage(); G.I.kikarBorjarMinst = true; return { fore: a.zoom, efter: b.zoom };"
+  }
+ ]
+}

@@ -5,6 +5,7 @@
  "h": 852,
  "dpr": 3,
  "touch": true,
+ "installningar": { "kikarBorjarMinst": false },
  "steg": [
   {
    "namn": "start",

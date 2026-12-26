@@ -284,10 +284,10 @@ function handling(vad, data) {
     case 'eld-ner': if (vapen.granatVald()) return granatHall(); ljud.S.avtryckare(); vapen.T.eldNere = true; return handling('eld');
     case 'eld-upp': vapen.T.eldNere = false; if (vapen.T.hallerIn) granatSlapp(!!data); break;
     case 'eld-avbrot': vapen.T.eldNere = false; vapen.T.hallerIn = false; sving.avbryt(); break;
-    case 'eld': if (vapen.skjut(soldater, varld.mal)) knack(14); else if (vapen.T.varfor === 'springer') hud.besked('Sakta ner för att skjuta.', 1.6); else if (vapen.T.varfor === 'tomt' && vapen.T.klamrar <= 0) hud.besked('Slut på ammunition.', 2); break;
+    case 'eld': if (vapen.skjut(soldater, varld.mal)) knack(14); else if (vapen.T.varfor === 'springer') hud.besked('Sakta ner för att skjuta.', 1.6); else if (vapen.T.varfor === 'tomt' && vapen.T.klamrar <= 0) hud.besked('Slut på ammunition.', 2); else if (vapen.vantarPaSmall()) hud.besked('Vapnet tas upp när granaten har exploderat.', 1.8); break;
     case 'stopp': R.stanna(); break;
     case 'gyro-prova': provaGyro(); break;
-    case 'sikta': vapen.siktaPa(); break;
+    case 'sikta': if (vapen.vantarPaSmall()) { hud.besked('Vapnet tas upp när granaten har exploderat.', 1.8); break; } vapen.siktaPa(); break;
     case 'ladda': if (!vapen.ladda() && vapen.T.skott >= vapen.D.magasin) hud.besked('Vapnet är redan laddat.', 1.4); break;
     case 'sta': case 'kna': case 'ligg': spelare.stallning(vad); break;
     case 'upp': spelare.upp(); break;
@@ -566,7 +566,9 @@ yta.addEventListener('pointermove', e => {
   if (p.titt) { const dx = e.clientX - p.x, dy = e.clientY - p.y; p.drog += Math.abs(dx) + Math.abs(dy); blick.finger(dx, dy, radPerPx() * 1.6); if (dx || dy) P.fingerT = 0.45; p.x = e.clientX; p.y = e.clientY; } else for (const d of mellanpunkter(e)) R.flytt(e.pointerId, d.clientX, d.clientY, handelseTid(d));
 });
 // Ett kort tryck på kikarsiktet när man siktar: siktbilden fyller skärmen (helskärmssikte). Ett tryck till: tillbaka.
-const iSiktet = (x, y) => { const l = vapen.linsPaSkarm(innerWidth, innerHeight); return l.syns && (l.hel || Math.hypot(x - innerWidth / 2, y - innerHeight / 2) < l.r * 1.15); };
+// Det räcker också att trycka på gevärets stål nedanför kikaren: ytan är lite bredare än kikaren och går en bit ner på vapnet (KIKARTRYCK, i linsens radier på skärmen).
+const KIKARTRYCK = { bredd: 1.35, ner: 4.2 };
+const iSiktet = (x, y) => { const l = vapen.linsPaSkarm(innerWidth, innerHeight); if (!l.syns) return false; if (l.hel) return true; const dx = x - innerWidth / 2, dy = y - innerHeight / 2; return Math.hypot(dx, dy) < l.r * 1.15 || (Math.abs(dx) < l.r * KIKARTRYCK.bredd && dy > 0 && dy < l.r * KIKARTRYCK.ner); };
 const slapp = e => { if (last && e.pointerType === 'mouse' && e.button !== 2) return handling('eld-upp'); const p = pekare.get(e.pointerId); if (!p) return; pekare.delete(e.pointerId);
   if (p.sikte && e.type === 'pointerup' && lage === 'spel' && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 12 && performance.now() - p.t0 < 350) { vapen.vaxlaHel(); knack(6); if (!p.titt) R.avbryt(e.pointerId); return; }
   if (p.titt) { if (e.pointerType === 'mouse' && p.drog < 6 && e.type === 'pointerup' && !last && lage === 'spel') handling('eld'); return; } if (e.type === 'pointerup') R.upp(e.pointerId, handelseTid(e)); else R.avbryt(e.pointerId); };
@@ -648,6 +650,6 @@ requestAnimationFrame(ms => { forraMs = ms; requestAnimationFrame(bild); });
 // ---------- provkrokar (bara med ?prov i adressen): används för automatiska prov och bilder ----------
 function provkrokar() {
   window.__p12 = { THREE, markhojd, husvag: () => husen().husvag, siktbild, valjVapen: id => bytTill(id), hamtaOchValj: valjVapen, renderer, kamera, R, blick, ljud, laddare, I, hud, handling, sving, get varld() { return varld; }, get skyddsplatser() { return skyddsplatser; }, get fonster() { return fonster; }, rumnu: () => rumForra, get spelare() { return spelare; }, get vapen() { return vapen; }, get granater() { return granater; }, uppdrag, get soldater() { return soldater; }, get fx() { return fx; }, get marken() { return marken; }, get faglar() { return faglar; }, get glas() { return glasrutor; }, get t() { return t; },
-    starta() { harBorjat = true; provStyrd = true; startaSpel(); }, kor(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) steg(dt); rita(); kamratmarken(); return renderer.info.render; }, stega(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) steg(dt); },
+    starta() { harBorjat = true; provStyrd = true; startaSpel(); }, kor(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) { steg(dt); kamera.updateWorldMatrix(true, false); } rita(); kamratmarken(); return renderer.info.render; }, stega(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) { steg(dt); kamera.updateWorldMatrix(true, false); } },       // kamerans plats räknas om efter varje steg, som när spelet ritar varje bild: vapnets hinderkoll (js/vapen.js) läser den
     stall(x, z, yaw = 0, pitch = 0) { P.x = x; P.z = z; blick.sattRiktning(yaw, pitch); }, bana(n) { bytBana(n); }, NAT, BANA, vakt, kval, get natspel() { return natspel; }, get ensam() { return ensam; }, get ENSAM() { return ENSAM; }, valjEnsam, valjDuell, nyOmgang, fri(pa = true) { provStyrd = !pa; } };
 }

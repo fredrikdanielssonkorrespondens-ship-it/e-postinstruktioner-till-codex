@@ -3,6 +3,7 @@
  "fraga": "&bana=falt&ensam=uppvarmning",
  "w": 844,
  "h": 390,
+ "installningar": { "kikarBorjarMinst": false },
  "steg": [
   {
    "namn": "start",

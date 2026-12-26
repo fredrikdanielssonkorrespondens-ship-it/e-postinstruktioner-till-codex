@@ -60,8 +60,10 @@ export function skapaGranater(THREE, o) {
     const m = form(false), g = { id: ++lopnr, p: new V(), v: new V(), m, t: 0, vila: false, snurr: new V(7 + Math.random() * 6, 3, 9 + Math.random() * 5), studs: null }; utgang(g.p, g.v, vapen.T.kastData); vapen.T.kastData = null;
     // soldatens egen rörelse följer med
     const yaw = blickYaw(); g.v.x += Math.sin(yaw) * R.S.v * 0.6; g.v.z += -Math.cos(yaw) * R.S.v * 0.6;
-    m.position.copy(g.p); scen.add(m); lista.push(g); ljud.S.granatbygel(g.p.clone()); vid('kastad', g); return g;
+    m.position.copy(g.p); scen.add(m); lista.push(g); egnaUte(); ljud.S.granatbygel(g.p.clone()); vid('kastad', g); return g;
   }
+  // Så många av spelarens egna granater har inte exploderat än. Vapnet tas inte upp förrän talet är noll (js/vapen.js).
+  const egnaUte = () => { let n = 0; for (const g of lista) if (!g.frammande) n++; vapen.T.granatUte = n; };
   const blickYaw = () => { kamera.getWorldQuaternion(q); fram.set(0, 0, -1).applyQuaternion(q); return Math.atan2(fram.x, -fram.z); };
   function explodera(g) {
     scen.remove(g.m); const gy = hojd(g.p.x, g.p.z), pos = g.p.clone(); if (pos.y - gy < 0.5) pos.y = gy + 0.12;
@@ -92,8 +94,9 @@ export function skapaGranater(THREE, o) {
       g.m.position.copy(g.p); if (!g.vila) { g.m.rotation.x += g.snurr.x * dt; g.m.rotation.z += g.snurr.z * dt; } else lagg(g, dt);
       if (g.t >= (g.frammande ? g.stubin : I.granatStubin)) { lista.splice(i, 1); explodera(g); }
     }
+    egnaUte();
     if (vapen.granatVald() && vapen.T.hallerIn && !vapen.T.medTelefon && vapen.T.kast > 0.2) visaBana(true); else if (bana.visible) visaBana(false);
   }
   vapen.T.kastKlar = kasta;
-  return { uppdatera, visaBana, kasta, frammande, small, lista, kopplaSoldater(s) { soldater = s; }, rensa() { for (const g of lista) scen.remove(g.m); lista.length = 0; visaBana(false); } };
+  return { uppdatera, visaBana, kasta, frammande, small, lista, kopplaSoldater(s) { soldater = s; }, rensa() { for (const g of lista) scen.remove(g.m); lista.length = 0; egnaUte(); visaBana(false); } };
 }

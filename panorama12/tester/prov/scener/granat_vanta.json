@@ -1,0 +1,71 @@
+{
+ "forklaring": "Efter ett granatkast hålls vapnet nere tills granaten har exploderat (inställningen vantaPaSmall), och det går aldrig direkt upp i sikte. Under väntan ger sikta och eld ett besked, och man kan ta fram en granat till. Med inställningen av tas vapnet upp som förut. Ångrar man kastet kommer siktet tillbaka. Tiderna räknas från att knappen släpps.",
+ "w": 393,
+ "h": 852,
+ "touch": true,
+ "steg": [
+  {
+   "gor": "G.bana('t'); G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; G.I.fiendeTraff = 0; G.stall(360.4, 9.6, 0, 0); G.stega(60); window.klar = async () => { for (let i = 0; i < 40 && !G.vapen.T.kanSkjuta; i++) { await G.vapen.nya.vantaKlar(); G.stega(20); } }; window.besked = () => { const e = document.getElementById('besked'); return e && e.classList.contains('syns') ? e.textContent : ''; }; window.folj = (max = 700) => { const T = G.vapen.T, gr = G.granater, P = G.spelare.P; let t = 0, kastad = -1, small = -1, uppe = -1, kan = -1, flest = 0, sist = null; const faser = []; for (let i = 0; i < max; i++) { G.stega(1, 1 / 60); t += 1 / 60; const n = gr.lista.filter(g => !g.frammande).length; flest = Math.max(flest, n); if (n) { const g = gr.lista[gr.lista.length - 1]; sist = [g.p.x, g.p.y, g.p.z]; } if (kastad < 0 && n > 0) kastad = t; if (kastad >= 0 && small < 0 && n === 0) small = t; if (uppe < 0 && kastad >= 0 && T.kast < 0) uppe = t; if (kan < 0 && uppe >= 0 && T.kanSkjuta) { kan = t; break; } } return { kastad: +kastad.toFixed(2), small: +small.toFixed(2), vapnetUppe: +uppe.toFixed(2), kanSkjuta: +kan.toFixed(2), flestUte: flest, sikta: T.sikta, ads: +T.ads.toFixed(2), langd: sist ? +Math.hypot(sist[0] - P.x, sist[2] - P.z).toFixed(1) : -1 }; };",
+   "kor": 1
+  },
+  {
+   "namn": "1 kast utan att sikta",
+   "gor": "G.vapen.T.granater = 4; G.handling('granat-ner'); G.stega(24); G.handling('granat-upp'); return folj();"
+  },
+  {
+   "gor": "G.stega(60);",
+   "kor": 1,
+   "bild": "v1_vapnet_uppe"
+  },
+  {
+   "namn": "2 siktade före kastet",
+   "gor": "G.vapen.T.granater = 4; G.vapen.siktaPa(true); G.stega(50); const fore = { sikta: G.vapen.T.sikta, ads: +G.vapen.T.ads.toFixed(2) }; G.handling('granat-ner'); G.stega(24); G.handling('granat-upp'); const r = folj(); G.stega(40); return { fore, ...r, adsEfter: +G.vapen.T.ads.toFixed(2), siktaEfter: G.vapen.T.sikta };"
+  },
+  {
+   "namn": "3 kastat",
+   "gor": "G.vapen.T.granater = 4; G.handling('granat-ner'); G.stega(24); G.handling('granat-upp'); G.stega(30); const T = G.vapen.T; return { fas: T.kastFas, ute: T.granatUte, vantar: G.vapen.vantarPaSmall() };",
+   "kor": 1,
+   "bild": "v3_a_0_5s"
+  },
+  {
+   "namn": "3 efter 1,5 s",
+   "gor": "G.stega(60); const T = G.vapen.T; G.handling('sikta'); const b1 = besked(), s1 = T.sikta; G.handling('eld'); const b2 = besked(); return { fas: T.kastFas, ute: T.granatUte, siktaEfterTryck: s1, beskedSikta: b1, beskedEld: b2, kanSkjuta: T.kanSkjuta, varfor: T.varfor };",
+   "kor": 1,
+   "bild": "v3_b_1_5s"
+  },
+  {
+   "namn": "3 efter 2,5 s",
+   "gor": "G.stega(60); const T = G.vapen.T; return { fas: T.kastFas, ute: T.granatUte };",
+   "kor": 1,
+   "bild": "v3_c_2_5s"
+  },
+  {
+   "namn": "3 till slutet",
+   "gor": "return folj();"
+  },
+  {
+   "namn": "4 två granater",
+   "gor": "G.vapen.T.granater = 4; G.handling('granat-ner'); G.stega(24); G.handling('granat-upp'); G.stega(60); const T = G.vapen.T, a = { fas: T.kastFas, ute: T.granatUte, kvar: T.granater }; G.handling('granat-ner'); G.stega(4); const b = { fas: T.kastFas, vald: G.vapen.granatVald(), sank: +T.kastSank.toFixed(2) }; G.stega(26); return { a, b };",
+   "kor": 1,
+   "bild": "v4_a_andra_i_handen"
+  },
+  {
+   "namn": "4 andra kastad",
+   "gor": "G.handling('granat-upp'); G.stega(30); const T = G.vapen.T; return { fas: T.kastFas, ute: T.granatUte, kvar: T.granater };",
+   "kor": 1,
+   "bild": "v4_b_tva_ute"
+  },
+  {
+   "namn": "4 till slutet",
+   "gor": "return folj(900);"
+  },
+  {
+   "namn": "5 utan väntan",
+   "gor": "G.vapen.T.granater = 4; G.I.vantaPaSmall = false; G.handling('granat-ner'); G.stega(24); G.handling('granat-upp'); const r = folj(); G.I.vantaPaSmall = true; G.stega(260); return r;"
+  },
+  {
+   "namn": "6 ångra",
+   "gor": "G.vapen.T.granater = 4; G.vapen.siktaPa(true); G.stega(50); G.handling('granat'); G.stega(40); const vald = G.vapen.granatVald(); G.handling('granat'); G.stega(60); const T = G.vapen.T; const r = { vald, sikta: T.sikta, ads: +T.ads.toFixed(2), kast: T.kast }; G.vapen.siktaPa(false); return r;"
+  }
+ ]
+}

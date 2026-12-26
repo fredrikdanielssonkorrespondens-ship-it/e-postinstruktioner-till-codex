@@ -1,0 +1,77 @@
+{
+ "forklaring": "Stöd för vapnet mot en mur (js/stod.js): på knä och stående bakom testbanans mur med fyra vapen. Ögat ska söka sig till murens topp plus vapnets tal, skylten Stöd ska tändas och kulsprutans benstöd fällas ut. I det fria ska det inte finnas något stöd.",
+ "w": 393,
+ "h": 852,
+ "touch": true,
+ "steg": [
+  {
+   "gor": "G.bana('t'); G.I.ododlig = true; G.I.fiendeTraff = 0; G.stall(354, 2.85, 0, 0); G.stega(60); window.klar = async () => { for (let i = 0; i < 40 && !G.vapen.T.kanSkjuta; i++) { await G.vapen.nya.vantaKlar(); G.stega(20); } }; window.v = async id => { if (G.vapen.T.sikta) { G.vapen.siktaPa(false); G.stega(40); } if (G.hamtaOchValj) await G.hamtaOchValj(id); else G.valjVapen(id); G.stega(20); await klar(); G.stega(60); }; window.las = () => { const P = G.spelare.P, T = G.vapen.T, e = document.getElementById('stod'); return { st: G.R.S.stallning, stod: !!P.stod, namn: P.stodNamn, oga: +P.oga.toFixed(2), vill: P.brada === null ? null : +P.brada.toFixed(2), kant: P.kant ? { topp: +(P.kant.topp - P.y).toFixed(2), avstand: +P.kant.avstand.toFixed(2), material: P.kant.material } : null, over: P.kant ? +(P.oga - (P.kant.topp - P.y)).toFixed(3) : null, ads: +T.ads.toFixed(2), benstod: +T.stodK.toFixed(2), skylt: !!e && !e.hidden }; }; window.prov = async (id, st) => { await v(id); G.handling(st); G.stega(60); const fore = +G.spelare.P.oga.toFixed(2); G.vapen.siktaPa(true); G.stega(90, 1 / 60); return { vapen: G.vapen.id, ogaFore: fore, ...las() }; };",
+   "kor": 1
+  },
+  {
+   "namn": "kar98k kna vid muren",
+   "gor": "G.stall(354, 2.85, 0, 0); return await prov('kar98k', 'kna');",
+   "kor": 2,
+   "bild": "stod_kar98k_kna"
+  },
+  {
+   "namn": "kar98k sta vid muren",
+   "gor": "G.stall(354, 2.85, 0, 0); return await prov('kar98k', 'sta');",
+   "kor": 2
+  },
+  {
+   "namn": "enfield kna vid muren",
+   "gor": "G.stall(354, 2.85, 0, 0); return await prov('enfield', 'kna');",
+   "kor": 2,
+   "bild": "stod_enfield_kna"
+  },
+  {
+   "namn": "enfield sta vid muren",
+   "gor": "G.stall(354, 2.85, 0, 0); return await prov('enfield', 'sta');",
+   "kor": 2
+  },
+  {
+   "namn": "mg42 kna vid muren",
+   "gor": "G.stall(354, 2.85, 0, 0); return await prov('mg42', 'kna');",
+   "kor": 2,
+   "bild": "stod_mg42_kna"
+  },
+  {
+   "namn": "mg42 sta vid muren",
+   "gor": "G.stall(354, 2.85, 0, 0); return await prov('mg42', 'sta');",
+   "kor": 2,
+   "bild": "stod_mg42_sta"
+  },
+  {
+   "namn": "garand kna vid muren",
+   "gor": "G.stall(354, 2.85, 0, 0); return await prov('garand', 'kna');",
+   "kor": 2,
+   "bild": "stod_garand_kna"
+  },
+  {
+   "namn": "garand sta vid muren",
+   "gor": "G.stall(354, 2.85, 0, 0); return await prov('garand', 'sta');",
+   "kor": 2
+  },
+  {
+   "namn": "skott med stöd (kar98k på knä)",
+   "gor": "G.stall(354, 2.85, 0, 0); const a = await prov('kar98k', 'kna'); const n = G.vapen.T.skott; G.handling('eld'); G.stega(30, 1 / 60); return { stod: a.stod, skottFore: n, skottEfter: G.vapen.T.skott, stodEfter: !!G.spelare.P.stod };"
+  },
+  {
+   "namn": "slutar sikta: tillbaka i skydd",
+   "gor": "G.vapen.siktaPa(false); G.stega(80, 1 / 60); return las();",
+   "kor": 2,
+   "bild": "stod_slapper_siktet"
+  },
+  {
+   "namn": "sandsäckarna",
+   "gor": "G.stall(363, 5.2, 0, 0); G.stega(20); const P = G.spelare.P, K = G.varld.K; let b = null; for (let a = 0; a < 360; a += 5) { const r = a * Math.PI / 180, tr = K.strale(P.x, P.y + 0.8, P.z, Math.sin(r), 0, -Math.cos(r), 1.2, 'ga', { mark: false }); if (tr && tr.form && tr.form.material === 'sack' && (!b || tr.t < b.t)) b = { t: tr.t, a: r }; } if (!b) return { hoppasOver: 'inga sandsäckar inom räckhåll' }; G.stall(P.x + Math.sin(b.a) * (b.t - 0.55), P.z - Math.cos(b.a) * (b.t - 0.55), b.a, 0); return await prov('garand', 'kna');",
+   "kor": 2,
+   "bild": "stod_sandsackar"
+  },
+  {
+   "namn": "i det fria: inget stöd",
+   "gor": "G.stall(360.4, 9.6, 0, 0); return await prov('kar98k', 'kna');"
+  }
+ ]
+}

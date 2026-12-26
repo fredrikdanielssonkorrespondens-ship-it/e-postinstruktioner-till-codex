@@ -1,0 +1,132 @@
+{
+ "forklaring": "Samma prov som kikartryck_liggande.json, men på en öppen plats på Fältet, så att det går att köra på den låsta sidan.",
+ "fraga": "&nat=1&vag=lokal&grupp=0&bana=falt",
+ "w": 852,
+ "h": 393,
+ "touch": true,
+ "steg": [
+  {
+   "gor": "window.plats = () => { if (window.PL) { G.stall(PL.x, PL.z, PL.yaw, 0); return PL; } const K = G.varld.K, om = Object.values(G.varld.karta.omraden)[0], tr = (x, y, z, a, l) => { const t = K.strale(x, y, z, Math.sin(a), 0, -Math.cos(a), l, 'ga', { mark: false }); return t && t.form ? t : null; }; const fri = (x, z, yaw) => { const dx = Math.sin(yaw), dz = -Math.cos(yaw), y = G.markhojd(x, z); for (let d = 0; d <= 30; d += 3) if (Math.abs(G.markhojd(x + dx * d, z + dz * d) - y) > 0.3) return false; for (const h of [0.3, 1.0, 1.6]) if (tr(x, y + h, z, yaw, 34)) return false; for (let a = 0; a < 6.28; a += 0.785) if (tr(x, y + 0.9, z, a, 3)) return false; return true; }; for (let x = om.x0 + 40; x < om.x1 - 40; x += 5) for (let z = om.z0 + 40; z < om.z1 - 40; z += 5) for (const yaw of [0, 1.5708, 3.1416, 4.7124]) if (fri(x, z, yaw)) { window.PL = { x, z, yaw }; G.stall(x, z, yaw, 0); return PL; } throw new Error('ingen öppen plats på banan'); }; window.murplats = () => { if (window.MU) { G.stall(MU.x, MU.z, MU.yaw, 0); return MU; } const K = G.varld.K, om = Object.values(G.varld.karta.omraden)[0], tr = (x, y, z, a, l) => { const t = K.strale(x, y, z, Math.sin(a), 0, -Math.cos(a), l, 'ga', { mark: false }); return t && t.form ? t : null; }; for (let x = om.x0 + 10; x < om.x1 - 10; x += 3) for (let z = om.z0 + 10; z < om.z1 - 10; z += 3) { const y = G.markhojd(x, z); for (let a = 0; a < 6.28; a += 0.5236) { const t = tr(x, y + 0.7, z, a, 2.5); if (!t || t.form.material === 'lov') continue; const tp = b => { const q = tr(x, y + 0.7, z, b, 3); return q && q.form === t.form ? [x + Math.sin(b) * q.t, z - Math.cos(b) * q.t] : null; }, H = tp(a), A = tp(a - 0.08), B = tp(a + 0.08); if (!A || !B) continue; const topp = t.form.y1 - G.markhojd(H[0], H[1]); if (topp < 1.0 || topp > 1.25) continue; let nx = -(B[1] - A[1]), nz = B[0] - A[0]; const nl = Math.hypot(nx, nz); if (nl < 0.01) continue; nx /= nl; nz /= nl; if (nx * Math.sin(a) - nz * Math.cos(a) > 0) { nx = -nx; nz = -nz; } const yaw = Math.atan2(-nx, nz), px = H[0] + nx * 0.58, pz = H[1] + nz * 0.58, py = G.markhojd(px, pz); if (Math.abs(py - G.markhojd(H[0], H[1])) > 0.08) continue; const t0 = tr(px, py + 0.7, pz, yaw, 1.2); if (!t0 || t0.form !== t.form || Math.abs(t0.t - 0.58) > 0.03) continue; if (tr(px, py + topp + 0.12, pz, yaw, 8)) continue; let fritt = true; for (let b = 1.0472; b < 5.3; b += 0.5236) if (tr(px, py + 0.9, pz, yaw + b, 1.0)) fritt = false; if (!fritt || K.blockerad(px, pz, 0.4, py + 0.35, py + 1.85)) continue; window.MU = { x: +px.toFixed(2), z: +pz.toFixed(2), yaw: +yaw.toFixed(4), topp: +topp.toFixed(2), namn: t.form.namn || '', material: t.form.material }; G.stall(MU.x, MU.z, MU.yaw, 0); return MU; } } throw new Error('ingen mur i lagom höjd på banan'); }; G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; G.I.fiendeTraff = 0; plats(); G.stega(60); window.klar = async () => { for (let i = 0; i < 40 && !G.vapen.T.kanSkjuta; i++) { await G.vapen.nya.vantaKlar(); G.stega(20); } }; window.v = async id => { if (G.vapen.T.sikta) { G.vapen.siktaPa(false); G.stega(40); } if (G.hamtaOchValj) await G.hamtaOchValj(id); else G.valjVapen(id); G.stega(20); await klar(); G.stega(60); }; window.lage = () => { const T = G.vapen.T, e = document.getElementById('rattZoom'), r = e.getBoundingClientRect(), l = G.vapen.linsPaSkarm(innerWidth, innerHeight); return { hel: !!T.hel, zoom: G.I[G.vapen.sikte.zoomId], text: G.vapen.zoomtext(), lins: Math.round(l.hel ? l.rHel : l.r), vred: !e.hidden && getComputedStyle(e).visibility !== 'hidden' ? [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2), Math.round(r.width)] : null, vaxel: G.R.S.vaxel }; }; window.dra = px => { const e = document.getElementById('rattZoom'), r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, h = (typ, dy) => e.dispatchEvent(new PointerEvent(typ, { pointerId: 77, pointerType: 'touch', clientX: x, clientY: y - dy, bubbles: true, cancelable: true })); h('pointerdown', 0); const n = Math.ceil(Math.abs(px) / 5); for (let i = 1; i <= n; i++) h('pointermove', px * i / n); h('pointerup', px); G.stega(10, 1 / 60); };",
+   "kor": 1
+  },
+  {
+   "namn": "sikta kar98k",
+   "gor": "await v('kar98k'); G.vapen.siktaPa(true); G.stega(70, 1 / 60); return lage();",
+   "kor": 2,
+   "bild": "li_1_pa_vapnet"
+  },
+  {
+   "namn": "tryck 426,330 (vill hel)",
+   "tryck": [
+    426,
+    330
+   ],
+   "gor": "G.stega(40, 1 / 60); const a = lage(); return { hel: a.hel, ratt: a.hel === true, zoom: a.zoom };"
+  },
+  {
+   "tryck": [
+    426,
+    196
+   ],
+   "gor": "G.stega(40, 1 / 60); const a = lage(); if (a.hel) return { FEL: 'gick inte tillbaka' };"
+  },
+  {
+   "namn": "tryck 520,360 (vill hel)",
+   "tryck": [
+    520,
+    360
+   ],
+   "gor": "G.stega(40, 1 / 60); const a = lage(); return { hel: a.hel, ratt: a.hel === true, zoom: a.zoom };"
+  },
+  {
+   "tryck": [
+    426,
+    196
+   ],
+   "gor": "G.stega(40, 1 / 60); const a = lage(); if (a.hel) return { FEL: 'gick inte tillbaka' };"
+  },
+  {
+   "namn": "tryck 560,360 (vill inget)",
+   "tryck": [
+    560,
+    360
+   ],
+   "gor": "G.stega(40, 1 / 60); const a = lage(); return { hel: a.hel, ratt: a.hel === false, zoom: a.zoom };"
+  },
+  {
+   "namn": "tryck 250,300 (vill inget)",
+   "tryck": [
+    250,
+    300
+   ],
+   "gor": "G.stega(40, 1 / 60); const a = lage(); return { hel: a.hel, ratt: a.hel === false, zoom: a.zoom };"
+  },
+  {
+   "namn": "tryck mitt på linsen (vill hel)",
+   "tryck": [
+    426,
+    196
+   ],
+   "gor": "G.stega(40, 1 / 60); const a = lage(); return { hel: a.hel, ratt: a.hel === true, zoom: a.zoom };"
+  },
+  {
+   "tryck": [
+    426,
+    196
+   ],
+   "gor": "G.stega(40, 1 / 60); const a = lage(); if (a.hel) return { FEL: 'gick inte tillbaka' };"
+  },
+  {
+   "namn": "hel: minsta förstoring",
+   "tryck": [
+    426,
+    330
+   ],
+   "gor": "G.stega(40, 1 / 60); return lage();",
+   "kor": 2,
+   "bild": "li_2_hel_minst"
+  },
+  {
+   "namn": "vredet 70 punkter upp",
+   "gor": "dra(70); return lage();",
+   "kor": 2,
+   "bild": "li_3_hel_lite_mer"
+  },
+  {
+   "namn": "vredet 400 punkter upp",
+   "gor": "dra(400); return lage();",
+   "kor": 2,
+   "bild": "li_4_hel_mest"
+  },
+  {
+   "namn": "vredet 14 punkter ner",
+   "gor": "dra(-14); return lage();"
+  },
+  {
+   "namn": "tillbaka till vapnet",
+   "tryck": [
+    426,
+    196
+   ],
+   "gor": "G.stega(40, 1 / 60); return lage();",
+   "kor": 2,
+   "bild": "li_5_pa_vapnet_igen"
+  },
+  {
+   "namn": "hel igen medan man siktar",
+   "tryck": [
+    426,
+    330
+   ],
+   "gor": "G.stega(40, 1 / 60); return lage();"
+  },
+  {
+   "namn": "sikta av och på",
+   "gor": "G.handling('sikta'); G.stega(40, 1 / 60); G.handling('sikta'); G.stega(70, 1 / 60); return lage();"
+  },
+  {
+   "namn": "inställningen av",
+   "gor": "G.I.kikarBorjarMinst = false; dra(40); const a = lage(); G.handling('sikta'); G.stega(40, 1 / 60); G.handling('sikta'); G.stega(70, 1 / 60); const b = lage(); G.I.kikarBorjarMinst = true; return { fore: a.zoom, efter: b.zoom };"
+  }
+ ]
+}

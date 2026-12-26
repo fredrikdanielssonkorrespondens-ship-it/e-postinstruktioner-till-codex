@@ -115,6 +115,16 @@ Provet ser efter att spelaren får vapnet, att vapnet på marken försvinner, at
 
 `node forestart.js <mapp med bygget>` mäter hur mycket som hämtas innan spelet går att starta, per bana, på den byggda sidan. Det är talet som ska stå under Storlek i rapporten. Provet skriver också hur många fönster varje bana har.
 
+`scener/granat_vanta.json` provar att vapnet hålls nere efter ett granatkast tills granaten har exploderat, att det aldrig går direkt upp i sikte, att sikta och eld ger ett besked under väntan, att man kan ta fram en granat till, att inställningen går att slå av och att siktet kommer tillbaka om man ångrar kastet.
+
+`scener/granat_langd.json` mäter kastlängden på plan mark för tretton olika svingar med telefonen (baksving, fart framåt och vinkel vid släppet). Gyrot låtsas vara på och svingen matas in för hand, så provet säger ingenting om hur kastet känns i handen.
+
+`scener/kikartryck_staende.json` och `scener/kikartryck_liggande.json` trycker på skärmen på riktigt: på gevärets stål nedanför kikaren (ska ge hela kikarbilden) och vid sidan av vapnet (ska inte göra det). De drar också i vredet i hela kikarbilden och läser förstoringen: den ska börja på kikarens minsta varje gång man börjar sikta.
+
+`scener/stod_mur.json` ställer spelaren bakom testbanans mur med fyra vapen, på knä och stående, och läser om vapnet får stöd, hur högt ögat hamnar och om skylten Stöd tänds. Kulsprutan provas bara stående där: muren är för hög för den på knä.
+
+Scenerna `sikte10_*`, `faglar_soldat`, `by_uppdelning`, `sikte_by_langt` och `falt_sikte` mäter i kikarsiktets gamla förvalda förstoring. De slår därför av inställningen kikarBorjarMinst, så att talen går att jämföra med äldre mätningar. `granat_grepptid` slår av vantaPaSmall av samma skäl.
+
 ## Spela ensam (`ensamstart.js` och scenerna `ensam_*`)
 
 - `node ensamstart.js <utmapp>` trycker på riktigt på startsidans knappar: Spela ensam, uppdrag, svårighet, Starta och tillbaka till duellen. `P12_STORLEK=393x852` kör samma prov med telefonen upprätt.
