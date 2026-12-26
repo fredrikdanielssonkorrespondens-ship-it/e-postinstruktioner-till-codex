@@ -146,6 +146,7 @@ Enligt leveransen får allt i fältet ligga öppet. Mappen `skogsbryn` i leveran
 | Tak av skiffer | `banor/falt/bilder/N44_tak_*` | Poly Haven `roof_slates_02`, ur studions bibliotek, omfärgat | CC0 |
 | Byggdelar: huggen sten, puts, trä, fönster, plåt | `banor/falt/bilder/N44_byggdelar_*` | Eget arbete, plus trä ur Poly Haven `medieval_wood` och sten ur `castle_wall_slates`. Tegel ur ambientCG `Bricks059` eller `Bricks075A` (leveransen anger inte vilken) | Eget arbete och CC0 |
 | Mark: äng, väg och grus | `banor/falt/bilder/N44_mark_*` | Poly Haven `brown_mud`, ambientCG `Gravel022` och `Grass004`, ur studions bibliotek. Normal och råhet är uträknade ur färgbilden | CC0 |
+| Häckens jordvall | `banor/*/bilder/N44_hackvall_*` | Poly Haven `brown_mud`, ambientCG `Grass004` och `Gravel022`, hopsatt av miljöchatten. Från provversion 3k har färgbilden en ojämn, genomskinlig kant: samma bild, med brus i genomskinligheten | CC0 |
 | Stenras och småsten | `banor/falt/stenras/`, `banor/falt/falt/falt_smatt.glb`, `banor/falt/bilder/N44_rassten_*` | Poly Haven `rock_moss_set_02` av Kless Gyzen. Gruset: ambientCG `Gravel022`. (Småstenen och stenrasen har var sin bild med samma namn i leveransen: i spelet heter stenrasens `N44_rassten_v2_*`) | CC0 |
 | Hus, ruin, uthus, murar, grindar, bro och trummor (formerna) | `banor/falt/gatubit/`, `banor/falt/falt/` | Byggda av miljöchatten för studion | Din |
 | Vete, grästuvor, blommor och löv på marken | `banor/falt/bilder/N44_vete_*`, `N44_grastuva_*`, `N44_lovskrap_*` | Ritade av miljöchatten för studion | Din |
