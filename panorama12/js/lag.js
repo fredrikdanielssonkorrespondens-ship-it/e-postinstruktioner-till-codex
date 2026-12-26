@@ -23,6 +23,8 @@ export const LAGVAL = {
   synfalt: 1.15, titta: 1.3,                      // halva synfältet i radianer: lugn, och när han håller utkik åt ett bestämt håll
   nara: 9,                                        // så nära märks man alltid, åt vilket håll han än tittar
   buske: { sta: 7, kna: 5, ligg: 3 },             // en buske eller hög säd gömmer på håll, men inte så här nära (efter målets ställning)
+  rojd: 3.5,                                      // så många sekunder efter ett eget skott syns skytten genom buskaget han sitter i (mynningsflamman)
+  lovdjup: 2.2,                                   // så nära målet (meter) ska löven sitta för att räknas som buskaget han gömmer sig i
   minns: 0.9,                                     // sekunder ett mål räknas som sett efter att strålen senast nådde fram
   egnaFria: 0.6,                                  // så långt från skottlinjen måste de egna vara (meter)
   tur: { spelare: [1.15, 1.7], soldat: [0.25, 0.6] },     // sekunder mellan två gevärsskott mot samma mål. Kulsprutan står utanför
@@ -58,7 +60,10 @@ export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
 
   // ---------- se ----------
   const ogon = s => s.y + val.oga[s.stallning];
-  const fri = (s, m, d = 99) => { L.stralar++; return K.fritt(s.x, ogon(s), s.z, m.x, m.y + Math.max(0.22, m.oga - 0.1), m.z, d < val.buske[m.stallning] ? 'kula' : 'sikt'); };
+  const fri = (s, m, d = 99) => { L.stralar++; return K.fritt(s.x, ogon(s), s.z, m.x, m.y + Math.max(0.22, m.oga - 0.1), m.z, d < val.buske[m.stallning] ? 'kula' : 'sikt') || (rojd(m) && d > val.lovdjup + 1 && genomLov(s, m, d)); };
+  // Den som skjuter ur en buske syns en stund, men bara genom löven närmast honom. En häck längre fram skymmer som vanligt.
+  const rojd = m => m.skotT !== undefined && L.tid - m.skotT < val.rojd;
+  function genomLov(s, m, d) { const k = 1 - val.lovdjup / d, y0 = ogon(s), y1 = m.y + Math.max(0.22, m.oga - 0.1), x = s.x + (m.x - s.x) * k, y = y0 + (y1 - y0) * k, z = s.z + (m.z - s.z) * k; L.stralar += 2; return K.fritt(s.x, y0, s.z, x, y, z, 'sikt') && K.fritt(x, y, z, m.x, y1, m.z, 'kula'); }
   // Fyller s.synliga med de mål han ser. Högst två strålar per gång: målet han skjuter på, och ett av de andra i tur och ordning.
   function se(s, dts) {
     const syn = s.syn || (s.syn = new Map()), vaken = s.larm || s.vaksam > 0; s.synTur = s.synTur || 0; const kand = [];
@@ -86,7 +91,7 @@ export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
     stegaInriktning(s.inr, dt, { ser, osedd: s.osedd, egetSkydd: !!s.eldForbud, x: m.x, z: m.z, avstand: hyp(m.x - s.x, m.z - s.z), fart: m.fart, stallning: m.stallning, takt: L.inrikt[s.sida] }, m.arSpelare ? INRIKTNING : val.motSoldat);
   }
   // Någon sköt: de soldater på andra sidan som ser honom riktar in sig fortare (mynningsflamman), och alla hör det.
-  function hordes(av, x, z, langst = 240) { for (const m of lista) { const s = m.soldat; if (!s || !m.lever || s.styrd || m.sida === av.sida) continue; const d = hyp(m.x - x, m.z - z); if (d > langst) continue; if (s.mal === av && s.serNu) egetSkott(s.inr); s.vaksam = 10; s.hort = { x, z, t: L.tid, d }; } }
+  function hordes(av, x, z, langst = 240) { if (av) av.skotT = L.tid; for (const m of lista) { const s = m.soldat; if (!s || !m.lever || s.styrd || m.sida === av.sida) continue; const d = hyp(m.x - x, m.z - z); if (d > langst) continue; if (s.mal === av && s.serNu) egetSkott(s.inr); s.vaksam = 10; s.hort = { x, z, t: L.tid, d }; } }
 
   // ---------- skjuta ----------
   // Går linjen från a till b förbi alla egna? (inte skytten själv, och bara dem som står före målet)

@@ -22,6 +22,7 @@ const BRADA = { over: 0.2, hogst: 0.6 };                         // ögat över 
 const SKAK_STOD = 0.35;                                           // andel av skakningen som är kvar när vapnet vilar mot ett stöd
 
 // plats (frivilligt): { start: { x, z, riktning }, grans: { x0, x1, z0, z1 } } för en annan bana än byn (se banvarld.js).
+const LOVFART = 0.6;              // farten inne i en buske eller en gles häck
 export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats = null) {
   const HEM = plats ? plats.start : START, GRANS = plats ? plats.grans : { x0: -KANT, x1: KANT, z0: -KANT, z1: KANT + 3 };
   const P = { x: HEM.x, z: HEM.z, y: hojd(HEM.x, HEM.z), oga: OGA.sta, stod: false, stodNamn: '', halsa: 100, lever: true, fas: 0, fartNu: 0, omrade: 'a', bas: null, luft: 1, hallerAndan: false, andfadd: 0, svajX: 0, svajY: 0, svajFaktor: 1,
@@ -51,16 +52,17 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
     P.tid = t; const st = R.S.stallning; R.tick(klocka()); const S = R.uppdatera(dt);       // fingrarnas tider mäts med webbläsarens klocka, inte med speltiden
     blick.begransa(...LUTNING[st]); const b = blick.uppdatera(dt), sy = Math.sin(b.yaw), cy = Math.cos(b.yaw);
     // --- flytta med kollision (framåt/bakåt och sidled) ---
-    let dx = 0, dz = 0; const djup = P.djup = vattendjup(P.x, P.z), vad = vadfart(djup) * dt, fordjupt = (x, z) => { const d = vattendjup(x, z); return d > MAXDJUP && d > djup; };
+    let dx = 0, dz = 0; const djup = P.djup = vattendjup(P.x, P.z), vad = vadfart(djup) * (P.iLov ? LOVFART : 1) * dt, fordjupt = (x, z) => { const d = vattendjup(x, z); return d > MAXDJUP && d > djup; };
     if (P.lever) { dx = (sy * S.v + cy * S.vs) * vad; dz = (-cy * S.v + sy * S.vs) * vad; if (st === 'ligg' && djup > LIGGDJUP + 0.05) stallning('kna'); }
     if (dx || dz) {
       const r = (K.vaning || K).flytta(P.x, P.z, P.x + dx, P.z + dz, I.spelarRadie, P.y, KROPP[st]); let nx = r.x, nz = r.z;
       if (P.omrade === 't') { nx = Math.max(TESTBANA.x0 + 4, Math.min(TESTBANA.x1 - 4, nx)); nz = Math.max(TESTBANA.z0 + 4, Math.min(TESTBANA.z1 - 4, nz)); } else { nx = Math.max(GRANS.x0, Math.min(GRANS.x1, nx)); nz = Math.max(GRANS.z0, Math.min(GRANS.z1, nz)); }
       if (fordjupt(nx, nz)) { if (!fordjupt(nx, P.z)) nz = P.z; else if (!fordjupt(P.x, nz)) nx = P.x; else { nx = P.x; nz = P.z; } }
       const gick = Math.hypot(nx - P.x, nz - P.z); P.fartNu = gick / dt; P.x = nx; P.z = nz;
-      const f0 = Math.floor(P.fas * 2); P.fas += gick / STEGLANGD[st]; const inne = K.vaning && K.vaning.inne(P.x, P.y, P.z); if (Math.floor(P.fas * 2) !== f0) vid('steg', { stallning: st, underlag: stegunderlag(P.x, P.z), inne: inne ? inne.yta : null, fart: P.fartNu, sprint: st === 'sta' && R.S.vaxel === 4 });
+      const f0 = Math.floor(P.fas * 2); P.fas += gick / STEGLANGD[st]; const inne = K.vaning && K.vaning.inne(P.x, P.y, P.z); if (Math.floor(P.fas * 2) !== f0) vid('steg', { stallning: st, underlag: P.iLov ? 'vass' : stegunderlag(P.x, P.z), inne: inne ? inne.yta : null, fart: P.fartNu, sprint: st === 'sta' && R.S.vaxel === 4 });
       if (r.stott && gick < Math.hypot(dx, dz) * 0.25 && Math.abs(S.v) > 1) { R.S.v *= 0.6; }
     } else P.fartNu = 0;
+    P.iLov = !!K.blockerad(P.x, P.z, 0.1, P.y + 0.2, P.y + KROPP[st], 'gles');        // inne i en buske: det går långsamt och prasslar
     if (K.vaning) K.vaning.steg(P, dt); else P.y = hojd(P.x, P.z);        // golv, trappor och mjukt fall i hus med våningar (js/vaningshus.js)
     // --- ögonhöjd: mjuk övergång mellan stå, knä och ligg ---
     // Vid ett öppet fönster läggs geväret på fönsterbrädan när man siktar: ögat söker sig till höjden där framstocken vilar. Tittar man brant ner reser man sig lite över kanten.

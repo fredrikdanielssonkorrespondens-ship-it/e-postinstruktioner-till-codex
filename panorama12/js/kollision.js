@@ -7,7 +7,7 @@ export function skapaKollision({ hojd, vatten = null, markslag = null }) {
   const former = [], rutnat = new Map(); let stampel = 0;
   const nyckel = (i, j) => (i + 4096) * 8192 + (j + 4096);
   function lagg(f) {
-    f.id = former.length; f.st = 0; former.push(f);
+    f.id = former.length; f.st = 0; f.gles = f.material === 'lov' && !f.ga && !!f.sikt; former.push(f);        // gles = löv att krypa in i: skymmer, men stoppar varken kroppen eller kulan
     for (let i = Math.floor(f.ax0 / CELL); i <= Math.floor(f.ax1 / CELL); i++) for (let j = Math.floor(f.az0 / CELL); j <= Math.floor(f.az1 / CELL); j++) { const k = nyckel(i, j); let a = rutnat.get(k); if (!a) rutnat.set(k, a = []); a.push(f); }
     return f;
   }
@@ -82,7 +82,7 @@ export function skapaKollision({ hojd, vatten = null, markslag = null }) {
     return t0;
   }
   // Stråle genom världen. filter: 'kula', 'sikt' eller 'ga'. Ger närmaste träff { t, x, y, z, nx, ny, nz, material, form } eller null.
-  // mark = false hoppar över marken. hoppa = en form som ska ignoreras.
+  // mark = false hoppar över marken. hoppa = en form som ska ignoreras. utom = ett material som ska ignoreras.
   function strale(ox, oy, oz, dx, dy, dz, tmax, filter = 'kula', opt = {}) {
     let bast = null, bt = tmax; stampel++;
     // gå igenom rutnätet längs strålen (DDA)
@@ -91,7 +91,7 @@ export function skapaKollision({ hojd, vatten = null, markslag = null }) {
     let tx = Math.abs(dx) > 1e-9 ? ((dx > 0 ? (i + 1) * CELL : i * CELL) - ox) / dx : Infinity, tz = Math.abs(dz) > 1e-9 ? ((dz > 0 ? (j + 1) * CELL : j * CELL) - oz) / dz : Infinity, tnu = 0;
     for (let vakt = 0; vakt < 400 && tnu <= bt; vakt++) {
       const a = rutnat.get(nyckel(i, j));
-      if (a) for (const f of a) { if (f.st === stampel || !f[filter] || f === opt.hoppa) continue; f.st = stampel; const t = straleForm(f, ox, oy, oz, dx, dy, dz, bt); if (t !== null && t < bt) { bt = t; bast = { t, nx: N[0], ny: N[1], nz: N[2], material: f.material, form: f }; } }
+      if (a) for (const f of a) { if (f.st === stampel || !f[filter] || f === opt.hoppa || f.material === opt.utom) continue; f.st = stampel; const t = straleForm(f, ox, oy, oz, dx, dy, dz, bt); if (t !== null && t < bt) { bt = t; bast = { t, nx: N[0], ny: N[1], nz: N[2], material: f.material, form: f }; } }
       if (tx < tz) { tnu = tx; tx += tdx; i += si; } else { tnu = tz; tz += tdz; j += sj; }
     }
     if (opt.mark !== false) {
