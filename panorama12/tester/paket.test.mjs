@@ -47,4 +47,18 @@ const svar = (data, bitar = 5) => ({ ok: true, body: new ReadableStream({ start(
   ok(await D.del('modeller/nya/b.glb') === true && hamtade.length === 3 && hamtade[2] === 'vapen_b b.bin?v=2 20', 'och nästa försök hämtar på nytt');
   ok(await skapaDelar(lista, () => { throw new Error('direkt'); }).del('modeller/nya/b.glb') === false, 'även ett fel som kastas direkt ger bara false');
 }
+// lämna ut filerna en i taget: samma innehåll, få i minnet samtidigt, och kartan har fortfarande alla namn
+{
+  const { deflateRawSync } = await import('node:zlib'), n = nyNyckel(), filer = Array.from({ length: 23 }, (_, i) => ({ namn: 'f' + i, typ: i % 3 ? 'model/gltf-binary' : 'image/webp', data: new Uint8Array(5000 + i * 131).fill(i + 1) })), P = await packa(filer, n, d => new Uint8Array(deflateRawSync(d)));
+  const samlat = new Map(), alla = await oppna(P, n), K = await oppna(P, n, { fil: (namn, f) => samlat.set(namn, f) }); const lika = (a, b) => a.typ === b.typ && a.data.length === b.data.length && a.data.every((x, i) => x === b.data[i]);
+  ok(samlat.size === 23 && filer.every(f => lika(samlat.get(f.namn), f) && lika(alla.get(f.namn), f)), 'fil för fil ger samma innehåll som allt på en gång'); ok([...alla.keys()].join() === filer.map(f => f.namn).join() && [...K.keys()].join() === [...alla.keys()].join() && [...K.values()].every(v => v === null), 'namnen i listans ordning, och inget sparas när filerna lämnas ut');
+  let ute = 0, flest = 0; const org = globalThis.DecompressionStream; if (org) { globalThis.DecompressionStream = class { constructor(t) { ute++; flest = Math.max(flest, ute); const s = new org(t); this.writable = s.writable; this.readable = s.readable.pipeThrough(new TransformStream({ flush() { ute--; } })); } }; await oppna(P, n, { fil: () => {} }); globalThis.DecompressionStream = org; ok(flest >= 2 && flest <= 4, 'högst fyra filer blåses upp samtidigt: ' + flest); }
+  let kod = ''; await oppna(P, nyNyckel(), { fil: () => { kod = 'läckte'; } }).catch(e => { kod = e.kod; }); ok(kod === 'fel-nyckel', 'fel nyckel lämnar inte ut någon fil');
+}
+// hämtningen lägger varje bit på sin plats direkt; för lång eller för kort fil är ett avbrott som görs om
+{
+  const svar = (bitar) => ({ ok: true, body: { getReader() { let i = 0; return { read: async () => i < bitar.length ? { done: false, value: bitar[i++] } : { done: true } }; } } }), a = new Uint8Array([1, 2, 3]), b = new Uint8Array([4, 5]), vanta = async () => {};
+  const h = []; const B = new Uint8Array(await hamta('x', 5, x => h.push(x), { fetch: async () => svar([a, b]), vanta })); ok([...B].join() === '1,2,3,4,5' && h.at(-1) === 1, 'bitarna hamnar i rätt ordning'); let forsok = 0;
+  const C = new Uint8Array(await hamta('x', 5, () => {}, { fetch: async () => svar(++forsok === 1 ? [a, b, b] : forsok === 2 ? [a] : [a, b]), vanta })); ok(forsok === 3 && [...C].join() === '1,2,3,4,5', 'en för lång och en för kort fil hämtas om');
+}
 console.log(fel ? `PAKET: ${fel} FEL av ${antal}` : `PAKET: alla ${antal} prov godkända`); process.exit(fel ? 1 : 0);

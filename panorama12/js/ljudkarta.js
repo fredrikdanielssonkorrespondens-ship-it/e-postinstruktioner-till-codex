@@ -249,12 +249,14 @@ export const MIX = {
 };
 // Ljud utan diskant: mullret långt borta, röster, flås och puls. De avkodas i halva takten (24 000 i sekunden) och tar då hälften så
 // mycket minne. Mätta av ljudchatten (halv_takt.json): inget hörbart ligger över 12 000 svängningar i sekunden.
-// Bakgrundens vind och fåglar och kamraternas steg har lite diskant (minst 26 dB under resten över 11 kHz). De ligger svagt i mixen, och de var de största i minnet: 14 MB mindre.
+// Bakgrundens vind och fåglar har lite diskant. De ligger svagt i mixen, och de var de största i minnet: 14 MB mindre.
+// Regeln: ett ljud får stå här om det ligger under −57 dB över 11 kHz (mätt med verktyg/diskant.cjs, talen står i tester/diskant.json). Spelarens egna steg och det
+// som hörs nära örat lämnas alltid i full takt. Kamraternas steg i grus ligger strax över gränsen och är därför inte med.
 // Kulans studs: så ofta (andel av träffarna i sten och metall), och så långt emellan. Husväggens grus: vart tredje skott i en husvägg.
 export const STUDS = { chans: 0.2, minst: 0.7, fasad: 1 / 3, fasadMinst: 0.4 };
 // Den som går i vetet hörs: en fiende inom så många meter, ett steg så ofta (s).
 export const VETESTEG = { inom: 35, takt: 0.62, volym: 0.8 / 0.13, ref: 6 };
-export const HALVTAKT = /^(artillerimuller|gevar_fjarran|kulspruta_fjarran|bar_salva|mp40_salva_langt|explosion_granat_(mellan|fjarran)|traff_sack|kompis_[abc]_|fiende_[ab]_|skott_eko|bakgrund_(strid|vind|faglar|vagor)|halla_andan|andas_ut|hjalm_stoter|flas_|puls_|granat_studs_sten|du_foll|skog_(faglar|front))/;
+export const HALVTAKT = /^(artillerimuller|gevar_fjarran|kulspruta_fjarran|bar_salva|mp40_salva_langt|explosion_granat_(mellan|fjarran)|traff_sack|kompis_[abc]_|fiende_[ab]_|skott_eko|bakgrund_(strid|vind|faglar|vagor)|halla_andan|andas_ut|hjalm_stoter|flas_|puls_|granat_studs_sten|du_foll|skog_(faglar|front)|kompis_steg_(gras|sten)|flock_lyfter|fagel_skrams|faglar_skrams|gammal_dorr|fall_(sida|dyk)_(grus|hart)|uppdrag_klart|skada_egen)/;
 // Alla filer kartan använder, i den ordning de ska avkodas: det man hör först kommer först, sedan de långa slingorna, och de nya ljuden sist.
 const NYAFILER = [...new Set(Object.values(NYA).flatMap(g => g.filer))];
 export const KARTFILER = [...new Set([...Object.entries(GRUPPER).filter(([n]) => !n.startsWith('ny_')).flatMap(([, g]) => g.filer), ...KOMPISSTEG.ytor.flatMap(y => [1, 3].map(n => KOMPISSTEG.fil(y, n))), SVANS, ...Object.values(SLINGOR).map(s => s.fil), ...NYAFILER])];

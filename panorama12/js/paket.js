@@ -57,15 +57,22 @@ async function veckla(d, langd, egen) {
   return blasUpp(d, langd);
 }
 
-// Ger Map: namn → { typ, data }. Fel nyckel ger PaketFel('fel-nyckel'). o.egen: blås upp med koden ovan även om webbläsaren kan själv (för proven).
-export async function oppna(buf, nyckel, o = {}) {
+// Två steg, så att den låsta filen kan släppas ur minnet innan innehållet packas upp: dekryptera ger innehållet (fel nyckel ger PaketFel('fel-nyckel')), packaUpp ger filerna.
+export async function dekryptera(buf, nyckel, krypto = globalThis.crypto) {
   const u = new Uint8Array(buf); if (u.length < 36 || !MARKEN.includes(lasText.decode(u.subarray(0, 4)))) throw new PaketFel('fel-fil');
-  if (!giltigNyckel(nyckel)) throw new PaketFel('fel-nyckel');
-  const krypto = o.krypto || globalThis.crypto, k = await krypto.subtle.importKey('raw', tillByte(nyckel), 'AES-GCM', false, ['decrypt']); let inne;
-  try { inne = new Uint8Array(await krypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(4, 16) }, k, u.subarray(16))); } catch (e) { throw new PaketFel('fel-nyckel'); }
-  const n = new DataView(inne.buffer).getUint32(0, true), bas = 4 + n;
-  return new Map(await Promise.all(JSON.parse(lasText.decode(inne.subarray(4, bas))).map(async f => { const d = inne.subarray(bas + f.o, bas + f.o + f.l); return [f.n, { typ: f.t, data: f.z === undefined ? d : await veckla(d, f.z, o.egen) }]; })));
+  if (!giltigNyckel(nyckel)) throw new PaketFel('fel-nyckel'); const k = await krypto.subtle.importKey('raw', tillByte(nyckel), 'AES-GCM', false, ['decrypt']);
+  try { return new Uint8Array(await krypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(4, 16) }, k, u.subarray(16))); } catch (e) { throw new PaketFel('fel-nyckel'); }
 }
+// Ger Map: namn → { typ, data }. o.egen: blås upp med koden ovan även om webbläsaren kan själv (för proven).
+// o.fil(namn, { typ, data }): lämna ut varje fil så fort den är klar i stället för att samla alla. Då ligger bara några uppblåsta filer i minnet åt gången.
+const SAMTIDIGT = 4;
+export async function packaUpp(inne, o = {}) {
+  const n = new DataView(inne.buffer).getUint32(0, true), bas = 4 + n;
+  const lista = JSON.parse(lasText.decode(inne.subarray(4, bas))), klara = new Map(lista.map(f => [f.n, null])); let nasta = 0;      // namnen i listans ordning, också när filerna blir klara i en annan
+  const arbeta = async () => { while (nasta < lista.length) { const f = lista[nasta++], d = inne.subarray(bas + f.o, bas + f.o + f.l), fil = { typ: f.t, data: f.z === undefined ? d : await veckla(d, f.z, o.egen) }; if (o.fil) o.fil(f.n, fil); else klara.set(f.n, fil); } };
+  await Promise.all(Array.from({ length: SAMTIDIGT }, arbeta)); return klara;
+}
+export const oppna = async (buf, nyckel, o = {}) => packaUpp(await dekryptera(buf, nyckel, o.krypto), o);
 // Hämtar en fil och säger hur långt den kommit (0–1). Avbryts nätet görs två försök till.
 export async function hamta(adress, storlek = 0, vid = () => {}, o = {}) {
   const hamtare = o.fetch || ((...a) => globalThis.fetch(...a)), vanta = o.vanta || (ms => new Promise(r => setTimeout(r, ms)));
@@ -73,10 +80,10 @@ export async function hamta(adress, storlek = 0, vid = () => {}, o = {}) {
     try {
       const s = await hamtare(adress); if (!s.ok) throw new Error(s.status);
       if (!s.body || !s.body.getReader || !storlek) { const b = await s.arrayBuffer(); vid(1); return b; }
-      const lasare = s.body.getReader(), bitar = []; let n = 0;
-      for (;;) { const { done, value } = await lasare.read(); if (done) break; bitar.push(value); n += value.length; vid(Math.min(1, n / storlek)); }
+      const lasare = s.body.getReader(), ut = new Uint8Array(storlek); let n = 0;      // storleken är känd: varje bit läggs direkt på sin plats, så att filen bara ligger i minnet en gång
+      for (;;) { const { done, value } = await lasare.read(); if (done) break; if (n + value.length > storlek) throw new Error('för lång'); ut.set(value, n); n += value.length; vid(Math.min(1, n / storlek)); }
       if (n !== storlek) throw new Error('ofullständig');
-      const ut = new Uint8Array(n); let p = 0; for (const b of bitar) { ut.set(b, p); p += b.length; } return ut.buffer;
+      return ut.buffer;
     } catch (e) { if (forsok >= 3) throw new PaketFel('natet'); await vanta(700 * forsok); }
   }
 }

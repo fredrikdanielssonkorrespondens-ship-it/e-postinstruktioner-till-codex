@@ -1,7 +1,7 @@
 // Prov av ljudet: ljudkartan, valet av fil, övertoningen mellan nära och fjärran, och att spelet spelar rätt ljud vid rätt
 // händelse. Ljudet går genom en låtsad ljudmotor, så provet hör ingenting: det kontrollerar vilka filer som startas, när och hur starkt.
 // Körs med: node tester/ljud.test.mjs
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { GRUPPER, NYA, LADDLJUD, SKUR, MULLER, HALVTAKT, SVANS, SLINGOR, MIX, KARTFILER, slingorFor, grupperFor, banfiler, valj, dbTillStyrka, avstandsvikt, explosionsvikter, steggrupp, krypgrupp, traffgrupp } from '../js/ljudkarta.js';
 import { VAPEN } from '../js/vapenlista.js';
 import { underlag, stegunderlag } from '../js/mark.js';
@@ -195,7 +195,10 @@ ok(L.matt.reserv === 0 && L.matt.filer > 300, 'inget reservljud behövdes: ' + J
   const alla = new Set(Object.values(NYA).flatMap(g => g.filer.map(n => n.replace(/_\d\d$/, '')))); ok([...alla].every(n => hordes.has(n)), 'varje nytt ljud har hörts i provet: saknas ' + [...alla].filter(n => !hordes.has(n)));
   I.nyaLjud = false; startade.length = 0; klocka += 5; T.S.ping(); T.S.torrklick(); T.S.sikta(true); T.S.tyg(); T.S.andas(true); T.S.skadad(); T.S.knapp(); T.S.karta(true); T.S.vinst(); T.S.borjar(); T.S.skott('skott_mg42'); T.S.skurSlut(); T.S.hylsa(); T.S.studs(pos(4), 1, 'sten'); T.S.traff('lov', pos(4)); T.medveten(false); T.medveten(true); ok(startade.length > 8 && startade.every(x => !alla.has(x.namn.replace(/_\d\d$/, ''))), 'med reglaget av hörs inget av de nya, bara de förra: ' + new Set(startade.map(x => x.namn))); I.nyaLjud = true; startade.length = 0; }
 // ---- 8. Halva takten: ljud utan diskant avkodas i 24 000, resten som vanligt, och går det inte tas den vanliga vägen
-{ const halva = LJUDFILER.filter(n => HALVTAKT.test(n)); ok(halva.length > 90 && !halva.some(n => /^rum_|_nara_|slutstycke|hylsa|^steg|_steg_|^kryp|skog_vind|klick|knapp/.test(n)), 'halva takten gäller muller, röster, andning och bakgrund, aldrig steg, platsens klang eller det som är nära: ' + halva.length);
+{ const halva = LJUDFILER.filter(n => HALVTAKT.test(n)); ok(halva.length > 90 && !halva.some(n => /^rum_|_nara_|slutstycke|hylsa|^steg|^kryp|skog_vind|klick|knapp/.test(n)), 'halva takten gäller aldrig spelarens egna steg, platsens klang eller det som är nära: ' + halva.length);
+  { const D = JSON.parse(readFileSync(new URL('./diskant.json', import.meta.url), 'utf8')), alla = [...new Set([...halva, ...['skog', 'kyrkby', 'strand', 'bron', 'prick'].flatMap(b => banfiler(b)).filter(n => HALVTAKT.test(n))])], omatta = alla.filter(n => !D[n]), over = alla.filter(n => D[n] && D[n][0] >= -57);
+    ok(omatta.length === 0, 'alla ljud i halva takten är mätta (verktyg/diskant.cjs): ' + omatta.join()); ok(over.length === 0, 'och ligger under −57 dB över 11 kHz: ' + over.map(n => n + ' ' + D[n][0]).join()); ok(HALVTAKT.test('kompis_steg_gras_1_a') && !HALVTAKT.test('kompis_steg_grus_1_a') && D.kompis_steg_grus_1_a[0] >= -57, 'kamraternas steg i grus har för mycket diskant');
+    const bytta = alla.filter(n => { const u = new URL('../ljud/' + n + '.mp3', import.meta.url); return D[n] && existsSync(u) && statSync(u).size !== D[n][1]; }); ok(bytta.length === 0, 'en fil som har bytts ut måste mätas om: ' + bytta.join()); }
   for (const fungerar of [true, false]) { const via = { halv: 0, hel: 0 }; globalThis.OfflineAudioContext = class { constructor(k, l, takt) { this.takt = takt; } decodeAudioData(ab, ok, fel) { via.halv++; if (fungerar) ok({ namn: ab.namn, duration: 1, takt: this.takt }); else fel(new Error('nej')); } }; const org = Motor.prototype.decodeAudioData; Motor.prototype.decodeAudioData = function (ab, ok) { via.hel++; return org.call(this, ab, ok); };
     const T = skapaLjud(laddare(true)); T.hamta(); T.lasUpp(); await vanta(); ok(T.laddade === LJUDFILER.length && via.halv === halva.length && via.hel === LJUDFILER.length - (fungerar ? halva.length : 0), (fungerar ? 'med stöd: ' : 'utan stöd: ') + JSON.stringify(via)); Motor.prototype.decodeAudioData = org; }
   delete globalThis.OfflineAudioContext; startade.length = 0; }
