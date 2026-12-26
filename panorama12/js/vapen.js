@@ -5,6 +5,7 @@ import { greppHand, underarm, handmaterial } from './hander.js';
 import { skapaSikte } from './sikte.js';
 import { skapaKikarsikte } from './kikarsikte.js';
 import { VAPEN } from './vapenlista.js';
+import { stodOver } from './stod.js';
 import { skapaVapenhander, hindersank, LADDA_NY } from './vapenhander.js';
 
 // Helskärmssikte: ett tryck på kikarsiktet när man siktar gör att siktbilden fyller skärmen. andel = linsens radie som del av skärmens kortaste sida.
@@ -193,7 +194,7 @@ export function skapaVapen(THREE, o) {
     rigg.scale.set(P.vapenSkala, P.vapenSkala, 1); rigg.traverse(ritaFramst); sparr(dt);
     // siktläge: bara när inget annat pågår
     const villAds = T.sikta && !T.ner && T.laddar < 0 && T.kast < 0 && !T.hindradSikte && Math.abs(T.hindVinkel) < 0.05 && !(st === 'sta' && R.S.vaxel === 4) && P.lever;
-    T.ads += ((villAds ? 1 : 0) - T.ads) * (1 - Math.exp(-dt / 0.075)); if (T.ads < 0.002) T.ads = 0; if (T.ads > 0.998) T.ads = 1; P.sikt = T.ads; P.ksp = !!D.auto && !D.latt;
+    T.ads += ((villAds ? 1 : 0) - T.ads) * (1 - Math.exp(-dt / 0.075)); if (T.ads < 0.002) T.ads = 0; if (T.ads > 0.998) T.ads = 1; P.sikt = T.ads; P.ksp = !!D.auto && !D.latt; P.stodOver = stodOver(id);
     // helskärmssikte (ett tryck på kikarsiktet): siktbilden fyller skärmen. Valet finns kvar under en omladdning: efteråt fyller siktet skärmen igen.
     if (!harKikare() || !T.sikta || !P.lever) T.helVill = false; T.hel = !!T.helVill && villAds && T.ads > 0.9; P.helsikte = T.hel;
     // hur mycket vapnet måste förstoras för att linsen ska fylla skärmen
@@ -218,8 +219,10 @@ export function skapaVapen(THREE, o) {
     const sv = 1 + (1 - a) * 1.6; eul.set(P.svajY * sv, -P.svajX * sv, 0, 'YXZ'); qSvaj.setFromEuler(eul);
     // rekyl i vapnet
     T.kick *= Math.exp(-dt * 15); const kick = T.kick * (I.rekylPa ? I.rekylStyrka : 0.35);
-    eul.set(pose[3] + kick * 0.03 * (1 - a * 0.6) + T.hindVinkel, pose[4], pose[5], 'YXZ'); qPose.setFromEuler(eul);
-    vm.position.set(pose[0], pose[1] + kick * 0.004 + T.hindLyft * (1 - a), pose[2] + kick * 0.042 + T.hindDrag);
+    // vapnet vilar på en kant (js/stod.js): det sätter sig lite när det landar, och rekylen lyfter pipan mindre
+    const vilar = P.stod && !ligg, landar = vilar ? Math.exp(-P.stodT * 14) * Math.sin(Math.min(1, P.stodT * 9) * Math.PI) : 0;
+    eul.set(pose[3] + kick * 0.03 * (1 - a * 0.6) * (vilar ? 0.5 : 1) + T.hindVinkel - landar * 0.006, pose[4], pose[5], 'YXZ'); qPose.setFromEuler(eul);
+    vm.position.set(pose[0], pose[1] + kick * 0.004 + T.hindLyft * (1 - a) - landar * 0.004, pose[2] + kick * 0.042 + T.hindDrag);
     if (Math.abs(T.hindVinkel) > 0.001) { v1.set(...D.bakpunkt); v2.copy(v1).applyQuaternion(q1.setFromEuler(eul.set(pose[3], pose[4], pose[5], 'YXZ'))); v3.copy(v1).applyQuaternion(qPose); vm.position.add(v2).sub(v3); vm.position.y -= Math.abs(T.hindVinkel) * 0.05 + (nya.pa ? hindersank(T.hindDrag, T.hindVinkel, ligg) * 0.3 : 0); vm.position.z += Math.abs(T.hindVinkel) * 0.08; }
     vm.position.applyQuaternion(qSvaj); vm.quaternion.copy(qSvaj).multiply(qPose);
     // slutstycket: far bak vid skott, står kvar bak när klammern är slut

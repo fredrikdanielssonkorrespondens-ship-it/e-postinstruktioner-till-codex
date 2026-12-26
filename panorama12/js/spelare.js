@@ -4,6 +4,7 @@ import { I } from './installningar.js';
 import { hojd, stegunderlag, vattendjup, vadfart, LIGGDJUP, MAXDJUP } from './mark.js';
 import { START, TESTBANA, KANT } from './karta.js';
 import { farter } from './styrning.js';
+import { STOD, stodkant } from './stod.js';
 
 const klocka = () => (globalThis.performance ? performance.now() : Date.now()) / 1000;
 export const OGA = { sta: 1.66, kna: 1.06, ligg: 0.33 }, KROPP = { sta: 1.8, kna: 1.25, ligg: 0.55 };
@@ -66,7 +67,9 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
     if (K.vaning) K.vaning.steg(P, dt); else P.y = hojd(P.x, P.z);        // golv, trappor och mjukt fall i hus med våningar (js/vaningshus.js)
     // --- ögonhöjd: mjuk övergång mellan stå, knä och ligg ---
     // Vid ett öppet fönster läggs geväret på fönsterbrädan när man siktar: ögat söker sig till höjden där framstocken vilar. Tittar man brant ner reser man sig lite över kanten.
-    P.brada = null; if (I.stodPa && P.lever && st !== 'ligg' && P.siktar && P.fartNu < 0.6 && K.vaning) { const w = K.vaning.fonsterVid(P.x, P.y, P.z, b.yaw); if (w && w.oppet) { const o = w.fonster.brost - P.y + BRADA.over + Math.max(0, Math.tan(-b.pitch)) * (w.avstand + 0.3); if (o < OGA.sta + 0.05 && o - OGA[st] < 0.35 && o - (w.fonster.brost - P.y) < BRADA.hogst) P.brada = o; } }
+    P.brada = null; P.kant = null; const villStod = I.stodPa && P.lever && st !== 'ligg' && (P.siktar || P.villSikta) && P.fartNu < 0.6; if (villStod && K.vaning) { const w = K.vaning.fonsterVid(P.x, P.y, P.z, b.yaw); if (w && w.oppet) { const o = w.fonster.brost - P.y + BRADA.over + Math.max(0, Math.tan(-b.pitch)) * (w.avstand + 0.3); if (o < OGA.sta + 0.05 && o - OGA[st] < 0.35 && o - (w.fonster.brost - P.y) < BRADA.hogst) P.brada = o; } }
+    // Likadant bakom en mur, en vall eller en dikeskant (js/stod.js)
+    if (P.brada === null && villStod) { const k = stodkant(K, hojd, P, b.yaw, b.pitch, st, P.stodOver); if (k) { P.kant = k; P.brada = k.oga; } }
     const mal = P.brada ?? OGA[st], tau = mal < P.oga ? 0.1 : 0.2; P.oga += (mal - P.oga) * (1 - Math.exp(-dt / tau));
     // --- gung i steget / kryptaget ---
     const maxf = farter(st)[farter(st).length - 1] || 1, rel = Math.min(1, P.fartNu / maxf), ph = P.fas * Math.PI * 2;
@@ -82,17 +85,19 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
     if (!P.orkSlut && P.ork <= 0) { P.orkSlut = true; vid('ork-slut'); } else if (P.orkSlut && P.ork >= I.orkTillbaka / 100) { P.orkSlut = false; vid('ork-ater'); }
     R.S.utanOrk = P.orkSlut; if (P.orkSlut && st === 'sta' && R.S.vaxel === 4) R.S.vaxel = 3;
     if (P.hallerAndan) { P.luft -= dt / Math.max(0.5, I.hallAndanTid); if (P.luft <= 0) { P.luft = 0; P.hallerAndan = false; P.andfadd = 1; vid('andas-ut'); } } else { P.luft = Math.min(1, P.luft + dt / (I.hallAndanTid * 1.4)); P.andfadd = Math.max(0, P.andfadd - dt / 2.5); }
-    P.stod = false; P.stodNamn = '';
+    const hadeStod = P.stod; P.stod = false; P.stodNamn = '';
     if (I.stodPa) {
-      if (st === 'ligg') { P.stod = true; P.stodNamn = 'marken'; } else if (P.brada !== null) { P.stod = Math.abs(P.oga - P.brada) < 0.06; P.stodNamn = 'fönsterbrädan'; }
+      if (st === 'ligg') { P.stod = true; P.stodNamn = 'marken'; } else if (P.brada !== null) { P.stod = Math.abs(P.oga - P.brada) < STOD.landar; P.stodNamn = P.kant ? P.kant.namn : 'fönsterbrädan'; }
       else { const oy = P.y + P.oga, tr = K.strale(P.x, oy - 0.3, P.z, sy, 0, -cy, 0.95, 'ga', { mark: false }); if (tr && tr.form && tr.form.y1 > oy - 0.52 && tr.form.y1 < oy - 0.07 && tr.form.kula) { P.stod = true; P.stodNamn = tr.form.namn || 'stöd'; } }
     }
+    // vapnet landar på kanten: ett litet ljud och en liten sättning i vapnet (js/vapen.js)
+    P.stodT = P.stod ? (hadeStod ? P.stodT + dt : 0) : 9; if (P.stod && !hadeStod && st !== 'ligg') vid('stod-landar', P.kant ? P.kant.material : 'tra');
     P.fingerT = Math.max(0, (P.fingerT || 0) - dt);
     const svaj0 = (P.ksp ? KSP_SVAJ : SVAJ)[st] + (st === 'ligg' && !P.ksp && P.fartNu > 0.02 ? SVAJ_KRYPER : 0);
-    const rorelse = 1 + Math.min(6, P.fartNu * (st === 'ligg' ? 14 : 2.6)), bas = svaj0 * (P.stod && st !== 'ligg' ? 0.3 : 1) * rorelse * (1 + P.trott * RUSAT.svaj + P.andfadd * 1.4) * (P.hallerAndan ? 0.22 : 1) * LUGN;
+    const rorelse = 1 + Math.min(6, P.fartNu * (st === 'ligg' ? 14 : 2.6)), bas = svaj0 * (P.stod && st !== 'ligg' ? (P.ksp ? STOD.kspSvaj : 0.3) : 1) * rorelse * (1 + P.trott * RUSAT.svaj + P.andfadd * 1.4) * (P.hallerAndan ? 0.22 : 1) * LUGN;
     const a1 = t * 1.15, a2 = t * 0.83 + 1.7, andning = I.andningPa && !P.hallerAndan ? Math.sin(t * (1.45 + P.trott * 2.2 + P.andfadd * 1.5)) * (st === 'ligg' ? (P.ksp ? 0.2 : 0) : P.stod ? 0.45 : 1.25) * (1 + P.trott) * LUGN : 0;
     // skakningen blir mindre i ett kikarsikte (delas med roten ur förstoringen), annars vore det omöjligt att sikta stående med stark förstoring
-    const skak = LUGN * ((P.ksp ? KSP_SKAK : SKAK)[st] * (P.stod && st !== 'ligg' ? SKAK_STOD : 1) * (1 + P.trott * RUSAT.skak + P.andfadd) * (P.hallerAndan ? 0.5 : 1) / Math.sqrt(P.zoomNu || 1) * (0.85 + 0.3 * Math.sin(t * 0.7 + 1))
+    const skak = LUGN * ((P.ksp ? KSP_SKAK : SKAK)[st] * (P.stod && st !== 'ligg' ? (P.ksp ? STOD.kspSkak : SKAK_STOD) : 1) * (1 + P.trott * RUSAT.skak + P.andfadd) * (P.hallerAndan ? 0.5 : 1) / Math.sqrt(P.zoomNu || 1) * (0.85 + 0.3 * Math.sin(t * 0.7 + 1))
       + I.fingerSkak * Math.min(1, P.fingerT / 0.3) / Math.sqrt(P.zoomNu || 1));       // fingret är mindre stadigt än att vrida telefonen: lite skak medan man drar och en kort stund efter
     P.svajFaktor = bas / SVAJ.sta;
     P.svajX = ((Math.sin(a1 + 0.6 * Math.sin(a2 * 0.37)) * 0.7 + Math.sin(a1 * 2.3 + 1) * 0.3) * bas + (Math.sin(t * 17.3 + Math.sin(t * 3.1) * 1.2) * 0.6 + Math.sin(t * 26.9 + 1.3) * 0.4) * skak) * 0.001;

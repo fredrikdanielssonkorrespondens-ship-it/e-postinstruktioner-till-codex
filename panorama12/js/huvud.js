@@ -358,6 +358,7 @@ function spelarHandelse(typ, d) {
   else if (typ === 'andas-ut') ljud.S.andas(false);
 }
 function vapenHandelse(typ, d) {
+  if (typ === 'stod-landar') { ljud.S.vilar(d); knack(8); return; }       // vapnet läggs på en mur eller en kant (js/stod.js)
   if (typ === 'sparrad') { hud.besked('Vapnet tar i ' + (d || 'ett hinder') + '. Backa lite.', 1.8); ljud.S.stoter(d === 'träet' || d === 'häcken' ? 'tra' : 'sten'); }
   else if (typ === 'mal') hud.malTraff(d);
   else if (typ === 'plat') hud.besked('Träff på stålplattan, ' + d.avstand + ' m.', 2);
@@ -614,7 +615,8 @@ handlingar.lagg('vapen', () => { const v = P.fartNu < 1.5 && vapen.T.ads < 0.3 &
 function steg(dt) {
   t += dt;
   if (varld.vaning) varld.dorrar(dt, [P, ...soldater.lista.filter(s => s.lever && !s.passiv)]); if (glasrutor && varld.vaning) glasrutor.vridBagar();
-  P.siktar = vapen.T.ads > 0.3; hud.handling(handlingar.uppdatera(dt, P.lever));
+  P.siktar = vapen.T.ads > 0.3; P.villSikta = vapen.T.sikta && vapen.T.laddar < 0 && vapen.T.kast < 0 && !vapen.T.ner;       // villSikta: bakom en mur måste man resa sig innan siktet går fram (js/stod.js)
+  hud.handling(handlingar.uppdatera(dt, P.lever));
   spelare.uppdatera(dt, t); granatSteg(dt); fiendekvist(dt); vapen.uppdatera(dt, t); if (vapen.D.auto && vapen.T.eldNere && vapen.T.kanSkjuta) { vapen.skjut(soldater, varld.mal); knack(6); } granater.uppdatera(dt); if (glasrutor) glasrutor.uppdatera(dt); if (natspel) { natspel.uppdatera(dt, true); granatvarning(); for (const [s, q] of motSkurar) if (t - q.t > 0.2) { ljud.S.skurSlut(q.p, q.ljud); motSkurar.delete(s); } } if (ensamIgang()) { ensam.uppdatera(dt); granatvarning(); } soldater.uppdatera(dt, t); if (faglar) faglar.uppdatera(dt, P.x, P.z, soldater.lista); fx.uppdatera(dt); varld.uppdatera(kamera.position, t, kamera); smallar(dt);
   for (const m of varld.mal) if (m.typ === 'plat' && (m.fart || m.sving)) { m.fart += (-m.sving * 38 - m.fart * 1.5) * dt; m.sving += m.fart * dt; m.arm.rotation.x = m.sving; if (Math.abs(m.sving) < 0.002 && Math.abs(m.fart) < 0.01) m.sving = m.fart = 0; }
   ljud.lyssnare(kamera.position.x, kamera.position.y, kamera.position.z, blick.B.yaw); if (P.omrade !== ljudOmrade) { ljudOmrade = P.omrade; ljud.bakgrund({ strid: P.omrade !== 't' }); } const mina = natspel ? natspel.egna() : ensamIgang() && ensam.egna ? ensam.egna() : null, kamrater = !mina ? null : natspel ? natspel.kamrater() : ensam.lage().kamrater; hud.kamrater(kamrater); oversikt.uppdatera(P.x, P.z, blick.B.yaw, P.omrade, mina ? mina.filter(s => s.lever) : undefined, mina && !natspel ? ensam.sista() : undefined); kamratljud(dt, mina); rumsprov(dt); andning(dt);

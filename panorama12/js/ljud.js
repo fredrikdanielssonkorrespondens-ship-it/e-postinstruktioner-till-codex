@@ -16,7 +16,7 @@ export const vinband = d => d < VIN.granser[0] ? 0 : d < VIN.granser[1] ? 1 : 2;
 export function skapaLjud(laddare, { bana = '' } = {}) {
   const GRUPPER = grupperFor(bana), SLINGOR = slingorFor(bana);
   const AC = globalThis.AudioContext || globalThis.webkitAudioContext; let ctx = null, ut = null, allt = null, andra = null, eko = null, rum = null, kst = null, brus = null, varld = null, dov = null, knappar = null, andan = null, egenSkur = null, iMeny = false, vaken = true, mark = null, upplast = false, strid = true;
-  const ra = {}, buf = {}, lyss = { x: 0, y: 0, z: 0, yaw: 0 }, slingor = {}, forra = {}, senast = {}, vin = [-9, -9, -9], langt = [], bas = f => f.replace(/_\d+$/, ''); let ropT = -9; const matt = { filer: 0, reserv: 0, tysta: 0 }; let vredT = -9, laddT = -9, stotT = -9, flasT = -99; const skurar = [];
+  const ra = {}, buf = {}, lyss = { x: 0, y: 0, z: 0, yaw: 0 }, slingor = {}, forra = {}, senast = {}, vin = [-9, -9, -9], langt = [], bas = f => f.replace(/_\d+$/, ''); let ropT = -9; const matt = { filer: 0, reserv: 0, tysta: 0 }; let vredT = -9, laddT = -9, stotT = -9, vilarT = -9, flasT = -99; const skurar = [];
   function hamta() {
     const bort = utanFor(bana), egna = banfiler(bana), forst = egna.length ? laddare.bana(bana) : null; for (const n of LJUDFILER) if (!bort.includes(n)) ra[n] = laddare.buffert('ljud/' + n + '.mp3');
     for (const n of egna) ra[n] = forst.then(() => laddare.buffert('banor/' + bana + '/ljud/' + n + '.mp3'), () => null);
@@ -195,6 +195,8 @@ export function skapaLjud(laddare, { bana = '' } = {}) {
     kryp(underlag, styrka = 1) { grupp(krypgrupp(underlag, GRUPPER, styrka), { volym: Math.min(1.7, styrka), reserv: () => { puff({ frekvens: underlag === 'grus' ? 1900 : 1100, frekvens2: 500, langd: 0.5, volym: 0.11 * styrka, q: 0.4, anslag: 0.14 }); } }); },
     // En kvist knäcks under stöveln. Finns bara på banor med egna skogsljud.
     kvist(pos, styrka = 1) { if (GRUPPER.kvist) grupp('kvist', { pos, volym: styrka }); },
+    vilar(material) { const t = tid(); if (t - vilarT < 0.5) return; vilarT = t; if (material === 'jord' || material === 'sack') { S.tyg(0.6); puff({ frekvens: 180, frekvens2: 90, langd: 0.09, volym: 0.16, q: 0.8, anslag: 0.004 }); return; }       // vapnet läggs på en mur, en vall eller en fönsterbräda: en liten duns
+      ny(material === 'tra' ? 'stoter_tra' : 'stoter_sten', { volym: 0.4 }) || puff({ frekvens: material === 'tra' ? 420 : 700, frekvens2: 160, langd: 0.07, volym: 0.2, q: 1.2, anslag: 0.002 }); },
     tyg(styrka = 1) { if (ny('tyg', { volym: styrka })) return; puff({ frekvens: 900, frekvens2: 350, langd: 0.3, volym: 0.16, q: 0.5, anslag: 0.07 }); },
     // Geväret lyfts till ögat, eller tas ner igen.
     sikta(upp) { if (!upp || !ny('sikta_upp')) S.tyg(0.7); },
