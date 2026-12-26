@@ -74,8 +74,8 @@ export function skapaHud(o) {
     skadaK = Math.max(s.halsa < 45 ? (45 - s.halsa) / 90 : 0, skadaK - dt * 1.2); satt1('sk', Math.round(skadaK * 40), v => { skadaEl.style.opacity = (v / 40).toFixed(3); });
     blixtK = Math.max(0, blixtK - dt * 3.5); satt1('bl', Math.round(blixtK * 40), v => { blixtEl.style.opacity = (v / 40).toFixed(3); });
     satt1('st', s.stallning, v => { for (const st of ['sta', 'kna', 'ligg']) { $(st).classList.toggle('pa', st === v); $(st).setAttribute('aria-pressed', st === v); } });
-    satt1('fart', s.fart, v => { $('lageFart').textContent = `${v} %`; });
-    satt1('ork', s.ork + '|' + !!s.orkSlut + '|' + s.sprang, () => { const el = $('ork'), v = s.ork; if (v === undefined) { el.hidden = true; return; } el.hidden = false; $('lageOrk').textContent = s.orkSlut ? 'vila' : `${s.sprang} s`;
+    satt1('fart', s.fart, v => { $('lageFart').textContent = `${v} %`; $('fartBalk').style.width = Math.min(100, v) + '%'; });
+    satt1('ork', s.ork + '|' + !!s.orkSlut + '|' + s.sprang, () => { const el = $('ork'), v = s.ork; if (v === undefined) { el.hidden = true; return; } el.hidden = false; $('lageOrk').textContent = `${v} %`; $('orkBalk').style.width = v + '%';
       el.className = s.orkSlut ? 'slut' : v <= 30 ? 'lag' : v <= 55 ? 'mellan' : ''; el.setAttribute('aria-label', s.orkSlut ? 'Orken är slut, vila lite' : `Du orkar springa i ${s.sprang} sekunder till`); }); satt1('kv', s.sida < 0, v => { $('kantV').classList.toggle('pa', v); }); satt1('kh', s.sida > 0, v => { $('kantH').classList.toggle('pa', v); }); satt1('stod', s.stod, v => { $('stod').hidden = !v; });
     satt1('lu', s.ads > 0.5 ? Math.round(s.luft * 50) : -1, v => { $('luft').hidden = v < 0 || v >= 50; if (v >= 0) $('luft').firstElementChild.style.width = v * 2 + '%'; });
     satt1('sko', s.skott, v => { $('ammoSkott').textContent = v; $('ammo').classList.toggle('tomt', v === 0); }); satt1('kla', s.klamrar * s.mag, v => { $('ammoKlamrar').textContent = v; });
