@@ -1,5 +1,5 @@
 // Kastet runt hörnet med en hand (js/hornkast.js): när går det, hur långt, och åt vilket håll.   Kör:  node tester/hornkast.test.mjs
-import { HORNKAST, skapaHornkast, kastlangd, hornbana } from '../js/hornkast.js';
+import { HORNKAST, skapaHornkast, kastlangd, hornbana, valjBage } from '../js/hornkast.js';
 let fel = 0, antal = 0; const ok = (v, namn, info = '') => { antal++; if (!v) { fel++; console.log('FEL  ' + namn + (info !== '' ? '  → ' + info : '')); } }, nara = (a, b, d) => Math.abs(a - b) <= d;
 // En sving: telefonen går med farten f (grader/s, räknat på båda rörelserna) till vinkeln a i var och en, mjukt i början och slutet.
 function sving({ f, a = 20, bak = 0, bara = null, brus = 0, hz = 60 }) {
@@ -26,4 +26,12 @@ for (const sida of [1, -1]) for (const r of [0, 1.1, -2.4]) for (const l of [2, 
   const forbi = (x, z) => (x - hx) * tx + (z - hz) * tz, in_ = (x, z) => -((x - hx) * nx + (z - hz) * nz);      // förbi hörnets linje, och in längs den andra väggen
   ok(forbi(b.p[0], b.p[2]) > 0.15, 'handen är förbi hörnet när den släpper', forbi(b.p[0], b.p[2])); ok(nara(in_(...b.mal), l, 1e-9) && forbi(...b.mal) > 0.5, 'målet ligger rätt', JSON.stringify(b.mal));
   const t = (b.v[1] + Math.sqrt(b.v[1] * b.v[1] + 2 * 9.81 * upp)) / 9.81, x = b.p[0] + b.v[0] * t, z = b.p[2] + b.v[2] * t; ok(in_(x, z) > l * 0.6 && in_(x, z) < l * 0.95 && forbi(x, z) > 0.3, 'den slår i marken före målet och fritt från väggen', `${l} ${st} ${in_(x, z).toFixed(2)} ${forbi(x, z).toFixed(2)}`); }
+// --- bågen: den lägsta som kommer över det som står i vägen ---
+{ const h = { hx: 0, hz: 0, tx: 1, tz: 0, nx: 0, nz: 1, x: -0.35, z: 0.32 }, langd = 5;      // hörnet i origo, in längs den andra väggen = mot −z
+  // En låda så hög som hogt, en meter in. Kommer granaten inte över den studsar den tillbaka till en halv meter in.
+  const flyg = hogt => (p, v) => { const t = (p[2] + 1) / -v[2], y = p[1] + v[1] * t - 4.905 * t * t; return y < hogt ? [0.5, -0.5] : [0.8, -langd]; };
+  const val = hogt => valjBage(h, 0, 'ligg', langd, flyg(hogt)), hojd1 = g => { const u = hornbana(h, 0, 'ligg', langd, {}, g), t = (u.p[2] + 1) / -u.v[2]; return u.p[1] + u.v[1] * t - 4.905 * t * t; };
+  ok(val(0) === 0, 'är vägen fri kastas den i den vanliga, låga bågen'); for (const hogt of [0.4, 0.6, 0.9]) { const g = val(hogt), i = HORNKAST.hogre.indexOf(g); ok(g > 0 && hojd1(g) >= hogt && hojd1(HORNKAST.hogre[i - 1]) < hogt, 'står en låda i vägen blir det den lägsta bågen som går över', `${hogt} m: +${g} grader, ${hojd1(g).toFixed(2)} m över marken`); }
+  let i = 0; const nara_ = [1, 2, 3.4, 3, 2]; ok(valjBage(h, 0, 'ligg', langd, () => [0.8, -nara_[i++]]) === 24 && i === 5, 'når ingen båge fram blir det den som kommer närmast');
+  ok(valjBage(h, 0, 'sta', langd, () => [0.8, -2]) === 0, 'är alla lika dåliga blir det den vanliga'); }
 console.log(fel ? `HÖRNKAST: ${fel} av ${antal} prov med fel` : `HÖRNKAST: alla ${antal} prov godkända`); process.exit(fel ? 1 : 0);

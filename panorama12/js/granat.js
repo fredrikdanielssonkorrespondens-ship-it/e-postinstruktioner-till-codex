@@ -1,10 +1,11 @@
 // Panorama 12 – handgranat: kastbana som visas i förväg, studs mot samma hinder som stoppar kulor, stubin,
 // explosion med tryckvåg, splitter och rök, skada som stoppas av skydd (mur, vall, hus) och bildskakning.
-import { HORNKAST, hornbana } from './hornkast.js';
+import { HORNKAST, hornbana, valjBage } from './hornkast.js';
 import { I } from './installningar.js';
 import { hojd, underlag, vattendjup } from './mark.js';
 
-const KASTFAKTOR = { sta: 1, kna: 0.86, ligg: 0.6 }, STUDS = { jord: 0.3, sand: 0.14, vatten: 0.08, betong: 0.46, sten: 0.46, tra: 0.4, metall: 0.5, sack: 0.15, tak: 0.4, lov: 0.1 };
+export const STUDS = { jord: 0.3, sand: 0.14, vatten: 0.08, betong: 0.46, sten: 0.46, tra: 0.4, metall: 0.5, sack: 0.15, tak: 0.4, lov: 0.1 };      // så mycket av farten som blir kvar i studsen, efter vad den slår i
+const KASTFAKTOR = { sta: 1, kna: 0.86, ligg: 0.6 };
 
 export function skapaGranater(THREE, o) {
   const { scen, kamera, K, spelare, R, vapen, fx, ljud, vid = () => {} } = o, P = spelare.P, V = THREE.Vector3;
@@ -28,9 +29,13 @@ export function skapaGranater(THREE, o) {
   // Var kastet börjar och med vilken fart (ur kamerans riktning, lite uppåt).
   // data = kast med telefonen (se kastsving.js): egen hastighet, och höjdvinkel mätt från blicken.
   // I hörnläget kastas den alltid med en hand runt hörnet (js/hornkast.js): data.langd = så långt in, utan gyro HORNKAST.utanGyro.
-  const hornut = {};
+  const hornut = {}, forsok = { p: new V(), v: new V(), vila: false, prov: true }; let bage = { nyckel: '', hogre: 0 };
+  // Provar ett kast mot banans hinder, i samma steg som det riktiga kastet, och ger var granaten blir liggande.
+  function provflyg(p, v) { const g = forsok; g.p.set(...p); g.v.set(...v); g.vila = g.vat = false; for (let t = 0; t < I.granatStubin && !steg(g, 0.012); t += 0.012); return [g.p.x, g.p.z]; }
+  // Hur mycket högre bågen ska gå för att komma över det som står runt hörnet. Räknas en gång per hörn, ställning och längd, inte för varje bildruta.
+  function hojBage(h, langd) { const nyckel = [h.hx, h.hz, h.sida, R.S.stallning, langd].join(); if (bage.nyckel !== nyckel) bage = { nyckel, hogre: valjBage(h, P.y, R.S.stallning, langd, provflyg, hornut) }; return bage.hogre; }
   function utgang(pos, fart, data = null) {
-    const hn = P.horn && P.horn.aktiv ? P.horn : null; if (hn && (!data || data.horn)) { hornbana(hn, P.y, R.S.stallning, data ? data.langd : HORNKAST.utanGyro, hornut); pos.set(...hornut.p); fart.set(...hornut.v); return; } if (data && data.horn) data = null;
+    const hn = P.horn && P.horn.aktiv ? P.horn : null; if (hn && (!data || data.horn)) { const langd = data ? data.langd : HORNKAST.utanGyro; hornbana(hn, P.y, R.S.stallning, langd, hornut, hojBage(hn, langd)); pos.set(...hornut.p); fart.set(...hornut.v); return; } if (data && data.horn) data = null;
     kamera.getWorldPosition(pos); kamera.getWorldQuaternion(q); fram.set(0, 0, -1).applyQuaternion(q); hoger.set(1, 0, 0).applyQuaternion(q); upp.set(0, 1, 0).applyQuaternion(q);
     pos.addScaledVector(hoger, 0.16).addScaledVector(upp, 0.13).addScaledVector(fram, 0.6);
     const f = (data ? data.hastighet : I.granatKastFart) * (KASTFAKTOR[R.S.stallning] || 1), h = data ? data.hojdvinkel * Math.PI / 180 : 0.2; fart.copy(fram).multiplyScalar(Math.cos(h)).addScaledVector(upp, Math.sin(h)).normalize().multiplyScalar(f);
