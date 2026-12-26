@@ -10,6 +10,7 @@
 // Löv, gräs, vete och gräsmark: inget blänk i flack vinkel. Annars får kronorna en gulvit kant och marken blir sandfärgad när man tittar mot solen.
 // Används modellerna utan den här filen: kör mattaLov(material) på varje material med alphaTest, före himmel.anslutScen.
 // Version 3: närmare än 75 cm från kameran tonas löven ut mjukt, bildpunkt för bildpunkt, och nära kameran löses kort som ses från kanten upp på samma sätt. Förut syntes det som små fyrkanter när man stod intill en buske.
+// Version 4: de platta fjärrträden är en enda skiva som vänder sig mot kameran, i samma ton som det runda trädet (se PLATT). Säden (skog/vetegras_...) är instanser: rutor om 5 x 5 m utan egen slumpton.
 // Trädens löv (N44_lov...) får tre saker till: kort som ses från kanten löses upp löv för löv i stället för att bli långa streck, löven tunnas inte ut på håll, och löv närmare än en halv meter från kameran försvinner i stället för att bli stora och suddiga.
 const KANT = `
  #ifdef USE_MAP
@@ -93,8 +94,8 @@ export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45
   // skalaX och skalaZ: sträckt längs modellens egna axlar
   const lagg = (p, avstand, min, nara = skugga) => {
     H.position.set(p.x, p.y, p.z); H.rotation.set(0, p.vridGrader * G, 0); const s = p.skala || 1, br = s * (p.bredd || 1); H.scale.set(br * (p.skalaX || 1), s, br * (p.skalaZ || 1)); H.updateMatrix(); const M = H.matrix.clone();
-    if (p.lutning) M.multiply(skjuv.set(1, 0, 0, 0, p.lutning, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1));
-    saker.push({ sort: p.modell, M, x: p.x, y: p.y, z: p.z, s: p.skala || 1, ton: /^(trad|skog|hack)\//.test(p.modell) ? egenTon(p.x, p.z, p.modell).map((t, i) => t * (p.ton ? p.ton[i] : 1)) : null, avstand, min, dolj: p.dolj || Infinity, nara: kastar(p.modell) ? nara : 0 }); const q = sorter.get(p.modell) || { antal: 0, nivaer: new Set() }; q.antal++; for (let i = min; i < avstand.length; i++) q.nivaer.add(i); sorter.set(p.modell, q);
+    if (p.lutning || p.lutningZ) M.multiply(skjuv.set(1, 0, 0, 0, p.lutning || 0, 1, p.lutningZ || 0, 0, 0, 0, 1, 0, 0, 0, 0, 1));      // lutar längs modellens x, och för säden också längs z
+    saker.push({ sort: p.modell, M, x: p.x, y: p.y, z: p.z, s: p.skala || 1, ton: /vetegras/.test(p.modell) ? p.ton || [1, 1, 1] : /^(trad|skog|hack)\//.test(p.modell) ? egenTon(p.x, p.z, p.modell).map((t, i) => t * (p.ton ? p.ton[i] : 1)) : null, avstand, min, dolj: p.dolj || Infinity, nara: kastar(p.modell) ? nara : 0 }); const q = sorter.get(p.modell) || { antal: 0, nivaer: new Set() }; q.antal++; for (let i = min; i < avstand.length; i++) q.nivaer.add(i); sorter.set(p.modell, q);
   };
   for (const p of bana.placering) lagg(p, p.avstand, 0);
   for (const p of bana.hackInre || []) lagg(p, [0, 5, 16, 44], 0, 18);
@@ -106,7 +107,7 @@ export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45
       const rot = await fil(`${namn}_lod${i}.glb`), attr = new THREE.InstancedBufferAttribute(new Float32Array(q.antal * 16), 16); attr.setUsage(THREE.DynamicDrawUsage); const meshar = [], ton = /^(trad|skog|hack)\//.test(namn) ? new THREE.InstancedBufferAttribute(new Float32Array(q.antal * 3), 3) : null; ton?.setUsage(THREE.DynamicDrawUsage);
       rot.traverse(o => {
         if (!o.isMesh) return; const m = new THREE.InstancedMesh(o.geometry, o.material, 0); m.instanceMatrix = attr; if (ton) m.instanceColor = ton; m.count = 0; m.visible = false; m.frustumCulled = false; m.name = `${namn}_lod${i}`;
-        m.userData.kastar = m.castShadow = i < 2 && kastar(namn) && !(i && /byggdelar/.test(o.material.name)); m.receiveShadow = true; m.userData.roll = 'fast'; m.userData.himmelTathet = /buske|hack_norm|ormbunke|nassla|bjornbar/.test(namn) ? 0.4 : namn.startsWith('trad/') ? bana.lovTathet || 0.5 : 1; grupp.add(m); meshar.push(m);
+        m.userData.kastar = m.castShadow = i < 2 && kastar(namn) && !(i && /byggdelar/.test(o.material.name)); m.receiveShadow = true; m.userData.roll = 'fast'; m.userData.himmelTathet = /vetegras/.test(namn) ? 0 : /buske|hack_norm|ormbunke|nassla|bjornbar/.test(namn) ? 0.4 : namn.startsWith('trad/') ? bana.lovTathet || 0.5 : 1; grupp.add(m); meshar.push(m);
       });
       if (!meshar.length) throw Error(`falt_ritare: ${namn}_lod${i}.glb gav inget att rita`);
       q.niva[i] = { attr, ton, meshar, n: 0, rot }; const r = new THREE.Box3().setFromObject(rot).getBoundingSphere(new THREE.Sphere()); if (r.radius > q.sfar.radius) q.sfar.copy(r);
@@ -137,13 +138,13 @@ export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45
     valj.avstand = s => Math.hypot(s.x - kx, s.z - kz); fyll(valj);      // en modell som bara står långt bort ritas inte i skuggan
   }
   return { grupp, uppdatera, antal: saker.length,
+    // alla fasta saker på banan i nivå 1, till bakningen av himmelsljuset. Kör uppdatera(kamera, true) efteråt.
+    tillBakning() { fyll(s => s.min ? -1 : Math.min(1, s.avstand.length - 1)); },
     // Spelchattens tillägg, till skottmärkena (js/skottmarken.js): varje fast modell i sin finaste nivå och var den står. cb(mesh, matris).
     // Instanserna ritas med platsens matris rakt på geometrin, så den matrisen gäller också här.
     fasta(cb) {
-      for (const s of saker) { const n = s.q.niva[s.min]; if (n && n.rot) n.rot.traverse(o => { if (o.isMesh && (s.min < 2 || /bark/.test(o.material.name))) cb(o, s.M); }); }      // bakgrunden hoppas över, men stammar tas med: fruktträden ritas alltid i en enklare nivå
+      for (const s of saker) { const n = s.q.niva[s.min]; if (n && n.rot) n.rot.traverse(o => { if (o.isMesh && (s.min < 2 || /bark/.test(o.material.name))) cb(o, s.M); }); }      // bakgrunden hoppas över
       grupp.updateMatrixWorld(true); for (const l of lodar) { const o = l.levels[0] && l.levels[0].object; if (o) o.traverse(m => { if (m.isMesh) cb(m, m.matrixWorld); }); }
     },
-    // alla fasta saker på banan i nivå 1, till bakningen av himmelsljuset. Kör uppdatera(kamera, true) efteråt.
-    tillBakning() { fyll(s => s.min ? -1 : Math.min(1, s.avstand.length - 1)); },
     allaINiva(n) { fyll(s => Math.max(s.min, Math.min(n, s.avstand.length - 1))); } };
 }
