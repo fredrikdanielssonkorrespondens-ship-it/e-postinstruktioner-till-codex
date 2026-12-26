@@ -202,7 +202,7 @@ export function skapaVapen(THREE, o) {
     rigg.scale.set(P.vapenSkala, P.vapenSkala, 1); rigg.traverse(ritaFramst); sparr(dt);
     // siktläge: bara när inget annat pågår
     const villAds = T.sikta && !T.ner && T.laddar < 0 && T.kast < 0 && !T.hindradSikte && Math.abs(T.hindVinkel) < 0.05 && !(st === 'sta' && R.S.vaxel === 4) && P.lever;
-    T.ads += ((villAds ? 1 : 0) - T.ads) * (1 - Math.exp(-dt / 0.075)); if (T.ads < 0.002) T.ads = 0; if (T.ads > 0.998) T.ads = 1; P.sikt = T.ads; P.ksp = !!D.auto && !D.latt; P.stodOver = stodOver(id);
+    T.ads += ((villAds ? 1 : 0) - T.ads) * (1 - Math.exp(-dt / 0.075)); if (T.ads < 0.002) T.ads = 0; if (T.ads > 0.998) T.ads = 1; P.sikt = T.ads; P.ksp = !!D.auto && !D.latt; P.stodOver = stodOver(id); P.stodUpp = STOD.benstod[id] ? STOD.uppBenstod : 0;
     T.stodK += ((STOD.benstod[id] && P.stod && !ligg && T.ads > 0.3 ? 1 : 0) - T.stodK) * (1 - Math.exp(-dt / 0.14));       // benstödet fälls ut när kulsprutan ställs på en mur (js/stod.js)
     // helskärmssikte (ett tryck på kikarsiktet): siktbilden fyller skärmen. Valet finns kvar under en omladdning: efteråt fyller siktet skärmen igen.
     if (!harKikare() || !T.sikta || !P.lever) T.helVill = false; T.hel = !!T.helVill && villAds && T.ads > 0.9; P.helsikte = T.hel;

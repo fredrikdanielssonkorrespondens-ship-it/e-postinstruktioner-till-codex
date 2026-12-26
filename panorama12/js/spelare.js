@@ -71,7 +71,7 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
     // Vid ett öppet fönster läggs geväret på fönsterbrädan när man siktar: ögat söker sig till höjden där framstocken vilar. Tittar man brant ner reser man sig lite över kanten.
     P.brada = null; P.kant = null; const villStod = I.stodPa && P.lever && st !== 'ligg' && (P.siktar || P.villSikta) && P.fartNu < 0.6; if (villStod && K.vaning) { const w = K.vaning.fonsterVid(P.x, P.y, P.z, b.yaw); if (w && w.oppet) { const o = w.fonster.brost - P.y + Math.max(BRADA.over, P.stodOver || 0) + Math.max(0, Math.tan(-b.pitch)) * (w.avstand + 0.3); if (o < OGA.sta + 0.05 && o - OGA[st] < 0.35 && o - (w.fonster.brost - P.y) < BRADA.hogst) P.brada = o; } }
     // Likadant bakom en mur, en vall eller en dikeskant (js/stod.js)
-    if (P.brada === null && villStod) { const k = stodkant(K, hojd, P, b.yaw, b.pitch, st, P.stodOver); if (k) { P.kant = k; P.brada = k.oga; } }
+    if (P.brada === null && villStod) { const k = stodkant(K, hojd, P, b.yaw, b.pitch, st, P.stodOver, P.stodUpp || 0); if (k) { P.kant = k; P.brada = k.oga; } }
     const mal = P.brada ?? OGA[st], tau = mal < P.oga ? 0.1 : 0.2; P.oga += (mal - P.oga) * (1 - Math.exp(-dt / tau));
     // --- gung i steget / kryptaget ---
     const maxf = farter(st)[farter(st).length - 1] || 1, rel = Math.min(1, P.fartNu / maxf), ph = P.fas * Math.PI * 2;
