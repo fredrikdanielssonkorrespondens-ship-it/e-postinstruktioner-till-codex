@@ -1,7 +1,68 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3t)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3u)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 3u – alltid från höger axel
+
+Byggt och utlagt på kvällen 26 december 2026, bara i mappen `panorama12/prov/`. Kod `main` 01805e8, sidan `gh-pages` afd2767. Samma provlänk och samma nyckel. På sidan ändrades `index.html` och `spel.js`. Version 7, Duell 1 och flygspelets mapp är orörda.
+3u är Fredriks besked samma kväll: "Nej inte skjuta från vänster axel. Men vid hörn kasta handgranaten med vänster arm/hand".
+**Förbindelsens version är 15 (var 14).** Den som har 3t eller äldre öppen måste ladda om sidan för att kunna spela mot någon.
+
+### Nytt för spelaren
+
+- **Ingen skjuter från vänster axel längre.** Vid ett hörn till vänster lutar sig motspelaren ut med geväret mot höger axel, stående, på knä och liggande.
+- **Granaten kastas med vänster hand vid ett hörn till vänster**, och med höger hand vid ett hörn till höger. Så var det redan i 3t, och så är det kvar.
+- **Datorns soldater och medspelarna använder bara hörn till höger.** Där kan de skjuta från höger axel och ändå ha kroppen bakom väggen.
+
+### FUNGERAR (provat här, i dator, på den låsta sidan om inget annat sägs)
+
+- **Två spelare vid samma hörn (Prickskyttebanan):** stående, på knä och liggande, åt båda hållen. Den ena ser den andra sikta från höger axel med höger hand vid avtryckaren, och kasta med vänster hand vid ett hörn till vänster och höger hand vid ett hörn till höger.
+- **Kroppen är utanför väggen** i alla tre ställningarna. På knä och liggande är både den tyska och den amerikanska soldaten mätta, i elva steg på vägen ut. Stående är bara den tyska mätt, i sju steg, på källsidan.
+- **Ögat följer kameran:** som mest 1,5 cm fel på vägen ut på knä och 3,5 cm liggande. Pipan pekar högst 0,2 grader fel. (Mätt på källsidan.)
+- **Det som syns går att träffa, och det som väggen skymmer går inte att träffa** (liggande, åt båda hållen).
+- **Alla sju provade vapen** hålls med höger hand vid avtryckaren vid båda sorters hörn. (Mätt på källsidan.)
+- **Ingen av datorns soldater tog ett hörn till vänster** på någon av de tre banorna. Vid hörn till höger står de, sitter på knä och ligger, och båda spelarna ser samma sak.
+- **Hela rundan:** 43 delar. 41 var gröna direkt. I två delar hann inte alla ställningar provas, och de var gröna när provet fick gå fler varv.
+- **Kodproven:** 44 filer gröna. Banprovet klagar som väntat på de fyra banor som inte ligger i spelet. De åtta långa proven är gröna.
+- **Den riktiga sidan på nätet:** alla 21 filer är identiska med de provade, och spelet startar.
+- **Nedladdning och bildminne är som i 3t:** Fältet 47,3 MB, Byn 43,3 och Prickskyttebanan 45,5 före start.
+
+### Så är det gjort
+
+- **Kroppen och benen** kommer från figurchattens rörelse där soldaten tittar ut åt vänster. Överkroppen vrids, och geväret, kinden och händerna läggs som på den vanliga figuren (`siktaHoger` i `js/soldat.js`).
+- **Först provade jag att luta den vanliga figuren.** Det såg rätt ut på bild, men mätningen visade ben och armar upp till 24 cm inne i väggen, och fötterna gled en halv meter. Det släpptes inte ut.
+- **Rörelserna för vänster axel** finns kvar i filen men spelas inte. De tar 0,2 MB.
+
+### FUNGERAR INTE eller är svagt
+
+- **Den som siktar vid ett hörn till vänster visar mer av sig** än vid ett hörn till höger: höger arm och axel sticker ut. Så blir det när geväret ligger mot höger axel.
+- **Datorns soldater har färre hörn att välja på:** 18 på Fältet (31 i 3t), 20 i Byn (41) och 28 på Prickskyttebanan (54). De tog hörn sällan redan förut.
+- **Det finns ingen egen rörelse för att sikta från höger axel vid ett vänsterhörn.** Den räknas fram av koden. Figurchatten har fått önskemålet, utan brådska.
+- **Huvudet på en soldat vid ett hörn låg som mest 20 cm isär mellan de två spelarnas bilder** i ett enstaka ögonblick (gränsen i provet är 25, i 3t var det högst 5). Det kom inte tillbaka i två nya körningar på knappt fem minuter var. Datorn var hårt lastad just då, men orsaken är inte bevisad.
+- Resten av listan för 3t gäller fortfarande.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon.**
+- **Två riktiga telefoner mot varandra.**
+
+### Väntar på Fredriks ja, med i provversionen
+
+- Hur det ser ut när figuren siktar från höger axel vid ett hörn till vänster. Regeln är Fredriks, utseendet är inte sett.
+- Allt som stod under samma rubrik för 3t, 3s, 3r, 3q, 3p, 3o, 3n, 3m, 3l, 3k och 3j, utom vänster axel.
+
+### Inställningar som är nya eller ändrade
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Figuren skjuter från vänster axel vid ett hörn till vänster | **nej** (var ja) | `HORNFIGUR.vansterAxel` i `js/hornfigur.js` |
+| Så långt ute börjar geväret gå upp mot höger axel | 45 % av vägen (68 % liggande) | `HORNFIGUR.hogerFran` i `js/hornfigur.js` |
+| Så långt ute ligger geväret mot axeln | 80 % av vägen (92 % liggande) | `HORNFIGUR.hogerTill` i `js/hornfigur.js` |
+| Kortaste tid för den rörelsen | 0,16 s | `HORNFIGUR.hogerTid` i `js/hornfigur.js` |
+| Axlarna vrids åt höger om skottlinjen | 32 grader stående, 34 på knä, 9 liggande | `HOGER.vrid` i `js/soldat.js` |
+| Geväret går i en båge förbi hörnet på vägen upp | 6 cm stående, 8 på knä, 16 liggande | `HOGER.bage` i `js/soldat.js` |
+| Förbindelsens version | 15 | `PROTOKOLL` i `js/nat/lage.js` |
 
 ## Provversion 3t – liggande vid hörn, åt båda hållen
 
@@ -259,7 +320,7 @@ Byggt och utlagt på förmiddagen 26 december 2026, bara i mappen `panorama12/pr
 
 | Vad | Värde nu | Var |
 |---|---|---|
-| Figuren skjuter från vänster axel vid ett hörn till vänster | ja | `HORNFIGUR.vansterAxel` i `js/hornfigur.js` |
+| Figuren skjuter från vänster axel vid ett hörn till vänster | ja (nej sedan 3u) | `HORNFIGUR.vansterAxel` i `js/hornfigur.js` |
 | Förbindelsens version | 11 | `PROTOKOLL` i `js/nat/lage.js` |
 
 ## Provversion 3p – datorsoldater vid husens hörn, vänster hand vid vänster hörn, lättare att ladda
