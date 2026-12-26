@@ -122,6 +122,10 @@ Flera ljud är hopsatta av mer än en källa.
 | `traff_tra`, `traff_metall`, `traff_sack` | Kula i trä, metall, sandsäck och kropp | Impact Sounds 1.0 och eget | Kenney och studion | CC0 och egen |
 | `glas_hal_a` | Kula genom en fönsterruta som sitter kvar | "75 CC0 breaking / falling / hit SFX" (opengameart.org) och eget skript | rubberduck och studion | CC0 och egen |
 | `glasruta_krossas_a` | Fönsterruta som går sönder | Samma, och "Glass Break" (opengameart.org) och eget skript | rubberduck, Till Behrend och studion | CC0 och egen |
+| `steg_trappa_a` | Steg i trätrappa | Impact Sounds 1.0, "Various sound effects", opengameart.org/content/various-sound-effects, och eget | Kenney, laleksic och studion | CC0 och egen |
+| `golv_knarrar_a` | Golv som knarrar | "Various sound effects", opengameart.org/content/various-sound-effects | laleksic | CC0 |
+| `gammal_dorr_oppnas_a`, `gammal_dorr_stangs_a` | Gammal trädörr | "Various sound effects", "100 CC0 metal and wood SFX", opengameart.org/content/100-cc0-metal-and-wood-sfx, Impact Sounds 1.0 och eget | laleksic, rubberduck, Kenney och studion | CC0 och egen |
+| `kryp_sad_a`, `kryp_sad_fort_a` | Krypa i säd | "20 Rustles (Dry Leaves)", opengameart.org/content/20-rustles-dry-leaves, RPG Audio och eget | qubodup, Creation Adventurer, Kenney och studion | CC0 och egen |
 | `kula_forbi` | Kula som viner förbi | Eget | Studion | Egen |
 | `bakgrund_vind_a`, `bakgrund_strid_a` | Vind och strid långt borta | Eget | Studion | Egen |
 | `bakgrund_faglar_b` | Fåglar | "Ambient Bird Sounds", opengameart.org/content/ambient-bird-sounds, och "Bird chirping sounds", opengameart.org/content/bird-chirping-sounds | isaiah658 och syncopika | CC0 |

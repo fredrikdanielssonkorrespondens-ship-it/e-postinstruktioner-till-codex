@@ -34,7 +34,7 @@ export function skapaVaningshus(lista = [], { hojd, K = null } = {}) {
   }
   function inne(x, y, z) {
     for (const h of hus) { const l = lokal(h, x, z); if (!iRam(h, l)) continue; let g = null, b = -Infinity; for (const q of h.golv) if (over(q, l)) { const v = golvhojd(h, q, l); if (v <= y + KLIV && v > b) { b = v; g = q; } }
-      if (!g) return null; const ry = y - h.y + 0.5, r = h.rum.find(q => over(q, l) && ry >= q.y0 && ry <= q.y1); return { hus: h.id, vaning: g.vaning, golv: g.namn, yta: g.yta || 'tra', rum: r ? r.namn : null }; } return null;
+      if (!g) return null; const ry = y - h.y + 0.5, r = h.rum.find(q => over(q, l) && ry >= q.y0 && ry <= q.y1); return { hus: h.id, vaning: g.vaning, golv: g.namn, yta: g.typ === 'trappa' || g.namn === 'trappa' ? 'trappa' : g.yta || 'tra', rum: r ? r.namn : null }; } return null;
   }
   // ---- dörrar. rot 0 = dörrbladet pekar åt husets +x. oppnar 1 = moturs sett uppifrån. Kulor och blickar stoppas av bladet där det är just nu, den som går hindras bara av en stängd dörr.
   const dorrar = []; for (const h of hus) for (const d of h.dorrar || []) {
@@ -48,7 +48,7 @@ export function skapaVaningshus(lista = [], { hojd, K = null } = {}) {
     let rorda = 0; for (const q of dorrar) {
       const b = q.d.bredd / 2, mx = q.x + Math.cos(q.hem) * b, mz = q.z - Math.sin(q.hem) * b; let n = Infinity; for (const p of personer) if (p && p.lever !== false && Math.abs(p.y - q.y) < DORR.hojd) n = Math.min(n, Math.hypot(p.x - mx, p.z - mz));
       if (n < DORR.nara) { q.mal = q.max; q.sist = 0; } else if (n > DORR.bort) { q.sist += dt; if (q.sist > DORR.vanta) q.mal = 0; }
-      if (q.v !== q.mal) { const forr = q.v, s = DORR.fart * dt * (q.mal === 0 ? 0.55 : 1); q.v = Math.abs(q.mal - q.v) <= s ? q.mal : q.v + Math.sign(q.mal - q.v) * s; lagg(q); rorda++; if (V.vid) { if (forr === 0) V.vid('oppnar', q); else if (q.v === 0) V.vid('stangd', q); } }
+      if (q.v !== q.mal) { const forr = q.v, s = DORR.fart * dt * (q.mal === 0 ? 0.55 : 1); q.v = Math.abs(q.mal - q.v) <= s ? q.mal : q.v + Math.sign(q.mal - q.v) * s; lagg(q); rorda++; if (V.vid) { if (forr === 0) V.vid('oppnar', q); else if (q.mal === 0 && Math.abs(forr) > 0.7 && Math.abs(q.v) <= 0.7) V.vid('stanger', q); } }
     } return rorda;
   }
   const V = { hus, dorrar, fot, taket, fritt, flytta, steg, inne, uppdatera, lokal, varld, vid: null, finns: hus.length > 0 }; return V;

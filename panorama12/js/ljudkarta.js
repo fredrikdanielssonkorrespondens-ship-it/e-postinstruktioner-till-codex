@@ -199,6 +199,20 @@ export const BANLJUD = {
     filer: ['rum_lada_m'],
     djur: [{ grupp: 'and', skrams: 'ander_lyfter', forst: [6, 20], paus: [20, 60], tysta: 30, lugnt: 60, gangerHogst: 2, hojd: [0.2, 0.4], sprid: 4 },
       { grupp: 'groda', forst: [5, 15], paus: [8, 25], tysta: 30, hojd: [0.1, 0.2], sprid: 1, inom: 35 }, { grupp: 'eka', forst: [2, 5], paus: [4, 9], tysta: 0, plats: [-51.4, -1.2, 13.2], inom: 40 }]
+  },
+  // Prickskyttebanan: hus man går in i (js/vaningshus.js), och säd att krypa i. Från ljudchatten, väntar på Fredriks ja (steg_tra är godkänt).
+  prick: {
+    slingor: SLINGOR,
+    grupper: {
+      steg_tra: { filer: serie('steg_tra', 5), volym: 0.09, ton: 0.05, db: 2, ref: 8 },
+      steg_trappa: { filer: serie('steg_trappa_a', 6), volym: 0.07, ton: 0.05, db: 2, ref: 8 },
+      steg_sten: { filer: serie('steg_sten', 5), volym: 0.07, ton: 0.06, db: 2, ref: 8 },
+      golv_knarrar: { filer: serie('golv_knarrar_a', 3), volym: 0.14, ton: 0.08, db: 3, ref: 5 },
+      dorr_oppna: { filer: serie('gammal_dorr_oppnas_a', 3), volym: 0.7, ton: 0.05, db: 1.5, ref: 8 },
+      dorr_stang: { filer: serie('gammal_dorr_stangs_a', 3), volym: 0.7, ton: 0.05, db: 1.5, ref: 8 },
+      kryp_vete: { filer: serie('kryp_sad_a', 4), volym: 0.12, ton: 0.06, db: 2, ref: 6 },
+      kryp_vete_fort: { filer: serie('kryp_sad_fort_a', 4), volym: 0.11, ton: 0.06, db: 2, ref: 6 }
+    }
   }
 };
 // Djuren vid vattnet (djur ovanför): sekunder mellan ropen, tysta så länge efter ett skott, och så lugnt måste det ha varit för att en smäll ska skrämma
@@ -262,7 +276,8 @@ export function explosionsvikter(d, g = MIX.explosion) {
 }
 // Ljudgruppen för steg på ett underlag, och för krypning.
 export const steggrupp = (underlag, G = GRUPPER) => G['steg_' + underlag] ? 'steg_' + underlag : 'steg_jord';
-export const krypgrupp = (underlag, G = GRUPPER) => underlag !== 'jord' && G['kryp_' + underlag] ? 'kryp_' + underlag : 'kryp_gras';
+// I säd byts krypljudet efter farten: styrka över 1,1 betyder att man kryper fortare än mycket sakta.
+export const krypgrupp = (underlag, G = GRUPPER, styrka = 1) => underlag === 'vete' && styrka > 1.1 && G.kryp_vete_fort ? 'kryp_vete_fort' : underlag !== 'jord' && G['kryp_' + underlag] ? 'kryp_' + underlag : 'kryp_gras';
 // Ljudgruppen för en kula som träffar ett material, och hur den ska spelas.
 // Kulor mot sten och jord räknas ihop: högst ett ljud på så här många sekunder. En träff mycket närmare än den förra hörs ändå.
 export const TRAFFTAK = { grupper: ['traff_sten', 'traff_jord'], minst: 0.25, narmare: 0.6 };
