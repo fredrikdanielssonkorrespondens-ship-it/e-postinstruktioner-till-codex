@@ -31,12 +31,12 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
   // annars blir bilden ett smalt rör: 68 grader på höjden ger bara 35 grader på bredden, 84 ger 45.
   function synfalt() { const a = kamera.aspect, v = 2 * Math.atan(Math.tan(47.5 * Math.PI / 180) / a) * 180 / Math.PI; fovBas = Math.max(46, Math.min(a < 1 ? I.synfaltUppratt : 68, v)); return fovBas; }
   function tillOmrade(namn) {
-    P.omrade = namn; const s = namn === 't' ? TESTBANA : P.bas || HEM; P.x = s.x; P.z = s.z; P.y = hojd(P.x, P.z); R.stanna(); R.sattStallning('sta'); R.S.v = 0; R.S.vs = 0; blick.sattRiktning(s.riktning || 0, 0); P.oga = OGA.sta; P.halsa = 100; P.lever = true; P.luft = 1; P.trott = 0; P.ork = 1; P.orkSlut = false; R.S.utanOrk = false; vid('omrade', namn);
+    P.omrade = namn; const s = namn === 't' ? TESTBANA : P.bas || HEM; P.x = s.x; P.z = s.z; P.y = s.y ?? hojd(P.x, P.z); P.vy = 0; R.stanna(); R.sattStallning('sta'); R.S.v = 0; R.S.vs = 0; blick.sattRiktning(s.riktning || 0, 0); P.oga = OGA.sta; P.halsa = 100; P.lever = true; P.luft = 1; P.trott = 0; P.ork = 1; P.orkSlut = false; R.S.utanOrk = false; vid('omrade', namn);
   }
   // Byt ställning. Uppåt bara om det finns plats.
   function stallning(ny) {
     const nu = R.S.stallning; if (ny === nu || !P.lever) return true; if (ny === 'ligg' && vattendjup(P.x, P.z) > LIGGDJUP) { vid('for-djupt'); return false; }
-    if (KROPP[ny] > KROPP[nu] && K.blockerad(P.x, P.z, I.spelarRadie * 0.9, P.y + 0.35, P.y + KROPP[ny])) { vid('for-lagt'); return false; }
+    if (KROPP[ny] > KROPP[nu] && K.blockerad(P.x, P.z, I.spelarRadie * 0.9, P.y + 0.35, P.y + KROPP[ny]) || (KROPP[ny] > KROPP[nu] && K.vaning && !K.vaning.fritt(P.x, P.z, P.y, KROPP[ny]))) { vid('for-lagt'); return false; }
     R.sattStallning(ny); vid('stallning', ny); return true;
   }
   const ner = () => stallning(R.S.stallning === 'sta' ? 'kna' : 'ligg'), upp = () => stallning(R.S.stallning === 'ligg' ? 'kna' : 'sta');
@@ -53,14 +53,14 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
     let dx = 0, dz = 0; const djup = P.djup = vattendjup(P.x, P.z), vad = vadfart(djup) * dt, fordjupt = (x, z) => { const d = vattendjup(x, z); return d > MAXDJUP && d > djup; };
     if (P.lever) { dx = (sy * S.v + cy * S.vs) * vad; dz = (-cy * S.v + sy * S.vs) * vad; if (st === 'ligg' && djup > LIGGDJUP + 0.05) stallning('kna'); }
     if (dx || dz) {
-      const r = K.flytta(P.x, P.z, P.x + dx, P.z + dz, I.spelarRadie, P.y, KROPP[st]); let nx = r.x, nz = r.z;
+      const r = (K.vaning || K).flytta(P.x, P.z, P.x + dx, P.z + dz, I.spelarRadie, P.y, KROPP[st]); let nx = r.x, nz = r.z;
       if (P.omrade === 't') { nx = Math.max(TESTBANA.x0 + 4, Math.min(TESTBANA.x1 - 4, nx)); nz = Math.max(TESTBANA.z0 + 4, Math.min(TESTBANA.z1 - 4, nz)); } else { nx = Math.max(GRANS.x0, Math.min(GRANS.x1, nx)); nz = Math.max(GRANS.z0, Math.min(GRANS.z1, nz)); }
       if (fordjupt(nx, nz)) { if (!fordjupt(nx, P.z)) nz = P.z; else if (!fordjupt(P.x, nz)) nx = P.x; else { nx = P.x; nz = P.z; } }
       const gick = Math.hypot(nx - P.x, nz - P.z); P.fartNu = gick / dt; P.x = nx; P.z = nz;
-      const f0 = Math.floor(P.fas * 2); P.fas += gick / STEGLANGD[st]; if (Math.floor(P.fas * 2) !== f0) vid('steg', { stallning: st, underlag: stegunderlag(P.x, P.z), fart: P.fartNu, sprint: st === 'sta' && R.S.vaxel === 4 });
+      const f0 = Math.floor(P.fas * 2); P.fas += gick / STEGLANGD[st]; const inne = K.vaning && K.vaning.inne(P.x, P.y, P.z); if (Math.floor(P.fas * 2) !== f0) vid('steg', { stallning: st, underlag: stegunderlag(P.x, P.z), inne: inne ? inne.yta : null, fart: P.fartNu, sprint: st === 'sta' && R.S.vaxel === 4 });
       if (r.stott && gick < Math.hypot(dx, dz) * 0.25 && Math.abs(S.v) > 1) { R.S.v *= 0.6; }
     } else P.fartNu = 0;
-    P.y = hojd(P.x, P.z);
+    if (K.vaning) K.vaning.steg(P, dt); else P.y = hojd(P.x, P.z);        // golv, trappor och mjukt fall i hus med våningar (js/vaningshus.js)
     // --- ögonhöjd: mjuk övergång mellan stå, knä och ligg ---
     const mal = OGA[st], tau = mal < P.oga ? 0.1 : 0.2; P.oga += (mal - P.oga) * (1 - Math.exp(-dt / tau));
     // --- gung i steget / kryptaget ---

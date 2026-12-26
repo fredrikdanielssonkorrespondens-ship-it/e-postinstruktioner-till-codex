@@ -4,6 +4,7 @@
 // Filerna är packade av verktyg/packa_bana.py: modellerna har bara sin form, varje bild ligger en gång i bilder/ och ytornas
 // inställningar står i material.json. Här sätts ytorna ihop igen, på samma sätt som GLTFLoader skulle ha gjort ur de
 // ursprungliga filerna. Banan ställs ut av miljöchattens egen kod (js/bana/falt_ritare.js, oförändrad).
+import { skapaVaningshus } from './vaningshus.js';
 import { skapaKollision } from './kollision.js';
 import { skapaHimmel, skapaLjus, skapaOmgivning } from './himmel.js';
 import { skapaBanmark, ytorAvSaker } from './banmark.js';
@@ -61,7 +62,7 @@ function skapaYtor(THREE, bilder, material) {
 export async function skapaBanvarld(THREE, renderer, res, kval) {
   const { data, laddare, info } = res, { bana, hojdnat, kollision, ytor, material } = data, mapp = info.mapp;
   const scen = new THREE.Scene(), himmel = skapaHimmel(THREE, BANLJUS); scen.add(himmel.kupol);
-  scen.fog = new THREE.Fog(...BANLJUS.dis);
+  scen.fog = new THREE.Fog(BANLJUS.dis[0], ...(bana.dis || BANLJUS.dis.slice(1)));      // bana.dis = [börjar, tätt] i meter, för banor med långa avstånd
   const ljus = skapaLjus(THREE, scen, himmel, kval.namn, BANLJUS);
   try { scen.environment = skapaOmgivning(THREE, renderer, himmel); } catch (e) { console.warn('ingen omgivningsbild', e); }
 
@@ -72,6 +73,9 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   for (const c of kollision.cylindrar || []) K.laggCylinder(c);
   for (const l of kollision.veteLador || []) K.laggLada(l);             // vetet: skymmer den som hukar eller ligger, men stoppar varken steg eller kulor
 
+  // Hus man kan gå in i (js/vaningshus.js): golv, trappor och dörrar. Banor utan listan påverkas inte.
+  const vaning = (kollision.vaningshus || []).length ? skapaVaningshus(kollision.vaningshus, { hojd: mark.hojd, K }) : null; K.vaning = vaning;
+
   // ---------- ytor och modeller ----------
   const bilder = await laddaBilder(THREE, laddare, mapp, material, kval.banbilder < 1, kval.banfarg < 1), yta = skapaYtor(THREE, bilder, material);
   async function ladda(fil) {
@@ -79,6 +83,9 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
     g.scene.traverse(o => { if (!o.isMesh) return; const m = yta(o.material.name, o.geometry); if (m) { o.material.dispose(); o.material = m; } }); return g;
   }
   const falt = await skapaFalt(THREE, { bana, ladda, skugga: ljus.R + 5 });       // bara det som står inom solskuggans ruta kastar skugga
+  // Dörrbladen: en egen modell var, med nollpunkten i gångjärnet. De vrids efter vinkeln i js/vaningshus.js.
+  const dorrblad = []; if (vaning) for (const q of vaning.dorrar) { if (!q.d.modell) continue; const g = (await ladda(q.d.modell + '.glb')).scene.clone(true); g.position.set(q.x, q.y, q.z); g.rotation.y = q.hem + q.v; g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); falt.grupp.add(g); dorrblad.push([q, g]); }
+  const dorrar = (dt, personer) => { if (vaning && vaning.uppdatera(dt, personer)) for (const [q, g] of dorrblad) g.rotation.y = q.hem + q.v; };
   // Vind i gräs, vete och löv (js/bana/vind.js). Läggs på ytorna här, innan himmelsljuset ansluts: det bygger vidare på samma shader.
   // res.vind === false: ingen vind läggs in alls, och då kostar den ingenting. bana.vindMot = dit vinden blåser, i grader (0 = norr).
   const vind = res.vind === false ? null : skapaVind(THREE, { motGrader: bana.vindMot, styrka: res.vindStyrka ?? 1 }); if (vind) vind.anslut(falt.grupp);
@@ -124,7 +131,7 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   function efterSikte(kamera) { if (lantTillSikte) { lantTillSikte = false; falt.uppdatera(kamera); } }
   // Före första bilden: alla modeller visas en gång och alla bilder lämnas till grafikkortet. Annars hackar det första gången man vänder sig om.
   function forvarm(kamera) { falt.allaINiva(0); try { for (const t of bilder.values()) renderer.initTexture(t); renderer.compile(scen, kamera); } catch (e) { console.warn(e); } falt.uppdatera(kamera, true); }
-  return { scen, K, forrad: { x: 0, y: 0, z: 0, satt() {} }, himmel, ljus, natur: null, gras: null, omr, mal: [], falt, vind, mark, bana, himmelsljus, anslutHimmelsljus, bakning, uppdatera, forSikte, efterSikte, forvarm, bytOmrade() {}, visaFormer, get omrade() { return 'a'; },
+  return { scen, K, vaning, dorrar, forrad: { x: 0, y: 0, z: 0, satt() {} }, himmel, ljus, natur: null, gras: null, omr, mal: [], falt, vind, mark, bana, himmelsljus, anslutHimmelsljus, bakning, uppdatera, forSikte, efterSikte, forvarm, bytOmrade() {}, visaFormer, get omrade() { return 'a'; },
     plats: { start: hitta(A), grans: { x0: G.x0 + 0.6, x1: G.x1 - 0.6, z0: G.z0 + 0.6, z1: G.z1 - 0.6 } },
     bryn: mark.bryn(bana.vatten), duell: { platser, start: { vard: hitta(A), gast: hitta(B) } }, skyddsplatser: data.skydd || null,
     karta: { vagar: ytor.vagar || [], placering: bana.placering || [], ytor, platser: (info.karttext || []).map(([n, x, z]) => ({ namn: n, x, z, omrade: 'a' })), omraden: { a: { x0: G.x0 - 4, x1: G.x1 + 4, z0: G.z0 - 4, z1: G.z1 + 4 } } },

@@ -1,0 +1,28 @@
+// Prov av hus med våningar, trappa och dörrar (js/vaningshus.js). Kör: node tester/vaningshus.test.mjs
+import { skapaKollision } from '../js/kollision.js'; import { skapaVaningshus, DORR } from '../js/vaningshus.js';
+let fel = 0, n = 0; const ok = (v, t, i = '') => { n++; if (!v) { fel++; console.log('FEL: ' + t, i); } };
+const H0 = { id: 'h', ram: { x0: -5.3, x1: 5.3, z0: -3.4, z1: 3.4 }, golv: [{ namn: 'botten', vaning: 0, x0: -4.9, x1: 4.9, z0: -3, z1: 3, h: [0.3, 0.3], tjock: 0.3, yta: 'sten' }, { namn: 'trappa', vaning: '0-1', x0: 1.2, x1: 4.8, z0: -3, z1: -2, ax: 'x', h: [0.3, 3], tjock: 0.25, yta: 'tra' }, { namn: 'over_1', vaning: 1, x0: -4.9, x1: 1.2, z0: -3, z1: 3, h: [3, 3], tjock: 0.22, yta: 'tra' }, { namn: 'over_2', vaning: 1, x0: 4.8, x1: 4.9, z0: -3, z1: 3, h: [3, 3], tjock: 0.22 }, { namn: 'over_3', vaning: 1, x0: 1.2, x1: 4.9, z0: -2, z1: 3, h: [3, 3], tjock: 0.22 }],
+  dorrar: [{ id: 'd', x: -0.45, z: 3.2, y: 0.3, bredd: 0.9, hojd: 2, tjock: 0.05, rot: 0, oppnar: 1, max: 100 }], rum: [{ namn: 'kok', x0: -4.9, x1: 4.9, z0: -3, z1: 3, y0: 0.3, y1: 2.75 }] };
+for (const [hx, hz, rot] of [[0, 0, 0], [-18.4, 137.4, 0.0698], [40, -60, 2.2]]) {
+  const mark = 1.5, K = skapaKollision({ hojd: () => mark }), h = { ...H0, x: hx, z: hz, y: mark, rot }, c = Math.cos(rot), s = Math.sin(rot), W = (a, b) => [hx + a * c + b * s, hz - a * s + b * c];
+  const lada = (x0, x1, z0, z1, y0, y1) => { const [x, z] = W((x0 + x1) / 2, (z0 + z1) / 2); K.laggLada({ x, z, bx: (x1 - x0) / 2, bz: (z1 - z0) / 2, y0: mark + y0, y1: mark + y1, rot }); };
+  lada(-5.3, -0.45, 3, 3.4, 0, 6); lada(0.45, 5.3, 3, 3.4, 0, 6); lada(-0.45, 0.45, 3, 3.4, 2.3, 6); lada(-5.3, 5.3, -3.4, -3, 0, 6); lada(-5.3, -4.9, -3, 3, 0, 6); lada(4.9, 5.3, -3, 3, 0, 6);
+  const V = skapaVaningshus([h], { hojd: () => mark, K }), dt = 1 / 60, p = { vy: 0, y: mark, lever: true }; [p.x, p.z] = W(0, 6); const at = () => V.lokal(V.hus[0], p.x, p.z), r = 0.3; let hogstHopp = 0;
+  const ga = (a, b, max = 12, kropp = 1.75) => { for (let t = 0; t < max; t += dt) { const [tx, tz] = W(a, b), d = Math.hypot(tx - p.x, tz - p.z); if (d < 0.05) return true; const q = Math.min(d, 2.2 * dt), m = V.flytta(p.x, p.z, p.x + (tx - p.x) / d * q, p.z + (tz - p.z) / d * q, r, p.y, kropp), y = p.y; p.x = m.x; p.z = m.z; V.steg(p, dt); hogstHopp = Math.max(hogstHopp, Math.abs(p.y - y)); V.uppdatera(dt, [p]); } return false; };
+  const N = `[${hx},${rot}] `;
+  { const [ax, az] = W(0, 8), [bx, bz] = W(0, 0); ok(!K.fritt(ax, mark + 1.5, az, bx, mark + 1.5, bz, 'kula'), N + 'stängd dörr stoppar kulan'); ok(V.dorrar[0].form.ga, N + 'stängd dörr stoppar den som går'); }
+  ok(ga(0, 1), N + 'in genom dörren', at() + ' v' + V.dorrar[0].v); ok(Math.abs(p.y - mark - 0.3) < 1e-6, N + 'står på bottengolvet', p.y - mark); ok(Math.abs(V.dorrar[0].v - 100 * Math.PI / 180) < 1e-6, N + 'dörren är öppen');
+  { const [ax, az] = W(0, 8), [bx, bz] = W(0, 0); ok(K.fritt(ax, mark + 1.5, az, bx, mark + 1.5, bz, 'kula'), N + 'öppen dörr släpper kulan'); } ok(V.inne(p.x, p.y, p.z)?.rum === 'kok', N + 'vet vilket rum');
+  ok(V.dorrar[0].v > 0, N + 'moturs'); { const [lx, lz] = V.lokal(V.hus[0], V.dorrar[0].form.x, V.dorrar[0].form.z); ok(lz < 3.2, N + 'oppnar 1 svänger inåt i huset', [lx, lz]); }
+  ok(!ga(2.5, -2.5, 3) , N + 'går inte in under trappan'); ok(p.y < mark + 0.31, N + 'och lyfts inte upp av den'); ok(V.fritt(p.x, p.z, p.y, 1.75), N + 'huvudet är aldrig i trappan');
+  ok(ga(-1, 0.5) && ga(0.6, -2.5), N + 'till trappans fot', at()); hogstHopp = 0; ok(ga(4.6, -2.5), N + 'uppför trappan', at()); ok(p.y > mark + 2.8, N + 'är uppe', p.y - mark); ok(hogstHopp < 0.12, N + 'mjukt uppför', hogstHopp);
+  ok(ga(4.6, 0), N + 'ut på övervåningen', at()); ok(Math.abs(p.y - mark - 3) < 1e-6 && V.inne(p.x, p.y, p.z).vaning === 1, N + 'våning 1', p.y - mark); ok(ga(-4, 2), N + 'går på övervåningen'); ok(Math.abs(p.y - mark - 3) < 1e-6, N + 'faller inte igenom');
+  V.uppdatera(1, [p]); for (let i = 0; i < 200; i++) V.uppdatera(dt, [p]); ok(V.dorrar[0].v === 0, N + 'dörren stängs, den uppe håller den inte öppen'); ok(V.dorrar[0].form.ga, N + 'stängd igen');
+  ga(3, -1.2); hogstHopp = 0; ga(3, -2.6, 3); for (let i = 0; i < 60; i++) { const y = p.y; V.steg(p, dt); hogstHopp = Math.max(hogstHopp, Math.abs(p.y - y)); } ok(Math.abs(p.y - mark - 1.65) < 0.1, N + 'kliver över kanten och landar på trappan', p.y - mark); ok(hogstHopp < 0.25, N + 'faller mjukt', hogstHopp); ok(ga(0.6, -2.5) && Math.abs(p.y - mark - 0.3) < 1e-6, N + 'nerför trappan', [at(), p.y - mark]);
+  ok(ga(0, 0) && ga(0, 6), N + 'ut igen', at()); ok(p.y === mark, N + 'på marken');
+  // slumpvandring: aldrig genom väggar, aldrig med huvudet i ett golv
+  let slump = 7, fast = 0, illa = 0; const R = () => (slump = slump * 16807 % 2147483647) / 2147483647; [p.x, p.z] = W(0, 0); p.y = mark + 0.3; for (let i = 0; i < 1500; i++) { const a = R() * 9.4 - 4.7, b = R() * 5.6 - 2.8, x0 = p.x, z0 = p.z; ga(a, b, 0.7); if (Math.hypot(p.x - x0, p.z - z0) < 0.01) fast++; const l = at(); if (!V.fritt(p.x, p.z, p.y, 1.75)) illa++; if (Math.abs(l[0]) > 5.3 || l[1] < -3.4) illa += 1000; }
+  ok(illa === 0, N + 'slumpvandring: inget huvud i golv, ingen genom väggen', illa); ok(fast < 150, N + 'fastnar sällan', fast);
+}
+{ const V = skapaVaningshus([], { hojd: x => x, K: skapaKollision({ hojd: x => x }) }); ok(V.fot(3, 0, 0) === 3 && !V.finns && V.inne(0, 0, 0) === null, 'banor utan sådana hus: marken som förut'); const p = { x: 3, z: 0, y: 1, vy: 0 }; V.steg(p, 0.02); ok(p.y === 3, 'uppför en brant backe som förut'); }
+console.log(fel ? `VÅNINGSHUS: ${fel} FEL av ${n}` : `VÅNINGSHUS: alla ${n} prov godkända`); process.exit(fel ? 1 : 0);
