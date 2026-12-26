@@ -3,18 +3,22 @@
 //
 // Figurens egna klipp spelas när de finns för hörnets sida och ställningen: hörnläget, titta ut, sikta ut, skott och kast. Två av dem går
 // inte av sig själva, utan ställs på den bild som svarar mot hur långt ute den andra spelaren är (0 = hörnläget, 1 = fullt ute).
-// Saknas de (i dag liggande) flyttas den vanliga figuren så att huvudet hamnar där den andra spelarens
-// öga är: höften går en bit åt sidan, fötterna står kvar bakom hörnet och ryggen lutar resten av vägen.
+// Liggande flyttar sig hela kroppen inne i klippen, upp till 1,3 meter. Figurens plats (s.x, s.z) är densamma hela tiden.
+// Saknas klippen (och när spelaren skjuter rakt fram utan att luta sig) flyttas den vanliga figuren så att huvudet hamnar där den andra
+// spelarens öga är: höften går en bit åt sidan, fötterna står kvar bakom hörnet och ryggen lutar resten av vägen.
 import { HORN, ogonvag } from './horn.js';
 
 export const HORNFIGUR = {
   in: 0.25, ut: 0.2,           // tid att ställa sig i hörnläget och att lämna det (s)
   byte: 0.2,                   // tid mellan två av klippen, till exempel från titta till sikta (s)
   stallning: 0.3,              // och när han går ner på knä eller reser sig i hörnläget (s). Det finns inget eget klipp för det
+  byteLigg: 0.3, stallningLigg: 0.4,              // samma två tider när han ligger, eller lägger sig: då flyttas hela kroppen, så det får ta lite längre tid
+  staLigg: 0.65,               // datorns soldater, från stående rakt ner på marken och tvärtom. En spelares figur måste följa hens kamera, som är snabbare
   mjuk: 0.05,                  // så mjukt följer figuren det som kommer över nätet (s)
   skottTon: 0.03, kastTon: 0.1,
   kastVantar: 0.33,            // så långt in i kastet står figuren med granaten i handen tills den andra spelaren kastar (s i klippet)
-  kastFran: 0.5, granatEfter: 0.18,               // och härifrån går svingen vidare. Handen släpper vid 0,63 s
+  kastVantarLigg: 0.3,         // liggande lite tidigare: vid 0,33 har hjälmen redan börjat sticka ut
+  kastFran: 0.5, kastSnabb: 0.06, granatEfter: 0.19,      // och härifrån går svingen vidare. Biten däremellan går på kastSnabb sekunder, så att kroppen inte hoppar. Handen släpper vid 0,63 s i klippet
   hoftdel: 0.5,                // så stor del av vägen åt sidan tar höften. Ryggen tar resten
   ryggMest: 0.62,              // mer än så lutar inte ryggen (radianer, 36 grader)
   ute: 0.97,                   // först så långt ute räknas man som i skjutläge
@@ -29,18 +33,21 @@ export function foljHorn(h, m, dt) {
   h.m += ((h.siktar ? 1 : 0) - h.m) * (1 - Math.exp(-dt / 0.09));
   // Granaten: handen tar den och väntar, och svingen går när den andra spelaren kastar. Ångrar hen sig går handen tillbaka till geväret.
   const nytt = !!m.kastar && !h.sagt; h.sagt = !!m.kastar;                                     // samma kast sägs flera gånger: det är bara det första som räknas
-  if (nytt) { h.kastar = true; h.kastT = HORNFIGUR.kastFran; }
+  if (nytt) { h.kastar = true; h.kastT = Math.max(h.kastT, HORNFIGUR.kastVantarLigg); }
   else if (!h.kastar) { if (m.granat) { if (h.kastT < 0) h.kastT = 0; } else h.kastT = -1; }
   return h;
 }
 // Vilket klipp som gäller nu: { namn, tid (sekunder in i klippet, null = det går av sig självt), ton (övergångens tid) }.
 // langd(namn) = klippets längd i sekunder. del = vilken uppsättning rörelser (hornDel).
 export function hornklipp(h, dt, langd0, ut = {}, del = '') {
-  const F = HORNFIGUR, langd = namn => langd0(namn + del), svar = (namn, tid, ton) => { ut.namn = namn + del; ut.tid = tid; ut.ton = ton; return ut; };
-  if (h.kastT >= 0) { h.kastT += dt; if (!h.kastar) h.kastT = Math.min(h.kastT, F.kastVantar); if (h.kastT < langd('hornKast')) return svar('hornKast', h.kastT, F.kastTon); h.kastT = -1; h.kastar = false; }
+  const F = HORNFIGUR, byte = del.startsWith('Ligg') ? F.byteLigg : F.byte, langd = namn => langd0(namn + del), svar = (namn, tid, ton) => { ut.namn = namn + del; ut.tid = tid; ut.ton = ton; return ut; };
+  if (h.kastT >= 0) {
+    const v = del.startsWith('Ligg') ? F.kastVantarLigg : F.kastVantar;
+    if (!h.kastar) h.kastT = Math.min(h.kastT + dt, v); else { const kvar = (F.kastFran - h.kastT) / (F.kastFran - v) * F.kastSnabb; h.kastT = kvar <= 0 ? h.kastT + dt : kvar >= dt ? h.kastT + (F.kastFran - v) * dt / F.kastSnabb : F.kastFran + dt - kvar; }
+    if (h.kastT < langd('hornKast')) return svar('hornKast', h.kastT, F.kastTon); h.kastT = -1; h.kastar = false; }
   if (h.skottT >= 0) { h.skottT += dt; if (h.skottT < langd('hornSkott') && h.vu >= F.ute && h.siktar) return svar('hornSkott', h.skottT, F.skottTon); h.skottT = -1; }
-  if (h.vu <= 0.004) return svar('hornSta', null, F.byte);
-  const namn = h.siktar ? 'hornSikta' : 'hornTitta'; return svar(namn, h.vu * langd(namn), F.byte);
+  if (h.vu <= 0.004) return svar('hornSta', null, byte);
+  const namn = h.siktar ? 'hornSikta' : 'hornTitta'; return svar(namn, h.vu * langd(namn), byte);
 }
 // Rörelserna heter hornSta, hornTitta … stående vid ett hörn till höger. Annars läggs Kna eller Ligg och V (vänster) till, till exempel
 // hornTittaKnaV. Vad de heter i filen står i js/klippkarta.js.

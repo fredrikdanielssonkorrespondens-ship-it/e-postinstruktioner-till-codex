@@ -117,6 +117,7 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
     const hn = P.horn || null, hgir = hn ? hn.gir : 0;
     let ky = P.y + P.oga + gy - dod * (P.oga - 0.22) - (hn ? hn.ner * (1 - dod) : 0);
     const kx = P.x + cy * gx + (hn ? hn.tx * hn.fram - hn.nx * hn.sid : 0), kz = P.z + sy * gx + (hn ? hn.tz * hn.fram - hn.nz * hn.sid : 0);
+    if (hn && hn.ligg > 0) ky += Math.max(-0.4, Math.min(0.4, hojd(kx, kz) - hojd(P.x, P.z))) * hn.ligg * (1 - dod);      // den som ligger följer marken under huvudet, precis som figuren (js/soldat.js: planUnder)
     // aldrig under marken: titta också en bit framför ögat (viktigt i sluttningar och liggande)
     ky = Math.max(ky, hojd(kx, kz) + 0.16 + (djup > 0 ? djup : 0), hojd(kx + sy * 0.3, kz - cy * 0.3) + 0.13, hojd(kx + sy * 0.6, kz - cy * 0.6) + 0.07);
     kamera.position.set(kx, ky, kz); kamera.rotation.set(b.pitch + rk.p + sky - dod * 0.5, -(b.yaw + hgir + rk.y + skx), roll + (hn ? hn.rull : 0) + dod * 0.9, 'YXZ');

@@ -26,6 +26,7 @@ export const HORN = {
   vridMest: 150, vridMinst: -20,     // så mycket vrids blicken som mest och minst vid full lutning (grader)
   motroll: 50,             // så många procent av telefonens vridning som bilden står emot (reserv för inställningen hornMotroll)
   vapenPose: [-0.03, 0.05, 0.05, 1.1, 0.2, 0.2],      // vapnet hålls upprätt tätt intill kroppen: så här mycket flyttas och vrids det från den vanliga hållningen [x, y, z, pipan upp, vridning vänster, rollning]
+  vapenPoseLigg: [0.04, -0.2, 0.03, -0.35, -0.25, 0.35],      // liggande läggs det i stället ner på marken, som figurens gevär
   vapenNer: [0.5, 0.9],    // med siktet inne sänks vapnet i skjutläge mellan de här lutningarna (0 = hörnläget, 1 = fullt ute)
   sankVid: 0.15,           // trycker man på eld utan att luta sig (under så här stor del av vägen ut) sänks vapnet och skottet går rakt fram
   kastBlick: 34, kastBlickMest: 60,      // medan man kastar granaten runt hörnet vrids blicken hit (grader från väggens riktning mot hörnet), och högst så långt från dit man tittade
@@ -194,7 +195,7 @@ export function skapaHornlage({ P, K, R, blick, siktar = () => false, inne = nul
     { const m = HORN.kastBlickMest * D2R; if (h.kv < 0.03) h.kgir = Math.max(-m, Math.min(m, vink(h.riktning + h.sida * HORN.kastBlick * D2R - blick.B.yaw))); h.kv += ((h.aktiv && kastar() > 1 ? 1 : 0) - h.kv) * (1 - Math.exp(-dt / 0.11)); }
     h.gir = (h.sida * h.vrid * girdel(h.u) + h.kgir * h.kv) * k;
     h.rull = -(r - h.ref) * D2R * (I.hornMotroll ?? HORN.motroll) / 100 * k;                      // bilden står emot när telefonen vrids
-    h.vapenUpp = st === 'ligg' ? 0 : k * (1 - Math.max(h.n, h.m * del(h.u, HORN.vapenNer[0], HORN.vapenNer[1])));
+    h.vapenUpp = k * (1 - Math.max(h.n, h.m * del(h.u, HORN.vapenNer[0], HORN.vapenNer[1]))); h.ligg = 1 - Math.min(1, h.del / HORN.stalldel.kna);      // ligg: hur mycket av vapenPoseLigg som gäller i stället för vapenPose
   }
   // Eld utan att luta sig: vapnet sänks en stund. Ger false när man lutar sig ut (då gäller siktet och lutningen).
   function sank() { const h = P.horn; if (!h || !h.aktiv || h.u >= HORN.sankVid) return false; h.nere = HORN.sankTid; return true; }

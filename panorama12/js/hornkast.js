@@ -15,7 +15,7 @@ export const HORNKAST = {
   langst: 25,              // det längsta kastet, med full baksving och full fart (m)
   utanGyro: 4,             // utan gyro kastas granaten så här långt när man släpper knappen (m)
   ut: [0.6, 0.12],         // så långt från husväggen hamnar den: 0,6 m och 12 cm till för varje meter in
-  slapp: { sta: [0.3, 1.38, 0.555], kna: [0.3, 0.86, 0.555], ligg: [0.3, 0.14, 0.66] }      // där handen släpper, räknat från platsen vid hörnet: mot husväggens sida, uppåt, framåt (m). Som figurens egen rörelse, men 13 cm högre så att spelaren ser sin hand
+  slapp: { sta: [0.3, 1.38, 0.555], kna: [0.3, 0.86, 0.555], ligg: [0.3, 0.15, 0.53] }      // där handen släpper, räknat från platsen vid hörnet: mot husväggens sida, uppåt, framåt (m). Som figurens egen rörelse, men 13 cm högre så att spelaren ser sin hand
 };
 const FONSTER = 0.045;     // farten räknas i bitar om minst 45 ms, så att en hackig sensor inte ger en för hög fart
 const langs = (l, v) => { if (v <= l[0][0]) return l[0][1]; for (let i = 1; i < l.length; i++) if (v <= l[i][0]) { const [a, b] = l[i - 1], [c, d] = l[i]; return b + (d - b) * (v - a) / (c - a); } return l[l.length - 1][1]; };

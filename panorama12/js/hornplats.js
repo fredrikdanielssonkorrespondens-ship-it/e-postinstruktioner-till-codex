@@ -3,7 +3,7 @@
 //
 // Ren matematik: inget Three.js och ingen webbläsare, så allt här provas i Node (tester/hornplats.test.mjs och tester/hornsoldat.test.mjs).
 // Figuren ritas av js/soldat.js med hörnets egna klipp (js/hornfigur.js). Varje soldat tar bara de hörn som hans figur
-// har klipp för (s.hornklipp). Finns klippen också på knä tar han ibland hörnet på knä, så att fienden inte vet på vilken höjd huvudet kommer.
+// har klipp för (s.hornklipp). Finns klippen också på knä och liggande tar han ibland hörnet så, och fienden vet inte på vilken höjd huvudet kommer.
 import { HORN, hittaHorn, ogonvag } from './horn.js';
 import { OGA } from './spelare.js';
 
@@ -12,11 +12,15 @@ export const HORNPLATS = {
   poang: 9,                    // hur gärna en soldat väljer ett hörn framför en mur eller ett dike (jämför GOMVAL.poang)
   ut: 0.7, hem: 0.35,          // tid att luta sig helt ut och att dra sig in (s)
   skjuter: 0.97,               // först så långt ute skjuter han
+  kvar: 0.25,                  // så länge är han kvar ute efter ett skott, så att rekylen syns innan han drar sig in (s)
   dra: 0.8,                    // så fort ställer han sig rätt mot väggen (m/s)
   vid: 0.5,                    // så nära platsen räknas han som framme (m)
   huvudUte: 0.35,              // från så stor del av vägen ut syns huvudet
-  mynning: { sta: [1.0, 0.1], kna: [1.0, 0.03] },        // pipans mynning räknad från ögat när han siktar: så långt fram och så långt ner (m). Uppmätt på figuren
-  kna: 0.45,                   // så ofta väljer han knä när det går att skjuta därifrån så lågt (annars står han)
+  mynning: { sta: [1.0, 0.1], kna: [1.0, 0.03], ligg: [0.87, 0.03] },        // pipans mynning räknad från ögat när han siktar: så långt fram och så långt ner (m). Uppmätt på figuren
+  kna: 0.45, ligg: 0.2,        // så ofta väljer han knä, och så ofta ligger han, när det går att skjuta därifrån så lågt (annars står han)
+  liggKropp: [[0.45, 0.4], [0.3, 1.2], [0.3, 1.65], [-0.7, 0.3], [-1.6, 0.4]], liggRadie: 0.2, liggJamn: 0.16,      // här ligger kroppen, dold och när han siktar: [framåt längs väggen, ut från väggen] (m). Där får inget stå, och marken får inte luta mer än så
+  liggByt: 0.7,                // så lång tid tar det att lägga eller resa sig. Först sedan lutar han sig ut (s)
+  lugn: 0.3,                   // så länge har han stått stilla bakom väggen innan han byter höjd (s). Annars lägger han sig mitt i språnget dit, eller reser sig innan han är inne
   sistaBiten: 1.9,             // gångnätet går inte ända in till väggen: så långt får det vara från det till hörnet (m)
   provPerSteg: 1,              // så många husväggar känns av per bildruta och grupp
   forbered: 45                 // så långt runt ledaren letas hörnen upp i förväg (m)
@@ -59,28 +63,34 @@ export function hornoga(p, u, y, ut = {}, st = 'sta') { ogonvag(u, 1, E); const 
 // Pipans mynning när han är helt ute och siktar mot h.
 export function hornmynning(p, h, y, ut = {}, st = 'sta', val = HORNPLATS) { hornoga(p, 1, y, ut, st); const dx = h.x - ut.x, dz = h.z - ut.z, L = hyp(dx, dz) || 1, m = val.mynning[st]; ut.x += dx / L * m[0]; ut.z += dz / L * m[0]; ut.y -= m[1]; return ut; }
 
+// Får hela kroppen plats när han ligger vid hörnet? Banan ändras inte, så svaret sparas.
+function liggplats(p, K, hojd, val = HORNPLATS) {
+  if (p.liggK === K) return p.ligg; const s = Math.sin(p.riktning), c = Math.cos(p.riktning), y = hojd(p.x, p.z); p.liggK = K;
+  return p.ligg = val.liggKropp.every(([f, u]) => { const x = p.x + s * f - c * p.sida * u, z = p.z - c * f - s * p.sida * u; return Math.abs(hojd(x, z) - y) <= val.liggJamn && !K.blockerad(x, z, val.liggRadie, y + 0.15, y + 0.6, 'ga'); });
+}
 const O = {}, M = {};
 // Går det att skjuta mot hotet h härifrån, och är han dold när han står inne bakom hörnet? h = skyttens öga.
 export function provaHorn(p, h, { K, hojd }, st = 'sta') {
-  if (!hornhall(p, h)) return null; const y = hojd(p.x, p.z);
+  if (!hornhall(p, h) || (st === 'ligg' && !liggplats(p, K, hojd))) return null; const y = hojd(p.x, p.z);
   for (const d of [0.5, 1.0, 1.55]) if (K.fritt(h.x, h.y, h.z, p.x, y + d, p.z, 'kula')) return null;
   hornoga(p, 1, y, O, st); if (!K.fritt(O.x, O.y, O.z, h.x, h.y - 0.3, h.z, 'sikt')) return null;
   hornmynning(p, h, y, M, st); const hm = hojd(h.x, h.z), yh = hm + (h.y - hm) * 0.62;
   if (!K.fritt(O.x, O.y, O.z, M.x, M.y, M.z, 'kula') || !K.fritt(M.x, M.y, M.z, h.x, yh, h.z, 'kula')) return null;
   return { x: p.x, z: p.z, y, lag: st, eld: { x: p.x, z: p.z, st, horn: p } };
 }
-// Stående eller på knä nästa gång han lutar sig ut? kan = hans figur har klippen på knä för det här hörnet. h = skyttens öga, eller null.
-export const hornhojd = (p, h, varld, kan, slump = Math.random, val = HORNPLATS) => kan && h && slump() < val.kna && provaHorn(p, h, varld, 'kna') ? 'kna' : 'sta';
+// Stående, på knä eller liggande nästa gång han lutar sig ut? kan = { kna, ligg }: ställningarna hans figur har klippen för vid det här hörnet. h = skyttens öga, eller null.
+export function hornhojd(p, h, varld, kan, slump = Math.random, val = HORNPLATS) { if (!h || !kan) return 'sta'; const r = slump(); return kan.kna && r < val.kna && provaHorn(p, h, varld, 'kna') ? 'kna' : kan.ligg && r < val.kna + val.ligg && provaHorn(p, h, varld, 'ligg') ? 'ligg' : 'sta'; }
 
 // Kroppen vid hörnet, en gång per bildruta och soldat. js/grupp.js säger var (s.horn) och om han ska vara ute (s.hornUt).
 // Ger figurens läge i s.hm (samma fält som motspelarens, se js/hornfigur.js) och huvudets plats i s.huvud (js/lag.js). Sann när han står vid hörnet.
 export function stegaHornplats(s, dt, val = HORNPLATS) {
   const p = s.horn; if (!p) { if (s.hornU !== undefined) { s.hornU = undefined; s.hm = null; s.huvud = null; } return false; }
-  if (s.hornU === undefined) s.hornU = 0;
+  if (s.hornU === undefined) { s.hornU = 0; s.hornSt = s.stallning; s.hornVanta = 0; s.hornInne = 0; }
+  if (s.hornSt !== s.stallning) { if (s.hornSt === 'ligg' || s.stallning === 'ligg') s.hornVanta = val.liggByt; s.hornSt = s.stallning; } else if (s.hornVanta > 0) s.hornVanta -= dt;       // hela kroppen flyttas när han lägger sig: klart först, ut sedan
   if (!s.styrd) { const dx = p.x - s.x, dz = p.z - s.z, L = hyp(dx, dz); if (L > 0.004) { const k = Math.min(L, val.dra * dt) / L; s.x += dx * k; s.z += dz * k; } }
-  s.hornU = s.hornUt ? Math.min(1, s.hornU + dt / val.ut) : Math.max(0, s.hornU - dt / val.hem); const u = mjukt(s.hornU), m = s.hmEget || (s.hmEget = { nere: false, granat: false, kastar: false });
+  s.hornU = s.hornUt && !(s.hornVanta > 0) ? Math.min(1, s.hornU + dt / val.ut) : Math.max(0, s.hornU - dt / val.hem); s.hornInne = s.hornU > 0 ? 0 : s.hornInne + dt; const u = mjukt(s.hornU), m = s.hmEget || (s.hmEget = { nere: false, granat: false, kastar: false });
   m.sida = p.sida; m.riktning = p.riktning; m.u = u; m.siktar = !!s.hornUt || u > 0.004; s.hm = m;         // siktar: samma rörelse in som ut
-  s.huvud = u > val.huvudUte ? hornoga(p, u, s.y, s.huvudEget || (s.huvudEget = {}), s.stallning === 'kna' ? 'kna' : 'sta') : null; return true;
+  s.huvud = u > val.huvudUte ? hornoga(p, u, s.y, s.huvudEget || (s.huvudEget = {}), HORN.stalldel[s.stallning] !== undefined ? s.stallning : 'sta') : null; return true;
 }
 // Får han skjuta nu?
 export const hornSkjuter = (s, val = HORNPLATS) => !s.horn || (s.hornU || 0) >= val.skjuter;

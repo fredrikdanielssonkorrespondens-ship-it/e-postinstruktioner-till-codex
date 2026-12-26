@@ -1,0 +1,103 @@
+{
+ "forklaring": "Hörnläget liggande i första person: kryper fram, skjuter rakt fram, tittar ut, siktar och skjuter längs väggen, reser sig på knä och lägger sig igen, och kryper vidare.",
+ "fraga": "&nat=1&ensam=nej&vag=lokal&grupp=0&bana=prick",
+ "w": 393,
+ "h": 852,
+ "touch": true,
+ "steg": [
+  {
+   "ur": [
+    "horn_gard.json",
+    0
+   ]
+  },
+  {
+   "namn": "hörnet som provas",
+   "gor": "\n// Ett hörn med fri plats för kroppen och fri sikt runt hörnet, åt det håll som provas. Väljs på banan, så scenen går på alla banor\nconst K = G.varld.K; window.valjHorn = (sida) => { let bast = null, bp = -1; const nabara = G.hornen().allt(); for (const h of allaHorn().lista) { if (h.sida !== sida || !nabara.some(q => q.sida === sida && Math.hypot(q.hx - h.hx, q.hz - h.hz) < 0.5)) continue; const nx = -h.rz * -sida, nz = h.rx * -sida, y = G.markhojd(h.x, h.z), p = (f, u) => [h.hx + h.rx * f + nx * u, h.hz + h.rz * f + nz * u]; let fri = 0; for (const [f, u] of [[-0.4, 0.45], [-1.2, 0.5], [-2, 0.5], [0.45, 0.4], [0.3, 1.2], [0.3, 1.8]]) { const [x, z] = p(f, u); if (!K.blockerad(x, z, 0.25, y + 0.15, y + 0.6, 'ga') && Math.abs(G.markhojd(x, z) - y) < 0.12) fri++; } const [ax, az] = p(0.35, 0.1), [bx, bz] = p(0.35, -14); if (K.fritt(ax, y + 0.35, az, bx, G.markhojd(bx, bz) + 0.8, bz, 'kula')) fri += 2; if (fri > bp) { bp = fri; bast = h; } } window.HN = bast; window.YAW = Math.atan2(HN.rx, -HN.rz); return { bana: G.BANA, sida, fri: bp, namn: HN.namn }; };\nwindow.rapport = () => { const P = G.spelare.P, h = P.horn, k = G.kamera.position, T = G.vapen.T; return { horn: h ? { aktiv: h.aktiv, sida: h.sida, u: +h.u.toFixed(3), k: +h.k.toFixed(2), gir: +(h.gir * 57.2958).toFixed(1), vapenUpp: +h.vapenUpp.toFixed(2), vinkel: +h.vinkel.toFixed(1) } : null, plats: [+(P.x - HN.x).toFixed(3), +(P.z - HN.z).toFixed(3)], vaxel: G.R.S.vaxel, skylt: !document.getElementById('horn').hidden, ogaForbiHornet: +(((k.x - HN.hx) * HN.rx + (k.z - HN.hz) * HN.rz)).toFixed(3), ogaHojd: +(k.y - P.y).toFixed(3), ads: +T.ads.toFixed(2), kanSkjuta: T.kanSkjuta, varfor: T.varfor, besked: (document.getElementById('besked').textContent || '').slice(0, 70) }; }; window.haller = (rull, n, upp = 0, sida = 0) => { for (let i = 0; i < n; i++) { G.gyroprov(sida, upp, rull); G.stega(1, 1 / 60); } }; return valjHorn(1);"
+  },
+  {
+   "namn": "prov",
+   "gor": "window.FELL = []; window.kolla = (ok, vad) => { if (!ok) FELL.push(vad); }; return 1;"
+  },
+  {
+   "namn": "kryper fram och stannar",
+   "gor": "G.R.sattStallning('ligg'); G.stall(HN.x0, HN.z0, YAW, 0); G.R.sattStallning('ligg'); G.stega(60, 1/60); G.R.framat(); let n = 0; while (n < 2400 && !(G.spelare.P.horn && G.spelare.P.horn.aktiv)) { G.stega(1, 1/60); n++; } G.stega(60, 1/60); return { sekunder: +(n/60).toFixed(1), st: G.R.S.stallning, ligg: G.spelare.P.horn && G.spelare.P.horn.ligg, ...(r => { kolla(r.horn && r.horn.aktiv && G.R.S.stallning === 'ligg', 'stannar inte'); kolla(r.horn && r.horn.vapenUpp > 0.98, 'vapnet ligger inte ner'); return r; })(rapport()) };",
+   "bild": "l1_hornlage"
+  },
+  {
+   "namn": "eld utan att luta sig",
+   "gor": "const T = G.vapen.T, fore = T.skott; G.handling('eld'); const direkt = fore - T.skott; G.stega(40, 1/60); kolla(fore - T.skott === 1, 'skottet rakt fram gick inte'); return { skottDirekt: direkt, skottEfter: fore - T.skott, ...rapport() };",
+   "bild": "l2_eld_fram"
+  },
+  {
+   "namn": "vapnet ner igen",
+   "gor": "G.stega(200, 1/60); return rapport();"
+  },
+  {
+   "namn": "gyro",
+   "gor": "G.blick.B.harFragat = true; haller(0, 20); return rapport();"
+  },
+  {
+   "namn": "halvvägs",
+   "gor": "haller(17.5, 90); return rapport();",
+   "bild": "l3_halvvags"
+  },
+  {
+   "namn": "tittar",
+   "gor": "haller(30, 90); { const r = rapport(); kolla(r.horn.u > 0.98 && r.horn.vapenUpp > 0.98 && r.ogaForbiHornet > 0.1, 'tittar inte ut'); return r; }",
+   "bild": "l4_tittar"
+  },
+  {
+   "namn": "eld utan sikte",
+   "gor": "const T = G.vapen.T, fore = T.skott; G.handling('eld'); haller(30, 3); kolla(fore === T.skott, 'skott utan sikte'); return { skott: fore - T.skott, besked: (document.getElementById('besked').textContent || '').slice(0, 60) };"
+  },
+  {
+   "namn": "siktet in vid 30 grader",
+   "gor": "G.vapen.siktaPa(true); haller(30, 90); return rapport();",
+   "bild": "l5_sikte_30"
+  },
+  {
+   "namn": "skjutläge",
+   "gor": "haller(40, 120); { const r = rapport(); kolla(r.kanSkjuta && r.horn.vapenUpp < 0.02, 'kan inte skjuta'); return r; }",
+   "bild": "l6_sikte_40"
+  },
+  {
+   "namn": "skott",
+   "gor": "const T = G.vapen.T, fore = T.skott; G.handling('eld'); haller(40, 20); kolla(fore - T.skott === 1, 'skottet runt hörnet gick inte'); return { skott: fore - T.skott, ...rapport() };"
+  },
+  {
+   "namn": "tillbaka",
+   "gor": "G.vapen.siktaPa(false); haller(0, 90); return rapport();",
+   "bild": "l7_tillbaka"
+  },
+  {
+   "namn": "upp på knä",
+   "gor": "G.R.sattStallning('kna'); haller(0, 6); return rapport();",
+   "bild": "l8_kna_mitt"
+  },
+  {
+   "namn": "på knä",
+   "gor": "haller(0, 60); return rapport();",
+   "bild": "l9_kna"
+  },
+  {
+   "namn": "ner igen",
+   "gor": "G.R.sattStallning('ligg'); haller(0, 60); return rapport();"
+  },
+  {
+   "namn": "kryper vidare",
+   "gor": "G.R.framat(); haller(0, 90); return { horn: G.spelare.P.horn ? 'kvar' : null, vaxel: G.R.S.vaxel, fel: FELL.length ? 'FEL: ' + FELL.join(', ') : G.spelare.P.horn ? 'FEL: kvar i hörnläget' : 'inga' };",
+   "bild": "l10_vidare"
+  },
+  {
+   "namn": "åt vänster",
+   "gor": "\nconst v = valjHorn(-1), T = G.vapen.T, ut = {}; FELL.length = 0; G.vapen.siktaPa(false); haller(0, 10); G.stall(HN.x0, HN.z0, YAW, 0); G.R.sattStallning('ligg'); G.stega(60, 1/60); G.R.framat(); let n = 0; while (n < 2400 && !(G.spelare.P.horn && G.spelare.P.horn.aktiv)) { G.stega(1, 1/60); n++; } G.stega(60, 1/60); let r = rapport(); kolla(r.horn && r.horn.sida === -1 && r.horn.vapenUpp > 0.98, 'vänster: stannar inte med vapnet nere');\nhaller(-30, 90); r = rapport(); ut.tittar = r.ogaForbiHornet; kolla(r.horn && r.horn.u > 0.98 && r.horn.vapenUpp > 0.98, 'vänster: tittar inte ut'); return { ...v, ...ut };",
+   "bild": "l11_vanster_tittar"
+  },
+  {
+   "namn": "vänster, siktar och skjuter",
+   "gor": "const T = G.vapen.T; G.vapen.siktaPa(true); haller(-40, 150); const r = rapport(); kolla(r.kanSkjuta && r.horn.vapenUpp < 0.02, 'vänster: kan inte skjuta'); const fore = T.skott; G.handling('eld'); haller(-40, 20); kolla(fore - T.skott === 1, 'vänster: skottet gick inte'); return { fel: FELL.length ? 'FEL: ' + FELL.join(', ') : 'inga', ...r };",
+   "bild": "l12_vanster_sikte"
+  }
+ ]
+}

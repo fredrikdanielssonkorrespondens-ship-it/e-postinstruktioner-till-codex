@@ -6,7 +6,7 @@ import { hojd as mark, normal as marknormal, vattendjup, vadfart, LIGGDJUP } fro
 import { FIENDER } from './karta.js';
 import { KLIPP, HORNVARIANTER, KLIPPFART, FRYS, BEN, GEVAR98, KIND, TRAFFYTOR, EN_GANG, DYK, FALLPLATS, FALLJUD, FALLSTART, FONSTERKLIPP } from './klippkarta.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { stegaVag, stodhojd } from './gangnat.js';
+import { stegaVag, stodhojd, kvarAvVagen, vidVagg, VAGGSTEG } from './gangnat.js';
 import { nyInriktning, stegaInriktning, egetSkott, lardeAvSkott, riktfel, varningssida, grundfel } from './inriktning.js';
 import { skapaBlobbskuggor } from './bana/ljus.js';
 import { SOLDATNIVA, valjNiva, greppglid, GLID, FLACK } from './soldatniva.js';
@@ -24,8 +24,9 @@ const SYNVIDD = { sta: 150, kna: 110, ligg: 62 };          // hur långt bort sp
 const HOFT = { x: -0.07, y: -0.2, z: 0.03 };               // kolvens plats i höftställningen, räknat från höger axel (figurens vänster, upp, framåt, m)
 const BLAD = { sta: 0.55, kna: 0.42, ligg: 0.1 };          // hur mycket kroppen vrids åt höger i skjutställning (rad)
 // Ensamspelet (js/ensam.js) ger soldaten en väg att följa: så fort går han, och med vilket klipp och i vilken ställning.
-const GANG = { spring: { fart: 4.3, bas: 'spring', st: 'sta' }, ga: { fart: 1.3, bas: 'ga', st: 'sta' }, huka: { fart: 1.0, bas: 'knaGa', st: 'kna' }, kryp: { fart: KLIPPFART.kryp, bas: 'kryp', st: 'ligg' } };
+const GANG = { spring: { fart: 4.3, bas: 'spring', st: 'sta' }, ga: { fart: 1.3, bas: 'ga', st: 'sta' }, huka: { fart: 1.0, bas: 'knaGa', st: 'kna' }, kryp: { fart: KLIPPFART.kryp, bas: 'kryp', st: 'ligg' }, framVagg: { fart: VAGGSTEG.fart, bas: 'ga', st: 'sta' } };
 const TECKEN = { fram: 'teckenFram', dar: 'teckenDar', halt: 'teckenHalt' }, RYCK = { sta: 'traffad', kna: 'traffadKna', ligg: 'traffadLigg' }, vinkel = v => Math.atan2(Math.sin(v), Math.cos(v));
+const RESA = 0.35;                                        // den som ligger och ska springa eller gå kommer först upp på knä (s)
 const FOTHOJD = 0.026;                                     // fotledens höjd över marken när soldaten står (m)
 // Bakom en mur ligger motspelarens öga lägre eller högre än vanligt (js/stod.js). VANLIG = spelets vanliga ögonhöjd (OGA i js/spelare.js),
 // FIGUR = figurens ögonhöjd när han siktar i samma ställning (m). Höften flyttas så att figurens öga hamnar där spelarens är.
@@ -33,6 +34,12 @@ const MUR = { vanlig: { sta: 1.66, kna: 1.06 }, figur: { sta: 1.56, kna: 1.03 },
 // Finjusteringen: det som ögat hamnar fel rättas bit för bit, så att figurens öga till slut är där spelarens är (m, s). liggBak = så långt
 // bakom hörnet han ligger innan han lutar sig ut, så att pipan inte sticker fram.
 const FINJUST = { mest: 0.2, tid: 0.12, liggBak: 0.62 };
+// Liggande är figurens öga så här långt framför sin punkt och åt höger om den (m, uppmätt). Spelarens egen kamera är i punkten. Därför flyttas
+// en motspelare som ligger lika långt bakåt: annars stack huvudet ut genom väggen, häcken eller busken som hen låg bakom.
+const LIGGFRAM = { fram: 0.655, hoger: 0.095, tid: 0.3, sank: 0.2 };      // sank: så mycket sänks överkroppen (radianer). Klippets öga är 11 cm för högt
+// När någon lägger sig eller reser sig går knäna genom marken mitt i övergången, som mest 23 cm. Då lyfts kroppen så mycket som fattas (hallKnanOvanMark).
+// Så länge efter ett byte av ställning gäller det (s), så lågt får knäleden vara (m över marken, på knä är den på 0), och så fort lyfts och sänks kroppen (m/s).
+const KNALYFT = { tid: 0.9, lagst: -0.01, upp: 3, ner: 0.7 };
 const GRANATHAND = { fran: 0.28, till: 0.63, ut: 0.035 };                              // granaten syns i handen mellan de här tiderna i klippet hornKast (s), och så långt ut från handflatan sitter den (m)
 const mjukt = v => v * v * (3 - 2 * v);
 // gltf = de tyska soldaterna.  amerikaner = filen med usa_a_lod0 och uppåt.  soldatvapen = modeller/soldatvapen.glb (js/soldatvapen.js).
@@ -156,7 +163,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     const s = { sk0: sk, prop: modell.getObjectByName(FONSTERKLIPP.led), fk: null, fkV: 0, fkW: null, hm: null, hn: null, hnW: null, hnK: 0, hnF: 0, hnKlipp: false, tvist: 0, ogaIn: 0, ogaD: 0, ogaT: 0, just: new V(), dold: false, i, F, vap, vapNiva: 0, ilag: false, def, omrade, passiv, rot, modell, B, mixer, akt, gevar: g, linjer, variant, sk, nivaer, niva: [-1, -1], visad: 0, glid: 0, gp: new V(), gq: new Q(), sd: new V(0, 0, 1), sedd: new V(), fp0: new V(), fp1: new V(), fq0: new Q(), fq1: new Q(),
       arm: { h: BEN.arm.h.map(nm => B[nm]), v: BEN.arm.v.map(nm => B[nm]) },
       // leder som spelet ställer om för hand efter klippet (hals, huvud, armar), och klippets eget värde för var och en
-      egnaBen: [B[BEN.hals], B[BEN.huvud], ...BEN.arm.h.map(nm => B[nm]), ...BEN.arm.v.map(nm => B[nm]), B[BEN.hoft.h], B[BEN.hoft.v], B[BEN.fot.h], B[BEN.fot.v], B.spine_01, B.spine_02, B[BEN.kna.h], B[BEN.kna.v]], fotter: [B[BEN.fot.h], B[BEN.fot.v], B[BEN.backen]], fotP: [new V(), new V(), new V()], klippQ: [], klippKand: false,
+      egnaBen: [B[BEN.hals], B[BEN.huvud], ...BEN.arm.h.map(nm => B[nm]), ...BEN.arm.v.map(nm => B[nm]), B[BEN.hoft.h], B[BEN.hoft.v], B[BEN.fot.h], B[BEN.fot.v], B.spine_01, B.spine_02, B[BEN.kna.h], B[BEN.kna.v]], fotter: [B[BEN.fot.h], B[BEN.fot.v], B[BEN.backen]], fotP: [new V(), new V(), new V()], klippQ: [], klippKand: false, toner: [], tonT: 1, tonTid: 1,
       tp: { huvud: new V(), hals: new V(), backen: new V(), hoftH: new V(), hoftV: new V(), knaH: new V(), knaV: new V(), fotH: new V(), fotV: new V(), hk: new V() } };
     aterstall(s); return s;
   }
@@ -167,9 +174,21 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     s.mixer.stopAllAction(); s.klippKand = false; s.mixer.timeScale = 1; bytBas(s, s.stallning, 0); s.rot.visible = s.gevar.visible = true; s.sedd.set(s.x + Math.sin(s.riktning) * 40, s.y, s.z - Math.cos(s.riktning) * 40);
   }
   function bytBas(s, namn, tid = 0.3) {
-    if (s.bas === namn || !s.F.klipp[namn]) return; const ny = s.akt[namn]; ny.reset().setEffectiveTimeScale(1).setEffectiveWeight(1);
-    if (FRYS[namn] !== undefined) { ny.time = ny.getClip().duration * FRYS[namn]; ny.setEffectiveTimeScale(0); } else if (namn === 'sta') ny.time = (s.i * 0.37 % 1) * ny.getClip().duration;
-    ny.play(); if (s.bas && s.akt[s.bas]) { if (tid > 0) ny.crossFadeFrom(s.akt[s.bas], tid, false); else s.akt[s.bas].stop(); } s.bas = namn;
+    if (s.bas === namn || !s.F.klipp[namn]) return; const ny = s.akt[namn], syns = !EN_GANG.has(namn) && s.toner.some(q => q.a === ny && q.v > 0.02); if (!syns) ny.reset(); ny.setEffectiveTimeScale(1);
+    if (FRYS[namn] !== undefined) { ny.time = ny.getClip().duration * FRYS[namn]; ny.setEffectiveTimeScale(0); } else if (namn === 'sta' && !syns) ny.time = (s.i * 0.37 % 1) * ny.getClip().duration;
+    ny.play(); tona(s, ny, s.bas && s.akt[s.bas] ? tid : 0, syns); s.bas = namn;
+  }
+  // Tonar över till en rörelse. Varje rörelse tonas från den vikt den har just då, och summan är alltid ett. Three.js egen övertoning börjar alltid om från
+  // noll och ett: när ett byte avbröt ett annat hoppade kroppen (huvudet 41 cm på en bild vid ett hushörn). s.toner = rörelserna som syns, den nya sist.
+  // syns = den nya rörelsen är redan på väg ut och fortsätter där den är. Annars börjar den om, och de andra delar på hela vikten.
+  function tona(s, ny, tid, syns = false) {
+    const T = s.toner, i = T.findIndex(q => q.a === ny), v = i >= 0 && syns ? T[i].v : 0; if (i >= 0) T.splice(i, 1); let sum = v; for (const q of T) sum += q.v;
+    if (tid <= 0 || sum < 1e-4) { for (const q of T) q.a.stop(); T.length = 0; T.push({ a: ny, v: 1, v0: 1 }); s.tonT = s.tonTid = 1; ny.setEffectiveWeight(1); return; }
+    for (const q of T) q.v0 = q.v /= sum; T.push({ a: ny, v: v / sum, v0: v / sum }); s.tonT = 0; s.tonTid = tid; for (const q of T) q.a.setEffectiveWeight(q.v);
+  }
+  function stegaToner(s, dt) {
+    const T = s.toner, n = T.length - 1; if (n < 1) return; s.tonT += dt; const p = Math.min(1, s.tonT / s.tonTid);
+    for (let j = 0; j <= n; j++) { const q = T[j]; q.v = j === n ? q.v0 + (1 - q.v0) * p : q.v0 * (1 - p); if (p < 1 || j === n) q.a.setEffectiveWeight(q.v); else q.a.stop(); } if (p >= 1) T.splice(0, n);
   }
 
   // ---------- hjälp: stråle mot sträcka, vrida ben ----------
@@ -399,14 +418,15 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   // Kroppen följer med i fallet: glider vidare i farten, eller backar mot muren.
   function stegaFall(s) { const m = s.fallM, u = Math.min(1, s.dodT / m.T), k = m.mjuk ? u * u * (3 - 2 * u) : 1 - (1 - u) * (1 - u); s.x = m.x0 + m.dx * k; s.z = m.z0 + m.dz * k; s.riktning = m.r0 + m.dr * k; if (s.golv == null) s.y = hojd(s.x, s.z); if (u >= 1) s.fallM = null; }
   function fall(s, fran = null) {
-    if (s.hn) { s.riktning = s.hn.riktning; s.kroppsvinkel = 0; s.hn = s.hm = null; }             // vid ett hushörn står kroppen längs väggen, också när blicken går runt hörnet
+    const liggHorn = !!s.hn && s.hnKlipp && s.stallning === 'ligg'; if (liggHorn) s.liggB = 0; if (s.hn) { s.riktning = s.hn.riktning; s.kroppsvinkel = 0; s.hn = s.hm = null; }             // vid ett hushörn står kroppen längs väggen, också när blicken går runt hörnet
     const sprang = s.rorSig && s.fart > 2.5 && !s.backar; s.dyk = -1; s.tecken = null; s.friV = 0; s.fallM = null;
     s.lever = false; s.fk = null; s.dold = false; s.lage = 'dod'; s.larm = false; s.dodT = 0; s.rorSig = false; s.serNu = false;
     // geväret faller ur händerna och blir liggande på marken
     s.fp0.copy(s.gp); s.fq0.copy(s.gq); const sid = s.rot.rotation.y + 1.2 + Math.random() * 0.8; s.fp1.set(s.x - Math.cos(sid) * 0.55, 0, s.z + Math.sin(sid) * 0.55); s.fp1.y = (s.golv ?? hojd(s.fp1.x, s.fp1.z)) + 0.03;
     s.fq1.setFromAxisAngle(UPP, sid).multiply(q1.setFromAxisAngle(ZAX, Math.PI / 2));
+    if (liggHorn) { a.set(0, 0, -1).applyQuaternion(s.gq); b.set(1, 0, 0).applyQuaternion(s.gq); s.fp1.set(s.gp.x, (s.golv ?? hojd(s.gp.x, s.gp.z)) + 0.03, s.gp.z); s.fq1.setFromAxisAngle(UPP, Math.atan2(-a.x, -a.z)).multiply(q1.setFromAxisAngle(ZAX, b.y < 0 ? -Math.PI / 2 : Math.PI / 2)); }      // liggande vid ett hushörn: geväret ligger kvar där det är
     s.duns = null; if (s.stallning === 'ligg') s.dodLangd = 0.7;
-    else { const namn = fallval(s, sprang, fran), ak = s.akt[namn], lj = FALLJUD[namn]; if (ak) { ak.reset().setEffectiveWeight(1); if (s.stallning === 'kna') ak.time = FALLSTART[namn] || ak.getClip().duration * 0.24; ak.play(); if (s.akt[s.bas]) ak.crossFadeFrom(s.akt[s.bas], 0.18, false); s.dodLangd = ak.getClip().duration - ak.time; s.bas = namn; if (lj) s.duns = { vad: lj[0], om: Math.max(0, lj[1] - ak.time) }; } }      // duns: vilket ljud kroppen gör, och om hur länge
+    else { const namn = fallval(s, sprang, fran), ak = s.akt[namn], lj = FALLJUD[namn]; if (ak) { ak.reset(); if (s.stallning === 'kna') ak.time = FALLSTART[namn] || ak.getClip().duration * 0.24; ak.play(); tona(s, ak, s.akt[s.bas] ? 0.18 : 0); s.dodLangd = ak.getClip().duration - ak.time; s.bas = namn; if (lj) s.duns = { vad: lj[0], om: Math.max(0, lj[1] - ak.time) }; } }      // duns: vilket ljud kroppen gör, och om hur länge
     vid('fallen', s);
   }
   // faktor = hur hårt vapnets kula slår (1 = gevär, se skada i js/vapenlista.js)
@@ -421,7 +441,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     let bast = null; const Y = TRAFFYTOR;
     for (const s of lista) {
       if (!s.lever || s.omrade !== P.omrade || s.synlig === false || s.skyddad || (s.ilag && s.sida === 0)) continue;      // skyddad: en motspelare som nyss har börjat om
-      const cx = s.x - o.x, cy = s.y + 0.85 - o.y, cz = s.z - o.z, tm = cx * r.x + cy * r.y + cz * r.z; if (tm < -1.8 || tm > tmax + 1.8 || cx * cx + cy * cy + cz * cz - tm * tm > 3.3) continue;
+      const lg = s.stallning === 'ligg', R1 = lg ? 2.3 : 1.82, cx = s.x - o.x, cy = s.y + (lg ? 0.2 : 0.85) - o.y, cz = s.z - o.z, tm = cx * r.x + cy * r.y + cz * r.z; if (tm < -R1 || tm > tmax + R1 || cx * cx + cy * cy + cz * cz - tm * tm > R1 * R1) continue;      // en liggande kropp sträcker sig två meter bakåt från huvudet
       const tp = s.tp; let t = Infinity, del = '';
       const prova = (s0, s1, radie, namn) => { motStracka(o, r, s0, s1, RS); if (RS.d < radie) { const tt = RS.t - Math.sqrt(radie * radie - RS.d * RS.d) * 0.8; if (tt < t) { t = Math.max(0, tt); del = namn; } } };
       prova(tp.hk, tp.hk, Y.huvud.radie, 'huvud'); prova(tp.hals, tp.backen, Y.kropp.radie, 'kropp');
@@ -458,12 +478,12 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   function styr(s, m) {
     if (!m) { s.synlig = false; return; }
     s.def.ksp = !!m.ksp && !!VM.ksp; bytVapen(s, VM[m.spelarvapen ? figurvapen(m.spelarvapen) : m.vapen] || (s.def.ksp ? VM.ksp : VM.gevar));
-    if (!s.synlig) { s.synlig = true; s.sikt = 0; }
+    if (!s.synlig) { s.synlig = true; s.sikt = 0; s.liggB = m.stallning === 'ligg' ? 1 : 0; }
     if (m.lever || s.lever) s.riktning = m.riktning;                                          // den som har fallit ligger still, också när den andra spelaren vrider sin telefon
     s.omrade = m.omrade; s.x = m.x; s.y = m.y; s.z = m.z; s.stig = m.stig; s.stallning = m.stallning; s.fart = m.fart; s.backar = !!m.backar; s.villSikta = m.siktar; s.skyddad = !!m.skyddad; s.laddar = !!m.laddar; s.kurar = !!m.kurar; s.vidFonster = !!m.fonster;
     s.hm = m.lever && m.hornSida ? Object.assign(s.hm || {}, { sida: m.hornSida, riktning: m.hornR, u: m.hornU, siktar: !!m.siktar, nere: !!m.nere, granat: !!m.granat, kastar: !!m.kastar }) : null; s.ogaIn = m.oga || 0;
     if (!m.lever && s.lever) fall(s);
-    else if (m.lever && !s.lever) { Object.assign(s, { lever: true, klar: false, halsa: 100, ik: 1, dodT: 0, sikt: 0, rekyl: 0, bas: null }); s.mixer.stopAllAction(); s.klippKand = false; bytBas(s, s.stallning, 0); s.gevar.visible = true; }
+    else if (m.lever && !s.lever) { s.liggB = m.stallning === 'ligg' ? 1 : 0; Object.assign(s, { lever: true, klar: false, halsa: 100, ik: 1, dodT: 0, sikt: 0, rekyl: 0, bas: null }); s.mixer.stopAllAction(); s.klippKand = false; bytBas(s, s.stallning, 0); s.gevar.visible = true; }
   }
   // Motspelaren sköt: flamma vid soldatens egen mynning, rekyl och ljud därifrån. riktning = [x, y, z]. forst = första skottet i en skur. Ger mynningens plats.
   function styrdSkott(s, riktning, ljudnamn, forst) {
@@ -498,16 +518,19 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   // Motspelaren står i hörnläget. Finns figurens egna klipp för hörnet och ställningen spelas de. Annars står han som vanligt och flyttaKropp
   // lutar honom så att huvudet hamnar där spelarens öga är. Ger true när ett av hörnets klipp spelas.
   const q3b = new Q(), q4b = new Q(), HF1 = new THREE.Matrix4(), HF2 = new THREE.Matrix4(), HK = {}, gevarslikt = v => !v.ksp && !v.kpist && !/^(colt|p38)$/.test(v.namn);
+  const stallningstid = (s, bada) => !/Ligg/.test(bada) ? HORNFIGUR.stallning : /Kna/.test(bada) || (s.styrd && !s.medspelare) ? HORNFIGUR.stallningLigg : HORNFIGUR.staLigg;       // bada = från och till
   function stegaHorn(s, dt) {
     if (!s.hm) { s.hn = null; s.hnKlipp = false; s.hnDel = null; return false; } if (!s.hn) s.hn = s.hnW = nyttHorn(s.hm); const h = foljHorn(s.hn, s.hm, dt);
-    s.hnKlipp = !h.nere && harHornklipp(h, s.stallning, s.F.klipp) && !!s.prop; if (!s.hnKlipp) { s.hnDel = null; return false; }
-    const del = hornDel(h, s.stallning), k = hornklipp(h, dt, n => s.F.klipp[n].duration, HK, del); bytBas(s, k.namn, s.hnDel !== null && s.hnDel !== undefined && s.hnDel !== del ? Math.max(k.ton, HORNFIGUR.stallning) : k.ton); s.hnDel = del; if (k.tid !== null) { const ak = s.akt[k.namn]; ak.setEffectiveTimeScale(0); ak.time = k.tid; } return true;
+    s.hnKlipp = !h.nere && harHornklipp(h, s.stallning, s.F.klipp) && !!s.prop;
+    const bak = s.stallning === 'ligg' && !h.nere && !s.hnKlipp ? FINJUST.liggBak * (1 - mjukt(Math.min(1, h.vu / 0.6))) : 0; s.hnBak = s.hnF > 0.01 ? (s.hnBak || 0) + (bak - (s.hnBak || 0)) * (1 - Math.exp(-dt / 0.1)) : bak;
+    if (!s.hnKlipp) { s.hnDel = null; s.hnByt = 0; return false; }
+    const del = hornDel(h, s.stallning), k = hornklipp(h, dt, n => s.F.klipp[n].duration, HK, del); s.hnByt = typeof s.hnDel === 'string' && s.hnDel !== del ? stallningstid(s, s.hnDel + del) : Math.max(0, (s.hnByt || 0) - dt); bytBas(s, k.namn, Math.max(k.ton, s.hnByt)); s.hnDel = del; if (k.tid !== null) { const ak = s.akt[k.namn]; ak.setEffectiveTimeScale(0); ak.time = k.tid; } return true;
   }
   // Flyttar överkroppen utan att fötterna flyttas: höften en bit, knäna räknas om, och ryggen lutar resten. k = hur mycket av hörnläget som gäller.
   const FL = {}, DF = {}, KN = {}, BENEN = { h: { L1: 0, L2: 0, kna: new V(), fot: new V(), pol: new V(), dir: new V() }, v: { L1: 0, L2: 0, kna: new V(), fot: new V(), pol: new V(), dir: new V() } };
   // Var ögat ska vara i hörnläget: spelarens ögonväg (js/horn.js). Den som ligger och inte är ute ligger en bit längre bak.
   function malOga(s, ut) {
-    const h = s.hnW, st = s.stallning; huvudflytt(h, st, FL); const bak = st === 'ligg' && !h.nere ? FINJUST.liggBak * (1 - mjukt(Math.min(1, h.vu / 0.6))) : 0;
+    const h = s.hnW, st = s.stallning; huvudflytt(h, st, FL); const bak = s.hnBak || 0;
     return ut.set(s.x + FL.x - Math.sin(h.riktning) * bak, s.y + (st === 'ligg' ? 0.33 : MUR.vanlig[st]) + FL.y, s.z + FL.z + Math.cos(h.riktning) * bak);
   }
   function finjustera(s, hf, dt) {
@@ -542,19 +565,20 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   // Vid ett hörn till vänster skjuter soldaten från vänster axel och kastar med vänster hand: då byter händerna grepp (spegel).
   function hornArmar(s, k) {
     const eget = !gevarslikt(s.vap), T = s.hnW ? s.hnW.kastT : -1, kast = T < 0 ? 0 : Math.max(0, Math.min(1, T / 0.15, (1.42 - T) / 0.15)), kh = kasthand(s.hnW), byter = eget && kh === 'v';
+    const lyft = s.stallning === 'ligg' && s.hnW ? s.hnW.m * mjukt(Math.max(0, Math.min(1, (s.hnW.vu - RIKT.liggLyft[0]) / (RIKT.liggLyft[1] - RIKT.liggLyft[0])))) : 1;      // liggande ligger vapnet på marken tills han siktar: då gäller klippets händer
     for (const sd of ['h', 'v']) {
-      const haller = eget ? (sd === kh ? 1 - kast : 1) : 0, vanligt = Math.max(1 - k, byter ? 0 : haller);      // ena handen kastar, den andra håller vapnet
+      const haller = eget ? (sd === kh ? 1 - kast : 1) * lyft : 0, vanligt = Math.max(1 - k, byter ? 0 : haller);      // ena handen kastar, den andra håller vapnet
       if (vanligt > 0.001) arm(s, sd, s.ik * vanligt); if (byter && k * haller > 0.001) arm(s, sd, s.ik * k * haller, null, true);
     }
   }
   // I klippet pekar geväret rakt längs väggen runt hörnet. Här vrids överkroppen så att pipan pekar mot målet, eller dit motspelaren tittar.
-  const RIKT = { gir: 0.6, stig: 0.3, tid: 0.09 };      // högst så här mycket (radianer), och så mjukt (s)
+  const RIKT = { gir: 0.6, stig: 0.3, stigNer: 0.3, stigNerLigg: 0.1, tid: 0.09, fran: 0.55, franLigg: 0.68, till: 0.95, liggLyft: [0.6, 0.8] };      // högst så här mycket (radianer), så mjukt (s), och hur långt ute han är när det börjar och är klart. Liggande kommer kolven till axeln först vid 0,62, och bröstet kan inte tryckas ner i marken
   function riktaHorn(s, k, dt) {
-    const h = s.hnW, w = s.hn && s.hnKlipp ? k * h.m * mjukt(Math.max(0, Math.min(1, (h.vu - 0.55) / 0.4))) : 0; let gir = 0, stig = 0;
+    const h = s.hnW, ligg = s.stallning === 'ligg', v0 = ligg ? RIKT.franLigg : RIKT.fran, w = s.hn && s.hnKlipp ? k * h.m * mjukt(Math.max(0, Math.min(1, (h.vu - v0) / (RIKT.till - v0)))) : 0; let gir = 0, stig = 0;
     if (w > 0.01) {
       s.prop.matrixWorld.decompose(FP, FQ, skala); a.set(0, 0, -1).applyQuaternion(FQ); const g0 = Math.atan2(a.x, -a.z), st0 = Math.asin(Math.max(-1, Math.min(1, a.y))); let g1 = s.riktning, st1 = s.stig || 0;
       if (!s.styrd) { if (s.mal || s.eldMot) { siktpunkt(s, c); g1 = Math.atan2(c.x - FP.x, -(c.z - FP.z)); st1 = Math.atan2(c.y - FP.y, Math.hypot(c.x - FP.x, c.z - FP.z)); } else { g1 = s.riktning; st1 = 0; } }
-      gir = Math.max(-RIKT.gir, Math.min(RIKT.gir, vinkel(g1 - g0))); stig = Math.max(-RIKT.stig, Math.min(RIKT.stig, st1 - st0));
+      gir = Math.max(-RIKT.gir, Math.min(RIKT.gir, vinkel(g1 - g0))); stig = Math.max(ligg ? -RIKT.stigNerLigg : -RIKT.stigNer, Math.min(RIKT.stig, st1 - st0));
     }
     const kk = 1 - Math.exp(-Math.min(0.1, dt) / RIKT.tid); s.hnGir = (s.hnGir || 0) + (gir * w - (s.hnGir || 0)) * kk; s.hnStig = (s.hnStig || 0) + (stig * w - (s.hnStig || 0)) * kk; s.hnVrid = Math.abs(s.hnGir) + Math.abs(s.hnStig) > 0.002; if (!s.hnVrid) return;
     const r = h.riktning + h.sida * Math.PI / 2 + s.hnGir; q3b.setFromAxisAngle(UPP, -s.hnGir * 0.5); q4b.setFromAxisAngle(a.set(Math.cos(r), 0, Math.sin(r)), s.hnStig * 0.5);      // axeln åt höger om siktriktningen: mynningen upp när stig är större än noll
@@ -574,6 +598,13 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     if (s.stallning !== 'sta') { s.lyft = 0; return; }
     const lagst = Math.min(e.setFromMatrixPosition(s.B[BEN.fot.h].matrixWorld).y, e.setFromMatrixPosition(s.B[BEN.fot.v].matrixWorld).y) - s.y;
     s.lyft = Math.max(FOTHOJD - lagst, (s.lyft || 0) - dt * 0.5, 0); if (s.lyft > 0.001) { s.rot.position.y = s.y + s.lyft; s.rot.updateMatrixWorld(true); }
+  }
+
+  // Ett klipp tonas till ett annat: på vägen från knä till mage hamnar knäna under marken. Då hålls hela kroppen uppe tills benen är bakom honom.
+  function hallKnanOvanMark(s, dt) {
+    if (s.knaSt !== s.stallning) { s.knaT = s.knaSt === undefined ? 9 : 0; s.knaSt = s.stallning; } else s.knaT += dt; let fattas = 0;
+    if (s.knaT < KNALYFT.tid) for (const sd of ['h', 'v']) { e.setFromMatrixPosition(s.B[BEN.kna[sd]].matrixWorld); fattas = Math.max(fattas, (s.golv ?? hojd(e.x, e.z)) + KNALYFT.lagst - e.y); }
+    s.knaL = Math.max(Math.min(fattas, (s.knaL || 0) + dt * KNALYFT.upp), (s.knaL || 0) - dt * KNALYFT.ner, 0); if (s.knaL > 0.001) { s.rot.position.y += s.knaL; s.rot.updateMatrixWorld(true); }
   }
 
   // ---------- soldater i ett lag ----------
@@ -607,20 +638,19 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     const k = s.tecken; if (k) { k.t += dt; if (g || s.kurar || s.stallning !== k.st || s.sikt > 0.25 || k.t > k.langd - 0.05) s.tecken = null; }
     const fri = s.tecken && k.t < k.langd - 0.15 ? 1 : 0; s.friV += Math.max(-dt / 0.15, Math.min(dt / 0.12, fri - s.friV));
   }
-  // Hur långt det är kvar på vägen, när han är på de sista bitarna av den.
   // Får huvud och bröst plats där dyket slutar? Han landar i farten, så det är vägens sista bit som avgör hållet.
   function dykfritt(s) {
     const v = s.order.vag, e = v[v.length - 1], r = Math.atan2(e[0] - s.x, -(e[1] - s.z)), x = e[0] + Math.sin(r) * 0.95, z = e[1] - Math.cos(r) * 0.95, y = s.golv ?? hojd(e[0], e[1]);
     return [0.25, 0.5].every(h => K.fritt(e[0], y + h, e[1], x, y + h, z, 'kula')) && Math.abs(hojd(x, z) - hojd(e[0], e[1])) < 0.45;
   }
-  function kvarAvVagen(s) { const v = s.order.vag, i = s.order.i || 0; if (i < v.length - 3) return Infinity; let L = 0, x = s.x, z = s.z; for (let k = i; k < v.length; k++) { L += Math.hypot(v[k][0] - x, v[k][1] - z); x = v[k][0]; z = v[k][1]; } return L; }
   function lagSteg(s, dt, t) {
     if ((s.tank -= dt) <= 0) { const steg = 0.16 + Math.random() * 0.08; s.tank = steg; lag.se(s, steg); } if (s.vaksam > 0) s.vaksam -= dt; if (s.flinchT > 0) s.flinchT -= dt;
     let g = null; s.rorSig = false; if (s.order) s.fk = null; if (!s.fk) s.dold = false;
     const djup = vattendjup(s.x, s.z);                       // i vatten: långsammare, och ingen lägger sig
     if (s.dyk >= 0 && ((s.dyk += dt) > DYK.langd || (s.order && s.order !== s.dykO))) s.dyk = -1;
-    if (s.order) {
-      g = GANG[s.order.satt] || GANG.ga; if (djup > LIGGDJUP && g.st === 'ligg') g = GANG.huka;
+    if (s.order && s.dyk < 0 && !s.order.upp) { s.order.upp = true; s.resT = s.stallning === 'ligg' && (GANG[s.order.satt] || GANG.ga).st !== 'ligg' ? RESA : 0; }
+    if (s.order && s.resT > 0) { s.resT -= dt; s.stallning = 'kna'; s.fart = 0; s.rorSig = true; } else if (s.order) {
+      g = GANG[s.order.satt] || GANG.ga; if (djup > LIGGDJUP && g.st === 'ligg') g = GANG.huka; if (g === GANG.spring && vidVagg(s)) g = GANG.framVagg;
       // ska han lägga sig där vägen tar slut kastar han sig ner i farten den sista dryga metern (s.order.slut sätts av js/grupp.js)
       if (s.dyk < 0 && s.order.slut === 'ligg' && g === GANG.spring && s.fart > 3.5 && djup < 0.05 && s.F.klipp.dyk && kvarAvVagen(s) < g.fart * DYK.broms / 2 && (s.order.dykfri ??= dykfritt(s))) { s.dyk = 0; s.dykO = s.order; }
       const r = stegaVag(s, s.order, s.dyk >= 0 ? Math.max(0.35, g.fart * (1 - s.dyk / DYK.broms)) : (s.order.fart || g.fart) * vadfart(djup), dt, K, hojd);
@@ -657,14 +687,26 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
 
   // En liggande eller fallen soldat följer marken: överkroppen marken under sig, benen marken bakom höften. Med en stel kropp svävade
   // bröstet över dikeskanten. Lutningen räknas från höftens läge i förra bilden. benBoj = så mycket låren vrids (se vikBenen).
-  function lutaMotMarken(s, dt) {
-    const mal = !s.lever ? Math.min(1, s.dodT / 0.9) : s.stallning === 'ligg' ? 1 : 0; s.lutV = (s.lutV || 0) + Math.max(-dt * 2.6, Math.min(dt * 2.6, mal - (s.lutV || 0))); const w = s.lutV; s.benBoj = 0; if (w < 0.001) { s.rot.rotation.x = 0; s.markM = null; return; }
-    const y = s.rot.rotation.y, fx0 = Math.sin(y), fz0 = Math.cos(y), T = s.tp, nara = Math.hypot(T.backen.x - s.x, T.backen.z - s.z) < 1.2, cx = nara ? T.backen.x : s.x, cz = nara ? T.backen.z : s.z;
+  function lutaMotMarken(s, dt, hk = 0) {
+    const ox = s.rot.position.x, oz = s.rot.position.z;                                                       // figurens rot: ligger den bakom punkten (LIGGFRAM) räknas marken därifrån
+    const mal = !s.lever ? Math.min(1, s.dodT / 0.9) : s.stallning === 'ligg' ? 1 : 0; s.lutV = (s.lutV || 0) + Math.max(-dt * 2.6, Math.min(dt * 2.6, mal - (s.lutV || 0))); const w = s.lutV; s.benBoj = 0; if (w < 0.001) { s.rot.rotation.x = 0; s.markM = s.plan = null; s.planV = 0; return; } if (s.lever && s.stallning === 'ligg') s.planV = hk; const p = s.planV || 0;
+    const y = s.rot.rotation.y, fx0 = Math.sin(y), fz0 = Math.cos(y), T = s.tp, nara = Math.hypot(T.backen.x - ox, T.backen.z - oz) < 1.2, cx = nara ? T.backen.x : ox, cz = nara ? T.backen.z : oz;
     const fram = nara ? (T.huvud.x - cx) * fx0 + (T.huvud.z - cz) * fz0 : 0; if (Math.abs(fram) > 0.25) s.lutF = fram < 0 ? -1 : 1; const f = s.lutF || 1;      // huvudet framåt (på mage) eller bakåt (föll baklänges)
     const h = (f0, v0) => s.golv ?? hojd(cx + fx0 * f0 + fz0 * v0, cz + fz0 * f0 - fx0 * v0), kl = v => Math.max(-0.6, Math.min(0.6, v)), h0 = h(0, 0), hV = h(0, 0.3), hH = h(0, -0.3), n = [kl((h(f * 0.75, 0) - h0) / 0.75), kl((h(-f * 0.85, 0) - h0) / 0.85), kl((hV - hH) / 0.6)];
     if (!s.markM) s.markM = n; else { const k = 1 - Math.exp(-dt * 10); for (let i = 0; i < 3; i++) s.markM[i] += (n[i] - s.markM[i]) * k; } const [gT, gL, gV] = s.markM, eT = Math.atan(gT);
-    const dF = (cx - s.x) * fx0 + (cz - s.z) * fz0, dV = (cx - s.x) * fz0 - (cz - s.z) * fx0, y0 = Math.max(h0, (hV + hH) / 2) - f * gT * dF - gV * dV;
-    s.rot.rotation.x = -f * eT * w; s.rot.rotation.z += Math.atan(gV) * w; s.rot.position.y += Math.max(-0.5, Math.min(0.5, y0 - s.y)) * w; s.benBoj = f * Math.max(-0.7, Math.min(0.5, Math.atan(gL) + eT)) * w;
+    const dF = (cx - ox) * fx0 + (cz - oz) * fz0, dV = (cx - ox) * fz0 - (cz - oz) * fx0, y0 = Math.max(h0, (hV + hH) / 2) - f * gT * dF - gV * dV;
+    s.rot.rotation.x = -f * eT * w * (1 - p); s.rot.rotation.z += Math.atan(gV) * w * (1 - p); s.rot.position.y += Math.max(-0.5, Math.min(0.5, y0 - s.y)) * w * (1 - p); s.benBoj = f * Math.max(-0.7, Math.min(0.5, Math.atan(gL) + eT)) * w * (1 - p);
+    if (p > 0) { const q = planUnder(s, dt); s.rot.rotation.x -= Math.atan(q[1]) * w * p; s.rot.rotation.z += Math.asin(q[0] / Math.hypot(1, q[0], q[1])) * w * p; s.rot.position.y += Math.max(-0.5, Math.min(0.5, q[2])) * w * p; }
+  }
+  // Liggande vid ett hushörn (js/hornfigur.js) flyttar sig hela kroppen i klippen, och när han siktar ligger den tvärs mot väggen. Då läggs hela
+  // figuren efter marken under kroppen, var den än är: ett plan genom fyra punkter vid axlarna och knäna. Ger markens lutning åt figurens vänster
+  // och framåt, och hur mycket högre planet ligger än marken vid fötternas punkt (s.x, s.z).
+  function planUnder(s, dt) {
+    const T = s.tp, y = s.rot.rotation.y, sy = Math.sin(y), cy = Math.cos(y), kx = (T.knaH.x + T.knaV.x) / 2, kz = (T.knaH.z + T.knaV.z) / 2; let ax = T.hals.x, az = T.hals.z, fx = ax - kx, fz = az - kz, L = Math.hypot(fx, fz);
+    if (!(L > 0.4 && L < 2)) { L = 1; fx = sy; fz = cy; } fx /= L; fz /= L; const bx = ax - fx * L, bz = az - fz * L, b0 = 0.28, h = (x, z) => s.golv ?? hojd(x, z);
+    const h1 = h(ax + fz * b0, az - fx * b0), h2 = h(ax - fz * b0, az + fx * b0), h3 = h(bx + fz * b0, bz - fx * b0), h4 = h(bx - fz * b0, bz + fx * b0), gl = (h1 + h2 - h3 - h4) / 2 / L, gt = (h1 - h2 + h3 - h4) / 4 / b0;
+    const gx = Math.max(-0.6, Math.min(0.6, gl * fx + gt * fz)), gz = Math.max(-0.6, Math.min(0.6, gl * fz - gt * fx)), n = [gx * cy - gz * sy, gx * sy + gz * cy, (h1 + h2 + h3 + h4) / 4 + gx * (s.rot.position.x - (ax + bx) / 2) + gz * (s.rot.position.z - (az + bz) / 2) - s.y];
+    if (!s.plan) s.plan = n; else { const k = 1 - Math.exp(-dt * 12); for (let i = 0; i < 3; i++) s.plan[i] += (n[i] - s.plan[i]) * k; } return s.plan;
   }
   // Benen viks i höften. Foten hänger i skelettets rot, inte i vaden, så den flyttas med för hand.
   function vikBenen(s) {
@@ -750,13 +792,16 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     // vid ett hushörn: hk = hörnets egna klipp, hf = den vanliga figuren lutad ut. Benen står halvvägs mellan väggen och blicken, och överkroppen vrids resten (tvist)
     const F0 = HORNFIGUR, hs = (v, pa) => Math.max(0, Math.min(1, v + (pa ? dt / F0.in : -dt / F0.ut))); s.hnK = hs(s.hnK, s.lever && s.hn && s.hnKlipp); s.hnF = hs(s.hnF, s.lever && s.hn && !s.hnKlipp); const hk = mjukt(s.hnK), hf = mjukt(s.hnF);
     let kr = s.riktning + s.kroppsvinkel * (1 - fk); s.tvist = 0; if (hf > 0) { const v = vinkel(s.hnW.riktning - kr) * hf * (s.stallning === 'ligg' ? 0.75 : 0.5), m = s.stallning === 'ligg' ? 0.5 : 0.85; kr += v; s.tvist = Math.max(-m, Math.min(m, -v)) * (1 - hk); } if (hk > 0) kr += vinkel(s.hnW.riktning - kr) * hk;
-    s.rot.position.set(s.x, s.y, s.z); s.rot.rotation.y = Math.PI - kr; if (fk > 0) stallVidFonster(s, fk); else if (hk > 0) s.rot.scale.setScalar(s.sk = s.sk0 + (1 - s.sk0) * hk); else if (s.sk !== s.sk0) s.rot.scale.setScalar(s.sk = s.sk0); s.rot.rotation.z = s.styrd && s.lever && s.stallning === 'ligg' && s.bas !== 'kryp' ? Math.sin(s.krypFas * Math.PI) * 0.07 * Math.min(1, s.fart / 0.06) : 0; lutaMotMarken(s, dt);
+    s.rot.position.set(s.x, s.y, s.z); s.rot.rotation.y = Math.PI - kr;
+    if (s.styrd && !s.medspelare) { if (s.lever) s.liggB = Math.max(0, Math.min(1, (s.liggB || 0) + (s.stallning === 'ligg' ? dt : -dt) / LIGGFRAM.tid)); const lb = mjukt(s.liggB) * (1 - hk); if (lb > 0) { const sk0 = Math.sin(kr), ck0 = Math.cos(kr); s.rot.position.x -= (sk0 * LIGGFRAM.fram + ck0 * LIGGFRAM.hoger) * lb; s.rot.position.z += (ck0 * LIGGFRAM.fram - sk0 * LIGGFRAM.hoger) * lb; } }
+    if (fk > 0) stallVidFonster(s, fk); else if (hk > 0) s.rot.scale.setScalar(s.sk = s.sk0 + (1 - s.sk0) * hk); else if (s.sk !== s.sk0) s.rot.scale.setScalar(s.sk = s.sk0); s.rot.rotation.z = s.styrd && s.lever && s.stallning === 'ligg' && s.bas !== 'kryp' ? Math.sin(s.krypFas * Math.PI) * 0.07 * Math.min(1, s.fart / 0.06) : 0; lutaMotMarken(s, dt, hk);
     // Klippen skriver bara om en led när dess värde har ändrats sedan förra bilden. Lederna som ställs om för hand nedan sätts därför
     // först tillbaka till klippets värde. Annars läggs varje bilds vridning ovanpå den förra: halsen snurrade ett varv på 23 bilder.
     const eb = s.egnaBen, kq = s.klippQ; if (s.klippKand) { for (let j = 0; j < eb.length; j++) eb[j].quaternion.copy(kq[j]); s.fotter.forEach((q, j) => q.position.copy(s.fotP[j])); }
-    s.mixer.update(s.lever || s.stallning !== 'ligg' ? dt : 0);
+    { const d = s.lever || s.stallning !== 'ligg' ? dt : 0; stegaToner(s, d); s.mixer.update(d); }
     for (let j = 0; j < eb.length; j++) (kq[j] || (kq[j] = new Q())).copy(eb[j].quaternion); s.fotter.forEach((q, j) => s.fotP[j].copy(q.position)); s.klippKand = true;
-    s.rot.updateMatrixWorld(true); vikBenen(s); if ((s.styrd || s.bas === 'spring' || s.bas === 'springLag') && s.lever && fk < 0.01 && hk < 0.01) hallFotenOvanMark(s, dt); else if (s.lyft) s.lyft = 0;
+    s.rot.updateMatrixWorld(true); vikBenen(s); if ((s.styrd || s.bas === 'spring' || s.bas === 'springLag') && s.lever && fk < 0.01 && hk < 0.01) hallFotenOvanMark(s, dt); else if (s.lyft) s.lyft = 0; if (s.lever && fk < 0.01) hallKnanOvanMark(s, dt);
+    if (s.liggB > 0 && s.lever && s.styrd && !s.medspelare) { const v = LIGGFRAM.sank * mjukt(s.liggB) * (1 - hk); if (v > 0.001) vridVarld(B.spine_01, q1.setFromAxisAngle(a.set(Math.cos(s.rot.rotation.y), 0, -Math.sin(s.rot.rotation.y)), v)); }
     if (s.lever && s.styrd && (hf > 0 || s.ogaD || s.just.y || Math.abs(s.tvist) > 0.002)) flyttaKropp(s, hf * (1 - hk));
     if (hk > 0 && s.lever && s.hnW && s.prop) riktaHorn(s, hk, dt); if (s.lever || s.ik > 0) stallGevar(s, t); const fg = fk * (1 - (s.laddV || 0)); if (fg > 0 && s.lever) fonsterGevar(s, fg, dt); if (hk > 0 && s.lever) hornGevar(s, hk);
     if (s.lever || s.ik > 0.001) { if (fg < 1 && hk < 1) laggKind(s, (s.lever ? 1 - 0.85 * (s.laddV || 0) : s.ik) * (1 - fg) * (1 - hk)); if ((s.ilag || s.medspelare) && s.lever) { if (s.ilag && fg < 0.5 && hk < 0.5) serSigOm(s, dt); serPaVapnet(s, t); } }          // en träffad soldat släpper kinden från kolven i samma takt som händerna
@@ -764,7 +809,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     if (!s.lever) {
       // geväret faller, och en liggande soldat sjunker ihop
       const k = Math.min(1, s.dodT / 0.5), kk = k * k; s.gevar.position.lerpVectors(s.fp0, s.fp1, k); s.gevar.position.y = s.fp0.y + (s.fp1.y - s.fp0.y) * kk; s.gevar.quaternion.slerpQuaternions(s.fq0, s.fq1, k);
-      if (s.stallning === 'ligg') { a.set(1, 0, 0).applyQuaternion(qKropp.setFromAxisAngle(UPP, s.rot.rotation.y)); const kd = Math.min(1, s.dodT / 0.6); vridVarld(B.spine_01, q1.setFromAxisAngle(a, 0.42 * kd * kd)); vridVarld(B[BEN.huvud], q1.setFromAxisAngle(a, 0.3 * kd)); }
+      if (s.stallning === 'ligg') { a.set(1, 0, 0).applyQuaternion(qKropp.setFromAxisAngle(UPP, s.rot.rotation.y)); const kd = Math.min(1, s.dodT / 0.6); vridVarld(B.spine_01, q1.setFromAxisAngle(a, Math.max(s.styrd && !s.medspelare ? LIGGFRAM.sank * mjukt(s.liggB || 0) : 0, 0.42 * kd * kd))); vridVarld(B[BEN.huvud], q1.setFromAxisAngle(a, 0.3 * kd)); }
       if (s.dodT > s.dodLangd + 0.6) s.klar = true;
     }
     if (s.styrd) { granatIHanden(s); if (s.lever) finjustera(s, hf * (1 - hk), dt); }
