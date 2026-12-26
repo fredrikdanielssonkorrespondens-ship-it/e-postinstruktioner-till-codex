@@ -74,7 +74,9 @@ export function skapaFonstergrupp({ alla: fonster, slump = Math.random, vid = ()
   const tag = (s, w) => { const l = G.alla; satt([[s, w]]); G.alla = [...l, s]; };                            // en till, som har gått dit själv
   function satt(par) {
     G.alla = par.map(p => p[0]); for (const [s, w] of par) { tagna.add(w.id); Object.assign(s, { golv: w.y, x: w.eld.x, z: w.eld.z, y: w.y, riktning: w.riktning, stallning: 'sta', eldForbud: false, order: null, framme: false });
-      s.grp = { lage: 'uppe', plats: w, t: mellan(val.vakt, slump()), sett: s.beskjuten || 0, ganger: 1, tryckt: 0, laddar: 0, skottSedan: s.skott || 0, skott0: s.skott || 0, skymd0: s.skymd || 0, kvar: Math.round(mellan(V(w).skott, slump())), sag: false, utan: 0 }; s.minnsMal = !w.glugg; s.inrMinne = null; s.fk = null; if (pa(s)) { s.fk = { w, vill: resa(s, w) }; s.stallning = s.fk.vill; } }
+      s.grp = { lage: 'uppe', plats: w, t: mellan(val.vakt, slump()), sett: s.beskjuten || 0, ganger: 1, tryckt: 0, laddar: 0, skottSedan: s.skott || 0, skott0: s.skott || 0, skymd0: s.skymd || 0, kvar: Math.round(mellan(V(w).skott, slump())), sag: false, utan: 0 }; s.minnsMal = !w.glugg; s.inrMinne = null; s.fk = null;
+      if (pa(s) && w.k.stangd()) { s.fk = { w, vill: 'nere' }; Object.assign(s.grp, { lage: 'dold', t: 0, ganger: 0 }); s.stallning = 'kna'; s.eldForbud = true; }      // fönstret är stängt när han kommer: han börjar nerduckad och öppnar det innan han reser sig
+      else if (pa(s)) { s.fk = { w, vill: resa(s, w) }; s.stallning = s.fk.vill; } }
   }
   const ga = (s, x, z, satt, fart) => { s.framme = s.fast = false; s.order = { vag: [[x, z]], i: 0, satt, fart, fri: true }; };
   const undan = s => { const a = s.grp, w = a.plats; if (!a.sag) a.utan++; else a.utan = 0; a.lage = 'undan'; s.eldForbud = true; s.mal = null; s.eldMot = null; if (pa(s)) { s.framme = s.fast = false; s.order = null; s.fk = s.fk || { w }; s.fk.vill = 'nere'; } else ga(s, w.x, w.z, 'huka', 1.7); };

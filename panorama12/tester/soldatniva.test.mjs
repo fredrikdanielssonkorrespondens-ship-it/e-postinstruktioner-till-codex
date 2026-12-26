@@ -56,7 +56,10 @@ if (fs.existsSync(fil)) {
   const BASKLIPP = new Set(['sta', 'kna', 'ligg', 'ga', 'knaGa', 'spring', 'traffad', 'faller', 'fallerSnabbt']);      // resten ligger i modeller/soldatklipp.glb, och utan den faller spelet tillbaka på dessa
   const saknas = []; for (const v of [...SOLDATNIVA.varianter, 'e']) for (let n = 0; n < 3; n++) if (!noder.has(`tysk_${v}_lod${n}`)) saknas.push(`tysk_${v}_lod${n}`);
   ok(saknas.length === 0, 'soldatfilen har alla fyra varianter och gruppchefen (e) i tre nivåer', saknas.join(' ') || '15 nät');
-  const utan = Object.keys(KLIPP).filter(k => !KLIPP[k].some(n => klipp.has(n)) && (fs.existsSync(extra) || BASKLIPP.has(k))); ok(utan.length === 0, 'varje rörelse spelet använder finns som klipp i filen', utan.join(' ') || `${klipp.size} klipp`);
+  // Rörelserna vid fönsterbrädan ligger i två egna filer, en per sida. Finns de inte står soldaterna i fönstren som förut, och då krävs inte klippen
+  const fonsterfiler = ['tysk', 'usa'].map(n => new URL(`../modeller/klipp_fonster_${n}.glb`, import.meta.url)).filter(u => fs.existsSync(u)).map(u => { const e = fs.readFileSync(u); return new Set(JSON.parse(e.subarray(20, 20 + e.readUInt32LE(12)).toString('utf8')).animations.map(a => a.name)); });
+  const vidFonster = k => k.startsWith('fonster'), utan = Object.keys(KLIPP).filter(k => vidFonster(k) ? fonsterfiler.some(s => !KLIPP[k].some(n => s.has(n))) : !KLIPP[k].some(n => klipp.has(n)) && (fs.existsSync(extra) || BASKLIPP.has(k))); ok(utan.length === 0, 'varje rörelse spelet använder finns som klipp i filen', utan.join(' ') || `${klipp.size} klipp`);
+  ok(fonsterfiler.length !== 1, 'rörelserna vid fönsterbrädan finns för båda sidor eller för ingen', fonsterfiler.length + ' filer');
   const leder = [BEN.brost, BEN.hals, BEN.huvud, BEN.backen, ...BEN.arm.h, ...BEN.arm.v, BEN.fingerMitt.h, BEN.fingerMitt.v, ...Object.values(BEN.hoft), ...Object.values(BEN.kna), ...Object.values(BEN.fot)].filter(n => !noder.has(n));
   ok(leder.length === 0, 'alla leder spelet ställer om finns i skelettet', leder.join(' '));
   ok(j.skins.length === 1 && j.skins[0].joints.length === 63, 'ett enda skelett med 63 leder delas av alla', `${j.skins.length} skelett`);
