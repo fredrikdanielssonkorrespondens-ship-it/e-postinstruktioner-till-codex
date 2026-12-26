@@ -18,6 +18,7 @@ export const HORN = {
   fritt: 1.2,              // så mycket öppet måste det vara runt hörnet (m). Annars är det en nisch
   oppning: 1.4,            // fortsätter väggen inom så här långt efter slutet är det en dörr eller en glugg, inget hörn (m)
   igen: 1.0,               // så långt måste man gå från ett hörn innan samma hörn stoppar en igen (m)
+  igenBak: 0.3,            // men backar man räcker det med så här långt, annars skulle man gå rakt ut i det fria nästa gång (m)
   borjar: 5, tittar: 30, siktar: 40,     // telefonens vridning i grader (reserv för inställningarna hornBorjar, hornTittar och hornSiktar)
   mjuk: 0.13,              // så mjukt följer kroppen telefonen (s), så att ett ryck i telefonen inte blir ett ryck i kroppen
   in: 0.3, ut: 0.2,        // tid att ställa sig i hörnläget och att lämna det (s)
@@ -140,7 +141,7 @@ export function skapaHornlage({ P, K, R, blick, siktar = () => false, inne = nul
   const H = { kand: null, sok: 0, lamnat: null, ref: 0, fx: null, fz: 0, last: false }, e = {};
   const grans = () => I.maxFart * (I.hornFart ?? HORN.fartProcent) / 100;
   const rulle = () => (blick.rulle ? blick.rulle() : 0) + (H.prov || 0);
-  function lamna() { const h = P.horn; if (!h || !h.aktiv) return; h.aktiv = false; H.lamnat = { x: h.x, z: h.z }; H.kand = null; vid('horn-ut', h); }
+  function lamna() { const h = P.horn; if (!h || !h.aktiv) return; h.aktiv = false; H.lamnat = { x: h.x, z: h.z, rx: Math.sin(h.riktning), rz: -Math.cos(h.riktning) }; H.kand = null; vid('horn-ut', h); }
   function gaIn(c) {
     R.stanna(); R.S.v = 0; R.S.vs = 0; if (R.slappSida) R.slappSida();
     P.horn = { aktiv: true, sida: c.sida, riktning: c.riktning, x: c.x, z: c.z, hx: c.hx, hz: c.hz, tx: c.tx, tz: c.tz, nx: c.nx, nz: c.nz, ref: H.ref,
@@ -166,7 +167,7 @@ export function skapaHornlage({ P, K, R, blick, siktar = () => false, inne = nul
   function uppdatera(dt) {
     const st = R.S.stallning, r = rulle(); let h = P.horn;
     if (!h || !h.aktiv) H.ref += (r - H.ref) * (1 - Math.exp(-dt / 1.5));          // så som man brukar hålla telefonen: därifrån räknas vridningen
-    if (H.lamnat && Math.hypot(P.x - H.lamnat.x, P.z - H.lamnat.z) > HORN.igen) H.lamnat = null;
+    if (H.lamnat) { const l = H.lamnat, dx = P.x - l.x, dz = P.z - l.z; if (Math.hypot(dx, dz) > HORN.igen || -(dx * l.rx + dz * l.rz) > HORN.igenBak) H.lamnat = null; }
     if (h && h.aktiv) {
       if (!P.lever || !I.hornPa || !tillaten() || R.S.vaxel > 0 || R.S.back || R.S.sida !== 0) lamna();        // man går vidare med fingret som vanligt
       else {
