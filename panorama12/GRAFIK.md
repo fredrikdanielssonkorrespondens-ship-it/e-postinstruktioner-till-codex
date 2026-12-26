@@ -318,3 +318,24 @@ Mätt som förut, på den låsta sidan:
 | Prickskyttebanan, ensam med grupp | 83 | 132 000 | 214 MB |
 
 Nästan samma tal som i 3k: ett ritanrop, och på Fältet tusen trianglar, skiljer mellan körningarna. Bildminnet med alla soldater i bild är inte mätt om. **Inget är mätt på telefon.**
+
+## Provversion 3m (26 december)
+
+Nytt i bilden: Prickskyttebanan har 39 gömställen i häckar och buskar (miljöchattens bana, version d87a1dd). De är 16 nya modeller i fyra nivåer, byggda i kod, och de använder bilder som redan fanns i banan. Inifrån ser man löv över sig och vid sidorna och har fri sikt framåt genom en öppning. I kikarsiktet hänger grenar i förgrunden. Utifrån är det en tät buske.
+Vapnet vilar på murens kant när man siktar bakom en mur, och kulsprutan fäller ut benstödet. Det är ingen ny grafik: vapnets plats i bilden styrs av ögats höjd, som räknas i `js/stod.js`.
+
+Mätt som förut, på den låsta sidan:
+
+| Läge | Ritanrop | Trianglar | Bildminne (uppskattat) |
+|---|---|---|---|
+| Fältet, ensam, uppvärmning | 105 | 185 000 | 215 MB |
+| Byn, ensam med grupp | 123 | 176 000 | 235 MB |
+| Prickskyttebanan, ensam med grupp | 84 | 133 000 | 214 MB |
+| Fältet, match med alla soldater | 96–127 | 177 000–203 000 | 231 MB |
+| Byn, match med alla soldater | 118–150 | 182 000–188 000 | 235 MB |
+| Prickskyttebanan, match med alla soldater | 126–130 | 131 000–137 000 | 214 MB |
+
+Bildminnet är oförändrat, eftersom gömställena inte har några nya bilder. Miljöchatten har mätt upp till 176 ritanrop på den nya Prickskyttebanan från sin värsta plats: mina mätningar letar inte efter den. Bildflytet inne i ett gömställe, med mycket löv nära kameran, är inte mätt. **Inget är mätt på telefon.**
+
+Gömställena, stödet mot mur och kulsprutans benstöd är med i provversionen. Fredrik har inte sett eller godkänt dem.
+

@@ -1,7 +1,126 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3l)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3m)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 3m – kortare granatkast, stöd mot mur och gömställen
+
+Byggt och utlagt på morgonen 26 december 2026, bara i mappen `panorama12/prov/`. Kod `main` c1e294f, sidan `gh-pages` 4fa6533. Samma provlänk och samma nyckel. På sidan ändrades `index.html`, `spel.js` och `bana_prick.bin`. Version 7, Duell 1 och flygspelets mapp är orörda.
+Fredrik skrev 26 december: "Dra ner längden på granatkast med kort baksvkng och långsam framåt. Vänta till granaten exploderart innan vapen tas upp och aldrig direkt till sikta." Och om kikarsiktet: "När ett kikarsikte är framme men inte i ögat (hela skärmen) räcker det med spelaren trycker nedanför på stålet på geväret för att nå skärmen med full sikte. Där ska vredet till högre vara kvar och första inställningen ska vara minimal zoom som kan ändras gradvis till full zoom genom vredet."
+Om stödet: "gör så det går att stödja vapent när man skjuter bakom en mur". Om buskarna: "Buskagen ska istället bli platser där man gömmer sig och vara en viktig del av spelet".
+Granatkastet och kikarsiktet är spelchattens arbete. Stödet mot mur och känslan i gömstället är samordningschattens kod, med vapenchattens mått. Gömställena och den nya Prickskyttebanan är miljöchattens.
+**Förbindelsens version är 8 som förut.** Hörnläget, som Fredrik bad om i samma meddelande, är inte med: det är nästa jobb.
+
+### Nytt för spelaren
+
+- **Granatkastet med telefonen är kortare.** Det hårdaste kastet går cirka 25 meter (förut cirka 40). En kort baksving och en långsam sving framåt ger ett kast på 3 till 5 meter (förut cirka 11).
+- **Vapnet tas upp först när granaten har exploderat.** Siktade man före kastet är siktet av efteråt: man kommer aldrig direkt tillbaka i sikte. Trycker man på sikta eller eld under väntan står det "Vapnet tas upp när granaten har exploderat." En granat till går att ta fram under väntan.
+- **Ett tryck på gevärets stål under kikaren ger hela kikarbilden.** Ett tryck mitt i linsen gör samma sak som förut. Vredet till höger finns kvar.
+- **Kikaren börjar på sin minsta förstoring** varje gång man siktar. Vredet ändrar den steglöst upp till den högsta.
+- **Vapnet läggs på muren.** Siktar man bakom en mur, en vall eller sandsäckar som är lagom höga böjer man sig ner eller reser sig lite, vapnet vilar på kanten och skylten "Stöd" tänds. Kulsprutan fäller ut benstödet. Släpper man siktet är man tillbaka i skydd.
+- **Prickskyttebanan har 39 gömställen:** 5 i häckar, 26 i buskar där man sitter på knä och 8 där man ligger. Sitter man stilla i ett gömställe, i rätt ställning och vänd utåt, tänds skylten "Gömd". Siktet tar emot mot grenarna, så man kan bara vrida sig en bit åt varje håll. Efter ett eget skott är skylten släckt i 3 sekunder.
+
+### FUNGERAR (provat här, i dator, på den låsta sidan)
+
+1. **Granaten och vapnet** (`granat_vanta_falt.json`, på Fältet): granaten lämnar handen efter 0,45 s och exploderar efter 3,95 s. Vapnet är uppe och går att skjuta med efter 4,68 s. Siktade man före kastet är siktet av efteråt. Under väntan ger tryck på sikta och på eld beskedet, och inget skott går. Med två granater ute tas vapnet upp 0,74 s efter den sista explosionen. Ångra efter att man har siktat ger siktet tillbaka. Med inställningen avstängd är vapnet uppe efter 1,88 s, som förut.
+2. **Tryck under kikaren, telefonen upprätt** (`kikartryck_staende_falt.json`, Lee-Enfield): två tryck på stålet under kikaren ger hela kikarbilden. Tre tryck bredvid (vid sidan av stålet, längre ner och långt ut till vänster) gör ingenting. Hela bilden börjar på 4,0 gånger, vredet finns där, 70 punkter upp ger 6,0 och 400 punkter ger högsta, 12,0. Värdet behålls mellan vapnet och hela bilden så länge man siktar. Siktar man av och på är det 4,0 igen.
+3. **Samma sak med telefonen liggande** (`kikartryck_liggande_falt.json`, Kar 98k): börjar på 2,0 gånger och går till 8,0.
+4. **Stöd mot mur i Byn** (`stod_mur_byn.json`, en ruinmur som är 1,08 m hög): Kar 98k, Lee-Enfield och Garand får stöd både på knä och stående. Ögat hamnar 13 till 14,5 cm över murens kant, skylten tänds och siktet kommer upp. MG 42 får stöd stående, med benstödet ute och ögat 37 cm över kanten. Ett skott med stöd behåller stödet. Släpper man siktet är man tillbaka bakom muren och skylten släcks.
+5. **Gömställena** (`gomstallen_prick.json`): på alla 39 platser sätter sig spelaren till rätta, räknas som gömd och får skylten. På tre platser (häck, buske på knä, liggande) vreds siktet åt alla håll: uppåt och neråt tar det stopp exakt där banan säger, i sidled 2,5 grader längre (det fjädrar lite mot grenen). Efter ett skott släcks skylten och är tillbaka inom 3 sekunder. Går man därifrån släcks den.
+6. **Bilderna är granskade:** inifrån tre gömställen (löv över och vid sidorna, fri sikt framåt), i sikte, i hela kikarbilden (grenar i förgrunden) och utifrån (en tät buske). Vapnet på muren med Kar 98k på knä och MG 42 stående. Granaten i luften och handen utan vapen under väntan. Hela kikarbilden på lägsta, mellan och högsta förstoring.
+7. **Resten av rundan** (18 delar, alla gröna): tre soldater var på alla tre banorna 7 av 7 (platserna skiljer 0,0 till 1,0 m, skotten syns hos den andra: 156 av 156 och 135 av 135 på nya Prickskyttebanan, 20 av 20 och 33 av 33 i Byn, 9 av 9 och 2 av 2 på Fältet), fönstren mot varandra 7 av 7 (samma fönster 47 av 47, samma läge 37 av 47), fönsterbilderna, duell 30 av 30, vapenbyte mitt i en match 24 av 24, vapenpaketen utan fel, tidiga tryck 23 av 23, startsidan 28 av 28 med texten "provversion 3m", ta ett vapen 20 av 20 på två banor, huset 15 av 15, knapparna stående och liggande, och alla vapen hämtade på alla tre banorna.
+8. **Kodprov.** 97 kodfiler utan syntaxfel. 35 korta provfiler gröna och 2 med kända fel: banprovet klagar som förut bara på de fyra banmappar som inte ligger i arbetsmappen, och provet av strid kring gömställena har två fel som står nedan. Nya eller utökade: kastets kraft 37 av 37, stödet 53 av 53, känslan i gömstället 22 av 22. De långa, med nya banan: fönstren 402 av 402, grupperna 77, 15 och 15, nätet 37, 20 och 20, gruppstriden 24 av 25.
+9. **Låsningen:** 21 filer, 17 paket, 217 rader i licenslistan, inga fel. Nyckeln står inte i någon öppen fil och inte i provens utskrifter. Den nya banan ligger bara i det låsta paketet.
+10. **Den riktiga sidan efter utläggningen:** alla 21 filer är lika med det provade bygget, sidan visar "Spela ensam · provversion 3m", och spelet startar utan konsolfel.
+
+Bildminnet är oförändrat: Fältet 215 MB ensam och 231 MB med alla soldater, Byn 235 MB, Prickskyttebanan 214 MB.
+
+### Så långt går kastet
+
+Mätt med låtsade svingar på övningsbanan, på plan mark och stående. Det är mätt på den öppna källsidan, inte på den låsta: koden är densamma. Första talet är var granaten slår ner, andra var den exploderar efter att ha rullat.
+
+| Baksving | Fart framåt | Slår ner | Exploderar |
+|---|---|---|---|
+| 9 grader | 70 grader per sekund | 2,5 m | 3,3 m |
+| 12 grader | 100 | 2,8 m | 3,7 m |
+| 20 grader | 150 | 3,5 m | 4,8 m |
+| 20 grader | 450 (full fart) | 6,5 m | 9,0 m |
+| 40 grader | 250 | 6,0 m | 8,3 m |
+| 60 grader (full) | 150 | 5,0 m | 6,9 m |
+| 60 grader | 300 | 9,0 m | 12,2 m |
+| 60 grader | 450 | 13,9 m | 19,0 m |
+| 60 grader, släppt brantare uppåt | 450 | 20,2 m | 25,5 m (längst) |
+
+Under 8 graders baksving blir det inget kast: då står det "Sving telefonen bakåt och sedan framåt innan du släpper." Kastet med knappen går 17,4 m (förut längre: farten är sänkt från 15 till 13,5 m/s).
+
+### Rättat före utläggningen
+
+- **Provens krokar gav fel bild av kulsprutan.** När ett prov stegade spelet länge utan att rita stod kamerans plats kvar från den senaste bilden. Vapnets hinderkoll läser kamerans plats, så i provet såg det ut som om MG 42 fastnade mot muren. I spelet ritas en bild efter varje steg, och där fanns inget fel. Krokarna räknar nu om kameran efter varje steg.
+- **Banproven hamnade på fel bana.** Utan `ensam=nej` valde källsidan Spela ensam, och då blev banan Fältet vad provet än bad om. Provet av gömställena hittade därför inga gömställen första gången. Rättat i de fem banproven.
+- **Skylten "Gömd" mäts från gömstället,** inte från var man råkar sitta inom det (samordningschattens rättning).
+- **På knä bakom en meterhög mur gick det inte att sikta alls med kikargevär.** Samordningschatten hittade felet och rättade det i samma ändring som stödet: nu räcker det att man vill sikta, så reser man sig till stödet. Jag har sett att det fungerar nu (punkt 4 ovan), men inte själv mätt hur det var förut.
+
+### FUNGERAR INTE eller är svagt
+
+- **Kulsprutan på knä bakom en mur som är högre än cirka 1,04 m** får inget stöd och går inte att sikta med. Benstödet gör att ögat måste 37 cm över kanten, och på knä når man 1,41 m. Man måste stå. Bakom en mur på cirka 1,0 m fungerar det.
+- **På knä tar det cirka 0,6 s innan siktet är uppe på muren,** eftersom man reser sig först. Stående 0,2 s.
+- **Ett kort kast i det öppna skadar den som kastar:** granaten når 9 meter. Det korta kastet är till för att kasta över en mur eller runt ett hörn.
+- **Motspelaren ser inte att vapnet ligger på muren.** Hos den andra spelaren står figuren i sin vanliga ställning. Ögat kan vara upp till 0,35 m högre än på knä eller 0,55 m lägre än stående, och huvudets träffyta följer inte med. Det kräver en ändring i det som skickas mellan telefonerna och görs tillsammans med hörnläget.
+- **Datorsoldaterna når inte två av de 39 gömställena** (gom_18a och gom_18b) närmare än 1,5 m. Provet av strid kring gömställena ger därför 2 fel av 69. Med provets förvalda urval blir det ett tredje fel, som bara säger att urvalet gav för få skott.
+- **En omgång på svår tog inte slut inom tjugo minuter** i kodprovet av gruppstrid på nya Prickskyttebanan (15 av 16 fällda). De två andra tog 12,5 och 17,6 minuter. Med den gamla banan tog de tre 17,6 till 19,3 minuter, alltså nära gränsen redan då.
+- **Skylten "Gömd" ändrar inga regler.** Den säger att man sitter skymd från sidorna. Datorsoldaterna ser eller ser inte in i lövverket precis som sedan 3j.
+- Miljöchatten har mätt upp till 176 ritanrop på nya Prickskyttebanan, mot riktmärket 150. I mina prov, som inte letar efter den värsta platsen, låg det på 84 till 130.
+- Allt som stod under samma rubrik för 3l, 3k och 3j gäller fortfarande.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon.** Kastet är mätt med låtsade svingar, inte med en riktig handrörelse. Gyrot i ett gömställe, känslan i trycket under kikaren och bildflytet bland löven är inte provade.
+- Två riktiga telefoner mot varandra, och den riktiga mötesplatsen på nätet.
+- Stödet: lutande murar, omladdning med vapnet på muren, telefonen liggande, och murarna på Fältet och Prickskyttebanan. Provat på en mur i Byn och på övningsbanans mur och sandsäckar.
+- Gömställena: bilder är tagna på 3 av 39 platser, och siktets gränser är mätta på samma 3.
+- Bilderna från knappscenerna, fönstren, huset och alla 13 vapen granskades inte om. Scenerna kördes utan fel.
+
+### Väntar på Fredriks ja, med i provversionen
+
+- **Nya Prickskyttebanan med gömställena** (miljöchatten). Banans egen fil säger "EJ GODKÄNT AV FREDRIK. Ligger här för provversionen."
+- **Stödet mot mur, kulsprutans benstöd och känslan i gömstället** (samordningschatten och vapenchatten). Fredrik har inte sett dem än.
+- Allt som stod under samma rubrik för 3l, 3k och 3j.
+
+### Inställningar som är nya eller ändrade
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Hårdaste kastet med telefonen | 13,5 m/s, cirka 25 m (förut 20 m/s) | `kastMax` i `js/installningar.js` |
+| Kastet med knappen | 13,5 m/s (förut 15) | `granatKastFart` |
+| Svagaste kastet | 2,2 m/s | `FART_MIN` i `js/kastsving.js` |
+| Hur mycket baksvingen betyder för kraften | 0,7: med den minsta baksvingen (8 grader) blir det högst 39 % av kraften | `BAKDEL` i `js/kastsving.js` |
+| Full baksving och full fart framåt | 60 grader och 450 grader per sekund (oförändrat) | `kastBak` och `kastFram` |
+| Vapnet tas upp först när granaten har exploderat | På | `vantaPaSmall` |
+| Tid från explosionen tills vapnet tas upp | 0,3 s | `efterSmall` |
+| Kikarsiktet börjar på minsta förstoring | På | `kikarBorjarMinst` |
+| Tryckytan under kikaren | 1,35 gånger linsens radie åt varje sida, 4,2 gånger radien neråt | `KIKARTRYCK` i `js/huvud.js` |
+| Stöd: så långt fram får murens kant ligga | 0,95 m | `STOD.rackvidd` i `js/stod.js` |
+| Stöd: ögat över kanten när vapnet vilar | 0,111 till 0,152 m för gevären, 0,369 m för MG 42 | `STOD.over` |
+| Stöd: så mycket böjer man sig ner | 0,55 m stående, 0,3 m på knä | `STOD.ner` |
+| Stöd: så mycket reser man sig | 0,05 m stående, 0,35 m på knä | `STOD.upp` |
+| Stöd: kulsprutans svaj och skak som är kvar | 16 % och 14 % | `STOD.kspSvaj` och `STOD.kspSkak` |
+| Gömställe: så nära platsen måste man vara | 0,7 m | `GOMKANSLA.radie` i `js/gomkansla.js` |
+| Gömställe: så sakta måste man röra sig | 0,25 m/s | `GOMKANSLA.stilla` |
+| Gömställe: så långt går siktet om banan inte säger annat | 13 grader åt sidorna, 10 upp, 9 ner | `GOMKANSLA.fri` |
+| Gömställe: fjädring mot grenen | 0,05 (3 grader) | `GOMKANSLA.mjuk` |
+| Gömställe: skylten släckt efter ett eget skott | 3 s | `GOMKANSLA.avslojad` |
+| Gömställe: räknas som gömd | skymd från minst 4 av 6 håll på 25 m | `GOMKANSLA.sidorDolda` och `sidorAvstand` |
+| Förbindelsens version | 8 (oförändrad) | `PROTOKOLL` i `js/nat/lage.js` |
+
+Varje gömställe har dessutom egna tal i banans fil: var det ligger, åt vilket håll öppningen vetter, ställning och hur långt siktet går åt varje håll.
+
+### Storlek
+
+Före start hämtas 50,6 MB på Fältet, 45,8 MB i Byn och 48,1 MB på Prickskyttebanan (3l: 50,6, 45,8 och 46,8). Prickskyttebanan har blivit cirka 1,2 MB större, mest av de 16 nya häck- och snårmodellerna. Koden är cirka 0,01 MB större. Hela mappen på sidan är 111,4 MB (110,2 i 3l).
+
+### Källor
+
+Gömställenas häckar och snår är miljöchattens eget arbete, byggda i kod. De använder bilder som redan fanns i banan, och banans licenslista är oförändrad. Måtten för stödet är vapenchattens, mätta i spelets egna vapenmodeller. Inget hämtat material. Raden står i `KALLOR.md`.
 
 ## Provversion 3l – soldaterna lägger geväret på fönsterbrädan
 

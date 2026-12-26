@@ -1,6 +1,6 @@
-# Läget i spelchatten – natten mot 26 december 2026
+# Läget i spelchatten – morgonen 26 december 2026
 
-Provversion 3l är ute sedan natten mot 26 december (3g till 3l kom samma natt). Nästa jobb är Fredriks nya önskemål om granatkastet, kikarsiktet och hörnläget. Här står vad som är klart, vad som är halvklart och vad som väntar.
+Provversion 3m är ute sedan morgonen 26 december (3g till 3m kom samma natt). Granatkastet och kikarsiktet från Fredriks nya önskemål är med. Nästa jobb är hörnläget. Här står vad som är klart, vad som är halvklart och vad som väntar.
 Den som tar vid börjar här, och läser sedan `RAPPORT.md` (det översta avsnittet) och `INSTRUKTION.md`.
 
 ## Klart och utlagt
@@ -9,9 +9,9 @@ Den som tar vid börjar här, och läser sedan `RAPPORT.md` (det översta avsnit
 |---|---|---|
 | Normandie Panorama 12, version 7 | spelets vanliga länk | Orörd. Fredrik har inte provat allt på telefon. |
 | Duell 1 (två spelare) | mappen `duell/` | Orörd. Inte provad på två riktiga telefoner. |
-| **Provversion 3l** (som 3i, plus ett gårdshus att gå in i, fönster som öppnas, kyrktorn, buskar att gömma sig i, vapen som inte skärs av murar, häckar utan räta kanter, och soldater som lägger geväret på fönsterbrädan) | mappen `prov/` | Utlagd natten mot 26 december (`gh-pages` 9e046f2, från `main` 470db77). Provad på den låsta sidan i dator, inte på telefon. Förbindelsens version är 8 sedan 3l: den som har 3k eller äldre måste ladda om sidan. |
+| **Provversion 3m** (som 3l, plus kortare granatkast, vapnet upp först efter explosionen, tryck under kikaren för hela kikarbilden, stöd för vapnet mot mur, och nya Prickskyttebanan med 39 gömställen) | mappen `prov/` | Utlagd på morgonen 26 december (`gh-pages` 4fa6533, från `main` c1e294f). Provad på den låsta sidan i dator, inte på telefon. Förbindelsens version är 8 sedan 3l: den som har 3k eller äldre måste ladda om sidan. |
 
-- Koden till 3l ligger i `main`. Sidan ligger i grenen `gh-pages`, som delas med flygspelet i mappen `flyg/`: hämta alltid grenen precis före en ändring, och ändra bara `panorama12/prov/`.
+- Koden till 3m ligger i `main`. Sidan ligger i grenen `gh-pages`, som delas med flygspelet i mappen `flyg/`: hämta alltid grenen precis före en ändring, och ändra bara `panorama12/prov/`.
 - Länkarna med nyckel har Fredrik fått i spelchatten. Nyckeln ska aldrig ligga i arkivet.
 
 ## Halvklart
@@ -20,7 +20,7 @@ Samordningschattens två tillägg från 3g (träden på långt håll, glasljuden
 
 **Hus att gå in i är ute sedan 3j** (gårdshus och kyrktorn på Prickskyttebanan). Det som stod här förut: koden följde med samlingarna för 3h och 3i: golv, trappor, tak och dörrar som öppnar sig själva (`js/vaningshus.js`), fönster som öppnas med knappen för allt speciellt, stöd mot fönsterbrädan (`js/spelare.js`), vägar i hus (`js/husvag.js`) och medspelare som följer med in (`js/husfolje.js`). Banan fick listan `vaningshus` i 3j, och huset är provat i webbläsare med två fönster (`tester/prov/husprov.js`). Provet `tester/husfolje.test.mjs` hoppas fortfarande över här eftersom provhusets mått inte ligger i arkivet.
 
-**Gömställen i häck och snår:** koden är ute sedan 3l (`js/gomstallen.js`), men den gör ingenting förrän en bana har listan `gomstallen`. Miljöchatten bygger gömställena, och de kommer med en ny Prickskyttebana genom samordningschatten. Koden är provad i kodprov, inte i webbläsare. Soldatchattens två rörelsefiler för fönsterbrädan får bara ligga i det låsta paketet.
+**Gömställen i häck och snår är ute sedan 3m** på Prickskyttebanan (39 platser, miljöchattens bana version d87a1dd). Känslan i gömstället (`js/gomkansla.js`) och stödet mot mur (`js/stod.js`) är samordningschattens kod. Krokarna i `js/spelare.js` (raderna där `P.stod` sätts), `js/vapen.js` (där vapnets plats sätts med `hindLyft`) och `js/hud.js` är samordningschattens: säg till dem före en ändring just där. Fältet och Byn har inga gömställen än.
 
 Grenarna `halvklart-vapenhylla-v3` och `halvklart-glas-sikte-ktx2` är nu inslagna i `main` genom samlingen (vapenhyllan version 3 och glaset). Kvar i den senare:
 
@@ -31,9 +31,9 @@ Sedan tidigare finns grenen `vilande-nya-ljud` (kulsprutans ljuddel, lagd åt si
 
 ## Nästa steg, i den här ordningen
 
-1. Fredriks nya önskemål från 26 december, som samordningschatten har fördelat till spelchatten: (a) kortare granatkast med kort baksving, och vapnet tas inte upp förrän granaten har exploderat och aldrig direkt till sikte, (b) ett tryck på stålet under kikarsiktet ger hela kikarbilden, med vredet kvar och minsta förstoring först, (c) hörnläget: figuren stannar själv före ett hushörn, lutar sig ut när telefonen vrids, och kan skjuta och kasta runt hörnet. Läs Fredriks eget meddelande i figurchattens logg före bygget. Hörnläget visas för Fredrik i bild innan det byggs färdigt.
-2. Fredriks telefonprov går före allt annat: soldaterna vid fönsterbrädan, huset och tornet på Prickskyttebanan, fönsterknappen, häckarna, knappen för att ta ett vapen, och två telefoner mot varandra med tre soldater var. Ett fel som stör spelet rättas direkt.
-3. Därefter: miljöchattens gömställen i häck och snår, med öppningar att sticka ut geväret ur. Fredrik har bett om dem. De kommer med en ny Prickskyttebana genom samordningschatten.
+1. **Hörnläget** (Fredriks önskemål från 26 december, fördelat till spelchatten): under 15 procents fart längs en husvägg stannar figuren själv strax före hörnet. Vrider man telefonen medsols lutar sig figuren ut: det börjar vid 5 grader, hela huvudet är förbi kanten vid 30, och med siktet inne går det att skjuta längs väggen vid 40. Granaten kastas med en hand runt hörnet. Börja med stående och hörn till höger. Figurchattens rörelser (`klipp_horn`, version 1) ligger på Drive i mappen för deras leverans, och version 2 kommer. Visa Fredrik bilder innan det byggs färdigt. Motspelaren ska se lutningen: ett tal till i läget och nytt versionsnummer för förbindelsen. Lägg då också in ögats höjd när vapnet vilar på en mur, så att huvudets träffyta följer med.
+2. Fredriks telefonprov går före allt annat: granatkastet med riktig handrörelse, trycket under kikaren, stödet mot mur, gömställena, soldaterna vid fönsterbrädan, huset och tornet på Prickskyttebanan, fönsterknappen, häckarna, knappen för att ta ett vapen, och två telefoner mot varandra med tre soldater var. Ett fel som stör spelet rättas direkt.
+3. Kulsprutan på knä får inget stöd bakom murar högre än cirka 1,04 m (benstödet kräver 37 cm över kanten). Fråga samordningschatten om man ska få resa sig mer, eller om det ska vara så.
 4. Bildminnet: 214–235 MB med alla soldater, mot riktmärket 200. Vapenhyllans bilder kan släppas när menyn stängs.
 5. På knä bakom ett stenröse eller en timmerstapel tar MG 42 i hindret, och bakom trädgårdsmurarna på Prickskyttebanan (1,55 m) sänks geväret ur bild. Se om vapnet ska lyftas högre eller om hindren ska ändras.
 6. Smått i bilden: hyllblockets mitt ligger på skyltens tryckyta. Fråga samordningschatten om det ska ändras.
@@ -47,6 +47,7 @@ Sedan tidigare finns grenen `vilande-nya-ljud` (kulsprutans ljuddel, lagd åt si
 - Hur vapenhyllorna ser ut (version 3 med mässingsskylt är ute sedan 3g). Jag har inte sett något godkännande.
 - Prickskyttebanan, spelbildens nya utseende och den korta armen på de tio vapen som inte hade den i 3g: med i provversionen, inte godkända.
 - Knappen för allt speciellt (utseende och plats): med i provversionen, inte godkänd.
+- Nya Prickskyttebanan med gömställena, stödet mot mur, kulsprutans benstöd och känslan i gömstället (3m): med i provversionen, inte sedda eller godkända av Fredrik.
 - Kyrktornet, hur dörrar och fönster rör sig, häckarnas nya fot, och soldaternas rörelser vid fönsterbrädan: med i provversionen, inte godkända. Gårdshuset har Fredrik sagt ja till för provversionen ("Ja kör", 26 december).
 - Byn som ny bana, och de fyra banor som inte visas än.
 - Allt som i rapporten står under "Väntar på Fredriks ja, används i provversionen".
@@ -60,7 +61,8 @@ Det här går inte att spara i ett öppet arkiv. Försvinner containern behöver
 - Kopian med miljöchattens packade Fält, som glaset provades i. Den hämtas om från miljöchattens gren i biblioteket.
 - Provbilder och utskrifter från provrundorna. De går att köra om.
 - **Så är arbetsmappen ordnad sedan 3g.** Mappen `banor/falt` innehåller det NYA Fältet, men arkivet har kvar det gamla: filerna där är märkta så att git inte ser ändringen (`git update-index --skip-worktree`), och nya filer i mappen står i `.git/info/exclude`. Samma sak gäller två gamla fjärrljud som är undanlagda och de 360 nya ljudfilerna. Kör `git status` före varje sparande: bara kod och text ska synas.
-- Alla tre banorna (Fältet, Byn och Prickskyttebanan) kommer sedan 3k ur miljöchattens gren i biblioteket, version 970612d, mappen `leverans_chatt_2/banor_packade`. Ta just den version som samordningschatten nämner, inte en senare. Prickskyttebanans 33 ljud, bankortet, armar version 12 och glasljuden kommer ur samordningschattens paket på Drive. Mappen `banor/prick/` och glasljuden står i `.gitignore`.
+- **Prickskyttebanan kommer sedan 3m ur version d87a1dd** av miljöchattens gren i biblioteket (samma mapp, `leverans_chatt_2/banor_packade/prick`). Mappen `ljud` finns inte där: de 33 ljuden behålls från den förra. Den förra banan (970612d) ligger kvar i spelchattens arbetsmapp.
+- Fältet och Byn (och före 3m också Prickskyttebanan) kommer sedan 3k ur miljöchattens gren i biblioteket, version 970612d, mappen `leverans_chatt_2/banor_packade`. Ta just den version som samordningschatten nämner, inte en senare. Prickskyttebanans 33 ljud, bankortet, armar version 12 och glasljuden kommer ur samordningschattens paket på Drive. Mappen `banor/prick/` och glasljuden står i `.gitignore`.
 - Nya Fältet och nya Byn kommer ur miljöchattens gren i biblioteket (mappen `leverans_chatt_2/banor_packade`). Soldater, lätta vapen, armar version 11, vapenhyllans bilder version 3 och ljuden kommer ur samordningschattens paket på Drive. Allt måste hämtas om ifall containern försvinner.
 - De fyra banor som väntar, de 69 undanlagda ljudfilerna och kopior av allt som skrevs över ligger i spelchattens arbetsmapp, inte i arkivet. Inget är raderat.
 - De kodade KTX2-bilderna (alla 42 i den lätta varianten, 25 av 42 i den tunga). De görs om med skripten i grenen.
@@ -95,3 +97,7 @@ Det här går inte att spara i ett öppet arkiv. Försvinner containern behöver
 26. Ta bilder av det nya i varje läge, också den första sekunden. Soldaten som satt uppe bakom ett stängt fönster syntes bara i bilderna och i en logg från ankomsten. Kodprovet och provet efter ankomsten var gröna.
 27. Efter provkroken `starta()` går spelet bara när provet stegar det (`stega` eller `kor`). Ett prov som i stället väntar i verklig tid ser ett spel som står stilla, utan att något fel syns. Läs av något som måste ändras, till exempel speltiden, innan resultatet tolkas.
 28. Mät storleken före start i webbläsaren (`tester/prov/forestart.js`), räkna den inte för hand. Handräkningen låg 0,1 MB fel i två versioner.
+29. En provkrok som stegar spelet utan att rita måste ändå räkna om kamerans plats efter varje steg. Vapnets hinderkoll läser kameran, och med en gammal plats såg det ut som om kulsprutan fastnade mot muren. Det kostade en timmes felsökning av ett fel som inte fanns i spelet.
+30. Övningsbanan finns bara i den gamla världen. Ett prov som ska gå mot den låsta sidan måste själv leta upp sin plats på en riktig bana (en plan öppen yta, en mur av rätt höjd).
+31. Låt första steget i ett banprov skriva ut vilken bana som laddades. Utan `ensam=nej` valde sidan Spela ensam och Fältet, och provet av gömställena fann inga gömställen.
+32. Två gömställen i samma buske ligger närmare varandra än räckvidden. Flytta spelaren långt bort mellan platserna i ett prov, annars sitter hen kvar i den första.
