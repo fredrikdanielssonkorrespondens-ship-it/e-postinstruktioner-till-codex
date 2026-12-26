@@ -339,3 +339,24 @@ Bildminnet är oförändrat, eftersom gömställena inte har några nya bilder. 
 
 Gömställena, stödet mot mur och kulsprutans benstöd är med i provversionen. Fredrik har inte sett eller godkänt dem.
 
+## Provversion 3n (26 december)
+
+Nytt i bilden: Prickskyttebanan har sex snår av tunna skott (miljöchattens bana, version 773b037). Det är en ny modell i fyra nivåer (8 800, 650, 90 och 54 trianglar) som använder bark, löv och gräs som redan fanns i banan. Inifrån ser man stammar och löv på sidorna och har fri sikt framåt. Löv alldeles nära ögat tonas bort med ett prickigt mönster.
+I hörnläget hålls geväret upprätt på höger sida av bilden, och bilden lutar hälften så mycket som telefonen. Hörnläget har ingen ny grafik i första person.
+Spelets överkant ligger på mörka plattor, hjärtat är mindre och dovare, och startsidan, menyerna och övningen har schablonskrift och dova färger (samordningschattens arbete).
+
+Mätt som förut, på den låsta sidan:
+
+| Läge | Ritanrop | Trianglar | Bildminne (uppskattat) |
+|---|---|---|---|
+| Fältet, ensam, uppvärmning | 107 | 186 000 | 215 MB |
+| Byn, ensam med grupp | 120 | 179 000 | 235 MB |
+| Prickskyttebanan, ensam med grupp | 83 | 132 000 | 214 MB |
+| Fältet, match med alla soldater | 123–129 | 188 000–202 000 | 231 MB |
+| Byn, match med alla soldater | 147–150 | 187 000–204 000 | 235 MB |
+| Prickskyttebanan, match med alla soldater | 127–134 | 138 000–143 000 | 214 MB |
+| Inne i ett av de nya snåren, på knä | 135 | 208 000 | inte mätt |
+
+Bildminnet är oförändrat. Bildflytet inne i snåren är inte mätt. **Inget är mätt på telefon.**
+
+Hörnläget, snåren och det nya utseendet är med i provversionen. Fredrik har inte godkänt dem.

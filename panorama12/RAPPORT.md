@@ -1,7 +1,89 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3m)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3n)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 3n – hörnläget, delvis gömd, sex snår och lugnare utseende
+
+Byggt och utlagt på morgonen 26 december 2026, bara i mappen `panorama12/prov/`. Kod `main` c914970, sidan `gh-pages` e2b90a7. Samma provlänk och samma nyckel. På sidan ändrades `index.html`, `spel.js` och `bana_prick.bin`. Version 7, Duell 1 och flygspelets mapp är orörda.
+Fredrik skrev 26 december om hörnet: "När en spelare går, hukar sig eller kryper under 15% fart med sin gubbe längs en vägg mot ett hörn vid ett hus yttrerfasad så vill jag att gubben stannar automatiskt precis innan hörnet precis som man skulle göra i verkligheten." Och om utseendet: "Passa på att göra hjärtat lite mindre hjärtformad och inte så illrött lite mindre lite snyggare grafik för texterna där uppe och proffsigare på alla introduktionen".
+Hörnläget är spelchattens arbete. Skylten "Delvis gömd", kulsprutan på knä och det nya utseendet är samordningschattens kod. Snåren är miljöchattens.
+**Förbindelsens version är 8 som förut.** Hörnläget är bara med i Spela ensam. Så fort en motspelare är ansluten är det av, eftersom den andra spelaren inte ser lutningen än.
+
+### Nytt för spelaren
+
+- **Hörnläget (Spela ensam).** Smyger man längs en husvägg med under 15 procent av full fart stannar figuren själv strax före hörnet. Skylten "Hörnläge" tänds och geväret hålls upprätt intill kroppen. Det gäller stående, på knä och liggande, vid hörn åt båda hållen.
+- **Luta sig ut med telefonen.** Vrid telefonen medsols vid ett hörn till höger, motsols vid ett hörn till vänster. Det börjar vid 5 grader, och vid 30 grader är hela huvudet förbi kanten och man ser längs väggen runt hörnet. Med siktet inne är det 40 grader, och då går det att skjuta längs väggen. Räta upp telefonen så är man tillbaka.
+- **Skjuta utan att luta sig:** första trycket på eld sänker geväret och skottet går rakt fram. Efter en stund hålls det upprätt igen.
+- **Gå vidare** gör man som vanligt med fingret.
+- **Datorsoldaterna ser bara huvudet** när man lutar sig ut, och kan bara träffa det. Bakom hörnet syns man inte alls.
+- **"Delvis gömd".** Skylten "Gömd" visas som förut när man är skymd från minst fyra av sex håll åt sidorna. Är man skymd från två eller tre visas "Delvis gömd" med gulbrun skylt.
+- **Prickskyttebanan har sex snår av tunna skott** med 17 platser, som prov bredvid de 39 förra. Man sitter eller ligger inne i dem.
+- **Kulsprutan får stöd också på knä** bakom murar som är lite högre än en meter.
+- **Lugnare utseende.** Hjärtat är mindre, rundare och dovare rött. Texterna överst ligger på mörka plattor. Startsidan, menyerna och övningen har schablonskrift och dova färger, och övningen ritas som en karta.
+
+### FUNGERAR (provat här, i dator, på den låsta sidan)
+
+1. **Hörnläget vid två riktiga hus på Prickskyttebanan** (ett stenhus och gårdshuset). Smygande längs väggen stannar figuren själv 35 cm före hörnets linje. Vid 4 graders vridning händer ingenting, vid 17,5 är man halvvägs, och vid 30 är ögat 14 cm förbi kanten och blicken går längs den andra väggen. Med siktet inne vid 40 grader går skottet precis längs väggen. Samma resultat vid båda husen. Vid stenhuset är också ett vanligt granatkast provat: utlutad går granaten runt hörnet, och kastaren blir inte skadad.
+2. **Hörnläget i strid.** Ett hus på plan mark och en datorsoldat 30 meter bort runt hörnet. Bakom hörnet i 20 sekunder: aldrig sedd, inga skott. Utlutad i 40 sekunder: sedd 99 procent av tiden, 14 skott mot huvudet, 3 träffar, den första efter 17 sekunder. Tillbaka bakom hörnet: inga fler träffar. Ett kodprov visar också att ett skott mot kroppen tar i väggen.
+3. **Av när en motspelare är ansluten.** Provat i två fönster: med motspelaren ansluten går man förbi hörnet utan att stanna. När motspelaren har gått stannar man.
+4. **"Gömd" och "Delvis gömd".** Av Prickskyttebanans 56 gömställen ger 45 "Gömd" och 11 "Delvis gömd". De 11 är alla i de nya snåren.
+5. **Kulsprutan på knä vid en mur på 1,07 meter** (Byn): benstödet ställs på muren och siktet kommer upp. Stående går det också.
+6. **Startsidan, menyerna, övningen och spelets överkant** med det nya utseendet: bilder granskade, telefonen upprätt.
+7. **Hela provrundan på den låsta sidan: 26 delar utan ett enda fel.** Spela ensam, spel för två, tre medspelare var på alla tre banorna, alla 13 vapen, granatkastet, kikaren, stödet mot mur, gömställena, fönstren, huset man kan gå in i och att ta vapen från fallna.
+8. **De långa kodproven är gröna.** Soldaterna vid fönstren (402 prov), gruppernas uppträdande på alla tre banorna och gruppstriden på Prickskyttebanan (25 av 25, i 3m var det ett fel).
+9. **Efter utläggningen:** alla 21 filer på provsidan är likadana som i det provade bygget. Sidan startar, och uppvärmningen går att spela.
+
+Före start hämtas 50,6 MB på Fältet, 45,8 MB i Byn och 48,3 MB på Prickskyttebanan (i 3m: 50,6, 45,8 och 48,1). Ökningen på Prickskyttebanan är snåren.
+
+### Rättat före utläggningen
+
+- **Byggverktyget klarade bara en titelbild.** Den nya stilen använder den på två ställen (telefonen upprätt och liggande). Verktyget byter nu ut alla, och stoppar bygget om någon blir kvar.
+- **Eld i hörnläget utan lutning gjorde ingenting.** Första versionen svarade bara med en text. Nu sänks geväret och skottet går rakt fram.
+- **Det upprätta geväret försvann ur bilden** i de första försöken. Nu ligger det på höger sida med mitten fri.
+
+### FUNGERAR INTE eller är svagt
+
+- **Hörnläget finns inte mot en annan spelare än.** Motspelaren ser inte lutningen, och därför är det avstängt där. Det är nästa jobb.
+- **Kastet med en hand runt hörnet är inte byggt.** Ett vanligt kast går, åt det håll man tittar: utlutad går granaten runt hörnet.
+- **Utan gyro kan man inte luta sig ut.** Figuren stannar ändå vid hörnet, och skylten säger att det behövs gyro.
+- **Dörrar och portar räknas inte som hörn,** inte heller häckar, vallar, sandsäckar och väggar inne i hus. Bara husens ytterhörn.
+- **Datorsoldaterna använder inte hörnläget själva.**
+- **Snåren gömmer sämre än buskarna.** Bara 6 av de 17 platserna ger skylten "Gömd". De andra 11 ger "Delvis gömd".
+- **Datorsoldaterna når inte två av gömställena** (gom_18a och gom_18b), som i 3m.
+- Motspelaren ser fortfarande inte att vapnet ligger på en mur. Det görs i samma ändring som lutningen.
+- Allt annat som stod under samma rubrik för 3m, 3l, 3k och 3j gäller fortfarande.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon.** Vridningen av telefonen är låtsad i provet. Om 5, 30 och 40 grader känns rätt, om bilden ska luta mer eller mindre och om stoppet kommer där man väntar sig det vet bara den som håller i telefonen.
+- Hörnläget vid husen på Fältet och i Byn. Provat vid ett stenhus och vid gårdshuset på Prickskyttebanan, och vid ett låtsat hus på Fältet. En räkning på Prickskyttebanan hittade 99 hörnlägen där det går att stanna (samma husknut räknas från båda hållen).
+- Hörn till vänster, på knä och liggande: provade med räkneprov, inte granskade på bild i den här rundan.
+- Snåren: bilder är tagna inifrån och utifrån på 3 av de 17 platserna. Där syns att löv alldeles nära ögat tonas bort med ett prickigt mönster. Bildflytet inne i dem är inte mätt.
+- Den nya övningen med riktiga fingrar på en telefon.
+
+### Väntar på Fredriks ja, med i provversionen
+
+- **Hörnläget.** Fredrik har fått tre bilder men inte svarat än.
+- **De sex snåren** (miljöchatten). Banans egen fil säger "EJ GODKÄNT AV FREDRIK".
+- **Skylten "Delvis gömd", kulsprutan på knä och det nya utseendet** (samordningschatten). Fredrik har fått en bild på utseendet men inte svarat än.
+- Allt som stod under samma rubrik för 3m, 3l, 3k och 3j.
+
+### Inställningar som är nya
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Stanna själv före ett hushörn | På | `hornPa` (Inställningar, Hörnläge) |
+| Stoppet gäller under | 15 % av full fart | `hornFart` |
+| Lutningen börjar vid | 5 grader | `hornBorjar` |
+| Hela huvudet är förbi hörnet vid | 30 grader | `hornTittar` |
+| Med siktet inne: skjuta längs väggen vid | 40 grader | `hornSiktar` |
+| Så mycket står bilden emot när telefonen vrids | 50 % | `hornMotroll` |
+| Platsen: så långt före hörnets linje, och från väggen | 0,35 m och 0,32 m | `HORN.fore` i `js/horn.js` och figurens radie |
+| Samma hörn stoppar igen först efter | 1,0 m | `HORN.igen` |
+| Väggen måste ta slut så här långt framför hörnet för att räknas | 1,4 m fritt | `HORN.oppning` |
+| Huvudets träffyta när man lutar sig ut | 0,17 m kring ögat | `HUVUDRADIE` i `js/lag.js` |
+| "Delvis gömd" | skymd från 2 eller 3 av 6 håll | `GOMKANSLA.sidorHalv` i `js/gomkansla.js` |
 
 ## Provversion 3m – kortare granatkast, stöd mot mur och gömställen
 
