@@ -1,7 +1,100 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3g)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3h)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 3h – prickskyttebanan, fri bild och kort arm på alla vapen
+
+Byggt och utlagt natten mot 26 december 2026, bara i mappen `panorama12/prov/`. Kod `main` b78fee6 (samordningschattens samling för 3h), 1ed61d7 och 05ea03c, sidan `gh-pages` 010cf79. Samma provlänk och samma nyckel som förut. Version 7 och Duell 1 är orörda, och flygspelets mapp på samma gren är orörd.
+Fredrik bad om en ny test med allt som är färdigt ("Lägg ut en testning med allt som är färdigt och sen ska vi jobba vidare med det andra"). Samordningschatten slog ihop delarna och provade dem hos sig. Jag granskade samlingen, slog ihop den med `main`, byggde den låsta sidan, provade den och lade ut den.
+**Båda spelarna måste ladda om sidan.** Förbindelsens version är höjd från 4 till 5, så en sida med 3g och en med 3h säger "ni har olika versioner" i stället för att försöka spela ihop.
+
+### Nytt för spelaren
+
+- En tredje bana på startsidan: **Prickskyttebanan**. Två byar med 250 meter säd emellan. Ensam: uppdraget "Strid över fältet", du och tre kamrater mot tyska grupper i andra byn. För två: tre soldater var. Soldaterna ser och skjuter 1,9 gånger längre där än på de andra banorna.
+- Ingen text mitt i bilden. Beskeden står på en smal rad allra överst. Vapnets namn visas inte längre som besked vid byte (det står på vapenknappen). Nätraden är dold under spelet.
+- Mindre hjärta med pulsen i, och två smala mätare bredvid: fart och ork i procent.
+- Siktknappen är rund och ser ut som ett sikte.
+- Granaten är flyttad åt vänster, bort från geväret.
+- Kort arm i bild på alla 13 vapen, också vid omladdning.
+- Ljud när fönsterglas spricker och går sönder.
+- Träden på långt håll har inte längre ett mörkt kryss i kronan.
+- Egna ljud för att krypa i säd.
+
+### FUNGERAR (provat här, i dator, på den låsta sidan)
+
+1. **Kodprov.** 91 kodfiler utan syntaxfel. Alla korta provfiler gröna utom banprovet, som bara klagar på de fyra banmappar som med flit inte ligger i arbetsmappen. Långa delar på prickskyttebanan: gruppens uppträdande 77 av 77, gruppstriden på alla tre nivåer 25 av 25 (vunnen varje gång, 7–14 minuter), medspelarna över nätet 37 av 37. På Fältet och i Byn: strid och duell 13 av 13 var, över nätet 13 av 13 och 20 av 20.
+2. **Två fönster mot varandra med tre soldater var, på alla tre banorna.** Båda ser den andras soldater som tyskar, samma ställning, samma soldater vid liv, på samma platser (0,0–1,1 m skillnad), inga fel i konsolen. Soldaternas skott syns hos den andra: 90 av 90 och 199 av 199 på prickskyttebanan, 34 av 34 och 29 av 29 i Byn. På Fältet föll bara sex skott på den korta tiden, för få att bedöma.
+3. **Duell utan medspelare** på Fältet, genom en lokal kopia av mötesplatsen: 30 av 30.
+4. **Vapenbyte mitt i en match:** 24 av 24.
+5. **Vapenpaketen** 15 av 15, **tidiga tryck under laddningen** 23 av 23, **startsidan** 28 av 28 med tre bankort och texten "provversion 3h".
+6. **Alla 13 vapen på prickskyttebanan**, stående och liggande telefon: byte, sikte, skott och omladdning utan fel (13 av 13 fulla och skjutklara efter omladdning). Bilderna är sedda: en hand och en kort ärm på varje vapen, ingen ärm som fyller bilden.
+7. **Ensam på alla tre banorna:** uppdragen startar, alla 13 vapen går att hämta, inga fel i konsolen.
+8. **Den nya spelbilden** i stående och liggande telefon: scenerna går igenom utan konsolfel. Sedda bilder: beskedet på raden överst, hjärtat med 68 och 143 i puls, mätarna för fart och ork (100 %, 40 %, 30 %), den runda siktknappen, granaten bredvid Stopp, vapenhyllan.
+9. **Låsningen.** Paketen har inga läsbara filmärken (modeller, bilder, ljud, tabeller). Nyckeln finns inte i någon öppen fil. Licenstexterna följer med öppet (216 rader).
+10. **Den riktiga sidan efter utläggningen:** alla 21 filer är lika med det provade bygget. Sidan visar "Spela ensam · provversion 3h", spelet startar och ger inga konsolfel.
+
+| Mätt (uppskattat som förut) | Ritanrop | Trianglar | Bildminne |
+|---|---|---|---|
+| Fältet, ensam, uppvärmning | 103 | 183 000 | 215 MB |
+| Fältet, match med alla soldater | 113–131 | 195 000–218 000 | 231 MB |
+| Byn, ensam med grupp, och match | 119–134 | 169 000–177 000 | 235 MB |
+| Prickskyttebanan, ensam med grupp, och match | 83–110 | 127 000–144 000 | 227 MB |
+
+### FUNGERAR INTE eller är svagt
+
+- **Bildminnet** är 227–235 MB med soldater, över riktmärket 200 MB. Samordningschattens gräns är 250. Inte mätt på telefon.
+- **Nedladdningen** före start: 50,2 MB på Fältet, 45,3 MB i Byn och 46,7 MB på Prickskyttebanan. Hela mappen på sidan är 109 MB (3g: 89).
+- **I granatläget** ligger rutan "Ångra" delvis över vapenknappens namn i stående telefon, nu när granaten är flyttad.
+- **På Prickskyttebanan** använder soldaterna nästan aldrig banans märkta skyddsplatser (0,0 % av tiden i skydd i provet). De är ändå dolda 89 % av tiden. I tio matcher mellan två datorstyrda lag vann norra sidan sex och södra tre. Det kan vara slump och är inte undersökt.
+- **Dammet** från en kula i marken ser i datorns bild ut som platta ljusa fläckar. Det är inte nytt i 3h och inte sett på telefon.
+- Kvar från 3g: tätt intill en låg mur sänks vapnet ur bild, hyllblockets mitt ligger på skyltens tryckyta, motspelarens Thompson och pistol låter som en Garand, och det gamla Fältet ligger kvar i det öppna arkivet.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon:** bildflyt, värme, minne, gyro, ljud.
+- Två riktiga telefoner mot varandra, och den riktiga mötesplatsen på nätet (den går inte att nå från provdatorn).
+- Hur de nya ljuden låter: glaset och krypningen i säd.
+- Duell utan medspelare på Prickskyttebanan. Provet har inga platser för den banan. Banan är 360 meter lång, så två spelare utan soldater får leta länge efter varandra.
+- En hel match till slut på Prickskyttebanan i webbläsare. Tre spelminuter är körda där, resten bara i kodproven.
+- Hus att gå in i, trappor och dörrar. Koden följer med (`js/vaningshus.js`) men inget hus på banan använder den än. Dess eget kodprov är grönt.
+- Uppackningen av de komprimerade paketen i Safari.
+
+### Väntar på Fredriks ja, med i provversionen
+
+- Prickskyttebanan och dess bankort.
+- Spelbildens nya utseende: hjärtat, mätarna, siktknappen och granatens plats.
+- Den korta armen på de tio vapen som inte hade den i 3g.
+- Ljuden för glas och för säd.
+- Allt som stod under samma rubrik för 3g.
+
+### Inställningar som är nya eller ändrade
+
+Inga nya inställningar i menyn. Fasta värden i koden:
+
+| Värde | Nu | Var |
+|---|---|---|
+| Soldaternas räckvidd på Prickskyttebanan | 1,9 gånger (1 på de andra banorna) | `rackvidd` i `js/bana.js`, `RACKVIDD` i `js/lag.js` |
+| Diset på Prickskyttebanan | börjar vid 130 m, tätt vid 700 m | `dis` i banans egen fil |
+| Uppdraget "Strid över fältet": fiender | 8, 10 eller 16 (lätt, normal, svår), högst 12 samtidigt | `prickstrid` i `js/ensam.js` |
+| Förbindelsens version | 5 (förut 4) | `PROTOKOLL` i `js/nat/lage.js` |
+| Dörrar som öppnar sig själva | inom 1,9 m, stänger efter 0,8 s på 2,6 m håll. Används inte än | `DORR` i `js/vaningshus.js` |
+
+### Storlek
+
+| Del | 3h | 3g |
+|---|---|---|
+| Hämtas vid start på Fältet (sida, kod, startpaket, paket, bana, valt vapen) | 50,2 MB | 49,9 MB |
+| Hämtas vid start i Byn | 45,3 MB | 45,1 MB |
+| Hämtas vid start på Prickskyttebanan | 46,7 MB | fanns inte |
+| Gemensamt paket (`paket.bin`) | 22,2 MB | 22,0 MB |
+| Banan Prickskyttebanan (`bana_prick.bin`) | 20,5 MB | fanns inte |
+| Kod (`spel.js`) | 1,5 MB | 1,5 MB |
+| Hela mappen på sidan | 109,4 MB | 88,7 MB |
+
+### Källor
+
+`KALLOR.md` har ett nytt avsnitt om Prickskyttebanan och nya rader för ljuden (glas, trappa, golv, dörrar, säd). Banans filer, bankortet, armarna och ljuden ligger bara i de låsta paketen, inte i det öppna arkivet.
 
 ## Provversion 3g – tre medspelare i varje lag, nya Fältet och nya Byn
 

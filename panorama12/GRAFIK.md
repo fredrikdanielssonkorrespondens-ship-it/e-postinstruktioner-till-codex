@@ -236,3 +236,23 @@ Går att stänga av: glaset (`glasPa`), de nya ljuden (`nyaLjud`), medspelarna (
 
 Tätt intill en låg mur sänks de tre vapnen med ny hållning ur bild i höftläge. Det är den gamla regeln att vapnet inte går genom väggar, och den gamla hållningen ger samma resultat på samma plats.
 
+## Provversion 3h (26 december)
+
+Nytt i bilden: banan Prickskyttebanan (två byar, 250 meter säd emellan, dis från 130 m som är tätt vid 700 m), fjärrträden som en enda skiva som vänder sig mot kameran (`falt_ritare` version 4: inget mörkt kryss i kronan), säden som instanser i rutor om 5 × 5 m, kort arm på alla 13 vapen, och en spelbild utan text i mitten (besked på en rad överst, mindre hjärta med mätare, rund siktknapp).
+
+Mätt i dator utan grafikkort, på den låsta sidan, i telefonstorlek med telefonen upprätt:
+
+| Läge | Ritanrop | Trianglar | Bilder | Bildminne (uppskattat) |
+|---|---|---|---|---|
+| Fältet, ensam, uppvärmning | 103 | 183 000 | 91 | 215 MB |
+| Fältet, match med alla soldater | 113–131 | 195 000–218 000 | 104–106 | 231 MB |
+| Byn, ensam med grupp, och match | 119–134 | 169 000–177 000 | 161 | 235 MB |
+| Prickskyttebanan, ensam med grupp | 83–85 | 127 000–129 000 | 136–138 | 227 MB |
+| Prickskyttebanan, match med alla soldater | 108–110 | 130 000–144 000 | 144–145 | 227 MB |
+
+Prickskyttebanan är alltså den lättaste banan att rita, trots att den är störst. Riktmärket är 200 MB för hela bilden, och samordningschattens gräns är 250 MB. **Inget är mätt på telefon.**
+
+Spelets storlek: 50,2 MB hämtas före start på Fältet, 45,3 MB i Byn och 46,7 MB på Prickskyttebanan. Hela mappen på sidan är 109 MB.
+
+Sett i bilderna: dammet från en kula i marken ser ut som platta ljusa fläckar i datorns bild (inte nytt, inte sett på telefon). I granatläget ligger rutan "Ångra" över vapenknappens namn i stående telefon.
+
