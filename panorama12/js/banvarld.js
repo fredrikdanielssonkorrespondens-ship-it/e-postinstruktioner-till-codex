@@ -106,11 +106,13 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   // Gräs och annat som tar slut på ett visst avstånd för blotta ögat tar slut på samma avstånd i siktet. Annars skymmer högt gräs
   // långt bort den man siktar på, fast gräset inte finns där utan sikte: då vore siktet sämre än ögat, och de två spelarna såg olika saker.
   const medSlut = falt.grupp.children.filter(o => o.isLOD && o.levels.length > 1 && (q => !q.isMesh && !q.children.length)(o.levels[o.levels.length - 1].object));
+  let lantTillSikte = false;
   function forSikte(siktkamera, forstoring, andel = 1) {
-    falt.uppdatera(siktkamera, false, siktZoom(forstoring, andel)); const e = siktkamera.matrixWorld.elements;
+    if (!(andel > 0)) return;                 // inställningen siktDetalj på 0: nivåerna som för blotta ögat, alltså ingenting att göra
+    lantTillSikte = true; falt.uppdatera(siktkamera, false, siktZoom(forstoring, andel)); const e = siktkamera.matrixWorld.elements;
     for (const l of medSlut) { const sist = l.levels[l.levels.length - 1]; if (Math.hypot(l.position.x - e[12], l.position.y - e[13], l.position.z - e[14]) >= sist.distance) for (const q of l.levels) q.object.visible = q === sist; }
   }
-  function efterSikte(kamera) { falt.uppdatera(kamera); }
+  function efterSikte(kamera) { if (lantTillSikte) { lantTillSikte = false; falt.uppdatera(kamera); } }
   // Före första bilden: alla modeller visas en gång och alla bilder lämnas till grafikkortet. Annars hackar det första gången man vänder sig om.
   function forvarm(kamera) { falt.allaINiva(0); try { for (const t of bilder.values()) renderer.initTexture(t); renderer.compile(scen, kamera); } catch (e) { console.warn(e); } falt.uppdatera(kamera, true); }
   return { scen, K, forrad: { x: 0, y: 0, z: 0, satt() {} }, himmel, ljus, natur: null, gras: null, omr, mal: [], falt, vind, mark, bana, himmelsljus, anslutHimmelsljus, bakning, uppdatera, forSikte, efterSikte, forvarm, bytOmrade() {}, visaFormer, get omrade() { return 'a'; },

@@ -115,7 +115,7 @@ export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45
     // Spelchattens tillägg, till skottmärkena (js/skottmarken.js): varje fast modell i sin finaste nivå och var den står. cb(mesh, matris).
     // Instanserna ritas med platsens matris rakt på geometrin, så den matrisen gäller också här.
     fasta(cb) {
-      for (const s of saker) { if (s.min > 1) continue; const n = s.q.niva[s.min]; if (n && n.rot) n.rot.traverse(o => { if (o.isMesh) cb(o, s.M); }); }      // bakgrunden hoppas över
+      for (const s of saker) { const n = s.q.niva[s.min]; if (n && n.rot) n.rot.traverse(o => { if (o.isMesh && (s.min < 2 || /bark/.test(o.material.name))) cb(o, s.M); }); }      // bakgrunden hoppas över, men stammar tas med: fruktträden ritas alltid i en enklare nivå
       grupp.updateMatrixWorld(true); for (const l of lodar) { const o = l.levels[0] && l.levels[0].object; if (o) o.traverse(m => { if (m.isMesh) cb(m, m.matrixWorld); }); }
     },
     // alla fasta saker på banan i nivå 1, till bakningen av himmelsljuset. Kör uppdatera(kamera, true) efteråt.

@@ -15,7 +15,7 @@ const SKAK = { sta: 2.4, kna: 1.0, ligg: 0 };                     // gevär: sna
 const VILA_STILLA = 1.6, VILA_LAGT = 2;                          // orken kommer så här många gånger fortare tillbaka när man står still (1,6) och när man sitter på knä eller ligger still (2)
 const KSP_SVAJ = { sta: 5.5, kna: 3.0, ligg: 0.4 };               // kulspruta: långsamt svaj
 const KSP_SKAK = { sta: 7.0, kna: 3.5, ligg: 0.6 };               // kulspruta: snabb skakning
-const LUGN = 0.7;                                                 // allt svaj och all skakning gånger detta: Fredrik ville ha 30 % mindre i alla lägen (26 december)
+const LUGN = 0.5;                                                 // allt svaj och all skakning gånger detta: Fredrik ville ha hälften i alla lägen (26 december). Efter en rusning, med hög puls, skakar det mer: se RUSAT
 const SVAJ_KRYPER = 0.42;                                         // svaj medan man kryper (ligger man still är det noll)
 const SKAK_STOD = 0.35;                                           // andel av skakningen som är kvar när vapnet vilar mot ett stöd
 
