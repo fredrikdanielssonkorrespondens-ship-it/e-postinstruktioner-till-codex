@@ -24,7 +24,7 @@ Fredrik bad om att få nya delar så snart de går att testa ("Skicka så snart 
 3. **Duell utan medspelare** 30 av 30, **vapenbyte mitt i en match** 24 av 24, **vapenpaketen** 15 av 15, **tidiga tryck** 23 av 23, **startsidan** 28 av 28 med texten "provversion 3i".
 4. **Knappscenerna** i stående och liggande telefon utan konsolfel. Sedd bild: "Ångra" bredvid granaten i båda lägena.
 5. **Kodprov.** 94 kodfiler utan syntaxfel. 30 korta provfiler gröna (banprovet klagar som förut bara på de fyra banmappar som inte ligger i arbetsmappen). Gruppen på Prickskyttebanan 77 av 77: de utmärkta skydden används nu 55,0 % av tiden i skydd (förut 0,0 %). Gruppstriden där 25 av 25, över nätet 37 av 37. Fältet och Byn: 15 av 15 och 20 av 20 var.
-6. **Ensam på alla tre banorna:** uppdragen startar, alla 13 vapen går att hämta, inga fel i konsolen.
+6. **Ensam på alla tre banorna:** uppdragen startar, alla 13 vapen går att hämta, inga fel i konsolen. Knappen visas och ger vapnet också i Spela ensam (provat efter utläggningen, på Fältet med "Ta Kar 98k" och på Prickskyttebanan med "Ta M1 Garand").
 7. **Låsningen** är kontrollerad som förut: inga läsbara filmärken i paketen, och nyckeln står inte i någon öppen fil.
 8. **Den riktiga sidan efter utläggningen:** alla 21 filer är lika med det provade bygget, sidan visar "Spela ensam · provversion 3i", spelet startar utan konsolfel.
 
@@ -35,6 +35,7 @@ Bildminnet är detsamma som i 3h: Fältet 215 MB ensam och 231 MB med alla solda
 - **Vapnet som tas försvinner bara hos den som tog det.** Hos motspelaren ligger det kvar på marken, för det skickas inte över nätet.
 - Man kan ta vapnet också från en egen fallen kamrat. Kamraten kommer tillbaka med sitt vapen efter 20 sekunder.
 - Knappen syns inte medan man springer, siktar eller laddar om. Det är med flit, men kan förvåna.
+- Vapnet man får är spelarens egen variant. En soldats vanliga Kar 98k ger Kar 98k med kikarsikte, för spelaren har inget utan. En Garand ger Garand med vanligt sikte, också när spelaren redan bär en Garand med rödpunkt.
 - Bildminnet är fortfarande 227–235 MB med soldater, över riktmärket 200 MB.
 - Kvar från 3h: dammet från en kula i marken ser platt ut i datorns bild, vapnet sänks ur bild tätt intill en låg mur, och motspelarens Thompson och pistol låter som en Garand.
 
@@ -42,7 +43,6 @@ Bildminnet är detsamma som i 3h: Fältet 215 MB ensam och 231 MB med alla solda
 
 - **Ingenting är provat på telefon:** om knappen är lätt att träffa med tummen, om pulsen syns lagom, bildflyt, värme, gyro och ljud.
 - Två riktiga telefoner mot varandra, och den riktiga mötesplatsen på nätet.
-- Att ta ett vapen i Spela ensam på den låsta sidan. Samordningschatten provade det hos sig, olåst, på Prickskyttebanan. Det är samma kod som i spelet för två.
 - Fönster som öppnas, stöd mot fönsterbrädan, vägar i hus och medspelare som följer med in. Koden följer med, men ingen bana har sådana hus än. Provet för medspelare i hus hoppas över här, eftersom provhusets mått inte ligger i arkivet.
 - Bilderna av alla 13 vapen kördes inte om. Vapenkoden är orörd sedan 3h.
 
