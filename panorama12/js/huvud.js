@@ -86,7 +86,7 @@ ljud.hamta();
 const iGrupp = (sort, fil) => fil && (NAT.pa || !BY) ? laddare[sort](fil) : Promise.resolve(null);      // amerikanerna, soldaternas lätta vapen och byns skyddsplatser: bara där det finns medspelare
 const iByn = (sort, fil) => BY ? laddare[sort](fil) : Promise.resolve(null);       // byns egna filer hämtas inte på andra banor
 const resurser = Promise.all([iByn('glb', 'modeller/natur.glb'), iByn('json', 'modeller/natur.json'), iByn('glb', 'modeller/sandsackar.glb'), laddare.glb('modeller/garand.glb'), laddare.glb('modeller/soldater_tyska.glb'), laddare.glb('modeller/kar98k.glb'),
-  iByn('textur', 'texturer/mark/ang.webp'), iByn('textur', 'texturer/mark/grus.webp'), iByn('textur', 'texturer/mark/forna.webp'), laddare.textur('texturer/fx/fx_atlas.webp'), laddare.glb('modeller/garand.glb'), laddare.glb('modeller/kar98k.glb'), laddare.glb('modeller/kar98k.glb'), laddare.glb('modeller/kar98k.glb'), laddare.glb('modeller/mg42.glb'), laddare.glb('modeller/mg42.glb'), iGrupp('glb', 'modeller/soldater_usa.glb'), iGrupp('glb', 'modeller/soldatvapen.glb'), iGrupp('json', BANINFO.skyddfil), laddare.textur('texturer/marken/skotthal_a_1024.webp'), laddare.json('texturer/marken/skotthal_a.json'), iGrupp('glb', 'modeller/soldatklipp.glb')]);      // garandjarn till nastet: egna exemplar till spelaren, och kulsprutan i nästet. Sist: arket med skottmärken och dess mått
+  iByn('textur', 'texturer/mark/ang.webp'), iByn('textur', 'texturer/mark/grus.webp'), iByn('textur', 'texturer/mark/forna.webp'), laddare.textur('texturer/fx/fx_atlas.webp'), laddare.glb('modeller/garand.glb'), laddare.glb('modeller/kar98k.glb'), laddare.glb('modeller/kar98k.glb'), laddare.glb('modeller/kar98k.glb'), laddare.glb('modeller/mg42.glb'), laddare.glb('modeller/mg42.glb'), iGrupp('glb', 'modeller/soldater_usa.glb'), iGrupp('glb', 'modeller/soldatvapen.glb'), iGrupp('json', BANINFO.skyddfil), laddare.textur('texturer/marken/skotthal_a_1024.webp'), laddare.json('texturer/marken/skotthal_a.json'), iGrupp('glb', 'modeller/soldatklipp.glb'), iGrupp('glb', 'modeller/klipp_fonster_tysk.glb'), iGrupp('glb', 'modeller/klipp_fonster_usa.glb')]);      // garandjarn till nastet: egna exemplar till spelaren, och kulsprutan i nästet. Sist: arket med skottmärken och dess mått
 const nyaVapen = hamtaNya(laddare, I.vapen);       // vapenchattens gevär och händer. Bara det valda geväret packas upp
 const banfiler = BY ? Promise.resolve(null) : laddaBandata(laddare, BANINFO); banfiler.catch(() => {});      // felet tas om hand i bygg()
 // Fåglarna på Fältet (kråka, höna, tupp). Saknas en fil blir det inga fåglar, och spelet går som vanligt.
@@ -107,7 +107,7 @@ function smallar(dt) {
 }
 
 async function bygg() {
-  const [natur, naturIndex, sandsackar, garand, soldat, kar98k, ang, grus, forna, atlas, garandjarn, egenKar, springfield, enfield, mg42, nastet, amerikaner, soldatvapen, byskydd, markbild, markdata, soldatklipp] = await resurser, bandata = await banfiler;
+  const [natur, naturIndex, sandsackar, garand, soldat, kar98k, ang, grus, forna, atlas, garandjarn, egenKar, springfield, enfield, mg42, nastet, amerikaner, soldatvapen, byskydd, markbild, markdata, soldatklipp, fonsterTysk, fonsterUsa] = await resurser, bandata = await banfiler;
   if (BY ? !natur || !naturIndex : !bandata) { hud.fel('Banans modeller kunde inte hämtas. Kontrollera nätet och ladda om sidan.'); return; }
   framsteg('Bygger banan …'); await tva();
   varld = BY ? skapaVarld(THREE, renderer, { natur, naturIndex, sandsackar, tex: { ang, grus, forna }, laddaTextur: laddare.laddaTextur }, kval) : await skapaBanvarld(THREE, renderer, { data: bandata, laddare, info: BANINFO, himmel: !HIMMEL_AV, vind: !VIND_AV, vindStyrka: I.vindPa ? I.vindStyrka : 0 }, kval); scen = varld.scen; scen.add(kamera);
@@ -139,8 +139,8 @@ async function bygg() {
   { const nf = await nyaVapen; if (nf.hamta && !(await nf.hamta(I.vapen)) && !['garand', 'garandjarn', 'kar98k', 'springfield', 'enfield', 'mg42'].includes(I.vapen)) { I.vapen = 'garand'; hud.valtVapen('garand'); } }
   vapen = skapaVapen(THREE, { siktbild, kamera, K: varld.K, spelare, R, blick, modeller: { garand, garandjarn, kar98k: egenKar, springfield, enfield, mg42 }, nya: await nyaVapen, fx, ljud, vid: vapenHandelse });
   granater = skapaGranater(THREE, { scen, kamera, K: varld.K, spelare, R, vapen, fx, ljud, vid: granatHandelse });
-  soldater = skapaSoldater(THREE, { scen, K: varld.K, spelare, gltf: soldat, gevar: kar98k, kulspruta: nastet, amerikaner, soldatvapen, extraKlipp: soldatklipp, fx, ljud, vid: soldatHandelse, fiender: !NAT.pa && BY }); granater.kopplaSoldater(soldater); FINNS_MEDSPELARE = !!(amerikaner && soldatvapen); skyddsplatser = varld.skyddsplatser || byskydd || null;
-  fonster = oppnaFonster(varld.K, (skyddsplatser || {}).platser, { placering: (varld.bana || {}).placering, alla: !!BANINFO.oppnaFonster });      // hål i husen där fönstren står öppna: blickar och kulor går igenom, och tyskar kan stå där
+  soldater = skapaSoldater(THREE, { scen, K: varld.K, spelare, gltf: soldat, gevar: kar98k, kulspruta: nastet, amerikaner, soldatvapen, extraKlipp: soldatklipp, fonsterKlipp: { tysk: fonsterTysk, usa: fonsterUsa }, fx, ljud, vid: soldatHandelse, fiender: !NAT.pa && BY }); granater.kopplaSoldater(soldater); FINNS_MEDSPELARE = !!(amerikaner && soldatvapen); skyddsplatser = varld.skyddsplatser || byskydd || null;
+  fonster = oppnaFonster(varld.K, (skyddsplatser || {}).platser, { placering: (varld.bana || {}).placering, alla: !!BANINFO.oppnaFonster }); soldater.sattFonster(fonster);      // hål i husen där fönstren står öppna: blickar och kulor går igenom, och tyskar kan stå där
   { const fm = await fagelfiler; if (fm && fm.every(Boolean)) faglar = skapaFaglar(THREE, { scen, K: varld.K, modeller: { kraka: fm[0], hona: fm[1], tupp: fm[2] }, bana: BANA, pa: !!I.faglarPa, vid: fagelHandelse });
     if (faglar && faglar.antal) { const skott = ljud.S.skott; ljud.S.skott = function (namn, pos, ...mer) { if (pos) faglar.small(pos.x, pos.z, 'skott'); return skott.call(this, namn, pos, ...mer); }; } }      // andras skott skrämmer också
   byggd = true;                           // härifrån finns världen, spelaren, vapnet och soldaterna: valjDuell får öppna förbindelsen själv
@@ -373,6 +373,7 @@ function fagelHandelse(typ, d) { if (typ === 'lyfter' && ljud.S.faglarLyfter) lj
 function soldatHandelse(typ, d) {
   if (typ === 'fallen') { uppdrag.fallen(d.def.grupp); if (d.omrade === P.omrade) { ljud.S.faller({ x: d.x, y: (d.y ?? 0) + 1, z: d.z }); if (d.duns) ljud.S.duns(d.duns.vad, d.golv != null ? 'tra' : stegunderlag(d.x, d.z), { x: d.x, y: (d.y ?? 0) + 0.3, z: d.z }, d.duns.om); } }
   else if (typ === 'nara') ljud.S.vissla(d, d.avst);
+  else if (typ === 'fonsterupp') { if (varld.vaning && varld.vaning.oppna(d.id, true) && natspel) natspel.fonster([[d.id, 1]]); }      // en soldat skjuter upp fönstret framför sig
   else if (typ === 'egetskott' && natspel) natspel.egetSkott(d);
 }
 function oppnaMeny(del) { if (lage !== 'spel') return; lage = 'meny'; vapen.T.hallerIn = vapen.T.eldNere = false; sving.avbryt(); R.stanna(); hud.oppnaMeny({ del: typeof del === 'string' ? del : 'huvud', omrade: P.omrade, fot: VERSION + (laddare.fel.length ? ' · ' + laddare.fel.length + ' filer saknas' : '') }); ljud.meny(true); if (!document.hidden) ljud.S.knapp(); }

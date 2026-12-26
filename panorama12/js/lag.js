@@ -17,7 +17,7 @@ import { INRIKTNING, nyInriktning, stegaInriktning, egetSkott, lardeAvSkott, rik
 // Hur långt soldaterna ser och skjuter på den här banan (BANOR.<bana>.rackvidd i js/bana.js). 1 = som på Fältet och i Byn.
 export const RACKVIDD = { k: 1 };
 export const LAGVAL = {
-  oga: { sta: 1.6, kna: 1.08, ligg: 0.34 },
+  oga: { sta: 1.6, kna: 1.08, ligg: 0.34, dold: 0.72 },      // dold: nerduckad under ett fönster (s.dold)
   synvidd: { sta: 150, kna: 110, ligg: 62 },      // hur långt bort målet kan upptäckas, efter målets ställning
   vaken: 1.4,                                     // den som är larmad ser längre
   synfalt: 1.15, titta: 1.3,                      // halva synfältet i radianer: lugn, och när han håller utkik åt ett bestämt håll
@@ -44,7 +44,7 @@ export function malAvSpelare(P, { id = 'spelare', sida = 0, skada = () => {} } =
 }
 // En soldat, egen eller styrd över nätet.
 export function malAvSoldat(s, { id = null, skada = () => {} } = {}) {
-  return { id: id || 's' + s.i, arSpelare: false, soldat: s, skada, get sida() { return s.sida; }, get x() { return s.x; }, get y() { return s.y; }, get z() { return s.z; }, get oga() { return LAGVAL.oga[s.stallning] || 1.6; }, get stallning() { return s.stallning; }, get fart() { return s.rorSig || s.styrd ? s.fart || 0 : 0; }, get lever() { return s.lever && s.synlig !== false; }, get skyddad() { return !!s.skyddad; } };
+  return { id: id || 's' + s.i, arSpelare: false, soldat: s, skada, get sida() { return s.sida; }, get x() { return s.x; }, get y() { return s.y; }, get z() { return s.z; }, get oga() { return s.dold ? LAGVAL.oga.dold : LAGVAL.oga[s.stallning] || 1.6; }, get stallning() { return s.stallning; }, get fart() { return s.rorSig || s.styrd ? s.fart || 0 : 0; }, get lever() { return s.lever && s.synlig !== false; }, get skyddad() { return !!s.skyddad; } };
 }
 
 export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
@@ -59,7 +59,7 @@ export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
   function uppdatera(dt) { L.tid += dt; L.stralar = 0; for (const q of [0, 1]) if (L.lugn[q] > 0) L.lugn[q] -= dt; for (const [id, t] of tur) if (t > 0) tur.set(id, t - dt); }
 
   // ---------- se ----------
-  const ogon = s => s.y + val.oga[s.stallning];
+  const ogon = s => s.y + val.oga[s.dold ? 'dold' : s.stallning];
   const fri = (s, m, d = 99) => { L.stralar++; return K.fritt(s.x, ogon(s), s.z, m.x, m.y + Math.max(0.22, m.oga - 0.1), m.z, d < val.buske[m.stallning] ? 'kula' : 'sikt') || (rojd(m) && d > val.lovdjup + 1 && genomLov(s, m, d)); };
   // Den som skjuter ur en buske syns en stund, men bara genom löven närmast honom. En häck längre fram skymmer som vanligt.
   const rojd = m => m.skotT !== undefined && L.tid - m.skotT < val.rojd;

@@ -50,7 +50,7 @@ export function packaGrupp(seq, nu, lagen, skott = []) {
   const n = Math.min(15, lagen.length), k = Math.min(15, skott.length), d = new DataView(new ArrayBuffer(HUVUD + n * SOLDAT + k * SKOTT));
   d.setUint8(0, GRUPPNAT.typ); d.setUint8(1, n | (k << 4)); d.setUint16(2, seq & 65535, true); d.setUint32(4, ms(nu), true); let o = HUVUD;
   for (const L of lagen.slice(0, n)) {
-    d.setUint8(o, Math.max(0, STALLNINGAR.indexOf(L.stallning)) | (L.siktar ? 4 : 0) | (L.lever ? 8 : 0) | (L.skyddad ? 32 : 0) | (L.laddar ? 16 : 0) | (L.kurar ? 64 : 0)); d.setUint8(o + 1, L.liv & 255);
+    d.setUint8(o, Math.max(0, STALLNINGAR.indexOf(L.stallning)) | (L.siktar ? 4 : 0) | (L.lever ? 8 : 0) | (L.skyddad ? 32 : 0) | (L.laddar ? 16 : 0) | (L.kurar ? 64 : 0) | (L.fonster ? 128 : 0)); d.setUint8(o + 1, L.liv & 255);
     d.setInt16(o + 2, cm(L.x), true); d.setInt16(o + 4, cm(L.z), true); d.setInt16(o + 6, Math.round(vinkel(L.riktning || 0) * 10000), true); d.setInt8(o + 8, Math.round(kl(L.stig || 0, -1.5, 1.5) * 80)); d.setUint8(o + 9, kl(Math.round((L.fart || 0) * 10), 0, 255)); d.setUint8(o + 10, kl(Math.round((L.upp || 0) * 20), 0, 255)); o += SOLDAT;
   }
   for (const q of skott.slice(0, k)) {
@@ -65,7 +65,7 @@ export function lasGrupp(buf) {
   if (d.byteLength < HUVUD || d.getUint8(0) !== GRUPPNAT.typ) return null; const n = d.getUint8(1) & 15, k = d.getUint8(1) >> 4; if (d.byteLength !== HUVUD + n * SOLDAT + k * SKOTT) return null;
   const ut = { seq: d.getUint16(2, true), t: d.getUint32(4, true), soldater: [], skott: [] }; let o = HUVUD;
   for (let i = 0; i < n; i++, o += SOLDAT) { const f = d.getUint8(o); if ((f & 3) > 2) return null;
-    ut.soldater.push({ stallning: STALLNINGAR[f & 3], siktar: !!(f & 4), lever: !!(f & 8), skyddad: !!(f & 32), laddar: !!(f & 16), kurar: !!(f & 64), liv: d.getUint8(o + 1), x: d.getInt16(o + 2, true) / 100, z: d.getInt16(o + 4, true) / 100, riktning: d.getInt16(o + 6, true) / 10000, stig: d.getInt8(o + 8) / 80, fart: d.getUint8(o + 9) / 10, upp: d.getUint8(o + 10) / 20 }); }
+    ut.soldater.push({ stallning: STALLNINGAR[f & 3], siktar: !!(f & 4), lever: !!(f & 8), skyddad: !!(f & 32), laddar: !!(f & 16), kurar: !!(f & 64), fonster: !!(f & 128), liv: d.getUint8(o + 1), x: d.getInt16(o + 2, true) / 100, z: d.getInt16(o + 4, true) / 100, riktning: d.getInt16(o + 6, true) / 10000, stig: d.getInt8(o + 8) / 80, fart: d.getUint8(o + 9) / 10, upp: d.getUint8(o + 10) / 20 }); }
   for (let i = 0; i < k; i++, o += SKOTT) { const v = d.getUint8(o + 2), N = [0, 1, 2].map(j => d.getInt8(o + 9 + j) / 100);
     ut.skott.push({ id: d.getUint8(o), alder: d.getUint8(o + 1) / 250, vem: v & 3, material: SKOTTMATERIAL[v >> 2] || '', slut: [3, 5, 7].map(j => d.getInt16(o + j, true) / 100), normal: d.getUint8(o + 12) ? N : null }); }
   return ut;
@@ -138,12 +138,12 @@ export function skapaGruppnat({ D, soldater, P, mot, ledare, nat, K, hojd, plats
   function ut(t) {
     if (!pa || !egna.length || t < nasta) return null; const steg = 1 / val.takt; nasta = t - nasta > 2 * steg ? t + steg : nasta + steg; ko = ko.filter(q => q.sant < val.skottOm && tid - q.tid < 1);
     const sk = ko.length > val.skottMax ? ko.slice().sort((a, b) => a.sant - b.sant || a.tid - b.tid).slice(0, val.skottMax) : ko; for (const q of sk) q.sant++;
-    const buf = packaGrupp(seq, t, egna.map((s, i) => ({ stallning: s.stallning, siktar: !s.order && !s.eldForbud && !!s.larm, lever: s.lever, skyddad: s.skyddad, laddar: !!s.laddar, kurar: !!s.kurar, liv: liv[i], x: s.x, z: s.z, riktning: s.riktning, stig: stigning(s), upp: s.golv != null ? s.y - hojd(s.x, s.z) : 0, fart: s.order && igang ? s.fart : 0 })), sk.map(q => ({ ...q, tid: t - (tid - q.tid) }))); seq = (seq + 1) & 65535; byte += buf.byteLength; return buf;
+    const buf = packaGrupp(seq, t, egna.map((s, i) => ({ stallning: s.stallning, siktar: !s.order && !s.eldForbud && !!s.larm, lever: s.lever, skyddad: s.skyddad, laddar: !!s.laddar, kurar: s.fk ? s.fk.vill === 'nere' : !!s.kurar, fonster: !!s.fk, liv: liv[i], x: s.x, z: s.z, riktning: s.riktning, stig: stigning(s), upp: s.golv != null ? s.y - hojd(s.x, s.z) : 0, fart: s.order && igang ? s.fart : 0 })), sk.map(q => ({ ...q, tid: t - (tid - q.tid) }))); seq = (seq + 1) & 65535; byte += buf.byteLength; return buf;
   }
   const arMitt = buf => { try { return (ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) : new Uint8Array(buf))[0] === val.typ; } catch (e) { return false; } };
   function tagEmot(buf, t) {
     const m = lasGrupp(buf); if (!m || m.soldater.length !== val.antal) { skrap++; return; } if (!pa) return;
-    m.soldater.forEach((L, i) => mottagare[i].ta({ seq: m.seq, t: m.t, x: L.x, y: L.upp, z: L.z, riktning: L.riktning, stig: L.stig, stallning: L.stallning, siktar: L.siktar, lever: L.lever, backar: false, skyddad: L.skyddad, laddar: L.laddar, kurar: L.kurar, fart: L.fart, vapen: L.liv, omrade: 'a' }, t));      // livets nummer åker i fältet vapen
+    m.soldater.forEach((L, i) => mottagare[i].ta({ seq: m.seq, t: m.t, x: L.x, y: L.upp, z: L.z, riktning: L.riktning, stig: L.stig, stallning: L.stallning, siktar: L.siktar, lever: L.lever, backar: false, skyddad: L.skyddad, laddar: L.laddar, kurar: L.kurar, fonster: L.fonster, fart: L.fart, vapen: L.liv, omrade: 'a' }, t));      // livets nummer åker i fältet vapen
     const T0 = mottagare[0].omTid(m.t); if (T0 < forraT0 - 1) { vantande = []; sedda.clear(); } forraT0 = T0; for (const q of m.skott) { const ts = T0 - q.alder, f = sedda.get(q.id); if (f !== undefined && Math.abs(f - ts) < 3) continue; sedda.set(q.id, ts); vantande.push({ ...q, ts }); } vantande.sort((a, b) => a.ts - b.ts); if (vantande.length > 80) vantande.splice(0, vantande.length - 80);
   }
   function tom() { for (const m of mottagare) m.nollstall(); vantande = []; sedda.clear(); forraT0 = -1e9; for (const s of deras) { soldater.styr(s, null); s.livnr = -1; } }
@@ -164,7 +164,7 @@ export function skapaGruppnat({ D, soldater, P, mot, ledare, nat, K, hojd, plats
   function derasSteg(t, ansluten) {
     deras.forEach((s, i) => { const L = ansluten ? mottagare[i].lage(t) : null, levdeNyss = s.lever && s.synlig !== false && s.livnr >= 0; if (!L) { if (s.synlig !== false) soldater.styr(s, null); return; }
       const nyttNr = L.vapen !== s.livnr; if (nyttNr) { s.livnr = L.vapen; traffad[i + 1].t = -99; }
-      soldater.styr(s, { x: L.x, y: hojd(L.x, L.z) + (L.y || 0), z: L.z, riktning: L.riktning, stig: L.stig, stallning: L.stallning, fart: L.fart, backar: false, siktar: L.siktar, lever: L.lever, skyddad: L.skyddad, laddar: L.laddar, kurar: L.kurar, omrade: 'a', vapen: s.vapennamn, ksp: s.roll === 'ksp' });
+      soldater.styr(s, { x: L.x, y: hojd(L.x, L.z) + (L.y || 0), z: L.z, riktning: L.riktning, stig: L.stig, stallning: L.stallning, fart: L.fart, backar: false, siktar: L.siktar, lever: L.lever, skyddad: L.skyddad, laddar: L.laddar, kurar: L.kurar, fonster: L.fonster, omrade: 'a', vapen: s.vapennamn, ksp: s.roll === 'ksp' });
       if (levdeNyss && !s.lever && !nyttNr && D.fas === 'spel') { const k = deras.find(q => q !== s && q.lever && q.synlig !== false); if (k && pratT < 18) derasRop(k, 'fallen'); vid({ typ: 'fiende', hant: 'fallen', nr: i, soldat: s, av: tid - traffad[i + 1].t < 3 ? traffad[i + 1].av : null }); } });
     const T = mottagare[0].visad; while (vantande.length && vantande[0].ts <= T) { const q = vantande.shift(); if (T - q.ts < val.forSent) visaSkott(q); }
   }

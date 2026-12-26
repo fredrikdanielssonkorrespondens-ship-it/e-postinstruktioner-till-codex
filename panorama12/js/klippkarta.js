@@ -19,10 +19,12 @@ export const KLIPP = {
   fallerV: ['Fall_Side'], fallerH: ['Fall_Side_Right'],      // åt sin vänstra och sin högra sida
   sjunkerMotMur: ['Slump_Wall'],                    // vacklar bakåt mot en mur och glider ner till sittande
   teckenFram: ['Signal_Forward'], teckenDar: ['Signal_There'], teckenHalt: ['Signal_Halt'],      // handtecken: framåt, där borta, halt
+  // geväret på fönsterbrädan (modeller/klipp_fonster_tysk.glb och klipp_fonster_usa.glb, se FONSTERKLIPP)
+  fonsterSta: ['fonster_sta'], fonsterKna: ['fonster_kna'], fonsterNere: ['fonster_nere'], fonsterNer: ['fonster_ner'], fonsterUpp: ['fonster_upp'], fonsterKnaNer: ['fonster_kna_ner'], fonsterKnaUpp: ['fonster_kna_upp'], fonsterSkott: ['fonster_skott'], fonsterKnaSkott: ['fonster_kna_skott'], fonsterOppna: ['oppna_fonster'],
   teckenFramKna: ['Signal_Forward_Kneel'], teckenDarKna: ['Signal_There_Kneel'], teckenHaltKna: ['Signal_Halt_Kneel']
 };
 // Klipp som spelas en gång och stannar på sista bilden.
-export const EN_GANG = new Set(['traffad', 'traffadKna', 'traffadLigg', 'dyk', 'faller', 'fallerSnabbt', 'fallerFram', 'fallerV', 'fallerH', 'sjunkerMotMur', 'teckenFram', 'teckenDar', 'teckenHalt', 'teckenFramKna', 'teckenDarKna', 'teckenHaltKna']);
+export const EN_GANG = new Set(['fonsterNer', 'fonsterUpp', 'fonsterKnaNer', 'fonsterKnaUpp', 'fonsterSkott', 'fonsterKnaSkott', 'fonsterOppna', 'traffad', 'traffadKna', 'traffadLigg', 'dyk', 'faller', 'fallerSnabbt', 'fallerFram', 'fallerV', 'fallerH', 'sjunkerMotMur', 'teckenFram', 'teckenDar', 'teckenHalt', 'teckenFramKna', 'teckenDarKna', 'teckenHaltKna']);
 // Dyket: farten går från språng till stilla på så här lång tid (s), och sträckan är hälften av farten gånger tiden (4,3 m/s ger 1,3 m).
 export const DYK = { broms: 0.6, langd: 0.96 };
 // Den som redan sitter på knä börjar en bit in i fallet (s), där höfterna är ungefär lika lågt.
@@ -31,6 +33,11 @@ export const FALLSTART = { fallerFram: 0.6, fallerV: 0.6, fallerH: 0.6, sjunkerM
 export const FALLJUD = { fallerFram: ['fram', 0.6], fallerV: ['sida', 0.6], fallerH: ['sida', 0.6], sjunkerMotMur: ['mur', 0.95], faller: ['sida', 0.68], fallerSnabbt: ['dyk', 0.22] };
 // Fallen behöver plats (m): framåt, åt sidan. Muren ska stå så här långt bakom hans mittpunkt när han glider ner längs den.
 export const FALLPLATS = { fram: 2, sida: 1.7, mur: 0.42 };
+// Soldaten vid fönstret. Figurens nollpunkt står bak m innanför väggens insida och vanster m till vänster om gevärets linje, vänd rakt ut, med
+// brädan 0,91 m över golvet. I de här klippen bär leden Prop_R geväret. grepp: handen når fönsterbågen så här långt in i klippet (s).
+// in: så lång tid tar geväret från bärläget till brädan. Klippet är tonat före det (tona), för i de andra klippen ligger Prop_R någon annanstans.
+export const FONSTERKLIPP = { bak: 0.65, vanster: 0.23, brada: 0.91, led: 'Prop_R', in: 0.45, tona: 0.2, grepp: 0.42, axel: 0.3,
+  lage: { nere: 'fonsterNere', sta: 'fonsterSta', kna: 'fonsterKna' }, upp: { sta: 'fonsterUpp', kna: 'fonsterKnaUpp' }, ner: { sta: 'fonsterNer', kna: 'fonsterKnaNer' }, skott: { sta: 'fonsterSkott', kna: 'fonsterKnaSkott' } };
 // Hur fort figuren rör sig i klippet, meter per sekund. Används när en soldat följer en annan spelare: stegen spelas
 // fortare eller långsammare så att fötterna inte glider. Mätt på fötternas rörelse i klippen med tester/prov/klippfart.js.
 // Gång och hukad gång är jämna klipp och värdena är säkra. Springklippet är ojämnt (4–6 m/s), så där är värdet ungefärligt.
