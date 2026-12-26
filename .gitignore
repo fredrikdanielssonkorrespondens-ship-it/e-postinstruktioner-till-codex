@@ -40,12 +40,19 @@ panorama12/texturer/vapenmeny/
 # De tyska ropen: väntar på ja, ligger bara i det låsta paketet
 panorama12/ljud/fiende_*.mp3
 
+# Ljud när fönsterglas spricker och går sönder: väntar på ja, ligger bara i det låsta paketet
+panorama12/ljud/glas_hal_a_*.mp3
+panorama12/ljud/glasruta_krossas_a_*.mp3
+
 # Banorna Skogsbrynet, Kyrkbyn, Byn, Stranden och Bron: väntar på ja, ligger bara i de låsta paketen
 panorama12/banor/skog/
 panorama12/banor/kyrkby/
 panorama12/banor/byn/
 panorama12/banor/strand/
 panorama12/banor/bron/
+
+# Prickskyttebanan: med i provversionen, ligger bara i det låsta paketet
+panorama12/banor/prick/
 
 # Bankorten på startsidan: väntar på ja, ligger bara i det låsta paketet
 panorama12/bilder/bankort/

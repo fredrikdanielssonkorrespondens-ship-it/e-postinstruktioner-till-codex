@@ -23,7 +23,7 @@ const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index
   await p.goto(oppna); await klar(); let s = await sida();
   ok(s.bana === 'falt' && s.ENSAM && s.ENSAM.scenario === 'uppvarmning' && s.ENSAM.niva === 'normal', 'första besöket: Spela ensam är förvalt, sidan hämtar Fältet och väljer Uppvärmning på normal', JSON.stringify(s.ENSAM) + ' ' + s.adress);
   ok(!s.natspel, 'ingen förbindelse öppnas när man spelar ensam'); ok(s.panel && !s.banval && /^Spela ensam · provversion \d+[a-z]?$/.test(s.over) && s.bjudin === 'Spela mot en annan', 'valen av uppdrag och svårighet visas, och knappen till duellen finns', JSON.stringify({ uppdrag: s.uppdrag, niva: s.niva, bjudin: s.bjudin }));
-  ok(s.uppdrag.includes('Uppvärmning*') && s.niva.includes('Normal*'), 'det valda är markerat'); ok(s.kort.join() === 'Fältet*,Byn', 'två bankort (de fyra banorna som väntar på ja visas inte), och Fältet är markerat', s.kort.join()); ok(s.rutaRyms, 'startrutan ryms på telefonens skärm (' + MATT + ')', `${s.rutaHojd} px hög`);
+  ok(s.uppdrag.includes('Uppvärmning*') && s.niva.includes('Normal*'), 'det valda är markerat'); ok(s.kort.join() === 'Fältet*,Byn,Prickskyttebanan', 'tre bankort (de fyra banorna som väntar på ja visas inte), och Fältet är markerat', s.kort.join()); ok(s.rutaRyms, 'startrutan ryms på telefonens skärm (' + MATT + ')', `${s.rutaHojd} px hög`);
   ok(await minnet() === null, 'inget sparas förrän man själv har valt något'); await p.screenshot({ path: ut + '/2_ensam_uppvarmning.png' });
 
   // ---------- 2. Byta uppdrag och svårighet utan omladdning ----------
