@@ -12,11 +12,22 @@ export const LJUDFILER = ['klick_brytare', 'skada_egen', ...RUMFILER, ...KARTFIL
 // Den närmaste spelas alltid. I de andra banden glesas det ut: minst så många sekunder emellan, och aldrig strax efter en riktigt nära.
 export const VIN = { granser: [0.8, 2.5, 8], volym: [1.5, 0.75, 0.35], takt: [1.06, 1, 0.94], minst: [0, 0.5, 1], efterNara: 0.4 };
 export const vinband = d => d < VIN.granser[0] ? 0 : d < VIN.granser[1] ? 1 : 2;
+// De långa bakgrunderna ligger i stereo i filerna. I minnet räcker en kanal, alltså halva storleken. Låter sidorna nästan lika (fåglarna och
+// striden långt borta) läggs de ihop. Är de olika (vinden) spelas den ena två gånger samtidigt, en i varje öra och förskjutna en halv slinga,
+// så att bredden är kvar. Styrkan räknas om, så att det låter lika starkt som förut. lika = så lika sidorna måste vara för att läggas ihop (0–1).
+export const ENKANAL = { lika: 0.6, prov: 5 };
+export function enKanal(ctx, b) {
+  if (!(b.numberOfChannels > 1)) return { b, bred: false };
+  const v = b.getChannelData(0), h = b.getChannelData(1), n = b.length; let vv = 0, hh = 0, vh = 0; for (let i = 0; i < n; i += ENKANAL.prov) { vv += v[i] * v[i]; hh += h[i] * h[i]; vh += v[i] * h[i]; }
+  const bred = vh < ENKANAL.lika * Math.sqrt(vv * hh), ihop = bred ? vv : (vv + hh + 2 * vh) / 4, k = ihop > 0 ? Math.sqrt((vv + hh) / 2 / ihop) : 1, ut = ctx.createBuffer(1, n, b.sampleRate), u = ut.getChannelData(0);
+  if (bred) for (let i = 0; i < n; i++) u[i] = v[i] * k; else for (let i = 0; i < n; i++) u[i] = (v[i] + h[i]) * k / 2;
+  return { b: ut, bred };
+}
 // bana: namnet på banan som spelas. Har den egna ljud (BANLJUD i ljudkarta.js) hämtas de ur banans mapp.
 export function skapaLjud(laddare, { bana = '' } = {}) {
   const GRUPPER = grupperFor(bana), SLINGOR = slingorFor(bana);
   const AC = globalThis.AudioContext || globalThis.webkitAudioContext; let ctx = null, ut = null, allt = null, andra = null, eko = null, rum = null, kst = null, brus = null, varld = null, dov = null, knappar = null, andan = null, egenSkur = null, iMeny = false, vaken = true, mark = null, upplast = false, strid = true;
-  const ra = {}, buf = {}, lyss = { x: 0, y: 0, z: 0, yaw: 0 }, slingor = {}, forra = {}, senast = {}, vin = [-9, -9, -9], langt = [], bas = f => f.replace(/_\d+$/, ''); let ropT = -9; const matt = { filer: 0, reserv: 0, tysta: 0 }; let vredT = -9, laddT = -9, stotT = -9, vilarT = -9, flasT = -99; const skurar = [];
+  const ra = {}, buf = {}, lyss = { x: 0, y: 0, z: 0, yaw: 0 }, slingor = {}, forra = {}, senast = {}, vin = [-9, -9, -9], langt = [], bas = f => f.replace(/_\d+$/, ''); let ropT = -9; const matt = { filer: 0, reserv: 0, tysta: 0 }; let vredT = -9, laddT = -9, stotT = -9, vilarT = -9, flasT = -99; const skurar = [], breda = new Set(), slingfiler = new Set(Object.values(SLINGOR).map(s => s.fil));
   function hamta() {
     const bort = utanFor(bana), egna = banfiler(bana), forst = egna.length ? laddare.bana(bana) : null; for (const n of LJUDFILER) if (!bort.includes(n)) ra[n] = laddare.buffert('ljud/' + n + '.mp3');
     for (const n of egna) ra[n] = forst.then(() => laddare.buffert('banor/' + bana + '/ljud/' + n + '.mp3'), () => null);
@@ -39,10 +50,10 @@ export function skapaLjud(laddare, { bana = '' } = {}) {
     const OC = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext; let halv = null; try { if (OC) halv = new OC(1, 1, 24000); } catch (e) { /* äldre Safari */ }
     let ko = Promise.resolve();
     for (const namn of Object.keys(ra)) ko = ko.then(() => ra[namn]).then(ab => ab && new Promise(klart => {
-      const ok = b => { if (!b) return klart(); if (!buf[namn]) buf[namn] = b; if (upplast) startaSlingor(); klart(); };
+      const ok = b => { if (!b) return klart(); if (!buf[namn]) { if (slingfiler.has(namn)) try { const m = enKanal(ctx, b); if (m.bred) breda.add(namn); b = m.b; } catch (e) { /* stereon duger */ } buf[namn] = b; } if (upplast) startaSlingor(); klart(); };
       const avkoda = (med, sedan) => { let gjort = false; const fel = () => { if (gjort) return; gjort = true; sedan(); }; try { const p = med.decodeAudioData(ab.slice(0), b => { gjort = true; ok(b); }, fel); if (p && p.catch) p.catch(fel); } catch (e) { fel(); } };
       if (halv && HALVTAKT.test(namn)) avkoda(halv, () => avkoda(ctx, klart)); else avkoda(ctx, klart);      // trasig fil: det enkla syntljudet används
-    })).catch(() => {});
+    })).catch(() => {}).then(() => { delete ra[namn]; });      // filen behövs inte mer när den är uppackad
   }
   // Ska anropas direkt i ett tryck.
   function lasUpp() {
@@ -59,8 +70,9 @@ export function skapaLjud(laddare, { bana = '' } = {}) {
     if (!ctx) return;
     for (const namn of Object.keys(SLINGOR)) {
       const d = SLINGOR[namn], b = buf[d.fil]; if (slingor[namn] || !b) continue;
-      const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.loop = true; s.loopStart = d.fran; s.loopEnd = Math.min(d.till, b.duration); g.gain.value = 0; s.connect(g); let pn = null; if (d.vidVatten && ctx.createStereoPanner) { pn = ctx.createStereoPanner(); g.connect(pn); pn.connect(allt); } else g.connect(allt);
-      try { s.start(0, d.fran + (d.slumpstart ? Math.random() * (d.till - d.fran) * 0.9 : 0)); slingor[namn] = { s, g, pn }; g.gain.setTargetAtTime(mal(namn), ctx.currentTime, 0.8); } catch (e) { /* ingen bakgrund */ }
+      const g = ctx.createGain(), slut = Math.min(d.till, b.duration), lang = slut - d.fran, vid = d.slumpstart ? Math.random() * lang * 0.9 : 0, sidor = breda.has(d.fil) && ctx.createStereoPanner ? [-1, 1] : [0]; g.gain.value = 0;
+      const s = sidor.map(sida => { const k = ctx.createBufferSource(); k.buffer = b; k.loop = true; k.loopStart = d.fran; k.loopEnd = slut; if (sida) { const p = ctx.createStereoPanner(); p.pan.value = sida; k.connect(p); p.connect(g); } else k.connect(g); return k; }); let pn = null; if (d.vidVatten && ctx.createStereoPanner) { pn = ctx.createStereoPanner(); g.connect(pn); pn.connect(allt); } else g.connect(allt);
+      try { s.forEach((k, i) => k.start(0, d.fran + (vid + i * lang / 2) % lang)); slingor[namn] = { s, g, pn }; g.gain.setTargetAtTime(mal(namn), ctx.currentTime, 0.8); } catch (e) { /* ingen bakgrund */ }
     }
   }
   function stallSlingor() { if (!ctx) return; for (const namn of Object.keys(slingor)) { const g = slingor[namn].g.gain; hall(g); g.setTargetAtTime(mal(namn), ctx.currentTime, 0.6); } }
@@ -298,5 +310,5 @@ export function skapaLjud(laddare, { bana = '' } = {}) {
     if (!kst && fil && buf[fil]) { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf[fil]; s.loop = true; s.loopStart = q.fran; s.loopEnd = q.till; g.gain.value = 0; s.connect(g); g.connect(allt); try { s.start(0, q.fran + Math.random() * (q.till - q.fran)); kst = { fil, s, g }; } catch (e) { /* inga steg */ } }
     if (kst) kst.g.gain.setTargetAtTime(q.volym * styrka * q.ref / (q.ref + d), t, q.tona / 3);
   }
-  return { hamta, lasUpp, spela, puff, ton, grupp, S, kompissteg, meny, medveten, markAv(f) { mark = f; }, harNy, rum(namn) { if (rum) rum.satt(namn); const i = INNE.test(namn); if (i !== inne) { inne = i; stallSlingor(); } }, vattenbryn(lista, y = 0) { bryn = lista && lista.length ? lista : null; brynY = y; }, get brynet() { return bryn ? { ...brynet } : null; }, get rummet() { return rum ? rum.plats : ''; }, lyssnare, volym, bakgrund, paus, matt, get igang() { return !!ctx && upplast && ctx.state === 'running'; }, get finns() { return !!AC; }, get laddade() { return Object.keys(buf).length; } };
+  return { hamta, lasUpp, spela, puff, ton, grupp, S, kompissteg, meny, medveten, markAv(f) { mark = f; }, harNy, rum(namn) { if (rum) rum.satt(namn); const i = INNE.test(namn); if (i !== inne) { inne = i; stallSlingor(); } }, vattenbryn(lista, y = 0) { bryn = lista && lista.length ? lista : null; brynY = y; }, get brynet() { return bryn ? { ...brynet } : null; }, get rummet() { return rum ? rum.plats : ''; }, lyssnare, volym, bakgrund, paus, matt, get igang() { return !!ctx && upplast && ctx.state === 'running'; }, get finns() { return !!AC; }, get laddade() { return Object.keys(buf).length; }, get minne() { let mb = 0; for (const b of Object.values(buf)) mb += (b.length || 0) * (b.numberOfChannels || 1) * 4 / 1e6; return { mb: Math.round(mb * 10) / 10, vantar: Object.keys(ra).length }; } };
 }
