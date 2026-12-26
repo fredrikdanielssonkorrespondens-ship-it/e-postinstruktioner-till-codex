@@ -170,12 +170,13 @@ Mapparna ligger bara i de låsta paketen, inte i arkivet. `LICENSER.txt` i varje
 | Vraket av en Sherman | `banor/kyrkby/kyrkby_saker/sherman_vrak_a_*` | "M4 Sherman" by barking_dogo, sketchfab.com/3d-models/m4-sherman-8766b7d04637437e884c511f89126a98. Omarbetad | **CC BY 4.0: namnet måste stå med.** Raden står i `banor/kyrkby/LICENSER.txt`, som följer med spelet |
 
 ## Banan Prickskyttebanan (`banor/prick`)
-Byggd av miljöchatten: två byar med 250 meter säd emellan. **Med i provversionen, väntar på Fredriks ja.** Uppgifterna kommer från leveransens egna filer (`LICENSER.txt` och `packat.json` i mappen). **De är inte kontrollerade mot utgivarnas sidor av spelet.**
+Byggd av miljöchatten: två byar med 250 meter säd emellan. **Med i provversionen, väntar på Fredriks ja.** Från provversion 3j har varje by ett gårdshus man kan gå in i och ett kyrktorn. **Gårdshuset är godkänt av Fredrik för provversionen (26 december). Kyrktornet är med i provversionen och väntar på Fredriks ja.** Uppgifterna kommer från leveransens egna filer (`LICENSER.txt` och `packat.json` i mappen). **De är inte kontrollerade mot utgivarnas sidor av spelet.**
 Mappen ligger bara i det låsta paketet, inte i arkivet. `LICENSER.txt` i mappen följer med till sidan.
 
 | Del | Fil i spelet | Kommer ifrån | Licens |
 |---|---|---|---|
-| Hus med öppna fönster, ruiner, uthus, murar, gata, trappor och småsaker | `banor/prick/prick/`, `banor/prick/falt/`, `banor/prick/station_saker/` | Byggda av miljöchatten för studion, samma byggdelar som på Fältet | Din |
+| Hus med öppna fönster, ruiner, uthus, murar, gata, trappor och småsaker | `banor/prick/prick/`, `banor/prick/falt/` | Byggda av miljöchatten för studion, samma byggdelar som på Fältet | Din |
+| Gårdshuset man kan gå in i, med dörr och fönsterbågar som går att öppna, och kyrktornet | `banor/prick/hus_inne/` | Byggda av miljöchatten för studion. Ytorna är samma bilder som på Fältets hus (Poly Haven och ambientCG). Inga nya bilder | Formerna din, ytorna CC0 |
 | Träd, buskar och häckar, bark och löv | `banor/prick/trad/`, `banor/prick/hack/` | Trädgeneratorn EZ-Tree, paketet `@dgreenheck/ez-tree`, omarbetad av miljöchatten | MIT (Daniel Greenheck, 2024). **Licenstexten måste följa med** |
 | Säden | `banor/prick/skog/vetegras_*` | Gjord av miljöchatten för studion | Din |
 | Brunnen och kalvariet | `banor/prick/kyrkby_saker/` | Byggda av bibliotekschatten för studion, ytor från Poly Haven | CC0 |
