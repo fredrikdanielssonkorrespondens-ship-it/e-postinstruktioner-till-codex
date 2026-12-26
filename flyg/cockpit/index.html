@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="sv"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Cockpitprov</title>
+<style>
+html,body{height:100%;margin:0;background:#0b0e10;color:#d8e4c4;font:16px/1.45 -apple-system,system-ui,sans-serif}
+main{min-height:100%;display:grid;place-items:center;padding:24px;box-sizing:border-box;text-align:center}
+h1{font-size:22px;margin:0 0 8px;color:#f3f7e7}p{margin:0 0 14px;color:#a9b39a}
+#rad{width:min(320px,80vw);height:6px;border-radius:3px;background:#1c2226;overflow:hidden;margin:0 auto}#fyll{height:100%;width:0;background:#9fc46a;transition:width .15s}
+button{font:inherit;color:#0b0e10;background:#9fc46a;border:0;border-radius:8px;padding:10px 18px}
+</style></head><body><main><div><h1 id="rub">Cockpitprov</h1><p id="txt">Hämtar spelet …</p><div id="rad"><div id="fyll"></div></div><p id="knapp" hidden style="margin-top:16px"><button onclick="location.reload()">Försök igen</button></p></div></main>
+<script>
+(function(){
+  var MINNE='flyg36:nyckel',FIL='spel.bin?v=fd836294a6',STORLEK=6028583;
+  function nyckelUr(s){var m=/^#?([A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])/.exec(String(s||''));return m?m[1]:'';}
+  function stopp(rub,txt){document.getElementById('rub').textContent=rub;document.getElementById('txt').textContent=txt;document.getElementById('rad').hidden=true;document.getElementById('knapp').hidden=false;}
+  var minne='';try{minne=localStorage.getItem(MINNE)||'';}catch(e){}
+  var nycklar=[nyckelUr(location.hash),nyckelUr(minne)].filter(function(n,i,a){return n&&a.indexOf(n)===i;});
+  if(!nycklar.length){stopp('Länken är inte hel','Öppna hela länken som du fick, även det som står efter tecknet #.');return;}
+  if(!window.crypto||!crypto.subtle||typeof DecompressionStream==='undefined'){stopp('Webbläsaren är för gammal','Spelet behöver Safari i iOS 16.4 eller nyare.');return;}
+  function byte(s){var b=atob(s.replace(/-/g,'+').replace(/_/g,'/')),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+  async function hamta(){var s=await fetch(FIL,{cache:'force-cache'});if(!s.ok)throw new Error('natet');
+    if(!s.body||!s.body.getReader){return new Uint8Array(await s.arrayBuffer());}
+    var l=s.body.getReader(),bitar=[],n=0;for(;;){var r=await l.read();if(r.done)break;bitar.push(r.value);n+=r.value.length;document.getElementById('fyll').style.width=Math.min(100,n/STORLEK*100)+'%';}
+    var ut=new Uint8Array(n),p=0;bitar.forEach(function(b){ut.set(b,p);p+=b.length;});return ut;}
+  async function oppna(u,n){var k=await crypto.subtle.importKey('raw',byte(n),'AES-GCM',false,['decrypt']);
+    var klar=await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(4,16)},k,u.subarray(16));
+    var ds=new Blob([klar]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(ds).text();}
+  (async function(){var u;try{u=await hamta();}catch(e){stopp('Spelet gick inte att hämta','Kontrollera nätet och försök igen.');return;}
+    if(u.length<40||String.fromCharCode(u[0],u[1],u[2],u[3])!=='FLY1'){stopp('Spelet gick inte att hämta','Vänta en minut och försök igen.');return;}
+    document.getElementById('txt').textContent='Packar upp …';
+    for(var i=0;i<nycklar.length;i++){try{var html=await oppna(u,nycklar[i]);try{localStorage.setItem(MINNE,nycklar[i]);}catch(e){}
+        document.open();document.write(html);document.close();return;}catch(e){}}
+    stopp('Länken stämmer inte','Öppna den senaste länken som du fick, även det som står efter tecknet #.');})();
+})();
+</script></body></html>
