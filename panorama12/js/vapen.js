@@ -193,11 +193,11 @@ export function skapaVapen(THREE, o) {
     P.zoomNu = sikte.zoomId ? 1 + (I[sikte.zoomId] - 1) * T.ads : 1;      // spelaren behöver veta vapnet för svaj och skakning
     T.spring += ((st === 'sta' && R.S.vaxel === 4 && P.fartNu > 2.4 ? 1 : 0) - T.spring) * (1 - Math.exp(-dt / 0.14)); T.liggK += ((ligg ? 1 : 0) - T.liggK) * (1 - Math.exp(-dt / 0.16)); T.knaK += ((st === 'kna' ? 1 : 0) - T.knaK) * (1 - Math.exp(-dt / 0.16));
     // --- sammanvägd ställning ---
-    if (nya.pa && D.hall) { const i = (globalThis.innerHeight || 1) >= (globalThis.innerWidth || 1) ? 0 : 1; POSE.hoft = D.hall[i]; if (!D.lagen) POSE.kna = D.hall[i]; if (D.hall[i + 2]) POSE.ligg = D.hall[i + 2]; }       // hållningen beror på om telefonen är upprätt
+    if (nya.pa && D.laddaHall) { const i = (globalThis.innerHeight || 1) >= (globalThis.innerWidth || 1) ? 0 : 1; POSE.ladda = D.laddaHall[i]; POSE.laddaLigg = !i && D.laddaHall[2] || D.laddaHall[1]; if (D.hall) { POSE.hoft = D.hall[i]; if (!D.lagen) POSE.kna = D.hall[i]; if (D.hall[i + 2]) POSE.ligg = D.hall[i + 2]; } }       // hållningen beror på om telefonen är upprätt
     if (nya.pa) POSE.sikta[2] = -D.oga[2];       // avståndet till siktet beror på om telefonen är upprätt
     mal.fill(0); const a = mjuk(T.ads), bas = 1 - a; lagg('sikta', a); lagg('ligg', bas * T.liggK); lagg('hoft', bas * (1 - T.liggK) * (1 - T.knaK)); lagg('kna', bas * (1 - T.liggK) * T.knaK);
     const sp = T.spring * bas * (1 - lad) * (1 - kast); if (sp > 0) for (let i = 0; i < 6; i++) mal[i] += (POSE.spring[i] - mal[i]) * sp;
-    if (lad > 0) { for (let i = 0; i < 6; i++) mal[i] += (POSE.ladda[i] + ((D.lagen ? D.lagen.laddaLigg[i] : POSE.ladda[i]) - POSE.ladda[i]) * T.liggK - mal[i]) * lad; }
+    if (lad > 0) { for (let i = 0; i < 6; i++) mal[i] += (POSE.ladda[i] + ((D.lagen ? D.lagen.laddaLigg[i] : nya.pa && D.laddaHall ? POSE.laddaLigg[i] : POSE.ladda[i]) - POSE.ladda[i]) * T.liggK - mal[i]) * lad; }
     if (nya.granat) { T.kastSank = T.kast < 0 ? Math.max(0, T.kastSank - dt / 0.35) : T.kastFas === 0 ? del(T.kast, 0, 0.2) : T.kastFas < 3 ? 1 : 1 - del(T.kast, 0, 0.4); mal[1] -= T.kastSank * 0.6; mal[3] -= T.kastSank * 0.5; }       // båda händerna behövs till granaten: geväret sänks ur bild
     else if (kast > 0) for (let i = 0; i < 6; i++) mal[i] += (POSE.kast[i] - mal[i]) * kast * 0.9;
     for (let i = 0; i < 6; i++) pose[i] = mal[i];
