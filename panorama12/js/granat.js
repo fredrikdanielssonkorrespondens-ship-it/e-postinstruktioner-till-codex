@@ -98,5 +98,5 @@ export function skapaGranater(THREE, o) {
     if (vapen.granatVald() && vapen.T.hallerIn && !vapen.T.medTelefon && vapen.T.kast > 0.2) visaBana(true); else if (bana.visible) visaBana(false);
   }
   vapen.T.kastKlar = kasta;
-  return { uppdatera, visaBana, kasta, frammande, small, lista, kopplaSoldater(s) { soldater = s; }, rensa() { for (const g of lista) scen.remove(g.m); lista.length = 0; egnaUte(); visaBana(false); } };
+  return { uppdatera, visaBana, kasta, frammande, small, lista, form, kopplaSoldater(s) { soldater = s; }, rensa() { for (const g of lista) scen.remove(g.m); lista.length = 0; egnaUte(); visaBana(false); } };
 }

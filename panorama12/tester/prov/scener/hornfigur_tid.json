@@ -1,0 +1,50 @@
+{
+ "forklaring": "Motspelarens figur vid ett hushörn, i tid: skott, kast med en hand, in i och ut ur hörnläget, och vapnet på en mur.",
+ "fraga": "&nat=1&ensam=nej&vag=lokal&grupp=0&bana=prick",
+ "w": 1280,
+ "h": 1000,
+ "touch": false,
+ "dpr": 1,
+ "steg": [
+  {
+   "gor": "\nwindow.M = await import('/panorama12/js/horn.js');\nwindow.inne = (x, z) => !!(G.varld.K.vaning && G.varld.K.vaning.inne(x, G.spelare.P.y, z));\n// Går igenom alla höga lådor på banan och provar varje hörn från båda håll: 1,2 m före hörnet, 0,42 m från väggen.\nwindow.allaHorn = () => { const K = G.varld.K, ut = [], sedda = new Set(); let antal = 0;\n  for (const f of K.former) { if (f.typ !== 'lada' || !f.ga || !f.kula || !f.sikt || !{ sten: 1, tra: 1, metall: 1 }[f.material]) continue; if (f.y1 - G.markhojd(f.x, f.z) < 2.2) continue;\n    for (const sx of [1, -1]) for (const sz of [1, -1]) for (const langsX of [true, false]) { antal++;\n      const lx = langsX ? sx * (f.bx - 1.2) : sx * (f.bx + 0.42), lz = langsX ? sz * (f.bz + 0.42) : sz * (f.bz - 1.2), dlx = langsX ? sx : 0, dlz = langsX ? 0 : sz;\n      const x = f.x + lx * f.c + lz * f.s, z = f.z - lx * f.s + lz * f.c, rx = dlx * f.c + dlz * f.s, rz = -dlx * f.s + dlz * f.c, y = G.markhojd(x, z);\n      if (K.blockerad(x, z, 0.3, y + 0.35, y + 1.7)) continue;\n      const c = M.hittaHorn(K, x, y, z, rx, rz, 0.32, inne); if (!c) continue; const nyckel = Math.round(c.hx * 10) + ':' + Math.round(c.hz * 10) + ':' + c.sida; if (sedda.has(nyckel)) continue; sedda.add(nyckel);\n      ut.push({ namn: f.namn, sida: c.sida, x0: +x.toFixed(2), z0: +z.toFixed(2), rx: +rx.toFixed(3), rz: +rz.toFixed(3), hx: +c.hx.toFixed(2), hz: +c.hz.toFixed(2), x: +c.x.toFixed(2), z: +c.z.toFixed(2), kvar: +c.kvar.toFixed(2) }); } }\n  return { provade: antal, hittade: ut.length, lista: ut }; };\n"
+  },
+  {
+   "namn": "hörnen",
+   "gor": "\nconst r = allaHorn(), HF = await import('/panorama12/js/hornfigur.js'), KK = await import('/panorama12/js/klippkarta.js'); window.KK = KK; window.HF = HF;\nwindow.HORNEN = { hoger: r.lista.filter(h => h.namn.startsWith('stenhus_oppen') && h.sida === 1)[0], vanster: r.lista.filter(h => h.namn.startsWith('stenhus_oppen') && h.sida === -1)[0] };\nfor (const k in HORNEN) { const h = HORNEN[k]; Object.assign(h, M.hittaHorn(G.varld.K, h.x0, G.markhojd(h.x0, h.z0), h.z0, h.rx, h.rz, 0.32, inne)); h.y = G.markhojd(h.x, h.z); }\nwindow.S1 = G.soldater.skapaStyrd({ figur: 'tysk_e', roll: 'provfigur' }); S1.def.riktning = 0;\nconst OGA = { sta: 1.66, kna: 1.06, ligg: 0.33 }, D = 57.2958, V = G.THREE.Vector3, e = {};\n// Läget som kommer över nätet när spelaren står vid hörnet h och är u ute\nwindow.lage = (h, u, o = {}) => { const st = o.st || 'sta', gir = h.sida * Math.PI / 2 * M.girdel(u); return { x: h.x, y: h.y, z: h.z, riktning: h.riktning + gir, stig: 0, stallning: st, fart: 0, backar: false, siktar: !!o.siktar, lever: true, omrade: 'a', skyddad: false, spelarvapen: o.vapen || 'kar98k', ksp: o.vapen === 'mg42', hornSida: o.utan ? 0 : h.sida, hornU: u, hornR: h.riktning, oga: OGA[st], stod: false, nere: !!o.nere, granat: !!o.granat, kastar: !!o.kastar }; };\nwindow.gar = (m, n = 60) => { for (let i = 0; i < n; i++) { G.soldater.styr(S1, m); G.stega(1, 1 / 60); } };\n// Figurens öga mot spelarens öga (cm): in mot väggen, framåt, uppåt\nwindow.jamfor = (h, u, o = {}) => { const st = o.st || 'sta'; M.ogonvag(u, o.siktar ? 1 : 0, e); const x = h.x + h.tx * e.fram - h.nx * e.sid, z = h.z + h.tz * e.fram - h.nz * e.sid, y = h.y + OGA[st] - e.ner * (M.HORN.stalldel[st] ?? 1);\n  const H = S1.B[KK.BEN.huvud], p = new V(...KK.KIND.oga).applyMatrix4(H.matrixWorld), hk = S1.tp.hk, d = q => [(-(q.x - x) * h.nx - (q.z - z) * h.nz) * 100, ((q.x - x) * h.tx + (q.z - z) * h.tz) * 100, (q.y - y) * 100].map(v => Math.round(v));\n  const myn = S1.vap.myn.clone().applyQuaternion(S1.gq).add(S1.gp), fbi = q => +(((q.x - h.hx) * h.tx + (q.z - h.hz) * h.tz)).toFixed(2); return { oga: d(p), huvudmitt: d(hk), huvudForbi: fbi(hk), ogaSkaForbi: +(((x - h.hx) * h.tx + (z - h.hz) * h.tz)).toFixed(2), mynningForbi: fbi(myn), ryggForbi: fbi(S1.tp.backen), bas: S1.bas, klipp: S1.hnKlipp }; };\n// Ett ark: varje ruta har sitt läge och sin kamera. fran = [längs väggen från hörnet (förbi = plus), ut från väggen, höjd], mot = samma sorts mått\nwindow.ark = (rutor, kol, rad) => { const R = G.renderer, W = innerWidth, Ht = innerHeight, w = W / kol, hh = Ht / rad, ut = {}; G.vapen.rigg.visible = false; if (!window.gomt) { window.gomt = true; const st = document.createElement('style'); st.textContent = 'body * { visibility: hidden !important } canvas { visibility: visible !important }'; document.head.append(st); document.querySelectorAll('canvas').forEach(q => { if (q !== R.domElement) q.style.setProperty('display', 'none', 'important'); }); }\n  rutor.forEach((q, i) => { const h = HORNEN[q.horn || 'hoger'], m = lage(h, q.u, q); if (q.ny !== false) { gar(lage(h, 0, { ...q, utan: true, siktar: false }), 20); gar(lage(h, 0, q), 30); } gar(m, q.n ?? 70); if (q.sedan) q.sedan(m, h); ut[q.namn || i] = q.matt === false ? undefined : jamfor(h, q.u, q);\n    const pt = a => new V(h.hx + h.tx * a[0] + h.nx * a[1], h.y + a[2], h.hz + h.tz * a[0] + h.nz * a[1]), k = new G.THREE.PerspectiveCamera(q.vinkel || 34, w / hh, 0.05, 400); k.position.copy(pt(q.fran || [1.3, -3.4, 1.5])); k.lookAt(pt(q.mot || [-0.1, 0.05, 0.95])); k.updateMatrixWorld(true);\n    G.soldater.valjNivaer(k.position.x, k.position.y, k.position.z, 1, 0); if (G.varld.falt) G.varld.falt.uppdatera(k, true); const x = (i % kol) * w, y = Ht - (Math.floor(i / kol) + 1) * hh; R.setScissorTest(true); R.setViewport(x, y, w, hh); R.setScissor(x, y, w, hh); R.render(G.varld.scen, k); });\n  R.setScissorTest(false); R.setViewport(0, 0, W, Ht); return ut; };\nG.I.ododlig = true; const h0 = HORNEN.hoger; G.stall(h0.hx + h0.tx * 9 + h0.nx * 9, h0.hz + h0.tz * 9 + h0.nz * 9, 0, 0); G.stega(5, 1 / 60);\nreturn { hoger: { namn: h0.namn, sida: h0.sida }, vanster: HORNEN.vanster && { namn: HORNEN.vanster.namn, sida: HORNEN.vanster.sida }, klipp: !!S1.F.klipp.hornSta, led: !!S1.prop };\n"
+  },
+  {
+   "gor": "\n// Tidsserie: figuren stegas en bildruta i taget och ritas vid vissa tider. fore = vad som händer innan, varje = läget vid tiden t\nwindow.serie = (o) => { const h = HORNEN[o.horn || 'hoger'], rutor = [], logg = []; gar(lage(h, 0, { utan: true }), 30); o.fore(h); let t = 0, sist = null, hopp = 0, var_ = '';\n  const bild = o.tider.map(T => ({ namn: 't' + T, ny: false, n: 0, u: 0, matt: false, fran: o.fran, mot: o.mot, horn: o.horn, sedan: () => { while (t < T - 1e-6) { G.soldater.styr(S1, o.varje(t, h)); G.stega(1, 1 / 60); t += 1 / 60; const p = S1.tp.hk; if (sist) { const d = Math.hypot(p.x - sist[0], p.y - sist[1], p.z - sist[2]) * 100; if (d > hopp) { hopp = d; var_ = t.toFixed(2); } } sist = [p.x, p.y, p.z]; } logg.push({ t: +t.toFixed(2), bas: S1.bas, granat: !!(S1.nade && S1.nade.visible), k: +S1.hnK.toFixed(2), f: +S1.hnF.toFixed(2) }); } }));\n  ark(bild, o.kol || 4, o.rad || 2); return { logg, storstaHoppPerBild_cm: +hopp.toFixed(1), vid: var_ }; };\nreturn 1;\n"
+  },
+  {
+   "namn": "kast med en hand",
+   "gor": "return serie({ tider: [0.05, 0.25, 0.4, 0.55, 0.62, 0.7, 1.0, 1.5], fore: h => gar(lage(h, 0, { granat: true }), 40), varje: (t, h) => lage(h, 0, { granat: true, kastar: t < 0.12 }), fran: [1.9, -2.6, 1.55], mot: [-0.1, 0.05, 1.1] });",
+   "bild": "kast",
+   "ra": true
+  },
+  {
+   "namn": "skott runt hörnet",
+   "gor": "let sk = false; return serie({ tider: [0.02, 0.05, 0.08, 0.15, 0.25, 0.4, 0.6, 1.2], fore: h => gar(lage(h, 1, { siktar: true }), 90), varje: (t, h) => { if (!sk) { sk = true; const f = new G.THREE.Vector3(Math.sin(h.riktning + Math.PI / 2), 0, -Math.cos(h.riktning + Math.PI / 2)); G.soldater.styrdSkott(S1, f, false); } return lage(h, 1, { siktar: true }); }, fran: [1.3, -2.6, 1.5], mot: [-0.1, 0.05, 1.2] });",
+   "bild": "skott",
+   "ra": true
+  },
+  {
+   "namn": "in, titta, sikta, tillbaka och ut",
+   "gor": "return serie({ tider: [0.1, 0.3, 0.8, 1.2, 1.6, 2.2, 2.8, 3.2], fore: h => gar(lage(h, 0, { utan: true }), 40), varje: (t, h) => t < 0.4 ? lage(h, 0) : t < 1 ? lage(h, Math.min(1, (t - 0.4) / 0.5)) : t < 1.7 ? lage(h, 1, { siktar: true }) : t < 2.7 ? lage(h, Math.max(0, 1 - (t - 1.7) / 0.5), { siktar: t < 2.3 }) : lage(h, 0, { utan: true }), fran: [-2.4, 3.0, 1.5], mot: [0, 0.2, 0.95] });",
+   "bild": "inut",
+   "ra": true
+  },
+  {
+   "namn": "vänster: in, sikta, ut",
+   "gor": "return serie({ horn: 'vanster', tider: [0.1, 0.3, 0.8, 1.2, 1.6, 2.2, 2.8, 3.2], fore: h => gar(lage(h, 0, { utan: true }), 40), varje: (t, h) => t < 0.4 ? lage(h, 0) : t < 1 ? lage(h, Math.min(1, (t - 0.4) / 0.5)) : t < 1.7 ? lage(h, 1, { siktar: true }) : t < 2.7 ? lage(h, Math.max(0, 1 - (t - 1.7) / 0.5), { siktar: t < 2.3 }) : lage(h, 0, { utan: true }), fran: [1.9, -2.6, 1.5], mot: [0, 0.2, 0.95] });",
+   "bild": "inut_vanster",
+   "ra": true
+  },
+  {
+   "namn": "vapnet på en mur: ögats höjd",
+   "gor": "const h = HORNEN.hoger, H = S1.B[KK.BEN.huvud], O = new G.THREE.Vector3(), ut = {}, bak = { ...h, x: h.x - h.tx * 1.5 + h.nx * 1.6, z: h.z - h.tz * 1.5 + h.nz * 1.6, riktning: h.riktning + Math.PI }; bak.y = G.markhojd(bak.x, bak.z); const fall = [['sta', 1.66], ['sta', 1.4], ['sta', 1.15], ['sta', 1.7], ['kna', 1.06], ['kna', 0.8], ['kna', 1.25], ['kna', 1.4]]; const r = ark(fall.map(([st, oga], i) => ({ namn: st + oga, ny: false, n: 0, u: 0, matt: false, fran: [2.6, 4.2, 1.15], mot: [-1.5, 1.6, 0.85], sedan: () => { gar({ ...lage(bak, 0, { utan: true, siktar: true, st }), oga: 0 }, 60); gar({ ...lage(bak, 0, { utan: true, siktar: true, st }), oga, stod: true }, 110); O.set(...KK.KIND.oga).applyMatrix4(H.matrixWorld); const vanlig = +(O.y - bak.y).toFixed(3); ut[st + oga] = { ogaHojd: vanlig, felCm: Math.round((vanlig - oga) * 100), fotH: +(S1.tp.fotH.y - bak.y).toFixed(2), fotV: +(S1.tp.fotV.y - bak.y).toFixed(2) }; } })), 4, 2); return ut;",
+   "bild": "mur",
+   "ra": true
+  }
+ ]
+}

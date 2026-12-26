@@ -117,7 +117,7 @@ export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu
   function nyPlats() {
     const g = G && G.nyPlats(platser); if (g) return g;                                     // nära mina egna, dolt för alla på andra sidan
     if (!mott) return valjPlats(platser, null);
-    const oga = mott.stallning === 'ligg' ? 0.35 : mott.stallning === 'kna' ? 1.1 : 1.62;
+    const oga = mott.oga || (mott.stallning === 'ligg' ? 0.35 : mott.stallning === 'kna' ? 1.1 : 1.62);
     return valjPlats(platser, mott, p => { const y = hojd(p.x, p.z); return K.fritt(mott.x, mott.y + oga, mott.z, p.x, y + 1.62, p.z, 'sikt') || K.fritt(mott.x, mott.y + oga, mott.z, p.x, y + 0.9, p.z, 'sikt'); });
   }
   function handelse(h) {

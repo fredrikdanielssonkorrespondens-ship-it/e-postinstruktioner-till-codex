@@ -1,7 +1,7 @@
 // Prov av medspelarna i duellen (js/nat/gruppnat.js): två låtsastelefoner med riktiga banan, riktiga reglerna och riktiga hjärnan.
 // Meddelandena går genom en låtsad förbindelse som dröjer, tappar, dubblerar och kastar om dem. Inget nät och ingen webbläsare.
 // Kör: node tester/gruppnat.test.mjs                 alla delar
-//      node tester/gruppnat.test.mjs match:1         en del: form, match:<nummer>, avbrott, meny, av
+//      node tester/gruppnat.test.mjs match:1         en del: form, match:<nummer>, avbrott, meny, horn, av
 //      NATFEL=0.2,0.1,0.15 node tester/gruppnat.test.mjs     sämre nät: fördröjning och ojämnhet i sekunder, andel tapp
 import { existsSync, readFileSync } from 'node:fs';
 import { laddaBana, skapaVarld, skapaHjalte, fro, hyp } from './stridsim.mjs';
@@ -74,6 +74,9 @@ if (bara.length === 0 || bara.some(b => b.startsWith('match'))) {
 if (del('avbrott')) { let borta = false, tillbaka = false; const r = match(9, { tid: 200, vidBild(t, T, lina) { if (t > 90 && t < 97 && !lina.klipp) { lina.klipp = true; for (const q of T) q.G.tom(); } if (t > 93 && t < 96 && T.every(q => q.G.deras.every(s => s.synlig === false))) borta = true; if (t >= 97 && lina.klipp) { lina.klipp = false; for (const q of T) { q.N.nollstall(); q.D.ansluten(true); } } if (t > 99 && t < 101 && T.every(q => q.G.deras.every(s => s.synlig !== false))) tillbaka = true; } }); r.namn = 'avbrott'; ok(borta, 'när förbindelsen bryts försvinner motståndarna'); ok(tillbaka, 'och syns igen när den är tillbaka'); lika(r); }
 // Den som har menyn uppe är skyddad, och hens soldater också.
 if (del('meny')) { let fore = null, tagit = 0; const r = match(5, { tid: 260, vidBild(t, T) { const q = T[1]; if (t > 100 && t < 140) { if (q.igang) { q.igang = false; } if (t > 101) { const h = q.G.egna.map(s => s.halsa).join(); if (fore !== null && h !== fore) tagit++; fore = h; } } else if (t >= 140 && t < 141) q.igang = true; } }); r.namn = 'meny'; ok(tagit === 0, 'när menyn är uppe tar soldaterna ingen skada', tagit); lika(r); }
+// Den andra spelaren bakom en mur eller vid ett hushörn: datorsoldaterna räknar med hens riktiga ögonhöjd, och med huvudet som sticker ut.
+if (del('horn')) { const T = telefon(0, fro(3), forbindelse({ slump: fro(4) }), 0), m = T.G.motMal, M = T.M, vanlig = m.oga; M.lever = true; M.ogaIn = 1.2; M.tp = { hk: { x: 1, y: 1.5, z: 2 } }; const utan = m.huvud; M.hnK = 1; const klipp = m.huvud; M.hnK = 0; M.hnF = 0.6; const lutad = m.huvud; M.lever = false; const dod = m.huvud; M.ogaIn = 0;
+  ok(Math.abs(vanlig - 1.6) < 0.1 && m.oga === vanlig, 'okänd ögonhöjd räknas som ställningens vanliga', vanlig + ' m'); M.ogaIn = 1.2; ok(m.oga === 1.2, 'ögonhöjden bakom en mur följer med'); ok(utan === null && klipp === M.tp.hk && lutad === M.tp.hk && dod === null, 'huvudet räknas bara när hen står vid ett hörn och lever'); }
 // Medspelarna av: ingen soldat, inga meddelanden, och på igen.
 if (del('av')) { let tyst = true, lag0 = 0; const r = match(3, { tid: 60, vidBild(t, T) { if (t > 20 && t < 20.05) for (const q of T) q.G.satt(false); if (t > 21 && t < 30) { if (T.some(q => q.G.egna.length || q.G.ut(q.nu()) || q.W.lag.lista.length !== 1)) tyst = false; lag0 = T[0].W.lag.lista.length; } if (t > 30 && t < 30.05) for (const q of T) q.G.satt(true); } }); r.namn = 'av och på'; ok(tyst, 'utan medspelare finns bara spelaren kvar i laget och inget skickas', lag0); lika(r); ok(r.T.every(q => q.G.egna.length === 3 && q.G.deras.every(s => s.synlig !== false)), 'och på igen fungerar allt'); }
 console.log(fel ? `GRUPPNÄT: ${fel} FEL av ${antal}` : `GRUPPNÄT: alla ${antal} prov godkända`); process.exit(fel ? 1 : 0);

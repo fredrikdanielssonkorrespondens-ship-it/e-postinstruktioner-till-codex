@@ -21,6 +21,9 @@ export const KLIPP = {
   teckenFram: ['Signal_Forward'], teckenDar: ['Signal_There'], teckenHalt: ['Signal_Halt'],      // handtecken: framåt, där borta, halt
   // geväret på fönsterbrädan (modeller/klipp_fonster_tysk.glb och klipp_fonster_usa.glb, se FONSTERKLIPP)
   fonsterSta: ['fonster_sta'], fonsterKna: ['fonster_kna'], fonsterNere: ['fonster_nere'], fonsterNer: ['fonster_ner'], fonsterUpp: ['fonster_upp'], fonsterKnaNer: ['fonster_kna_ner'], fonsterKnaUpp: ['fonster_kna_upp'], fonsterSkott: ['fonster_skott'], fonsterKnaSkott: ['fonster_kna_skott'], fonsterOppna: ['oppna_fonster'],
+  // vid ett hushörn (modeller/klipp_horn_tysk.glb, se js/hornfigur.js): hörnläget, titta ut, sikta ut, skott och granat med en hand.
+  // hornTitta och hornSikta går inte av sig själva: de ställs på den bild som svarar mot hur långt ut den andra spelaren lutar sig
+  hornSta: ['horn_sta'], hornTitta: ['horn_titta'], hornSikta: ['horn_sikta'], hornSkott: ['horn_skott'], hornKast: ['horn_kast'],
   teckenFramKna: ['Signal_Forward_Kneel'], teckenDarKna: ['Signal_There_Kneel'], teckenHaltKna: ['Signal_Halt_Kneel']
 };
 // Klipp som spelas en gång och stannar på sista bilden.

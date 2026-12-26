@@ -86,7 +86,9 @@ export function skapaGruppnat({ D, soldater, P, mot, ledare, nat, K, hojd, plats
 
   // ---------- de som finns på andra sidan ----------
   // Motspelaren som ett mål för mina soldater. För spelare gäller den dolda regeln i js/inriktning.js, precis som i ensamspelet.
-  const motMal = { id: 'mot', sida: 1, arSpelare: true, soldat: null, get x() { return mot.x; }, get y() { return mot.y; }, get z() { return mot.z; }, get stallning() { return mot.stallning; }, get oga() { return LAGVAL.oga[mot.stallning] || 1.6; }, get fart() { return mot.fart || 0; },
+  const motMal = { id: 'mot', sida: 1, arSpelare: true, soldat: null, get x() { return mot.x; }, get y() { return mot.y; }, get z() { return mot.z; }, get stallning() { return mot.stallning; }, get oga() { return mot.ogaIn > 0 ? mot.ogaIn : LAGVAL.oga[mot.stallning] || 1.6; }, get fart() { return mot.fart || 0; },
+    // vid ett hushörn: huvudet som sticker ut (js/lag.js). Samma punkt som figurens huvud har på skärmen
+    get huvud() { return mot.lever && mot.tp && (mot.hnK > 0.3 || mot.hnF > 0.3) ? mot.tp.hk : null; },
     get lever() { return pa && mot.lever && mot.synlig !== false && (mot.omrade || 'a') === 'a'; }, get skyddad() { return !!mot.skyddad; }, skada: (m, o) => traffade(0, m, o) };
   function gorDeras() {
     if (deras.length) return; deras = DERAS.slice(0, val.antal).map((d, i) => { const s = soldater.skapaStyrd({ ...d, sida: 1 }); Object.assign(s, { sida: 1, roll: d.roll, vapennamn: d.vapen, nr: i, livnr: -1, medspelare: true, omrade: 'a' }); s.malet = malAvSoldat(s, { id: 'deras' + i, skada: (m, o) => traffade(i + 1, m, o) }); return s; });
