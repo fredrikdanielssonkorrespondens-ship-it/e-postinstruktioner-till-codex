@@ -147,7 +147,7 @@ const rak = t => ({ ...L0, x: 2 * t, z: -1.5 * t, y: 0, riktning: 0.9, fart: 2.5
   const varst = nattext({ ...m, rttMs: 1234.4, maxMs: 2797, tappProcent: 37.25, takt: 19.6, jitterMs: 412.2, hack: 128 }, { lage: 'ansluten', typ: 'direkt, säkra kanalen' });
   ok(varst.split('\n').every(r => r.length <= 24), 'ingen rad är längre än 24 tecken, också med stora tal', varst.split('\n').map(r => r.length).join(' '));
   ok(nattext(m, { lage: 'vantar' }) === 'Nät: väntar på motspelaren …' && nattext(m, { lage: 'fel', text: 'länken stämmer inte' }) === 'Nät: länken stämmer inte', 'raden säger när man väntar och när något är fel');
-  ok(PROTOKOLL === 9, 'protokollets nummer finns');
+  ok(PROTOKOLL === 10, 'protokollets nummer finns');
   ok(lasMeddelande(packaLage(1, 0, { ...L0, skyddad: true })).skyddad === true && lasMeddelande(packaLage(1, 0, L0)).skyddad === false && lasMeddelande(packaLage(1, 0, { ...L0, skyddad: true })).lever === true, 'att spelaren är skyddad följer med, utan att störa de andra flaggorna'); }
 
 // ---------- vem som är värd, länken och spärren i vanliga byggen ----------

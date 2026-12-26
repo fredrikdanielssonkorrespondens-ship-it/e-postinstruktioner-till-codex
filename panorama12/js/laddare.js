@@ -5,12 +5,12 @@ export function skapaLaddare(THREE, GLTFLoader, vidFramsteg = () => {}, paket = 
   let totalt = 0, klara = 0; const tl = new THREE.TextureLoader(), gl = new GLTFLoader(), fel = [];
   const rot = new URL('../', import.meta.url), adress = s => (paket && paket.karta.get(s)) || new URL(s, rot).href;
   const steg = () => { klara++; vidFramsteg(klara, totalt); }; if (paket) paket.vid = () => vidFramsteg(klara, totalt);
-  // Filerna i det låsta paketet ligger uppackade i telefonens minne (55-65 MB). När spelet är byggt släpper slappInlasta() dem som redan är inlästa,
-  // och det som läses in senare släpps direkt. En fil släpps bara när ingen läsning av den pågår och den senaste gick bra.
-  const laser = new Map(), inlasta = new Set(); let byggt = false;
-  const borja = s => { laser.set(s, (laser.get(s) || 0) + 1); }, slapp = s => { if (paket && paket.slapp && inlasta.has(s) && !laser.get(s)) { inlasta.delete(s); paket.slapp(s); } };
-  const sluta = (s, gick) => { laser.set(s, laser.get(s) - 1); if (gick) inlasta.add(s); else inlasta.delete(s); if (byggt) slapp(s); };
-  function slappInlasta() { byggt = true; for (const s of [...inlasta]) slapp(s); }
+  // Filerna i det låsta paketet ligger uppackade i telefonens minne (55-65 MB). En fil släpps därifrån så fort den är inläst: när ingen läsning av den
+  // pågår och den senaste gick bra. Behövs samma fil på flera ställen ska läsningarna börja samtidigt, eller resultatet sparas.
+  // Läses en släppt fil en gång till skrivs det ut, även på källsidan där det går bra ändå. Annars märks felet först på den låsta sidan.
+  const laser = new Map(), slappta = new Set();
+  const borja = s => { if (slappta.has(s)) console.error('Filen läses en gång till, men den är redan släppt ur minnet: ' + s); laser.set(s, (laser.get(s) || 0) + 1); };
+  const sluta = (s, gick) => { const n = laser.get(s) - 1; laser.set(s, n); if (n || !gick) return; slappta.add(s); if (paket && paket.slapp) paket.slapp(s); };
   // textur som får laddas i bakgrunden (ytan blir mörk tills den kommit)
   function laddaTextur(sokvag) { totalt++; borja(sokvag); return tl.load(adress(sokvag), () => { sluta(sokvag, true); steg(); }, undefined, () => { sluta(sokvag, false); fel.push(sokvag); steg(); }); }
   // textur som måste vara klar innan vi fortsätter
@@ -41,7 +41,7 @@ export function skapaLaddare(THREE, GLTFLoader, vidFramsteg = () => {}, paket = 
   async function buffert(sokvag) { totalt++; borja(sokvag); let gick = false; try { if (paket) await paket.redo; const r = await fetch(adress(sokvag)); if (!r.ok) throw new Error(r.status); const b = await r.arrayBuffer(); gick = true; return b; } catch (e) { fel.push(sokvag); return null; } finally { sluta(sokvag, gick); steg(); } }
   // En bana från miljöchatten har ett eget paket på sidan med egen länk. Det hämtas först när banan ska spelas.
   async function bana(namn) { if (paket && paket.bana) await paket.bana(namn); }
-  return { laddaTextur, textur, glb, packad, tolka, json, buffert, bana, adress, fel, slappInlasta, get delat() { return !!(paket && paket.delat); }, get andel() { const a = totalt ? klara / totalt : 0; return paket ? paket.andel * 0.85 + a * 0.15 : a; }, get klara() { return klara; }, get totalt() { return totalt; } };
+  return { laddaTextur, textur, glb, packad, tolka, json, buffert, bana, adress, fel, get delat() { return !!(paket && paket.delat); }, get andel() { const a = totalt ? klara / totalt : 0; return paket ? paket.andel * 0.85 + a * 0.15 : a; }, get klara() { return klara; }, get totalt() { return totalt; } };
 }
 // Bildkvalitet: hur mycket som ritas. Väljs i menyn; "mellan" är tänkt för en vanlig iPhone.
 // banbilder: skala på ytkartorna (normal och blankhet) på banor från miljöchatten. 0.5 = halva upplösningen, en fjärdedel av minnet.

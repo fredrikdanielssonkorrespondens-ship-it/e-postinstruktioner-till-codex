@@ -169,7 +169,6 @@ async function bygg() {
   try { renderer.compile(scen, kamera); renderer.render(scen, kamera); siktbild.rita(new THREE.Vector3(0, 0, -1), 0.1, vapen.rigg); } catch (e) { console.warn(e); }
   redo = true; framsteg(); $('starta').disabled = false; $('starta').textContent = harBorjat ? 'Spela' : startNamn;
   if (laddare.fel.length) console.warn('Saknade filer:', laddare.fel);
-  setTimeout(laddare.slappInlasta, 1500);       // filerna i det låsta paketet behövs inte längre när de är inlästa
   if (villStarta && lage === 'start') startaSpel();
   if (PROV) provkrokar();
   if (PROV && HIMMEL_AV && varld.bakning) window.krigsbana = varld.bakning();

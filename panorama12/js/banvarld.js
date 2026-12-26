@@ -84,8 +84,9 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
     g.scene.traverse(o => { if (!o.isMesh) return; const m = yta(o.material.name, o.geometry); if (m) { o.material.dispose(); o.material = m; } }); return g;
   }
   const falt = await skapaFalt(THREE, { bana, ladda, skugga: ljus.R + 5 });       // bara det som står inom solskuggans ruta kastar skugga
-  // Dörrbladen: en egen modell var, med nollpunkten i gångjärnet. De vrids efter vinkeln i js/vaningshus.js.
-  const dorrblad = []; if (vaning) for (const q of [...vaning.dorrar, ...vaning.bagar]) { if (!q.d.modell) continue; const g = (await ladda(q.d.modell + '_lod0.glb')).scene.clone(true); g.position.set(q.x, q.y, q.z); g.rotation.y = q.hem + q.v; g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); falt.grupp.add(g); dorrblad.push([q, g]); }
+  // Dörrbladen: en egen modell var, med nollpunkten i gångjärnet. De vrids efter vinkeln i js/vaningshus.js. Varje fil läses en gång, och alla blad av samma sort delar form.
+  const bladfiler = new Map(), blad = m => { if (!bladfiler.has(m)) bladfiler.set(m, ladda(m + '_lod0.glb')); return bladfiler.get(m); };
+  const dorrblad = []; if (vaning) for (const q of [...vaning.dorrar, ...vaning.bagar]) { if (!q.d.modell) continue; const g = (await blad(q.d.modell)).scene.clone(true); g.position.set(q.x, q.y, q.z); g.rotation.y = q.hem + q.v; g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); falt.grupp.add(g); dorrblad.push([q, g]); }
   const dorrar = (dt, personer) => { if (vaning && vaning.uppdatera(dt, personer)) for (const [q, g] of dorrblad) g.rotation.y = q.hem + q.v; };
   // Vind i gräs, vete och löv (js/bana/vind.js). Läggs på ytorna här, innan himmelsljuset ansluts: det bygger vidare på samma shader.
   // res.vind === false: ingen vind läggs in alls, och då kostar den ingenting. bana.vindMot = dit vinden blåser, i grader (0 = norr).
