@@ -1,0 +1,150 @@
+{
+ "forklaring": "Figuren på knä vid ett hushörn, åt båda hållen: ögat mot spelarens kamera, ingenting i väggen, rätt hand i avtryckaren, byte av ställning, kastet och andra vapen.",
+ "fraga": "&nat=1&ensam=nej&vag=lokal&grupp=0&bana=prick",
+ "w": 1280,
+ "h": 760,
+ "touch": false,
+ "dpr": 1,
+ "steg": [
+  {
+   "ur": [
+    "hornfigur.json",
+    0
+   ]
+  },
+  {
+   "namn": "hörnen",
+   "ur": [
+    "hornfigur.json",
+    1
+   ]
+  },
+  {
+   "ur": [
+    "hornfigur_tid.json",
+    2
+   ]
+  },
+  {
+   "namn": "fria hörn",
+   "gor": "\n// Hörn som syns bra: ingen buske eller sak mellan kamerorna och figuren, och helst sol på väggen\nconst V3 = G.THREE.Vector3, sol = new V3(); G.varld.scen.traverse(o => { if (o.isDirectionalLight && o.castShadow) sol.copy(o.position).sub(o.target.position); }); if (!sol.lengthSq()) G.varld.scen.traverse(o => { if (o.isDirectionalLight) sol.copy(o.position).sub(o.target.position); }); sol.y = 0; sol.normalize();\nconst KAMEROR = [[1.5, -2.9, 1.25], [-2.5, 2.3, 1.5], [1.9, -2.4, 1.3], [1.7, -3.1, 1.4], [1.6, -1.8, 1.2]], PUNKTER = [[0.15, -0.1, 0.95], [0.1, 0.1, 0.5], [0.25, 0.3, 0.9]], BAKOM = [[-0.4, 0.35, 0.9], [-0.4, 0.4, 0.4]];\nfor (const [namn, sida] of [['hoger', 1], ['vanster', -1]]) { let bast = null, bp = -1e9; for (const h0 of allaHorn().lista) { if (h0.sida !== sida) continue; const y = G.markhojd(h0.x0, h0.z0), c = M.hittaHorn(G.varld.K, h0.x0, y, h0.z0, h0.rx, h0.rz, 0.32, inne); if (!c) continue; const h = { ...h0, ...c }; h.y = G.markhojd(h.x, h.z);\n    const pt = a => [h.hx + h.tx * a[0] + h.nx * a[1], h.y + a[2], h.hz + h.tz * a[0] + h.nz * a[1]]; let fria = 0, alla = 0; KAMEROR.forEach((k, i) => { for (const q of i === 1 ? BAKOM : PUNKTER) { alla++; if (G.varld.K.fritt(...pt(k), ...pt(q), 'sikt') && !G.varld.K.blockerad(pt(k)[0], pt(k)[2], 0.25, h.y + 0.9, h.y + 1.6)) fria++; } });\n    const po = fria / alla * 10 + (h.nx * sol.x + h.nz * sol.z) + 0.6 * (h.tx * sol.x + h.tz * sol.z) - Math.abs(G.markhojd(pt([1.5, 0, 0])[0], pt([1.5, 0, 0])[2]) - h.y) * 4; if (po > bp) { bp = po; bast = h; h.fria = fria + ' av ' + alla; } } HORNEN[namn] = bast; }\nconst h1 = HORNEN.hoger; G.stall(h1.hx + h1.tx * 14 + h1.nx * 14, h1.hz + h1.tz * 14 + h1.nz * 14, 0, 0); G.stega(5, 1 / 60);\nreturn Object.fromEntries(Object.entries(HORNEN).map(([k, h]) => [k, h.namn + ', fri sikt ' + h.fria]));"
+  },
+  {
+   "gor": "\n// Figurens öga mot spelarens öga på knä (mm), och om någon del av kroppen eller vapnet är inne i väggen\nconst V = G.THREE.Vector3, e = {}, K = G.varld.K, leder = ['h', 'v'].flatMap(sd => [...KK.BEN.arm[sd], KK.BEN.hoft[sd], KK.BEN.kna[sd], KK.BEN.fot[sd]]).concat([KK.BEN.huvud, KK.BEN.backen, KK.BEN.brost]);\nwindow.matHorn = (h, u, siktar, vapen = 'kar98k', st = 'kna') => { gar(lage(h, u, { st, siktar, vapen }), 90); M.ogonvag(u, siktar ? 1 : 0, e); const mal = [h.x + h.tx * e.fram - h.nx * e.sid, h.y + { sta: 1.66, kna: 1.06 }[st] - e.ner * M.HORN.stalldel[st], h.z + h.tz * e.fram - h.nz * e.sid], p = new V(...(window.MITT || KK.KIND.oga)).applyMatrix4(S1.B[KK.BEN.huvud].matrixWorld), inne = [], lok = new V(...mal).applyMatrix4(S1.B[KK.BEN.huvud].matrixWorld.clone().invert()); S1.rot.updateMatrixWorld(true);\n  for (const n of leder) { const q = S1.B[n].getWorldPosition(new V()); if (K.blockerad(q.x, q.z, 0.01, q.y - 0.01, q.y + 0.01, 'kula')) inne.push(n); } const myn = S1.vap.myn.clone().applyQuaternion(S1.gq).add(S1.gp), kolv = S1.vap.kolv.clone().applyQuaternion(S1.gq).add(S1.gp); for (let i = 0; i <= 10; i++) { const q = kolv.clone().lerp(myn, i / 10); if (K.blockerad(q.x, q.z, 0.005, q.y - 0.005, q.y + 0.005, 'kula')) { inne.push('vapnet ' + i * 10 + ' %'); break; } }\n  const f = (q) => (q.x - h.hx) * h.tx + (q.z - h.hz) * h.tz; return { lok: lok.toArray(), mm: Math.round(Math.hypot(p.x - mal[0], p.y - mal[1], p.z - mal[2]) * 1000), upp: Math.round((p.y - mal[1]) * 1000), klipp: S1.hnKlipp, bas: S1.bas, inne, mynning: +(myn.y - h.y).toFixed(3), forbi: +f(S1.tp.hk).toFixed(2) }; };\n// Kameran ska ligga på en och samma plats i figurens huvud, hur långt ute den än är och åt båda hållen. Ger platsen i huvudets mått, spridningen och hur långt från mitten den ligger (mm).\nwindow.matFast = () => { const l = []; for (const horn of ['hoger', 'vanster']) for (const siktar of [false, true]) for (const u of [0.5, 0.75, 1]) l.push(matHorn(HORNEN[horn], u, siktar).lok); const c = [0, 1, 2].map(k => l.reduce((a, q) => a + q[k], 0) / l.length); window.MITT = c; const sprid = Math.max(...l.map(q => Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]))) * 1000; return { fel: sprid > 25 ? 'FEL: kameran flyttar sig i huvudet' : 'inga', plats_mm: c.map(v => Math.round(v * 1000)), spridning_mm: Math.round(sprid), siktets_oga_mm: KK.KIND.oga.map(v => Math.round(v * 1000)) }; };\n// Pipan ska peka dit spelaren tittar (grader fel i sida och höjd), i alla ställningar, åt båda håll och med blicken upp och ner\nwindow.matPipa = () => { const fel = [], ut = {}; let varst = 0; for (const st of ['sta', 'kna']) for (const horn of ['hoger', 'vanster']) for (const [vrid, stig] of [[0, 0], [0.2, 0.12], [-0.2, -0.12]]) { const h = HORNEN[horn], m = { ...lage(h, 1, { st, siktar: true }), stig }; m.riktning += vrid; gar(lage(h, 0, { st }), 30); gar(m, 110); const p = new V(0, 0, -1).applyQuaternion(S1.gq), gs = Math.atan2(p.x, -p.z) - m.riktning, sida = Math.abs(Math.atan2(Math.sin(gs), Math.cos(gs))) * 57.3, hojd = Math.abs(Math.asin(p.y) - stig) * 57.3; varst = Math.max(varst, sida, hojd); if (sida > 1.5 || hojd > 1.5) fel.push(`${st} ${horn} ${vrid} ${stig}: ${sida.toFixed(1)}° i sida, ${hojd.toFixed(1)}° i höjd`); } return { fel: fel.length ? 'FEL: ' + fel.join(', ') : 'inga', storsta_fel_grader: +varst.toFixed(1), prov: 12 }; };\nwindow.matAlla = (vem) => { const ut = {}, fel = []; for (const horn of ['hoger', 'vanster']) for (const siktar of [false, true]) { const rad = []; for (const u of [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]) { const m = matHorn(HORNEN[horn], u, siktar); rad.push(m.mm); if (!m.klipp || !/Kna/.test(m.bas)) fel.push(`${horn} ${u}: fel klipp ${m.bas}`); if (m.inne.length) fel.push(`${horn} ${u} ${siktar ? 'sikta' : 'titta'}: i väggen ${m.inne.join(' ')}`); if (m.mm > (u >= 0.45 ? 25 : 90)) fel.push(`${horn} ${u}: ögat ${m.mm} mm fel`); } ut[horn + (siktar ? ' sikta' : ' titta')] = rad.join(' '); } return { vem, fel: fel.length ? 'FEL: ' + fel.join(', ') : 'inga', ...ut }; };\nreturn 1;"
+  },
+  {
+   "gor": "let n = 0; G.varld.scen.traverse(o => { if (o.isMesh && [].concat(o.material).some(m => m && m.alphaTest > 0)) { o.layers.set(5); n++; } }); return { 'löv som göms i bilderna': n };",
+   "namn": "fri sikt i bilderna"
+  },
+  {
+   "namn": "kamerans plats i huvudet",
+   "gor": "return matFast();"
+  },
+  {
+   "namn": "mått, tysk",
+   "gor": "return matAlla('tysk_e');"
+  },
+  {
+   "namn": "pipans riktning",
+   "gor": "return matPipa();"
+  },
+  {
+   "namn": "granatens topp",
+   "gor": "// Granaten hålls med toppen uppåt i båda händerna, stående och på knä (1 = rakt upp)\nconst V = G.THREE.Vector3, ut = {}, fel = []; for (const st of ['sta', 'kna']) for (const horn of ['hoger', 'vanster']) { const h = HORNEN[horn]; gar(lage(h, 0, { st }), 40); gar(lage(h, 0, { st, granat: true }), 60); const m = S1.nade, upp = m && m.visible ? new V().copy(m.userData.axel || new V(0, 1, 0)).applyQuaternion(m.quaternion).y : null; ut[st + ' ' + horn] = upp === null ? 'syns inte' : +upp.toFixed(2); if (!(upp > 0.3)) fel.push(st + ' ' + horn); }\nreturn { fel: fel.length ? 'FEL: granaten åt fel håll: ' + fel.join(', ') : 'inga', ...ut };"
+  },
+  {
+   "namn": "vapnen",
+   "gor": "const ut = {}, V = G.THREE.Vector3, fel = [];\nfor (const vapen of ['kar98k', 'garand', 'thompson', 'mp40', 'bar', 'mg42', 'colt']) for (const [namn, h] of Object.entries(HORNEN)) { gar(lage(h, 0, { vapen, st: 'kna' }), 40); const m = matHorn(h, 1, true, vapen); if (m.inne.length) fel.push(vapen + ' ' + namn + ' i väggen: ' + m.inne.join(' '));\n  const q = S1.gq.clone().invert(), z = sd => S1.arm[sd][2].getWorldPosition(new V()).sub(S1.gp).applyQuaternion(q).z, bak = z('h') > z('v') ? 'höger' : 'vänster', ska = namn === 'vanster' ? 'vänster' : 'höger'; ut[vapen + ' ' + namn] = bak + ', mynningen ' + m.mynning + ' m upp'; if (bak !== ska) fel.push('fel hand i avtryckaren ' + vapen + ' ' + namn); }\nreturn { fel: fel.length ? 'FEL: ' + fel.join(', ') : 'inga', ...ut };"
+  },
+  {
+   "namn": "höger, sett runt hörnet",
+   "gor": "return ark([{\"namn\": \"titta0\", \"u\": 0, \"siktar\": false, \"st\": \"kna\", \"horn\": \"hoger\", \"fran\": [1.5, -2.9, 1.25], \"mot\": [-0.15, 0.1, 0.62], \"vinkel\": 30}, {\"namn\": \"titta0.35\", \"u\": 0.35, \"siktar\": false, \"st\": \"kna\", \"horn\": \"hoger\", \"fran\": [1.5, -2.9, 1.25], \"mot\": [-0.15, 0.1, 0.62], \"vinkel\": 30}, {\"namn\": \"titta0.7\", \"u\": 0.7, \"siktar\": false, \"st\": \"kna\", \"horn\": \"hoger\", \"fran\": [1.5, -2.9, 1.25], \"mot\": [-0.15, 0.1, 0.62], \"vinkel\": 30}, {\"namn\": \"titta1\", \"u\": 1, \"siktar\": false, \"st\": \"kna\", \"horn\": \"hoger\", \"fran\": [1.5, -2.9, 1.25], \"mot\": [-0.15, 0.1, 0.62], \"vinkel\": 30}, {\"namn\": \"sikta0\", \"u\": 0, \"siktar\": true, \"st\": \"kna\", \"horn\": \"hoger\", \"fran\": [1.5, -2.9, 1.25], \"mot\": [-0.15, 0.1, 0.62], \"vinkel\": 30}, {\"namn\": \"sikta0.35\", \"u\": 0.35, \"siktar\": true, \"st\": \"kna\", \"horn\": \"hoger\", \"fran\": [1.5, -2.9, 1.25], \"mot\": [-0.15, 0.1, 0.62], \"vinkel\": 30}, {\"namn\": \"sikta0.7\", \"u\": 0.7, \"siktar\": true, \"st\": \"kna\", \"horn\": \"hoger\", \"fran\": [1.5, -2.9, 1.25], \"mot\": [-0.15, 0.1, 0.62], \"vinkel\": 30}, {\"namn\": \"sikta1\", \"u\": 1, \"siktar\": true, \"st\": \"kna\", \"horn\": \"hoger\", \"fran\": [1.5, -2.9, 1.25], \"mot\": [-0.15, 0.1, 0.62], \"vinkel\": 30}], 4, 2);",
+   "bild": "kna_hoger_ut",
+   "ra": true
+  },
+  {
+   "namn": "höger, bakifrån",
+   "gor": "return ark([{\"namn\": \"titta0\", \"u\": 0, \"siktar\": false, \"st\": \"kna\", \"horn\": \"hoger\", \"fran\": [-2.5, 2.3, 1.5], \"mot\": [-0.25, 0.25, 0.6], \"vinkel\": 30}, {\"namn\": \"titta0.35\", \"u\": 0.35, \"siktar\": false, \"st\": \"kna\", \"horn\": \"hoger\", \"fran\": [-2.5, 2.3, 1.5], \"mot\": [-0.25, 0.25, 0.6], \"vinkel\": 30}, {\"namn\": \"titta0.7\", \"u\": 0.7, \"siktar\": false, \"st\": \"kna\", \"horn\": \"hoger\", \"fran\": [-2.5, 2.3, 1.5], \"mot\": [-0.25, 0.25, 0.6], \"vinkel\": 30}, {\"namn\": \"titta1\", \"u\": 1, \"siktar\": false, \"st\": \"kna\", \"horn\": \"hoger\", \"fran\": [-2.5, 2.3, 1.5], \"mot\": [-0.25, 0.25, 0.6], \"vinkel\": 30}, {\"namn\": \"sikta0\", \"u\": 0, \"siktar\": true, \"st\": \"kna\", \"horn\": \"hoger\", \"fran\": [-2.5, 2.3, 1.5], \"mot\": [-0.25, 0.25, 0.6], \"vinkel\": 30}, {\"namn\": \"sikta0.35\", \"u\": 0.35, \"siktar\": true, \"st\": \"kna\", \"horn\": \"hoger\", \"fran\": [-2.5, 2.3, 1.5], \"mot\": [-0.25, 0.25, 0.6], \"vinkel\": 30}, {\"namn\": \"sikta0.7\", \"u\": 0.7, \"siktar\": true, \"st\": \"kna\", \"horn\": \"hoger\", \"fran\": [-2.5, 2.3, 1.5], \"mot\": [-0.25, 0.25, 0.6], \"vinkel\": 30}, {\"namn\": \"sikta1\", \"u\": 1, \"siktar\": true, \"st\": \"kna\", \"horn\": \"hoger\", \"fran\": [-2.5, 2.3, 1.5], \"mot\": [-0.25, 0.25, 0.6], \"vinkel\": 30}], 4, 2);",
+   "bild": "kna_hoger_bak",
+   "ra": true
+  },
+  {
+   "namn": "vänster, sett runt hörnet",
+   "gor": "return ark([{\"namn\": \"titta0\", \"u\": 0, \"siktar\": false, \"st\": \"kna\", \"horn\": \"vanster\", \"fran\": [1.5, -2.9, 1.25], \"mot\": [-0.15, 0.1, 0.62], \"vinkel\": 30}, {\"namn\": \"titta0.35\", \"u\": 0.35, \"siktar\": false, \"st\": \"kna\", \"horn\": \"vanster\", \"fran\": [1.5, -2.9, 1.25], \"mot\": [-0.15, 0.1, 0.62], \"vinkel\": 30}, {\"namn\": \"titta0.7\", \"u\": 0.7, \"siktar\": false, \"st\": \"kna\", \"horn\": \"vanster\", \"fran\": [1.5, -2.9, 1.25], \"mot\": [-0.15, 0.1, 0.62], \"vinkel\": 30}, {\"namn\": \"titta1\", \"u\": 1, \"siktar\": false, \"st\": \"kna\", \"horn\": \"vanster\", \"fran\": [1.5, -2.9, 1.25], \"mot\": [-0.15, 0.1, 0.62], \"vinkel\": 30}, {\"namn\": \"sikta0\", \"u\": 0, \"siktar\": true, \"st\": \"kna\", \"horn\": \"vanster\", \"fran\": [1.5, -2.9, 1.25], \"mot\": [-0.15, 0.1, 0.62], \"vinkel\": 30}, {\"namn\": \"sikta0.35\", \"u\": 0.35, \"siktar\": true, \"st\": \"kna\", \"horn\": \"vanster\", \"fran\": [1.5, -2.9, 1.25], \"mot\": [-0.15, 0.1, 0.62], \"vinkel\": 30}, {\"namn\": \"sikta0.7\", \"u\": 0.7, \"siktar\": true, \"st\": \"kna\", \"horn\": \"vanster\", \"fran\": [1.5, -2.9, 1.25], \"mot\": [-0.15, 0.1, 0.62], \"vinkel\": 30}, {\"namn\": \"sikta1\", \"u\": 1, \"siktar\": true, \"st\": \"kna\", \"horn\": \"vanster\", \"fran\": [1.5, -2.9, 1.25], \"mot\": [-0.15, 0.1, 0.62], \"vinkel\": 30}], 4, 2);",
+   "bild": "kna_vanster_ut",
+   "ra": true
+  },
+  {
+   "namn": "vänster, bakifrån",
+   "gor": "return ark([{\"namn\": \"titta0\", \"u\": 0, \"siktar\": false, \"st\": \"kna\", \"horn\": \"vanster\", \"fran\": [-2.5, 2.3, 1.5], \"mot\": [-0.25, 0.25, 0.6], \"vinkel\": 30}, {\"namn\": \"titta0.35\", \"u\": 0.35, \"siktar\": false, \"st\": \"kna\", \"horn\": \"vanster\", \"fran\": [-2.5, 2.3, 1.5], \"mot\": [-0.25, 0.25, 0.6], \"vinkel\": 30}, {\"namn\": \"titta0.7\", \"u\": 0.7, \"siktar\": false, \"st\": \"kna\", \"horn\": \"vanster\", \"fran\": [-2.5, 2.3, 1.5], \"mot\": [-0.25, 0.25, 0.6], \"vinkel\": 30}, {\"namn\": \"titta1\", \"u\": 1, \"siktar\": false, \"st\": \"kna\", \"horn\": \"vanster\", \"fran\": [-2.5, 2.3, 1.5], \"mot\": [-0.25, 0.25, 0.6], \"vinkel\": 30}, {\"namn\": \"sikta0\", \"u\": 0, \"siktar\": true, \"st\": \"kna\", \"horn\": \"vanster\", \"fran\": [-2.5, 2.3, 1.5], \"mot\": [-0.25, 0.25, 0.6], \"vinkel\": 30}, {\"namn\": \"sikta0.35\", \"u\": 0.35, \"siktar\": true, \"st\": \"kna\", \"horn\": \"vanster\", \"fran\": [-2.5, 2.3, 1.5], \"mot\": [-0.25, 0.25, 0.6], \"vinkel\": 30}, {\"namn\": \"sikta0.7\", \"u\": 0.7, \"siktar\": true, \"st\": \"kna\", \"horn\": \"vanster\", \"fran\": [-2.5, 2.3, 1.5], \"mot\": [-0.25, 0.25, 0.6], \"vinkel\": 30}, {\"namn\": \"sikta1\", \"u\": 1, \"siktar\": true, \"st\": \"kna\", \"horn\": \"vanster\", \"fran\": [-2.5, 2.3, 1.5], \"mot\": [-0.25, 0.25, 0.6], \"vinkel\": 30}], 4, 2);",
+   "bild": "kna_vanster_bak",
+   "ra": true
+  },
+  {
+   "namn": "ner på knä i hörnläget",
+   "gor": "return serie({ horn: 'hoger', tider: [0.02, 0.08, 0.15, 0.22, 0.3, 0.4, 0.7, 1.2], fran: [-2.5, 2.3, 1.5], mot: [-0.25, 0.25, 0.85], fore: h => gar(lage(h, 0, { siktar: false }), 90), varje: (t, h) => lage(h, 0, { st: 'kna', siktar: false }) });",
+   "bild": "kna_byte_inne",
+   "ra": true
+  },
+  {
+   "namn": "ner på knä utlutad",
+   "gor": "return serie({ horn: 'vanster', tider: [0.02, 0.08, 0.15, 0.22, 0.3, 0.4, 0.7, 1.2], fran: [1.7, -3.1, 1.4], mot: [-0.1, 0.05, 0.9], fore: h => gar(lage(h, 1, { siktar: true }), 90), varje: (t, h) => lage(h, 1, { st: 'kna', siktar: true }) });",
+   "bild": "kna_byte_ute",
+   "ra": true
+  },
+  {
+   "namn": "kast höger",
+   "gor": "return serie({ horn: 'hoger', tider: [0.02, 0.07, 0.1, 0.13, 0.17, 0.25, 0.4, 1.0], fore: h => { gar(lage(h, 0, { st: 'kna' }), 40); gar(lage(h, 0, { st: 'kna', granat: true }), 40); }, varje: (t, h) => lage(h, 0, { st: 'kna', granat: true, kastar: t < 0.12 }), fran: [1.9, -2.4, 1.3], mot: [-0.15, 0.1, 0.7] });",
+   "bild": "kna_kast_hoger",
+   "ra": true
+  },
+  {
+   "namn": "kast vänster",
+   "gor": "return serie({ horn: 'vanster', tider: [0.02, 0.07, 0.1, 0.13, 0.17, 0.25, 0.4, 1.0], fore: h => { gar(lage(h, 0, { st: 'kna' }), 40); gar(lage(h, 0, { st: 'kna', granat: true }), 40); }, varje: (t, h) => lage(h, 0, { st: 'kna', granat: true, kastar: t < 0.12 }), fran: [1.9, -2.4, 1.3], mot: [-0.15, 0.1, 0.7] });",
+   "bild": "kna_kast_vanster",
+   "ra": true
+  },
+  {
+   "namn": "andra vapen, höger, siktar",
+   "gor": "return ark(['thompson', 'mp40', 'bar', 'mg42', 'colt', 'garand', 'kar98k', 'enfield'].map(vapen => ({ namn: vapen, horn: 'hoger', vapen, u: 1, st: 'kna', siktar: true, matt: false, vinkel: 30, fran: [1.6, -1.8, 1.2], mot: [0.05, -0.15, 0.8] })), 4, 2);",
+   "bild": "kna_vapen_hoger",
+   "ra": true
+  },
+  {
+   "namn": "andra vapen, vänster, siktar",
+   "gor": "return ark(['thompson', 'mp40', 'bar', 'mg42', 'colt', 'garand', 'kar98k', 'enfield'].map(vapen => ({ namn: vapen, horn: 'vanster', vapen, u: 1, st: 'kna', siktar: true, matt: false, vinkel: 30, fran: [1.6, -1.8, 1.2], mot: [0.05, -0.15, 0.8] })), 4, 2);",
+   "bild": "kna_vapen_vanster",
+   "ra": true
+  },
+  {
+   "namn": "andra vapen, inne",
+   "gor": "return ark(['thompson', 'mp40', 'bar', 'mg42', 'colt', 'garand', 'kar98k', 'enfield'].map(vapen => ({ namn: vapen, horn: 'hoger', vapen, u: 0, st: 'kna', siktar: false, matt: false, vinkel: 30, fran: [-2.0, 2.0, 1.3], mot: [-0.3, 0.3, 0.6] })), 4, 2);",
+   "bild": "kna_vapen_inne",
+   "ra": true
+  },
+  {
+   "namn": "amerikanen",
+   "gor": "S1.synlig = false; G.soldater.styr(S1, null); window.S1 = G.soldater.skapaStyrd({ figur: 'usa_a', roll: 'provfigur' }); S1.def.riktning = 0; return !!S1.F.klipp.hornStaKna;"
+  },
+  {
+   "namn": "kamerans plats i huvudet",
+   "gor": "return matFast();"
+  },
+  {
+   "namn": "mått, amerikan",
+   "gor": "return matAlla('usa_a');"
+  },
+  {
+   "namn": "amerikan, höger",
+   "gor": "return ark([{\"namn\": \"titta0\", \"u\": 0, \"siktar\": false, \"st\": \"kna\", \"horn\": \"hoger\", \"fran\": [1.5, -2.9, 1.25], \"mot\": [-0.15, 0.1, 0.62], \"vinkel\": 30}, {\"namn\": \"titta0.35\", \"u\": 0.35, \"siktar\": false, \"st\": \"kna\", \"horn\": \"hoger\", \"fran\": [1.5, -2.9, 1.25], \"mot\": [-0.15, 0.1, 0.62], \"vinkel\": 30}, {\"namn\": \"titta0.7\", \"u\": 0.7, \"siktar\": false, \"st\": \"kna\", \"horn\": \"hoger\", \"fran\": [1.5, -2.9, 1.25], \"mot\": [-0.15, 0.1, 0.62], \"vinkel\": 30}, {\"namn\": \"titta1\", \"u\": 1, \"siktar\": false, \"st\": \"kna\", \"horn\": \"hoger\", \"fran\": [1.5, -2.9, 1.25], \"mot\": [-0.15, 0.1, 0.62], \"vinkel\": 30}, {\"namn\": \"sikta0\", \"u\": 0, \"siktar\": true, \"st\": \"kna\", \"horn\": \"hoger\", \"fran\": [1.5, -2.9, 1.25], \"mot\": [-0.15, 0.1, 0.62], \"vinkel\": 30}, {\"namn\": \"sikta0.35\", \"u\": 0.35, \"siktar\": true, \"st\": \"kna\", \"horn\": \"hoger\", \"fran\": [1.5, -2.9, 1.25], \"mot\": [-0.15, 0.1, 0.62], \"vinkel\": 30}, {\"namn\": \"sikta0.7\", \"u\": 0.7, \"siktar\": true, \"st\": \"kna\", \"horn\": \"hoger\", \"fran\": [1.5, -2.9, 1.25], \"mot\": [-0.15, 0.1, 0.62], \"vinkel\": 30}, {\"namn\": \"sikta1\", \"u\": 1, \"siktar\": true, \"st\": \"kna\", \"horn\": \"hoger\", \"fran\": [1.5, -2.9, 1.25], \"mot\": [-0.15, 0.1, 0.62], \"vinkel\": 30}], 4, 2);",
+   "bild": "kna_usa_hoger",
+   "ra": true
+  },
+  {
+   "namn": "amerikan, vänster bakifrån",
+   "gor": "return ark([{\"namn\": \"titta0\", \"u\": 0, \"siktar\": false, \"st\": \"kna\", \"horn\": \"vanster\", \"fran\": [-2.5, 2.3, 1.5], \"mot\": [-0.25, 0.25, 0.6], \"vinkel\": 30}, {\"namn\": \"titta0.35\", \"u\": 0.35, \"siktar\": false, \"st\": \"kna\", \"horn\": \"vanster\", \"fran\": [-2.5, 2.3, 1.5], \"mot\": [-0.25, 0.25, 0.6], \"vinkel\": 30}, {\"namn\": \"titta0.7\", \"u\": 0.7, \"siktar\": false, \"st\": \"kna\", \"horn\": \"vanster\", \"fran\": [-2.5, 2.3, 1.5], \"mot\": [-0.25, 0.25, 0.6], \"vinkel\": 30}, {\"namn\": \"titta1\", \"u\": 1, \"siktar\": false, \"st\": \"kna\", \"horn\": \"vanster\", \"fran\": [-2.5, 2.3, 1.5], \"mot\": [-0.25, 0.25, 0.6], \"vinkel\": 30}, {\"namn\": \"sikta0\", \"u\": 0, \"siktar\": true, \"st\": \"kna\", \"horn\": \"vanster\", \"fran\": [-2.5, 2.3, 1.5], \"mot\": [-0.25, 0.25, 0.6], \"vinkel\": 30}, {\"namn\": \"sikta0.35\", \"u\": 0.35, \"siktar\": true, \"st\": \"kna\", \"horn\": \"vanster\", \"fran\": [-2.5, 2.3, 1.5], \"mot\": [-0.25, 0.25, 0.6], \"vinkel\": 30}, {\"namn\": \"sikta0.7\", \"u\": 0.7, \"siktar\": true, \"st\": \"kna\", \"horn\": \"vanster\", \"fran\": [-2.5, 2.3, 1.5], \"mot\": [-0.25, 0.25, 0.6], \"vinkel\": 30}, {\"namn\": \"sikta1\", \"u\": 1, \"siktar\": true, \"st\": \"kna\", \"horn\": \"vanster\", \"fran\": [-2.5, 2.3, 1.5], \"mot\": [-0.25, 0.25, 0.6], \"vinkel\": 30}], 4, 2);",
+   "bild": "kna_usa_vanster_bak",
+   "ra": true
+  }
+ ]
+}

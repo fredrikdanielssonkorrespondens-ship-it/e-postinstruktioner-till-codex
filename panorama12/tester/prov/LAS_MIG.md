@@ -169,3 +169,9 @@ Rörelserna är påhittade i båda proven. De visar inte hur en riktig iPhone sv
 
 `P12_BANA=byn node hornstrid.js <utmapp>` ställer upp striden vid ett hörn i taget, vartannat till vänster och vartannat till höger, och låter soldaterna bestämma själva. Provet räknar hur ofta de tar hörnet, hur länge de är ute och hur många skott de skjuter. Det letar huvuden i väggen, pipor genom väggen och soldater som är ute men skyms av något hårt, och tar två bilder per hörn. `uteBakomLov` är de som är ute men har en buske mellan sig och fienden: det är inget fel.
 `P12_FRI=1` följer uppdraget som det är. Använder ingen soldat ett hörn skrivs det ut, för då är ingenting provat.
+
+## På knä vid hörnet, och datorsoldaterna vid hörn i spelet för två (`scener/hornkna.json`, `horngrupp.js`)
+
+- `node spel.js scener/hornkna.json <utmapp>` ställer figuren på knä vid ett hörn åt varje håll, tysk och amerikan. Provet mäter att huvudet sitter där spelarens kamera är, att ingen led och inget vapen är inne i väggen, att pipan pekar dit figuren tittar (också med blicken upp och ner, stående och på knä), att rätt hand håller i avtryckaren med sju vapen och att granaten hålls med toppen uppåt i båda händerna. Bilderna visar bytet mellan stående och knä, kastet och åtta vapen. Löven göms bara i bilderna, så att figuren syns.
+- `P12_BANA=byn node horngrupp.js <utmapp>` (två fönster) ställer den ena spelarens datorsoldater vid ett hörn i taget med motspelaren i skottfältet. När en soldat har stått i samma läge en stund jämförs hörnet, ställningen, rörelsen och huvudets plats i de två fönstren. Hörn får höga poäng i provet, annars väljer soldaterna oftast en mur.
+- Ett steg i en scenfil kan låna koden från en annan fil: `"ur": ["hornfigur.json", 0]` kör koden i filens första steg.

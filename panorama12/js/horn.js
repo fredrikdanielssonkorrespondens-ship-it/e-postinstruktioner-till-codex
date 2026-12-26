@@ -30,7 +30,8 @@ export const HORN = {
   sankVid: 0.15,           // trycker man på eld utan att luta sig (under så här stor del av vägen ut) sänks vapnet och skottet går rakt fram
   kastBlick: 34, kastBlickMest: 60,      // medan man kastar granaten runt hörnet vrids blicken hit (grader från väggens riktning mot hörnet), och högst så långt från dit man tittade
   sankTid: 2.5,            // så länge hålls vapnet nere efter det senaste skottet (s). Med siktet inne stannar det nere
-  stalldel: { sta: 1, kna: 0.6, ligg: 0 }      // hur mycket man sjunker när man lutar sig ut, per ställning (stående = 1)
+  stalldel: { sta: 1, kna: 0.6, ligg: 0 },     // hur mycket man sjunker när man lutar sig ut, per ställning (stående = 1)
+  stallMjuk: 0.15          // så mjukt går det från den ena till den andra när man byter ställning utlutad (s)
 };
 const D2R = Math.PI / 180, vink = a => Math.atan2(Math.sin(a), Math.cos(a)), del = (v, a, b) => Math.max(0, Math.min(1, (v - a) / (b - a))), mjukt = k => k * k * (3 - 2 * k);
 const FAST = { sten: 1, tra: 1, metall: 1 };        // väggar man kan stå mot. Löv, jord och sandsäckar är inga husväggar, och puts är en innervägg
@@ -188,7 +189,8 @@ export function skapaHornlage({ P, K, R, blick, siktar = () => false, inne = nul
     // Blickens vridning vid full lutning: från dit man tittar nu till längs väggen runt hörnet. Låst medan man lutar sig.
     if (h.vrid === null || h.u < 0.03) h.vrid = Math.max(HORN.vridMinst * D2R, Math.min(HORN.vridMest * D2R, h.sida * vink(h.riktning + h.sida * Math.PI / 2 - blick.B.yaw)));
     const k = mjukt(Math.max(0, h.k)); ogonvag(h.u, h.m, e);
-    h.sid = e.sid * k; h.fram = e.fram * k; h.ner = e.ner * (HORN.stalldel[st] ?? 1) * k;
+    const sd = HORN.stalldel[st] ?? 1; h.del = h.del === undefined ? sd : h.del + (sd - h.del) * (1 - Math.exp(-dt / HORN.stallMjuk));
+    h.sid = e.sid * k; h.fram = e.fram * k; h.ner = e.ner * h.del * k;
     { const m = HORN.kastBlickMest * D2R; if (h.kv < 0.03) h.kgir = Math.max(-m, Math.min(m, vink(h.riktning + h.sida * HORN.kastBlick * D2R - blick.B.yaw))); h.kv += ((h.aktiv && kastar() > 1 ? 1 : 0) - h.kv) * (1 - Math.exp(-dt / 0.11)); }
     h.gir = (h.sida * h.vrid * girdel(h.u) + h.kgir * h.kv) * k;
     h.rull = -(r - h.ref) * D2R * (I.hornMotroll ?? HORN.motroll) / 100 * k;                      // bilden står emot när telefonen vrids

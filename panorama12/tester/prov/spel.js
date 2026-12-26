@@ -1,5 +1,5 @@
 // Kör spelet i provläge: node spel.js <scenfil.json> <utmapp>. Scenfilen är en lista med steg.
-const { chromium } = require('playwright'); const fs = require('fs');
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index.html';   // se LAS_MIG.md
 // Den byggda sidan provas med P12_ADRESS=<adressen> och P12_NYCKEL=<nyckeln>. Nyckeln skrivs aldrig ut.
 const NYCKEL = process.env.P12_NYCKEL || '', skriv = console.log; console.log = (...a) => skriv(...a.map(x => NYCKEL && typeof x === 'string' ? x.split(NYCKEL).join('<nyckel>') : x));
@@ -20,6 +20,7 @@ const NYCKEL = process.env.P12_NYCKEL || '', skriv = console.log; console.log = 
   try { await p.waitForFunction('window.__p12', null, { timeout: 90000 }); } catch (e) { console.log('BYGGET BLEV INTE KLART'); console.log(logg.join('\n')); await p.screenshot({ path: ut + '/fel.png' }); await b.close(); process.exit(1); }
   await p.evaluate(() => { window.__p12.starta(); });
   for (const s of spec.steg) {
+    if (s.ur) s.gor = JSON.parse(fs.readFileSync(path.join(path.dirname(process.argv[2]), s.ur[0]), 'utf8')).steg[s.ur[1]].gor;       // samma kod som ett steg i en annan scenfil: [filens namn, stegets nummer]
     if (s.tryck) { if (spec.touch) await p.touchscreen.tap(s.tryck[0], s.tryck[1]); else await p.mouse.click(s.tryck[0], s.tryck[1]); }       // ett riktigt tryck på skärmen: [x, y]. Görs först i steget
     if (s.gor) { const r = await p.evaluate(new Function('return (async (G) => {' + s.gor + '})(window.__p12)')); if (r !== undefined) console.log(s.namn || 'gör', JSON.stringify(r)); }
     if (s.kor) await p.evaluate(([n, dt]) => { window.__p12.kor(n, dt); }, [s.kor, s.dt || 1 / 60]);

@@ -24,7 +24,7 @@ import { OGA, MYNNING_KSP } from './gangnat.js';
 import { skapaHusfolje } from './husfolje.js';
 import { RACKVIDD } from './lag.js';
 import { GOMVAL, provaGom } from './gomstallen.js';
-import { HORNPLATS, hornhall, provaHorn } from './hornplats.js';
+import { HORNPLATS, hornhall, hornhojd, provaHorn } from './hornplats.js';
 
 export const GRUPPVAL = {
   // var var och en går när det är lugnt: [meter åt höger, meter framåt] från ledaren. Kulsprutan får den tredje.
@@ -298,6 +298,7 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
         const m = valjMal(s); s.mal = m; s.eldMot = null; if (m) { a.sag = true; if (!G.sagTid) G.sagTid = G.tid; }
         // ser han ingen: kulsprutan håller nere fienden där han senast syntes, skyttarna väntar
         if (!m && h && !h.osaker && h.t < (ksp ? 6 : 1.5) && (s.skott || 0) - a.skott0 < a.kvarSkott) s.eldMot = { x: h.x, y: h.y - 0.3, z: h.z };
+        if ((s.skymd || 0) > a.skymd0 && a.plats && a.plats.horn && a.plats.lag === 'kna') { a.plats.inteKna = true; gaNer(s, 0.9); break; }      // på knä vid hörnet var något i vägen: in, och stående nästa gång
         if ((s.skymd || 0) > a.skymd0 + (ksp ? 2 : 0)) { if (a.plats) { a.plats.eld = null; if (a.plats.horn) { a.plats.horn = null; a.plats.typ = null; a.plats.lag = 'kna'; } } a.utan++; if (a.plats && a.plats.oppen) { a.hindrad = 4; if ((s.synliga || []).some(q => q.lever && avst(q, s) < 9) && flyttaPa(s)) break; a.plats = null; a.lage = 'nere'; s.stallning = 'kna'; s.eldForbud = true; a.t = 0; a.koll = 0; a.senastBytt = 9; } else gaNer(s, 0.5); break; }
         const tom = (s.skott || 0) - a.skottSedan >= v.magasin, vilar = ksp && !!s.skurVila;                    // kulsprutans långa vila tar han nere i skyddet
         if ((nytt > 0 && (!ksp || nytt > 1 || slump() < 0.5)) || tom || vilar || ((s.skott || 0) - a.skott0 >= a.kvarSkott && !s.skur) || a.t <= 0) {
@@ -345,8 +346,9 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
     const d = hyp(px, pz), v = Math.min(d, Math.max(1.8, moter ? fart : 0)) * dt / d, r = K.flytta(s.x, s.z, s.x + px * v, s.z + pz * v, 0.3, s.y, 1.7), g = hyp(r.x - s.x, r.z - s.z); s.x = r.x; s.z = r.z; s.y = hojd(s.x, s.z);
     if (moter && g < d * v * 0.4 && (a.runtT = (a.runtT || 0) + dt) > 0.3) { a.runt = -a.runt; a.runtT = 0; }      // där var det trångt: andra hållet
   }
-  // Vid ett hushörn: js/hornplats.js för ut och in kroppen, och js/soldat.js ritar.
-  function vidHorn(s) { const a = s.grp, p = a.plats, h = p && p.horn; s.horn = h && lever(s) && !s.hus && !s.order && (a.lage === 'nere' || a.lage === 'uppe') && hyp(h.x - s.x, h.z - s.z) < HORNPLATS.vid ? h : null; s.hornUt = !!s.horn && a.lage === 'uppe'; }
+  // Vid ett hushörn: js/hornplats.js för ut och in kroppen, och js/soldat.js ritar. Varje gång han står helt inne väljer han höjd för nästa gång: stående eller på knä.
+  function vidHorn(s) { const a = s.grp, p = a.plats, h = p && p.horn; s.horn = h && lever(s) && !s.hus && !s.order && (a.lage === 'nere' || a.lage === 'uppe') && hyp(h.x - s.x, h.z - s.z) < HORNPLATS.vid ? h : null; s.hornUt = !!s.horn && a.lage === 'uppe';
+    if (!s.horn || s.hornUt) a.hojdVald = false; else if (!a.hojdVald && !s.hornU && p.eld) { a.hojdVald = true; p.lag = p.eld.st = hornhojd(h, G.hot, { K, hojd }, !p.inteKna && s.hornklipp && s.hornklipp(h, 'kna'), slump); } }
   // Långt efter eller fast: ställ honom närmare om ingen människa ser det, varken platsen han lämnar eller den nya.
   function hjalpEfter(s, fiender) {
     const a = s.grp, d = avst(s, L); if (!(d > val.borta || (a.fastT >= 4 && d > 12)) || !L.lever || !pott.ta()) return; const ogon = fiender.filter(m => m.arSpelare && m.lever); if (L.manniska !== false) ogon.push(L);

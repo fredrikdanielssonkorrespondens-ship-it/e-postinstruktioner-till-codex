@@ -499,9 +499,9 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   // lutar honom så att huvudet hamnar där spelarens öga är. Ger true när ett av hörnets klipp spelas.
   const q3b = new Q(), q4b = new Q(), HF1 = new THREE.Matrix4(), HF2 = new THREE.Matrix4(), HK = {}, gevarslikt = v => !v.ksp && !v.kpist && !/^(colt|p38)$/.test(v.namn);
   function stegaHorn(s, dt) {
-    if (!s.hm) { s.hn = null; s.hnKlipp = false; return false; } if (!s.hn) s.hn = s.hnW = nyttHorn(s.hm); const h = foljHorn(s.hn, s.hm, dt);
-    s.hnKlipp = !h.nere && harHornklipp(h, s.stallning, s.F.klipp) && !!s.prop; if (!s.hnKlipp) return false;
-    const k = hornklipp(h, dt, n => s.F.klipp[n].duration, HK, hornDel(h, s.stallning)); bytBas(s, k.namn, k.ton); if (k.tid !== null) { const ak = s.akt[k.namn]; ak.setEffectiveTimeScale(0); ak.time = k.tid; } return true;
+    if (!s.hm) { s.hn = null; s.hnKlipp = false; s.hnDel = null; return false; } if (!s.hn) s.hn = s.hnW = nyttHorn(s.hm); const h = foljHorn(s.hn, s.hm, dt);
+    s.hnKlipp = !h.nere && harHornklipp(h, s.stallning, s.F.klipp) && !!s.prop; if (!s.hnKlipp) { s.hnDel = null; return false; }
+    const del = hornDel(h, s.stallning), k = hornklipp(h, dt, n => s.F.klipp[n].duration, HK, del); bytBas(s, k.namn, s.hnDel !== null && s.hnDel !== undefined && s.hnDel !== del ? Math.max(k.ton, HORNFIGUR.stallning) : k.ton); s.hnDel = del; if (k.tid !== null) { const ak = s.akt[k.namn]; ak.setEffectiveTimeScale(0); ak.time = k.tid; } return true;
   }
   // Flyttar överkroppen utan att fötterna flyttas: höften en bit, knäna räknas om, och ryggen lutar resten. k = hur mycket av hörnläget som gäller.
   const FL = {}, DF = {}, KN = {}, BENEN = { h: { L1: 0, L2: 0, kna: new V(), fot: new V(), pol: new V(), dir: new V() }, v: { L1: 0, L2: 0, kna: new V(), fot: new V(), pol: new V(), dir: new V() } };
@@ -552,7 +552,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   function riktaHorn(s, k, dt) {
     const h = s.hnW, w = s.hn && s.hnKlipp ? k * h.m * mjukt(Math.max(0, Math.min(1, (h.vu - 0.55) / 0.4))) : 0; let gir = 0, stig = 0;
     if (w > 0.01) {
-      s.prop.matrixWorld.decompose(FP, FQ, skala); a.copy(s.vap.myn).sub(s.vap.kolv).applyQuaternion(FQ).normalize(); const g0 = Math.atan2(a.x, -a.z), st0 = Math.asin(Math.max(-1, Math.min(1, a.y))); let g1 = s.riktning, st1 = s.stig || 0;
+      s.prop.matrixWorld.decompose(FP, FQ, skala); a.set(0, 0, -1).applyQuaternion(FQ); const g0 = Math.atan2(a.x, -a.z), st0 = Math.asin(Math.max(-1, Math.min(1, a.y))); let g1 = s.riktning, st1 = s.stig || 0;
       if (!s.styrd) { if (s.mal || s.eldMot) { siktpunkt(s, c); g1 = Math.atan2(c.x - FP.x, -(c.z - FP.z)); st1 = Math.atan2(c.y - FP.y, Math.hypot(c.x - FP.x, c.z - FP.z)); } else { g1 = s.riktning; st1 = 0; } }
       gir = Math.max(-RIKT.gir, Math.min(RIKT.gir, vinkel(g1 - g0))); stig = Math.max(-RIKT.stig, Math.min(RIKT.stig, st1 - st0));
     }
@@ -566,7 +566,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   function granatIHanden(s) {
     const h = s.hn, syns = !!granatform && s.hnKlipp && !!h && h.kastT >= GRANATHAND.fran && h.kastT < GRANATHAND.till; if (!syns) { if (s.nade) s.nade.visible = false; return; }
     if (!s.nade) { s.nade = granatform(); scen.add(s.nade); } const sd = kasthand(h), ha = s.arm[sd][2]; ha.getWorldPosition(c); s.B[BEN.fingerMitt[sd]].getWorldPosition(d); ha.getWorldQuaternion(q1).multiply(q2.copy(s.F.vila[sd].Qc).invert());
-    s.nade.visible = s.rot.visible; s.nade.position.lerpVectors(c, d, 0.75).addScaledVector(n.set(0, 1, 0).applyQuaternion(q1), GRANATHAND.ut); q2.setFromUnitVectors(s.nade.userData.axel || UPP, ZAX); s.nade.quaternion.copy(q1).multiply(q2);
+    s.nade.visible = s.rot.visible; s.nade.position.lerpVectors(c, d, 0.75).addScaledVector(n.set(0, 1, 0).applyQuaternion(q1), GRANATHAND.ut); q2.setFromUnitVectors(s.nade.userData.axel || UPP, b.set(0, 0, sd === 'v' ? -1 : 1)); s.nade.quaternion.copy(q1).multiply(q2);      // granatens topp åt tummen, i båda händerna
   }
 
   // Springklippet trycker ner ena foten under marken. Lyft kroppen så mycket som behövs, direkt, och släpp ner den mjukt igen.
@@ -583,7 +583,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   const vridMot = (s, p) => Math.atan2(p.x - s.x, -(p.z - s.z));
   function nollaLag(s) { Object.assign(s, { order: null, framme: false, fast: false, eldForbud: true, hallLarm: false, fart: 0, lyft: 0, skymd: 0, synliga: [], mal: null, eldMot: null, titta: null, hort: null, syn: null, inr: null, inrMal: undefined, inrMinne: null, minnsMal: false, laddar: false, kurar: false, laddT: -1, bultT: -1, laddV: 0, kuraV: 0, sidled: 0, duckar: 0, falldAv: null, fk: null, dold: false, skottT: 9, flinchT: 0, stT: 0, stigJ: 0, svJ: 0, benNer: false, stF: s.stallning, lagB: s.stallning === 'kna' ? 1 : 0, seT: 0, seMal: 0, seUpp: 0, seNu: 0, seUppNu: 0 }); }
   function iLaget(s, def) {
-    Object.assign(s, { ilag: true, sida: def.sida, roll: def.roll || 'skytt', chef: !!def.chef, vapen: def.vapen, traffMot: def.sida === 1 ? m => m.arSpelare ? Math.max(0, I.fiendeTraff) : 1 : null }); nollaLag(s); s.hornklipp = !!s.prop && s.roll !== 'ksp' && !s.vap.ksp ? h => harHornklipp(h, 'sta', s.F.klipp) : null; s.fonsterklipp = !!s.F.klipp.fonsterSta && !!s.prop && s.roll !== 'ksp' && !s.vap.ksp && !s.kpist && !/^(colt|p38)$/.test(s.vap.namn);
+    Object.assign(s, { ilag: true, sida: def.sida, roll: def.roll || 'skytt', chef: !!def.chef, vapen: def.vapen, traffMot: def.sida === 1 ? m => m.arSpelare ? Math.max(0, I.fiendeTraff) : 1 : null }); nollaLag(s); s.hornklipp = !!s.prop && s.roll !== 'ksp' && !s.vap.ksp ? (h, st = 'sta') => harHornklipp(h, st, s.F.klipp) : null; s.fonsterklipp = !!s.F.klipp.fonsterSta && !!s.prop && s.roll !== 'ksp' && !s.vap.ksp && !s.kpist && !/^(colt|p38)$/.test(s.vap.namn);
     s.malet = s.malet || malAvSoldat(s, { id: 's' + s.i, skada: (m, o) => skadaLag(s, m, o.av) }); lag.lagg(s.malet);
   }
   function urLaget(s) { s.ilag = false; if (s.malet) lag.taBort(s.malet); }

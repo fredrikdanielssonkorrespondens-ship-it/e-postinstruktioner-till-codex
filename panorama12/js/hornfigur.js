@@ -3,13 +3,14 @@
 //
 // Figurens egna klipp spelas när de finns för hörnets sida och ställningen: hörnläget, titta ut, sikta ut, skott och kast. Två av dem går
 // inte av sig själva, utan ställs på den bild som svarar mot hur långt ute den andra spelaren är (0 = hörnläget, 1 = fullt ute).
-// Saknas de (i dag på knä och liggande) flyttas den vanliga figuren så att huvudet hamnar där den andra spelarens
+// Saknas de (i dag liggande) flyttas den vanliga figuren så att huvudet hamnar där den andra spelarens
 // öga är: höften går en bit åt sidan, fötterna står kvar bakom hörnet och ryggen lutar resten av vägen.
 import { HORN, ogonvag } from './horn.js';
 
 export const HORNFIGUR = {
   in: 0.25, ut: 0.2,           // tid att ställa sig i hörnläget och att lämna det (s)
   byte: 0.2,                   // tid mellan två av klippen, till exempel från titta till sikta (s)
+  stallning: 0.3,              // och när han går ner på knä eller reser sig i hörnläget (s). Det finns inget eget klipp för det
   mjuk: 0.05,                  // så mjukt följer figuren det som kommer över nätet (s)
   skottTon: 0.03, kastTon: 0.1,
   kastVantar: 0.33,            // så långt in i kastet står figuren med granaten i handen tills den andra spelaren kastar (s i klippet)

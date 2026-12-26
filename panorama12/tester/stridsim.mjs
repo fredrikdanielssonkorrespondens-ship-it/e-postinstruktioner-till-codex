@@ -38,7 +38,7 @@ export function skapaVarld(B, { slump = Math.random, platser = null } = {}) {
     s.malet = malAvSoldat(s, { id: (sida ? 'f' : 'e') + s.i, skada: (m, o) => { if (!s.lever) return; s.halsa -= m; if (s.halsa <= 0) { s.lever = false; s.dodT = 0; s.order = null; stat.fallna[sida]++; W.handelser.push({ t: W.t, vad: 'soldat', sida, av: o.av }); if (s.gruppen) s.gruppen.fallen(s); } } });
     lag.lagg(s.malet); sold.push(s); return s;
   }
-  const mynning = s => { if (s.horn && s.huvud) { const o = hornoga(s.horn, s.hornU, s.y); return { x: o.x + Math.sin(s.riktning) * HORNPLATS.mynning[0], y: o.y - HORNPLATS.mynning[1], z: o.z - Math.cos(s.riktning) * HORNPLATS.mynning[0] }; } const m = mynningAv(s), fx = Math.sin(s.riktning), fz = -Math.cos(s.riktning), stod = s.roll === 'ksp' && s.stallning === 'sta' ? stodhojd(K, s.x, s.y, s.z, fx, fz) : 0; return { x: s.x + fx * m[1], y: s.y + (stod || m[0]), z: s.z + fz * m[1] }; };      // samma höjder som i spelet
+  const mynning = s => { if (s.horn && s.huvud) { const st = s.stallning === 'kna' ? 'kna' : 'sta', o = hornoga(s.horn, s.hornU, s.y, {}, st), [fr, ner] = HORNPLATS.mynning[st]; return { x: o.x + Math.sin(s.riktning) * fr, y: o.y - ner, z: o.z - Math.cos(s.riktning) * fr }; } const m = mynningAv(s), fx = Math.sin(s.riktning), fz = -Math.cos(s.riktning), stod = s.roll === 'ksp' && s.stallning === 'sta' ? stodhojd(K, s.x, s.y, s.z, fx, fz) : 0; return { x: s.x + fx * m[1], y: s.y + (stod || m[0]), z: s.z + fz * m[1] }; };      // samma höjder som i spelet
   function kropp(s, dt) {
     if (s.styrd) return; if (!s.lever) { s.dodT += dt; return; }
     if ((s.tank -= dt) <= 0) { const steg = 0.16 + slump() * 0.08; s.tank = steg; lag.se(s, steg); } if (s.vaksam > 0) s.vaksam -= dt;
