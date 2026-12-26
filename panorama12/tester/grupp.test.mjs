@@ -40,7 +40,7 @@ const PROV = {
       [[-20, -14, 4], [-4, -18, 6], [6, -45, 5], [22, -55, 5], [41, -24, 6], [20, -20, 4, 3.5], [-4, 27, 5, 3.5], [-31, 12, 5, 3.5]],                    // gatorna
       [[-44, -12, 3], [-40, -52, 6], [-75, -60, 4], [-75, 20, 4, 3.5], [-30, 45, 5, 3.5], [10, 40, 6], [27, 12, 5]],                                     // runt byn i väster
       [[0, 40, 4], [40, 45, 4, 3.5], [62, -16, 6], [60, -60, 4], [22, -55, 4, 3.5], [-1, -23, 8]]] },                                                    // och i öster
-  prick: { uppdrag: 'bystrid', markta: -1,        // 250 meter öppet mellan byarna: märkta platser finns mest i byarna
+  prick: { uppdrag: 'bystrid', markta: -1, tid: 600,        // 250 meter öppet mellan byarna: märkta platser finns mest i byarna
     strid: [[-7, 148, 3], [-10, 122, 4], [-20, 70, 6], [-7, 40, 5]], tyskar: [[7, -148], [-12, -126], [20, -128], [40, -140]], mote: [-5, 0], granat: [[-7, 148], [7, -148], [0, 5], [-46, 147]], oppet: [-50, 0],
     sikt: [[-7, 148], [0, 118], [0, 5], [-50, 0], [0, -118], [7, -148], [50, 0]], uppdragsvag: [[-7, 148, 8], [-10, 122, 10], [-8, 60, 12], [-5, 5, 10], [-20, -60, 10], [0, -120, 10]],
     motFienden: [[7, -148], [0, -120], [-20, -128], [20, -128], [0, -60], [0, 5]], mitten: [[-7, 148], [10, 122], [-46, 147], [45, 145], [0, 60], [-5, 5], [0, -60], [46, -147], [-45, -145], [7, -148]],
@@ -124,7 +124,7 @@ if (del('gang')) { const sl = fro(977), o = B.bana.bana, nara = (x, z, r) => { f
   const l = Object.entries(stopp).sort((a, b) => b[1] - a[1]); ok(l.length === 0, 'soldaten kommer fram överallt där gångnätet säger att det går', l.slice(0, 8).map(([n, m]) => `${n}: ${m} gånger`).join(' | ') || `${gick} vägar`); ok(inga < 90, 'och nästan alla platser hänger ihop', inga + ' utan väg'); console.log(`  gång: ${gick} vägar, ${km.toFixed(0)} km, ${inga} utan väg`); }
 
 // ---------- strid mot två tyska grupper ----------
-function strid(f, { fiender = 8, tid = 240, traff = 0.45, vag = PROV.strid, passiv = false } = {}) {
+function strid(f, { fiender = 8, tid = PROV.tid || 240, traff = 0.45, vag = PROV.strid, passiv = false } = {}) {
   const W = skapaVarld(B, { slump: fro(f) }), P = W.spelare({ x: A0.x, z: A0.z, sida: 0 }), H = skapaHjalte(W, P, { vag: passiv ? null : vag, traff: passiv ? 0 : traff }), s = medspelare(W, A0.x, A0.z), G = W.grupp({ sida: 0, ledare: P.ledare, tyst: true, soldater: s }), ty = [], AN = [];
   PROV.tyskar.slice(0, Math.ceil(fiender / 4)).forEach(([x, z], g) => { const p0 = ledig(B, x, z), A = skapaAnforare({ nat, hojd, x: p0[0], z: p0[1], mal: [[P.x, P.z]], sida: g % 2 ? -1 : 1, slump: W.slump }), l = []; for (let i = 0; i < 4 && ty.length < fiender; i++) { const p = ledig(B, x + (i % 2) * 3 - 1.5, z + (i >> 1) * 3), q = W.soldat({ x: p[0], z: p[1], sida: 1, roll: i === 3 ? 'ksp' : 'skytt', riktning: Math.PI }); l.push(q); ty.push(q); } AN.push(A); W.grupp({ sida: 1, ledare: A, soldater: l, anforare: A }); });
   const M = { linje: 0, n: 0, dold: 0, nere: 0, tillSkydd: [], narmast: 1e9, msMax: 0, ms: 0, bilder: 0, over4: 0, bada: 0, varv: 0 }, start = new Map();

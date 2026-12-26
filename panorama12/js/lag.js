@@ -14,6 +14,8 @@
 //   lag.skott(s, mynning, punkt)   räknar ut skottet: { r: [x, y, z], traff, del, mangd, tr, forbi }. Skadan delas ut här.
 import { INRIKTNING, nyInriktning, stegaInriktning, egetSkott, lardeAvSkott, riktfel, varningssida, grundfel } from './inriktning.js';
 
+// Hur långt soldaterna ser och skjuter på den här banan (BANOR.<bana>.rackvidd i js/bana.js). 1 = som på Fältet och i Byn.
+export const RACKVIDD = { k: 1 };
 export const LAGVAL = {
   oga: { sta: 1.6, kna: 1.08, ligg: 0.34 },
   synvidd: { sta: 150, kna: 110, ligg: 62 },      // hur långt bort målet kan upptäckas, efter målets ställning
@@ -62,7 +64,7 @@ export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
     const syn = s.syn || (s.syn = new Map()), vaken = s.larm || s.vaksam > 0; s.synTur = s.synTur || 0; const kand = [];
     for (const m of lista) {
       if (m.sida === s.sida || !m.lever) { if (syn.has(m.id)) syn.delete(m.id); continue; }
-      const d = hyp(m.x - s.x, m.z - s.z), st = m.stallning, langst = val.synvidd[st] * (1 + 0.25 * Math.min(1, m.fart / 2)) * (vaken ? val.vaken : 1);
+      const d = hyp(m.x - s.x, m.z - s.z), st = m.stallning, langst = val.synvidd[st] * RACKVIDD.k * (1 + 0.25 * Math.min(1, m.fart / 2)) * (vaken ? val.vaken : 1);
       if (d > langst) { syn.delete(m.id); continue; }
       const dv = Math.abs(vink(Math.atan2(m.x - s.x, -(m.z - s.z)) - s.riktning)); if (d > val.nara && dv > (vaken ? 2.2 : s.titta ? val.titta : val.synfalt)) continue;
       kand.push({ m, d, langst, dv });

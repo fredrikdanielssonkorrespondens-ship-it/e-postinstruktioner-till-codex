@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 const rot = new URL('../', import.meta.url), js = n => import(new URL('js/' + n, rot));
 const { BANOR } = await js('bana.js'), { hojd: byhojd, sattMark } = await js('mark.js'), { DUELLPLATSER, NATSTART } = await js('nat/natspel.js');
 const { skapaBanmark } = await js('banmark.js'), { skapaKollision } = await js('kollision.js'), { skapaGangnat, stegaVag, KROPP, MYNNING, OGA, mynningAv, stodhojd } = await js('gangnat.js');
-export const { skapaLag, malAvSpelare, malAvSoldat, LAGVAL } = await js('lag.js'), { skapaGrupp, skapaAnforare, skapaPott, ledareAvSpelare, sparrar, GRUPPVAL } = await js('grupp.js'), { skapaGruppstrid, GRUPPUPPDRAG } = await js('gruppstrid.js'), { oppnaFonster } = await js('fonster.js');
+export const { skapaLag, malAvSpelare, malAvSoldat, LAGVAL, RACKVIDD } = await js('lag.js'), { skapaGrupp, skapaAnforare, skapaPott, ledareAvSpelare, sparrar, GRUPPVAL } = await js('grupp.js'), { skapaGruppstrid, GRUPPUPPDRAG } = await js('gruppstrid.js'), { oppnaFonster } = await js('fonster.js');
 export const fro = n => { let s = n >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; };
 export const hyp = Math.hypot, vink = a => Math.atan2(Math.sin(a), Math.cos(a));
 export { OGA, MYNNING, stegaVag, KROPP };
@@ -22,6 +22,7 @@ export function laddaBana(namn = 'falt') {
   const las = n => JSON.parse(readFileSync(new URL(`banor/${namn}/${n}`, rot), 'utf8')), bana = las(namn + '_bana.json'), kol = las(namn + '_kollision.json');
   const mark = skapaBanmark({ hojdnat: las(namn + '_hojd.json'), ytor: las(namn + '_ytor.json') }), K = skapaKollision({ hojd: mark.hojd, vatten: mark.vatten, markslag: mark.markslag }); sattMark(namn === 'by' ? null : mark);
   for (const l of kol.lador) K.laggLada(l); for (const c of kol.cylindrar) K.laggCylinder(c); for (const l of kol.veteLador || []) K.laggLada(l);
+  RACKVIDD.k = (BANOR[namn] || {}).rackvidd || 1;
   const nat = skapaGangnat({ K, hojd: mark.hojd, grans: bana.bana, ruta: (BANOR[namn] || {}).ruta }), sk = las('skyddsplatser.json'); nat.forbered(); if ((sk.oppningar || []).length) bana.oppningar = sk.oppningar; return { bana, kol, mark, K, nat, hojd: mark.hojd, fonster: oppnaFonster(K, sk.platser, { placering: bana.placering, alla: process.env.FONSTER === 'alla' }) };      // som i js/huvud.js: skyddsfilens öppningar gäller före banans
 }
 export const GANG = { spring: { fart: 4.3, st: 'sta' }, ga: { fart: 1.3, st: 'sta' }, huka: { fart: 1.0, st: 'kna' }, kryp: { fart: 0.6, st: 'ligg' } };
@@ -78,7 +79,7 @@ export function skapaHjalte(W, P, { vag = null, traff = 0.5, takt = 2.4, vapensk
   const ser = m => K.fritt(P.x, P.y + P.oga, P.z, m.x, m.y + Math.max(0.25, m.oga * 0.85), m.z, hyp(m.x - P.x, m.z - P.z) < LAGVAL.buske[m.stallning] ? 'kula' : 'sikt');      // samma regel som soldaterna: på några meter syns man genom en buske
   H.steg = dt => {
     W.spelarsteg(P, dt); if (!P.lever) { P.fartNu = 0; P.siktar = false; return; } H.t += dt; let fart = 0; const nara = forsiktig && lag.fiender(P.sida).some(m => m.lever && hyp(m.x - P.x, m.z - P.z) < 45), f =      // nara: som en människa går han inte vidare när han hör fiender alldeles intill
-      lag.fiender(P.sida).filter(m => m.lever && !m.skyddad && hyp(m.x - P.x, m.z - P.z) < 170).sort((a, b) => hyp(a.x - P.x, a.z - P.z) - hyp(b.x - P.x, b.z - P.z));
+      lag.fiender(P.sida).filter(m => m.lever && !m.skyddad && hyp(m.x - P.x, m.z - P.z) < 170 * RACKVIDD.k).sort((a, b) => hyp(a.x - P.x, a.z - P.z) - hyp(b.x - P.x, b.z - P.z));
     if ((H.serT = (H.serT || 0) - dt) <= 0) { H.serT = 0.3; H.sedda = f.slice(0, 6).filter(ser); } const mal = (H.sedda || []).find(m => m.lever);
     if (!mal && H.lage === 'ga' && nara && H.t > 1) { const n = lag.fiender(P.sida).filter(m => m.lever).sort((a, b) => hyp(a.x - P.x, a.z - P.z) - hyp(b.x - P.x, b.z - P.z))[0]; if (hyp(n.x - P.x, n.z - P.z) < 32) { H.lage = 'strid'; H.lugn = 0; H.skydd = null; H.sista = { x: n.x, y: n.y + 1.4, z: n.z }; } }      // han hör dem och tar skydd åt det hållet
     if (mal) { H.lage = 'strid'; H.lugn = 0; H.sista = { x: mal.x, y: mal.y + mal.oga, z: mal.z }; } else H.lugn = (H.lugn || 0) + dt;

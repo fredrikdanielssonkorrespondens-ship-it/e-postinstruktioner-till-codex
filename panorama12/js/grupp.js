@@ -21,6 +21,7 @@
 // TYST     Har spelaren inte skjutit och ingen har upptäckt gruppen håller de elden, så att en prickskytt inte blir avslöjad.
 //          Elden är fri så snart han skjuter, någon skjuter på dem, eller en fiende kommer nära.
 import { OGA, MYNNING_KSP } from './gangnat.js';
+import { RACKVIDD } from './lag.js';
 
 export const GRUPPVAL = {
   // var var och en går när det är lugnt: [meter åt höger, meter framåt] från ledaren. Kulsprutan får den tredje.
@@ -239,7 +240,7 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
 
   // ---------- strid ----------
   // Vem ska han skjuta på? Den som syns bäst och är närmast. Två skjuter hellre på var sin.
-  function valjMal(s) { let bast = null, bp = -1e9; const langst = val.skjutLangst[s.roll === 'ksp' ? 'ksp' : 'skytt']; for (const m of s.synliga || []) { if (!m.lever || m.skyddad) continue; const d = avst(s, m); if (d > langst) continue; let andra = 0; for (const o of G.alla) if (o !== s && lever(o) && o.mal === m) andra++;
+  function valjMal(s) { let bast = null, bp = -1e9; const langst = val.skjutLangst[s.roll === 'ksp' ? 'ksp' : 'skytt'] * RACKVIDD.k; for (const m of s.synliga || []) { if (!m.lever || m.skyddad) continue; const d = avst(s, m); if (d > langst) continue; let andra = 0; for (const o of G.alla) if (o !== s && lever(o) && o.mal === m) andra++;
     const p = -d * 0.03 + (m === s.mal ? 0.7 : 0) + (m.stallning === 'sta' ? 0.5 : m.stallning === 'kna' ? 0.2 : 0) + (m.fart > 1 ? 0.2 : 0) - andra * 0.45 + (d < 15 ? 1 : 0) + (L.manniska && hyp(m.x - L.x, m.z - L.z) < 15 ? 1.2 : 0); if (p > bp) { bp = p; bast = m; } } return bast; }
   function hamna(s) { const a = s.grp, p = a.plats; a.paPlats = 0; if (p && p.oppen && G.eldFri) { a.lage = 'uppe'; a.t = mellan(V(s).uppe, slump()); a.skott0 = s.skott || 0; a.skymd0 = s.skymd || 0; a.kvarSkott = Math.round(mellan(V(s).skott, slump())); a.sag = false; s.stallning = p.eld.st; s.eldForbud = false; } else { a.lage = 'nere'; s.stallning = p ? p.lag : 'kna'; a.t = mellan(V(s).nere, slump()) * 0.5; } }
   // Korta steg mellan skyddet och eldplatsen gör han med blicken mot fienden (js/soldat.js: s.order.mot)
@@ -372,7 +373,7 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
     // från lugnt till strid och tillbaka
     if (!G.strid && G.hot && (ser || nyss || G.hot.t < 1.5)) { G.strid = true; G.stridT = 0; G.lugnT = 0; G.visat = false; for (const s of l) { s.grp.reagera = -1; s.grp.lage = 'lugn'; } led.ankare = { x: L.x, z: L.z }; if (ser) rop(l.find(s => (s.synliga || []).length) || l[0], 'kontakt', 20); }
     if (!G.strid && nyss && !G.hot) { const s = l.find(q => (q.beskjuten || 0) > q.grp.sett); if (s) { const r = L.riktning || led.kurs; larm({ x: s.x + Math.sin(r) * 40, z: s.z - Math.cos(r) * 40 }); } }
-    if (G.strid && !G.eldFri) { const T = val.tyst; if (nyss || (G.hot && ((!G.hot.osaker && hyp(G.hot.x - L.x, G.hot.z - L.z) < T.nara) || (G.stridT > T.langst && hyp(G.hot.x - L.x, G.hot.z - L.z) < T.langstAvst)))) G.eldFri = true; }
+    if (G.strid && !G.eldFri) { const T = val.tyst; if (nyss || (G.hot && ((!G.hot.osaker && hyp(G.hot.x - L.x, G.hot.z - L.z) < T.nara) || (G.stridT > T.langst && hyp(G.hot.x - L.x, G.hot.z - L.z) < T.langstAvst * RACKVIDD.k)))) G.eldFri = true; }
     if (G.strid) { G.stridT += dt; if (ser || nyss) G.lugnT = 0; else G.lugnT += dt;
       if (!G.hot || G.lugnT > val.strid.lugnEfter || (G.lugnT > 5 && led.fart > 1 && G.hot.t > 5)) { G.strid = false; G.flank = null; G.minne.clear(); G.hot = null; G.eldFri = !tyst; for (const s of l) { const a = s.grp; a.lage = 'lugn'; a.plats = null; a.satt = false; a.vill = null; a.laddar = 0; s.laddar = false; a.vagT = slump() * 0.6; a.reagera = -1; s.eldForbud = true; s.mal = null; s.eldMot = null; s.larm = false; } if (l.length) rop(l[0], 'klart', 45); } }
     if (G.strid && !G.visat && G.stridT > 1.2 && G.hot && !G.hot.osaker) { G.visat = true; vinka('dar', 6); } stegaVink(dt, l);
