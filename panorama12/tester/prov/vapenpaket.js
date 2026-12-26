@@ -16,8 +16,8 @@ let fel = 0; const ok = (v, text, extra = '') => { if (!v) fel++; console.log((v
   await c.route('**/*.bin*', async r => { const namn = r.request().url().split('/').pop().split('?')[0]; hamtat.push(namn); if (sparr && namn === sparr) return r.abort('failed'); if (fordroj && namn.startsWith('vapen_')) await new Promise(k => setTimeout(k, fordroj)); return r.continue(); });
   const tills = (f, ms = 60000, arg) => p.waitForFunction(f, arg, { timeout: ms }).then(() => true, () => false);
   const igang = async () => { await tills(() => document.getElementById('laddtext').textContent === 'Klart', 150000); await p.tap('#starta'); await tills(() => window.__p12 && !document.getElementById('hud').hidden, 90000); await tills(() => __p12.vapen && __p12.vapen.T.kanSkjuta, 90000); };
-  const lage = () => p.evaluate(() => { const k = document.querySelector('.vhylla[data-besked]'); return { vapen: __p12.vapen.id, nyModell: __p12.vapen.nya.pa, skott: __p12.vapen.T.skott, meny: !document.getElementById('meny').hidden, hyllbesked: k ? k.dataset.besked : '', hylla: k ? k.dataset.g : '', stoppsida: !!document.getElementById('stoppsida'), saknadeFiler: __p12.laddare.fel.length, vapenknapp: document.getElementById('vapenknapp').textContent, besked: document.getElementById('besked').textContent }; });
-  const valj = async id => { await p.tap('#vapenknapp'); await tills(() => !document.getElementById('meny').hidden, 10000); await p.waitForTimeout(450); await p.tap(`[data-g="vapen:${id}"]`); };      // tryck i menyn räknas först 350 ms efter att den öppnats
+  const lage = () => p.evaluate(() => { const k = document.querySelector('.vhylla[data-besked]'); return { vapen: __p12.vapen.id, nyModell: __p12.vapen.nya.pa, skott: __p12.vapen.T.skott, meny: !document.getElementById('meny').hidden, hyllbesked: k ? k.dataset.besked : '', hylla: k ? k.querySelector('.vta').dataset.g : '', stoppsida: !!document.getElementById('stoppsida'), saknadeFiler: __p12.laddare.fel.length, vapenknapp: document.getElementById('vapenknapp').textContent, besked: document.getElementById('besked').textContent }; });
+  const valj = async id => { await p.tap('#vapenknapp'); await tills(() => !document.getElementById('meny').hidden, 10000); await p.waitForTimeout(450); await p.tap(`[data-g="vapen:${id}"]`, { position: { x: 40, y: 24 } }); };      // tryck i menyn räknas först 350 ms efter att den öppnats
   const framme = id => tills(i => __p12.vapen.id === i && __p12.vapen.nya.pa && __p12.vapen.T.kanSkjuta && document.getElementById('meny').hidden, 90000, id);
   const vapenpaket = () => hamtat.filter(n => n.startsWith('vapen_'));
 
@@ -36,7 +36,7 @@ let fel = 0; const ok = (v, text, extra = '') => { if (!v) fel++; console.log((v
   ok(sagt && s.meny && s.hylla === 'vapen:bar' && s.vapen === 'thompson' && !s.stoppsida && s.saknadeFiler === 0, 'går det inte att hämta står det på hyllan, och man har kvar sitt vapen', { besked: s.hyllbesked, vapen: s.vapen, stoppsida: s.stoppsida, saknade: s.saknadeFiler });
   ok(hamtat.filter(n => n === 'vapen_bar.bin').length === 3, 'tre försök gjordes', hamtat.filter(n => n === 'vapen_bar.bin').length);
   // 4. Nästa tryck försöker igen
-  sparr = ''; await p.tap('[data-g="vapen:bar"]'); ok(await framme('bar'), 'ett nytt tryck på hyllan hämtar vapnet, och BAR är framme'); s = await lage();
+  sparr = ''; await p.tap('[data-g="vapen:bar"]', { position: { x: 40, y: 24 } }); ok(await framme('bar'), 'ett nytt tryck på hyllan hämtar vapnet, och BAR är framme'); s = await lage();
   ok(s.skott === 20 && s.saknadeFiler === 0, 'magasinet är fullt', s.skott);
   // 5. Ett vapen som redan är hämtat hämtas inte igen
   const fore = vapenpaket().length; await valj('thompson'); ok(await framme('thompson') && vapenpaket().length === fore, 'tillbaka till Thompson utan ny hämtning', vapenpaket().length - fore);

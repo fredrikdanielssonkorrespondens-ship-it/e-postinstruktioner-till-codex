@@ -11,7 +11,7 @@ inte behöver gissa. Skriv kort. Stryk det som inte längre gäller.
 | Three.js | r160, kopian ligger i `js/vendor/` |
 | Tid på dagen | Eftermiddag. Solen kommer från sydväst: riktning (−0,56, 0,5, 0,66) |
 | Var koden för ljuset ligger | Sol, solskugga och himmel: `js/himmel.js` (båda banorna). Fältets värden: `BANLJUS` i `js/banvarld.js`. Fältets mjuka himmelsljus: `js/bana/ljus.js` (byggmetodens fil, oförändrad) |
-| Senast ändrat | 25 december 2026: fyra nya tyska soldater i tre nivåer med skuggfläck. Tidigare samma dag: gemensam dovare färgton, bredare synfält med telefonen upprätt, kikarsikte i helskärm, och Fältet inlagt som andra bana med förräknat himmelsljus |
+| Senast ändrat | 25 december 2026, sent (provversion 3e och 3f): nya vapen, händer och ärmar på alla 13 vapen (vapenchattens version 10), och vapenhyllor med ritade bilder av vapnen. Tidigare samma dag: fyra nya tyska soldater i tre nivåer med skuggfläck. Tidigare samma dag: gemensam dovare färgton, bredare synfält med telefonen upprätt, kikarsikte i helskärm, och Fältet inlagt som andra bana med förräknat himmelsljus |
 
 Byn har kvar sitt äldre ljus (svagare sol, starkare ljus från himlen, inget himmelsljus). Det är inte ändrat, för att byn ska se ut som förut.
 
@@ -35,7 +35,10 @@ Kommandot tar alla åtta: `node spel.js scener/falt_bilder.json ut` i `tester/pr
 
 ## Det spelaren ser mest
 
-Vapnet och händerna, hela tiden. De är spelets äldre modeller och är inte lyfta än (se Saknas). På Fältet är de två byarna blickpunkter,
+Vapnet och händerna, hela tiden. Sedan provversion 3e är de vapenchattens nya modeller (version 10): 13 vapen med egna händer, ärmar, grepp och omladdning.
+De används i provversionen och förbättras vidare. De är inte slutgodkända av Fredrik. Thompsons sikte fyller mycket av bilden när man siktar.
+Varje vapen ligger i ett eget låst paket (1,2–2,4 MB) som hämtas när vapnet väljs. Det är ett avsteg från regeln att allt hämtas före start, gjort för att starten inte skulle växa med 21 MB.
+Bildminnet på Fältet är uppskattat till 219 MB med de nya vapnen, mot 192 MB förut och riktmärket 200 (mätt i dator på det byggda 3e, lika efter vapenbyten). Inte mätt på telefon. På Fältet är de två byarna blickpunkter,
 och man ser långt: 170 m mellan startplatserna. Därför spelar de lätta nivåerna av hus och träd större roll där än i byn.
 
 ## Bakningen av himmelsljuset
@@ -202,6 +205,7 @@ Två saker att känna till på Fältet:
 - **Banans filer är ompackade** (`verktyg/packa_bana.py`): modellerna har bara sin form, och varje bild ligger en gång. Leveransen är 124 MB, i spelet 24 MB. Ytorna sätts ihop igen i `js/banvarld.js`, på samma sätt som laddaren skulle ha gjort. Bilderna är inte omkodade, utom de genomskinliga som blev WebP. Två bilder med samma namn men olika innehåll får var sitt namn (`_v2`).
 - **Blobbskuggor** under soldaterna är inlagda (25 december). Vapnet i handen och spelaren själv har ingen.
 - **Byn** följer inte metoden alls (den byggdes före den).
+- **Vapnen hämtas ett och ett** när de väljs, inte före start (provversion 3e). Vid start hämtas bara det valda vapnet.
 
 ## Saknas och är beställt
 
@@ -211,3 +215,24 @@ Två saker att känna till på Fältet:
 | Lee-Enfield No. 4 (T) med kikare | Godkänd hos vapenchatten, inte inlagd än | Spelets Enfield med kikare |
 | Kratrar, och att kunna krypa under bron och i trummorna | Saknas i banan | – |
 | Amerikansk soldat (medsoldat) | Godkänd hos figurchatten, inte inlagd än | – |
+
+## Provversion 3g (26 december)
+
+Nytt i bilden: tre medspelare per lag i spelet för två (upp till åtta soldater i samma match), miljöchattens nya Fält och nya By, glasrutor som går sönder, kulhål i marken (egen bild, eget ritanrop, de äldsta byts ut), tydligare märken på stammar, mässingsskyltar i vapenhyllan och kortare arm i bild på Lee-Enfield, Springfield och MG 42 (egen hållning per vapen, olika för stående och liggande telefon: `hall` i `js/vapenhander.js`).
+
+Mätt i dator utan grafikkort, på den låsta sidan, i telefonstorlek med telefonen upprätt:
+
+| Läge | Ritanrop | Trianglar | Bilder | Bildminne (uppskattat) |
+|---|---|---|---|---|
+| Ensam på Fältet, vapnet i höften | 105 | 184 000 | 96 | 215 MB |
+| Match på Fältet med alla soldater | 102–126 | 187 000–203 000 | 104–105 | 231 MB |
+| Match i Byn med alla soldater | 118–141 | 178 000–182 000 | 161 | 235 MB |
+
+Riktmärket är 200 MB för hela bilden. Samordningschattens gräns för 3g var 250 MB. Bildflytet säger de här talen ingenting om: **inget är mätt på telefon**.
+
+Spelets storlek: 49,9 MB hämtas före start på Fältet (3f: 43,8) och 45,1 MB i Byn. Modeller, tabeller och banor ligger komprimerade i paketen.
+
+Går att stänga av: glaset (`glasPa`), de nya ljuden (`nyaLjud`), medspelarna (valet "Inga" på startsidan eller `grupp=0` i adressen).
+
+Tätt intill en låg mur sänks de tre vapnen med ny hållning ur bild i höftläge. Det är den gamla regeln att vapnet inte går genom väggar, och den gamla hållningen ger samma resultat på samma plats.
+
