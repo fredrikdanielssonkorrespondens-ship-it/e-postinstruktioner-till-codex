@@ -266,3 +266,53 @@ h2 { margin: 0; font-size: 21px; text-wrap: balance; } .ingress { margin: 0; col
 #gor[data-bild="hand"] i { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30' fill='none' stroke='%23e0f1a4' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 16V7.5a1.8 1.8 0 0 1 3.6 0V14V5.5a1.8 1.8 0 0 1 3.6 0V14V7a1.8 1.8 0 0 1 3.6 0v8v-4a1.8 1.8 0 0 1 3.6 0v7c0 5-3 8-7.500 8c-4 0-5.500-2-8-6l-2.500-4c-.8-2 1.500-3 2.800-1.600z'/%3E%3C/svg%3E"); }
 @keyframes gorpuls { 0%, 100% { box-shadow: 0 0 0 0 rgba(224, 241, 164, 0); border-color: rgba(224, 241, 164, 0.5); } 50% { box-shadow: 0 0 13px 2px rgba(224, 241, 164, 0.5); border-color: rgba(224, 241, 164, 1); } }
 @media (prefers-reduced-motion: reduce) { #gor { animation: none; } } @media (orientation: landscape) { #gor { bottom: calc(var(--sb) + 26px); } } body.helsikte #gor { visibility: hidden; }
+
+/* ---------- Lugnare och proffsigare: startsidan, övningen, menyerna och texterna i spelets överkant (önskat 26 december) ----------
+   Före spelet används khaki och mässing i stället för limegrönt, och rubrikerna sätts i schablonstilen som redan finns i vapenmenyn.
+   I spelet: hjärtat är mindre, rundare och dovare rött. Texterna i överkanten ligger på en mörk platta i stället för att ha skugga. */
+#start, #intro, #meny { --gul: #d8cf9f; --massing: #c2ae72; --plat: linear-gradient(#e3daab, #c4b885); }
+:root { --massing: #c2ae72; --kram: #ece6d0; }
+.over { display: flex; align-items: center; gap: 10px; font: 700 11px/1 "Stardos Stencil", Georgia, serif; letter-spacing: 0.22em; color: var(--massing); text-shadow: 0 1px 2px #000, 0 0 8px rgba(0, 0, 0, 0.9); }
+.over::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(194, 174, 114, 0.75), rgba(194, 174, 114, 0)); }
+#start h1 { font-family: "Stardos Stencil", Georgia, serif; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; font-size: clamp(34px, 10.6vmin, 50px); line-height: 0.95; color: #f0ead7; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5), 0 0 22px rgba(0, 0, 0, 0.65); }
+#start h1 span { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-weight: 600; font-size: 0.27em; letter-spacing: 0.36em; color: var(--massing); margin-top: 10px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
+#start .ingress { font-size: 13.5px; line-height: 1.4; color: rgba(243, 240, 228, 0.84); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); }
+#start .laddrad, #intro .laddrad { font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; } #start .laddstapel, #intro .laddstapel { height: 3px; border-radius: 0; background: rgba(255, 255, 255, 0.14); }
+:is(#start, #intro, #meny) .primar, #meny .menyruta button.primar { min-height: 50px; border-radius: 7px; border: 1px solid #f0e7c0; background: var(--plat); color: #1a1c12; font: 700 17px/1 "Stardos Stencil", Georgia, serif; letter-spacing: 0.18em; text-transform: uppercase; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -2px 0 rgba(0, 0, 0, 0.16), 0 6px 16px rgba(0, 0, 0, 0.42); }
+:is(#start, #intro, #meny) .primar:active { transform: translateY(1px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 2px 6px rgba(0, 0, 0, 0.4); }
+#start .andra, #meny .menyruta button:not(.primar) { min-height: 44px; border-radius: 7px; border-color: rgba(231, 223, 198, 0.26); background: rgba(16, 21, 18, 0.74); font-size: 14.5px; font-weight: 600; letter-spacing: 0.02em; color: var(--kram); }
+#spelaensam.vald, .lagesrad .andra.vald { border-color: var(--massing); box-shadow: inset 0 0 0 1px var(--massing); }
+.valrad button { min-height: 38px; border-radius: 6px; border-color: rgba(231, 223, 198, 0.22); background: rgba(16, 21, 18, 0.66); font-size: 13.5px; letter-spacing: 0.02em; }
+.valrad button.vald { background: var(--plat); border-color: #f0e7c0; color: #1a1c12; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+#ensamval .banord, #medval .banord { font-size: 10px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--massing); opacity: 1; }
+#natruta p { font-size: 12.5px; color: rgba(243, 240, 228, 0.86); } #start .fot { font-size: 11.5px; color: rgba(200, 204, 185, 0.8); }
+@media (orientation: portrait) { #start { background: linear-gradient(rgba(8, 11, 9, 0.05), rgba(8, 11, 9, 0.12) 15%, rgba(8, 11, 9, 0.82) 31%, #0b0f0d 38%), url("bilder/titel.webp") 74% top / auto 39% no-repeat, #0b0f0d; } #start .ingress { display: none; } .startruta { padding-bottom: 1vh; } }
+/* övningen före spelet */
+.introtopp { font-size: 10.5px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--massing); }
+.introtopp button { min-height: 36px; padding: 6px 12px; border-radius: 6px; border-color: rgba(231, 223, 198, 0.26); font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dov); }
+#introscen { border-radius: 8px; background: #141b17; border-color: rgba(231, 223, 198, 0.2); box-shadow: inset 0 0 0 4px rgba(0, 0, 0, 0.22), 0 10px 28px rgba(0, 0, 0, 0.35); }
+#introtext { font-family: "Stardos Stencil", Georgia, serif; text-transform: uppercase; letter-spacing: 0.05em; font-size: clamp(18px, 5vmin, 24px); line-height: 1.15; color: #f0ead7; margin-top: 4px; }
+#introlage { font-size: 13px; letter-spacing: 0.03em; color: var(--massing); }
+.introprick { gap: 5px; } .introprick i { width: 16px; height: 3px; border-radius: 0; } .introprick i.nu { outline: 0; background: #f0ead7; }
+#meny .menyruta h2 { font-family: "Stardos Stencil", Georgia, serif; text-transform: uppercase; letter-spacing: 0.1em; font-size: 20px; color: #f0ead7; }
+/* spelets överkant */
+#ammo { border-radius: 6px; border-color: rgba(231, 223, 198, 0.3); background: rgba(12, 16, 13, 0.5); text-shadow: none; }
+#ammo b { font-family: "Stardos Stencil", Georgia, serif; font-size: 23px; font-weight: 700; color: #f0ead7; } #ammo span { font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; color: rgba(231, 223, 198, 0.74); }
+.gyrobox-rot .gyrobox-noll { border-radius: 6px; border: 1px solid rgba(231, 223, 198, 0.3); background: rgba(12, 16, 13, 0.55); color: var(--kram); font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+#uppdrag, #uppdrag.duell, #besked { padding: 2px 8px; border-radius: 3px; background: rgba(12, 16, 13, 0.62); color: var(--kram); font-size: 11px; line-height: 15px; font-weight: 600; letter-spacing: 0.03em; text-shadow: none; }
+#uppdrag { border-right: 2px solid var(--massing); } #uppdrag:empty { display: none; } #uppdrag.duell { font-size: 11.5px; font-weight: 700; }
+#besked { right: auto; width: max-content; max-width: calc(100vw - var(--sv) - var(--sh) - 20px); border-left: 2px solid var(--massing); text-overflow: ellipsis; }
+@media (orientation: landscape) { #besked { left: 50%; right: auto; transform: translateX(-50%); max-width: calc(100vw - var(--sv) - var(--sh) - 340px); } }
+#lage { gap: 8px; padding: 6px 9px 6px 8px; border-radius: 6px; border-color: rgba(231, 223, 198, 0.22); background: linear-gradient(rgba(14, 19, 16, 0.6), rgba(14, 19, 16, 0.74)); }
+#hjarta { width: 27px; height: 26px; } #hjarta svg { filter: none; } #hjarta .skal { fill: rgba(0, 0, 0, 0.45); stroke: rgba(231, 223, 198, 0.5); stroke-width: 0.8; } #hjarta .blod { fill: #a4463b; }
+#hjarta b { inset: 0 0 2px; font-size: 10.5px; font-weight: 700; color: #f6eee0; text-shadow: 0 1px 1px rgba(40, 0, 0, 0.85); } #hjarta.slar { transform: scale(1.1); }
+#lagetal > div, #lage #ork { grid-template-columns: 30px 46px 34px; } #lagetal small, #lage #ork small { font-size: 9px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; color: rgba(231, 223, 198, 0.72); }
+#lage #lagetal b, #lage #lageOrk, #lage #lageFart { font-size: 12px; color: var(--kram); } .matare { height: 4px; border-radius: 0; } .matare i { border-radius: 0; background: #d9d3bd; } #orkBalk { background: #b6c47a; }
+#ork.mellan #orkBalk { background: #d9a94a; } #ork.lag #orkBalk, #ork.slut #orkBalk { background: #c8563f; } #lage .mellan #lageOrk { color: #e6bd68; } #lage .lag #lageOrk, #lage .slut #lageOrk { color: #e58a74; }
+#stod, #gomd, #horn { border-radius: 3px; padding: 1px 6px; font-size: 9px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; line-height: 14px; } #stod { background: #cfc795; color: #1a1c12; }
+#zoom { font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--kram); text-shadow: 0 1px 2px #000; }
+#uppdrag, #uppdrag.duell { top: calc(var(--st) + 45px); padding: 1px 8px; line-height: 14px; } #besked { padding: 1px 8px; line-height: 14px; } @media (orientation: portrait) { #besked { top: calc(var(--st) + 45px); } }
+/* övningens hand och telefon på kartpapper */
+#introscen { background: #ddd2ae; } .hand .finger { background: rgba(38, 42, 32, 0.82); border: 2px solid rgba(246, 240, 220, 0.95); box-sizing: border-box; box-shadow: 0 2px 8px rgba(40, 28, 12, 0.45); } .hand .finger::after { left: 5px; background: linear-gradient(rgba(38, 42, 32, 0.6), rgba(38, 42, 32, 0)); } .hand .ring { border-color: #b8402f; }
+#introtelefon i { border-color: #262a20; background: rgba(38, 42, 32, 0.32); box-shadow: 0 4px 12px rgba(40, 28, 12, 0.4); } #introbock { color: #f0ead7; background: rgba(38, 42, 32, 0.7); font-size: 64px; }
+.introkant { background: linear-gradient(90deg, rgba(194, 174, 114, 0.5), rgba(194, 174, 114, 0.1)); border-color: rgba(231, 223, 198, 0.7) !important; } .introkant.hoger { background: linear-gradient(270deg, rgba(194, 174, 114, 0.5), rgba(194, 174, 114, 0.1)); }

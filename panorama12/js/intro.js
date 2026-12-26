@@ -16,6 +16,22 @@ const STEG = [
   { id: 'sikta', text: 'Luta telefonen: sikta', textFinger: 'Dra höger om mitten: sikta', hand: 'telefon', vantar: 'sikta', fore: s => { s.vaxel = 0; s.back = false; } }
 ];
 
+// Övningens bild: en papperskarta med väg, åkrar, häckar och hus som rullar när man går. Allt upprepas var 240:e punkt.
+const VARV = 240, HACK = [12, 27, 43, 58, 74, 131, 146, 162, 177, 193, 208], HUS = [[-112, 96, 24, 15, 0.1], [104, 34, 20, 26, -0.08], [128, 178, 26, 16, 0.05], [-92, 204, 16, 22, 0]];
+function ritaKarta(g, W, H, rull) {
+  const m = W / 2, ned = ((rull % VARV) + VARV) % VARV; g.fillStyle = '#ddd2ae'; g.fillRect(0, 0, W, H);
+  for (let y0 = ned - VARV; y0 < H; y0 += VARV) {
+    g.fillStyle = '#d3c184'; g.fillRect(0, y0 + 10, m - 58, 108); g.fillStyle = '#c3cb9c'; g.fillRect(m + 58, y0 + 66, W, 92); g.fillStyle = '#ccd0a6'; g.fillRect(0, y0 + 128, m - 58, 102);
+    g.strokeStyle = 'rgba(120,96,44,0.28)'; g.lineWidth = 1; g.beginPath(); for (let y = 18; y < 116; y += 8) { g.moveTo(0, y0 + y); g.lineTo(m - 62, y0 + y - 3); } g.stroke();
+    g.strokeStyle = 'rgba(84,104,60,0.35)'; g.beginPath(); for (let x = m + 70; x < W; x += 15) for (let y = 78; y < 152; y += 15) { g.moveTo(x + 3, y0 + y); g.arc(x, y0 + y, 3, 0, 7); } g.stroke();
+    g.fillStyle = '#7f9160'; for (const y of HACK) { g.beginPath(); g.arc(m - 52 + (y % 3), y0 + y, 6.5, 0, 7); g.arc(m + 53 - (y % 4), y0 + y + 9, 6, 0, 7); g.fill(); }
+    for (const [x, y, b, h, v] of HUS) { g.save(); g.translate(m + x, y0 + y); g.rotate(v); g.fillStyle = '#a8503e'; g.strokeStyle = '#4c241a'; g.lineWidth = 1.2; g.fillRect(-b / 2, -h / 2, b, h); g.strokeRect(-b / 2, -h / 2, b, h); g.beginPath(); if (b > h) { g.moveTo(-b / 2, 0); g.lineTo(b / 2, 0); } else { g.moveTo(0, -h / 2); g.lineTo(0, h / 2); } g.stroke(); g.restore(); }
+  }
+  g.fillStyle = '#efe7cd'; g.fillRect(m - 40, 0, 80, H); g.strokeStyle = '#8b7a50'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(m - 40, 0); g.lineTo(m - 40, H); g.moveTo(m + 40, 0); g.lineTo(m + 40, H); g.stroke();
+  g.strokeStyle = 'rgba(139,122,80,0.55)'; g.setLineDash([11, 13]); g.lineDashOffset = -(rull % 24); g.beginPath(); g.moveTo(m - 14, 0); g.lineTo(m - 14, H); g.moveTo(m + 14, 0); g.lineTo(m + 14, H); g.stroke(); g.setLineDash([]);
+  const s = g.createRadialGradient(m, H / 2, H * 0.35, m, H / 2, W * 0.62); s.addColorStop(0, 'rgba(70,50,20,0)'); s.addColorStop(1, 'rgba(60,42,16,0.34)'); g.fillStyle = s; g.fillRect(0, 0, W, H);
+}
+
 export function skapaIntro(o) {
   const $ = id => document.getElementById(id), rot = $('intro'), bana = $('introbana'), g = bana.getContext('2d'), hand = $('introhand'), telefon = $('introtelefon'), bock = $('introbock');
   let nu = 0, oppen = false, vantar = false, klarAlla = false, laddat = false, ovning = false, forra = 0, rull = 0, sidX = 0, sikt0 = null, siktDrag = 0, raf = 0, felT = 0, felText = '', vridning = 0;
@@ -54,13 +70,12 @@ export function skapaIntro(o) {
     raf = requestAnimationFrame(rita); const dt = Math.min(0.05, (t - forra) / 1000 || 0); forra = t; R.tick(tid()); const S = R.uppdatera(dt);
     if (STEG[nu].id === 'sikta' && !klarAlla && !vantar && o.harGyro()) { const a = o.blick.raSida(), b = o.blick.raHojd(); if (sikt0 === null) sikt0 = [a, b]; else if (Math.abs(a - sikt0[0]) > 7 || Math.abs(b - sikt0[1]) > 7) handelse('sikta'); }
     rull += S.v * dt * 46; sidX += (S.vs * 260 - sidX) * Math.min(1, dt * 5); felT = Math.max(0, felT - dt);
-    const W = bana.width, H = bana.height; g.clearRect(0, 0, W, H);
-    // väg sedd uppifrån som rullar mot oss när man går framåt
-    g.fillStyle = '#232d26'; g.fillRect(W / 2 - 150, 0, 300, H); g.fillStyle = '#3a4638'; for (let y = -40 + ((rull % 40) + 40) % 40; y < H; y += 40) { g.fillRect(W / 2 - 150, y, 8, 20); g.fillRect(W / 2 + 142, y, 8, 20); }
-    g.fillStyle = 'rgba(243,240,228,0.16)'; for (let y = -40 + ((rull % 40) + 40) % 40; y < H; y += 40) g.fillRect(W / 2 - 2, y, 4, 16);
-    // soldaten: en prick med riktning
-    const sx = W / 2 + Math.max(-110, Math.min(110, sidX)), sy = H * 0.56; g.save(); g.translate(sx, sy); g.rotate(vridning); g.fillStyle = '#e0f1a4'; g.beginPath(); g.arc(0, 0, 15, 0, 7); g.fill(); g.beginPath(); g.moveTo(0, -30); g.lineTo(-10, -12); g.lineTo(10, -12); g.fill(); g.restore();
-    if (STEG[nu].id === 'sikta' && o.harGyro() && sikt0) { const a = o.blick.raSida() - sikt0[0], b = o.blick.raHojd() - sikt0[1]; g.strokeStyle = '#e2513b'; g.lineWidth = 3; g.beginPath(); g.arc(W / 2 + a * 9, H * 0.3 - b * 7, 9, 0, 7); g.stroke(); }
+    // Samma mått som rutan har på skärmen, så att bilden aldrig dras ut på bredden.
+    const dpr = Math.min(3, devicePixelRatio || 1), W = bana.clientWidth || 374, H = bana.clientHeight || 210; if (bana.width !== Math.round(W * dpr) || bana.height !== Math.round(H * dpr)) { bana.width = Math.round(W * dpr); bana.height = Math.round(H * dpr); }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); ritaKarta(g, W, H, rull);
+    // soldaten: samma röda pil som på spelets karta
+    const sx = W / 2 + Math.max(-70, Math.min(70, sidX)), sy = H * 0.6; g.save(); g.translate(sx, sy); g.rotate(vridning); g.shadowColor = 'rgba(40,28,12,0.45)'; g.shadowBlur = 5; g.shadowOffsetY = 2; g.beginPath(); g.moveTo(0, -17); g.lineTo(12, 13); g.lineTo(0, 6); g.lineTo(-12, 13); g.closePath(); g.fillStyle = '#b8402f'; g.fill(); g.shadowColor = 'transparent'; g.lineWidth = 1.6; g.lineJoin = 'round'; g.strokeStyle = '#3a1a12'; g.stroke(); g.restore();
+    if (STEG[nu].id === 'sikta' && o.harGyro() && sikt0) { const a = o.blick.raSida() - sikt0[0], b = o.blick.raHojd() - sikt0[1], x = W / 2 + a * 5, y = H * 0.32 - b * 5; g.strokeStyle = '#3a1a12'; g.lineWidth = 1.8; g.beginPath(); g.arc(x, y, 9, 0, 7); g.moveTo(x - 14, y); g.lineTo(x - 4, y); g.moveTo(x + 4, y); g.lineTo(x + 14, y); g.moveTo(x, y - 14); g.lineTo(x, y - 4); g.moveTo(x, y + 4); g.lineTo(x, y + 14); g.stroke(); }
     $('introlage').textContent = felT > 0 ? felText : klarAlla ? (laddat ? 'Tryck på Spela när du vill börja.' : 'Spelet laddas färdigt …') : (S.sida ? 'Sidsteg' : R.namn());
   }
   function oppna(opt = {}) { ovning = !!opt.ovning; nu = 0; klarAlla = false; vantar = false; oppen = false; R.stanna(); R.S.v = 0; R.S.vs = 0; felT = 0; oppen = true; rot.hidden = false; visa(); cancelAnimationFrame(raf); forra = performance.now(); raf = requestAnimationFrame(rita); }
