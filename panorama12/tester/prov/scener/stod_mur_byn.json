@@ -1,6 +1,6 @@
 {
  "forklaring": "Samma prov som stod_mur.json, men bakom en mur i Byn, så att det går att köra på den låsta sidan. Provet letar själv upp en mur som är 1,0 till 1,25 meter hög med fritt bakom, och ställer spelaren 0,58 meter från den.",
- "fraga": "&nat=1&vag=lokal&grupp=0&bana=byn",
+ "fraga": "&nat=1&ensam=nej&vag=lokal&grupp=0&bana=byn",
  "w": 393,
  "h": 852,
  "touch": true,
@@ -11,7 +11,7 @@
   },
   {
    "namn": "muren som provet hittade",
-   "gor": "return murplats();"
+   "gor": "return { bana: G.BANA, ...murplats() };"
   },
   {
    "namn": "kar98k kna vid muren",

@@ -1,0 +1,110 @@
+{
+ "forklaring": "Gömställena på Prickskyttebanan (banans lista gomstallen, js/gomkansla.js): provet ställer spelaren i varje gömställe och läser om hen sätter sig till rätta, räknas som gömd och får skylten Gömd. På tre platser (häck, buske, liggande) vrids siktet åt varje håll för att se var grenarna tar emot, jämfört med banans tal (fri), och bilder tas inifrån, i sikte, i hela kikarbilden och utifrån. Hoppar över sig självt om banan inte har några gömställen.",
+ "fraga": "&nat=1&ensam=nej&vag=lokal&grupp=0&bana=prick",
+ "w": 393,
+ "h": 852,
+ "touch": true,
+ "steg": [
+  {
+   "namn": "banans gömställen",
+   "gor": "G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; G.I.fiendeTraff = 0; G.stega(30); window.GS = (G.varld.bana || {}).gomstallen || []; window.klar = async () => { for (let i = 0; i < 40 && !G.vapen.T.kanSkjuta; i++) { await G.vapen.nya.vantaKlar(); G.stega(20); } }; window.v = async id => { if (G.vapen.T.sikta) { G.vapen.siktaPa(false); G.stega(40); } if (G.hamtaOchValj) await G.hamtaOchValj(id); else G.valjVapen(id); G.stega(20); await klar(); G.stega(60); }; window.till = g => { if (G.vapen.T.sikta) { G.vapen.siktaPa(false); G.stega(30, 1 / 60); } G.stall(g.x + 40, g.z, g.ut, 0); G.stega(3, 1 / 60); G.stall(g.x, g.z, g.ut, 0); G.handling(g.stallning[0]); G.stega(90, 1 / 60); return g; }; window.las = () => { const P = G.spelare.P, e = document.getElementById('gomd'); return { gom: P.gom ? P.gom.g.id : null, gomd: !!(P.gom && P.gom.gomd), skylt: !!e && !e.hidden, st: G.R.S.stallning, oga: +P.oga.toFixed(2) }; }; window.vrid = (grader, upp = 0) => { const n = 60, k = Math.PI / 180 / G.I.tittKanslighet; let tryck = 0; for (let i = 0; i < n; i++) { G.blick.finger(grader / n, -upp / n, k); G.stega(1, 1 / 60); tryck = Math.max(tryck, Math.abs(G.blick.B.tryck || 0)); } G.stega(30, 1 / 60); const B = G.blick.B, g = G.spelare.P.gom && G.spelare.P.gom.g; let d = B.yaw - (g ? g.ut : 0); d = Math.atan2(Math.sin(d), Math.cos(d)); return { sida: +(d * 180 / Math.PI).toFixed(1), hojd: +(B.pitch * 180 / Math.PI).toFixed(1), tryckte: tryck > 0.001 }; }; window.grans = g => { till(g); const h = vrid(45).sida; till(g); const vn = vrid(-45).sida; till(g); const u = vrid(0, 45).hojd; till(g); const n = vrid(0, -45).hojd; return { id: g.id, sort: g.sort, st: g.stallning[0], banan: g.fri, hoger: h, vanster: -vn, upp: u, ner: -n }; }; window.VAL = { hack: GS.find(g => g.sort === 'hack'), buske: GS.find(g => g.sort === 'buske' && g.stallning[0] === 'kna'), ligg: GS.find(g => g.stallning[0] === 'ligg') }; return { bana: G.BANA, antal: GS.length, val: Object.fromEntries(Object.entries(VAL).map(([k, g]) => [k, g && g.id])) };",
+   "kor": 1
+  },
+  {
+   "namn": "alla platser: sätter sig, räknas som gömd, skylten tänds",
+   "gor": "const fel = []; let ok = 0; for (const g of GS) { till(g); const r = las(), P = G.spelare.P, flytt = Math.hypot(P.x - g.x, P.z - g.z); if (r.gom === g.id && r.gomd && r.skylt && flytt < 0.3) ok++; else fel.push({ id: g.id, ...r, flyttad: +flytt.toFixed(2) }); } return { ok, av: GS.length, fel: fel.slice(0, 12) };"
+  },
+  {
+   "namn": "siktet tar emot: häck på knä",
+   "gor": "return VAL.hack ? grans(VAL.hack) : { hoppasOver: true };"
+  },
+  {
+   "namn": "siktet tar emot: buske på knä",
+   "gor": "return VAL.buske ? grans(VAL.buske) : { hoppasOver: true };"
+  },
+  {
+   "namn": "siktet tar emot: liggande",
+   "gor": "return VAL.ligg ? grans(VAL.ligg) : { hoppasOver: true };"
+  },
+  {
+   "namn": "efter ett skott är man avslöjad en stund",
+   "gor": "const g = till(VAL.buske || GS[0]); await v('kar98k'); till(g); const a = las(); G.handling('eld'); G.stega(30, 1 / 60); const b = las(); G.stega(200, 1 / 60); const c = las(); return { fore: a.gomd, strax: b.gomd, efter3s: c.gomd, skyltEfter: c.skylt };"
+  },
+  {
+   "namn": "går man därifrån släcks skylten",
+   "gor": "const g = VAL.buske || GS[0]; till(g); const a = las(); G.stall(g.x + Math.sin(g.ut) * 6, g.z - Math.cos(g.ut) * 6, g.ut, 0); G.stega(30, 1 / 60); const b = las(); return { fore: a.skylt, efter: b.skylt, gom: b.gom };"
+  },
+  {
+   "namn": "",
+   "gor": "if (!VAL.hack) return; till(VAL.hack);",
+   "kor": 3,
+   "bild": "gom_hack_1_inne"
+  },
+  {
+   "namn": "",
+   "gor": "if (!VAL.hack) return; G.vapen.siktaPa(true); G.stega(70, 1 / 60);",
+   "kor": 3,
+   "bild": "gom_hack_2_siktar"
+  },
+  {
+   "namn": "",
+   "gor": "if (!VAL.hack) return; G.vapen.vaxlaHel(); G.stega(40, 1 / 60);",
+   "kor": 3,
+   "bild": "gom_hack_3_hel"
+  },
+  {
+   "namn": "",
+   "gor": "if (!VAL.hack) return; G.vapen.vaxlaHel(); G.stega(20, 1 / 60); G.vapen.siktaPa(false); G.stega(30, 1 / 60); const g = VAL.hack; G.handling('sta'); G.stall(g.x + Math.sin(g.ut) * 7, g.z - Math.cos(g.ut) * 7, g.ut + Math.PI, -0.08); G.stega(40, 1 / 60);",
+   "kor": 3,
+   "bild": "gom_hack_4_utifran"
+  },
+  {
+   "namn": "",
+   "gor": "if (!VAL.buske) return; till(VAL.buske);",
+   "kor": 3,
+   "bild": "gom_buske_1_inne"
+  },
+  {
+   "namn": "",
+   "gor": "if (!VAL.buske) return; G.vapen.siktaPa(true); G.stega(70, 1 / 60);",
+   "kor": 3,
+   "bild": "gom_buske_2_siktar"
+  },
+  {
+   "namn": "",
+   "gor": "if (!VAL.buske) return; G.vapen.vaxlaHel(); G.stega(40, 1 / 60);",
+   "kor": 3,
+   "bild": "gom_buske_3_hel"
+  },
+  {
+   "namn": "",
+   "gor": "if (!VAL.buske) return; G.vapen.vaxlaHel(); G.stega(20, 1 / 60); G.vapen.siktaPa(false); G.stega(30, 1 / 60); const g = VAL.buske; G.handling('sta'); G.stall(g.x + Math.sin(g.ut) * 7, g.z - Math.cos(g.ut) * 7, g.ut + Math.PI, -0.08); G.stega(40, 1 / 60);",
+   "kor": 3,
+   "bild": "gom_buske_4_utifran"
+  },
+  {
+   "namn": "",
+   "gor": "if (!VAL.ligg) return; till(VAL.ligg);",
+   "kor": 3,
+   "bild": "gom_liggande_1_inne"
+  },
+  {
+   "namn": "",
+   "gor": "if (!VAL.ligg) return; G.vapen.siktaPa(true); G.stega(70, 1 / 60);",
+   "kor": 3,
+   "bild": "gom_liggande_2_siktar"
+  },
+  {
+   "namn": "",
+   "gor": "if (!VAL.ligg) return; G.vapen.vaxlaHel(); G.stega(40, 1 / 60);",
+   "kor": 3,
+   "bild": "gom_liggande_3_hel"
+  },
+  {
+   "namn": "",
+   "gor": "if (!VAL.ligg) return; G.vapen.vaxlaHel(); G.stega(20, 1 / 60); G.vapen.siktaPa(false); G.stega(30, 1 / 60); const g = VAL.ligg; G.handling('sta'); G.stall(g.x + Math.sin(g.ut) * 7, g.z - Math.cos(g.ut) * 7, g.ut + Math.PI, -0.08); G.stega(40, 1 / 60);",
+   "kor": 3,
+   "bild": "gom_liggande_4_utifran"
+  }
+ ]
+}

@@ -1,6 +1,6 @@
 {
  "forklaring": "Samma prov som kikartryck_staende.json, men på en öppen plats på Fältet, så att det går att köra på den låsta sidan.",
- "fraga": "&nat=1&vag=lokal&grupp=0&bana=falt",
+ "fraga": "&nat=1&ensam=nej&vag=lokal&grupp=0&bana=falt",
  "w": 393,
  "h": 852,
  "touch": true,

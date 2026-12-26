@@ -123,6 +123,12 @@ Provet ser efter att spelaren får vapnet, att vapnet på marken försvinner, at
 
 `scener/stod_mur.json` ställer spelaren bakom testbanans mur med fyra vapen, på knä och stående, och läser om vapnet får stöd, hur högt ögat hamnar och om skylten Stöd tänds. Kulsprutan provas bara stående där: muren är för hög för den på knä.
 
+Testbanan finns bara i den gamla världen, alltså inte på den låsta sidan för två spelare. Därför finns fyra av proven också i en variant som körs på en riktig bana och som går att köra mot det låsta bygget: `scener/granat_vanta_falt.json`, `scener/kikartryck_staende_falt.json` och `scener/kikartryck_liggande_falt.json` letar själva upp en öppen, plan plats på Fältet, och `scener/stod_mur_byn.json` letar upp en mur i Byn som är 1,0 till 1,25 meter hög. De startar med `ensam=nej` i frågan: utan det väljer sidan Spela ensam, och då blir banan Fältet vad man än skriver.
+
+`scener/gomstallen_prick.json` ställer spelaren i vart och ett av Prickskyttebanans gömställen och läser om hen sätter sig till rätta, räknas som gömd och får skylten Gömd. På tre platser (häck, buske, liggande) vrids siktet åt alla håll för att se var grenarna tar emot, jämfört med banans egna tal, och bilder tas inifrån, i sikte, i hela kikarbilden och utifrån. Provet flyttar spelaren långt bort mellan platserna: två platser i samma buske ligger så nära varandra att man annars sitter kvar i den första.
+
+Krokarna `stega` och `kor` räknar om kamerans plats efter varje steg. Vapnets hinderkoll läser kamerans plats, och i spelet ritas en bild efter varje steg. Före provversion 3m gjorde krokarna inte det, och då kunde ett prov som stegar länge utan att rita få vapnet att fastna mot en mur som det i spelet går fritt över.
+
 Scenerna `sikte10_*`, `faglar_soldat`, `by_uppdelning`, `sikte_by_langt` och `falt_sikte` mäter i kikarsiktets gamla förvalda förstoring. De slår därför av inställningen kikarBorjarMinst, så att talen går att jämföra med äldre mätningar. `granat_grepptid` slår av vantaPaSmall av samma skäl.
 
 ## Spela ensam (`ensamstart.js` och scenerna `ensam_*`)
