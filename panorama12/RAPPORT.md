@@ -1,7 +1,80 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3h)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3i)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 3i – en knapp för allt speciellt, och vapen från en fallen soldat
+
+Byggt och utlagt natten mot 26 december 2026, en halvtimme efter 3h, bara i mappen `panorama12/prov/`. Kod `main` 958afd4 (samordningschattens samling för 3i) och 950cec7, sidan `gh-pages` 8299906. Samma provlänk och samma nyckel. På sidan ändrades bara `index.html` och `spel.js`: paketen med banor, modeller och ljud är desamma som i 3h. Version 7, Duell 1 och flygspelets mapp är orörda.
+Fredrik bad om att få nya delar så snart de går att testa ("Skicka så snart något går att testa även om inte allt är med"), och om en knapp som blinkar svagt när det finns något särskilt att göra, till exempel plocka upp ett vapen. Samordningschatten skrev koden. Jag granskade den, slog ihop den med `main`, rättade en liten sak, byggde den låsta sidan, provade den och lade ut den.
+**Båda spelarna måste ladda om sidan.** Förbindelsens version är höjd från 5 till 6.
+
+### Nytt för spelaren
+
+- **En knapp för allt speciellt.** Den visas bara när det finns något särskilt att göra där man står, och pulserar svagt. Den sitter mitt i nederkanten: ovanför vapenknappen när telefonen står upp, längst ner när den ligger.
+- **Ta vapnet från en fallen soldat.** Ställ dig vid soldaten, så står det till exempel "Ta MG 42" på knappen. Ett tryck ger dig vapnet med full ammunition. Det går med Kar 98k, MG 42, Garand och BAR. En MP 40 går inte att ta, för spelaren har inget sådant vapen.
+- **Soldaterna på Prickskyttebanan använder de utmärkta skydden.** I 3h gjorde de det aldrig.
+- **"Ångra"** i granatläget ligger bredvid granaten och täcker inte längre vapnets namn.
+- Texten "Hämtar vapnet …" försvinner när vapnet är i händerna. Förut stod den kvar i upp till 20 sekunder.
+
+### FUNGERAR (provat här, i dator, på den låsta sidan)
+
+1. **Ta ett vapen i spelet för två** (nytt prov `tester/prov/vapenplock.js`, två fönster med tre soldater var, på Prickskyttebanan och Fältet, 19 av 19 på båda): en soldat faller, knappen "Ta MG 42" visas och pulserar, ett riktigt fingertryck ger spelaren MG 42, vapnet på marken försvinner, **motspelaren ser MG 42 i händerna** (bilden är sedd), nästa soldat ger "Ta Kar 98k", knappen ligger inte över någon annan knapp i stående eller liggande telefon, och den försvinner när man går därifrån. Inga fel i konsolen.
+2. **Två fönster mot varandra med tre soldater var, på alla tre banorna:** samma ställning, samma soldater vid liv, samma platser (0,0–0,2 m skillnad), inga fel i konsolen. Skotten syns hos den andra: 115 av 115 och 130 av 130 på Prickskyttebanan, 13 av 13 och 1 av 1 på Fältet, 1 av 1 och 25 av 25 i Byn.
+3. **Duell utan medspelare** 30 av 30, **vapenbyte mitt i en match** 24 av 24, **vapenpaketen** 15 av 15, **tidiga tryck** 23 av 23, **startsidan** 28 av 28 med texten "provversion 3i".
+4. **Knappscenerna** i stående och liggande telefon utan konsolfel. Sedd bild: "Ångra" bredvid granaten i båda lägena.
+5. **Kodprov.** 94 kodfiler utan syntaxfel. 30 korta provfiler gröna (banprovet klagar som förut bara på de fyra banmappar som inte ligger i arbetsmappen). Gruppen på Prickskyttebanan 77 av 77: de utmärkta skydden används nu 55,0 % av tiden i skydd (förut 0,0 %). Gruppstriden där 25 av 25, över nätet 37 av 37. Fältet och Byn: 15 av 15 och 20 av 20 var.
+6. **Ensam på alla tre banorna:** uppdragen startar, alla 13 vapen går att hämta, inga fel i konsolen.
+7. **Låsningen** är kontrollerad som förut: inga läsbara filmärken i paketen, och nyckeln står inte i någon öppen fil.
+8. **Den riktiga sidan efter utläggningen:** alla 21 filer är lika med det provade bygget, sidan visar "Spela ensam · provversion 3i", spelet startar utan konsolfel.
+
+Bildminnet är detsamma som i 3h: Fältet 215 MB ensam och 231 MB med alla soldater, Byn 235 MB, Prickskyttebanan 227 MB.
+
+### FUNGERAR INTE eller är svagt
+
+- **Vapnet som tas försvinner bara hos den som tog det.** Hos motspelaren ligger det kvar på marken, för det skickas inte över nätet.
+- Man kan ta vapnet också från en egen fallen kamrat. Kamraten kommer tillbaka med sitt vapen efter 20 sekunder.
+- Knappen syns inte medan man springer, siktar eller laddar om. Det är med flit, men kan förvåna.
+- Bildminnet är fortfarande 227–235 MB med soldater, över riktmärket 200 MB.
+- Kvar från 3h: dammet från en kula i marken ser platt ut i datorns bild, vapnet sänks ur bild tätt intill en låg mur, och motspelarens Thompson och pistol låter som en Garand.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon:** om knappen är lätt att träffa med tummen, om pulsen syns lagom, bildflyt, värme, gyro och ljud.
+- Två riktiga telefoner mot varandra, och den riktiga mötesplatsen på nätet.
+- Att ta ett vapen i Spela ensam på den låsta sidan. Samordningschatten provade det hos sig, olåst, på Prickskyttebanan. Det är samma kod som i spelet för två.
+- Fönster som öppnas, stöd mot fönsterbrädan, vägar i hus och medspelare som följer med in. Koden följer med, men ingen bana har sådana hus än. Provet för medspelare i hus hoppas över här, eftersom provhusets mått inte ligger i arkivet.
+- Bilderna av alla 13 vapen kördes inte om. Vapenkoden är orörd sedan 3h.
+
+### Väntar på Fredriks ja, med i provversionen
+
+- Knappens utseende och plats.
+- Allt som stod under samma rubrik för 3h.
+
+### Inställningar som är nya eller ändrade
+
+Inga nya inställningar i menyn. Fasta värden i koden:
+
+| Värde | Nu | Var |
+|---|---|---|
+| Hur nära man måste stå | 1,3 m från vapnet eller kroppen | `vapenVid` i `js/soldat.js` |
+| När vapnet går att ta | 0,7 s efter att soldaten föll | `vapenVid` i `js/soldat.js` |
+| Knappen visas bara om man | går långsammare än 1,5 m/s, inte siktar och inte laddar om | `handlingar.lagg('vapen', …)` i `js/huvud.js` |
+| Hur ofta knappen ser efter om något finns att göra | var 0,12 s | `var10` i `js/handling.js` |
+| Vilket vapen man får | Kar 98k ger Kar 98k, MG 42 ger MG 42, Garand ger Garand utan kikare, BAR ger BAR | `SPELARVAPEN` i `js/soldatvapen.js` |
+| Knappens puls | 1,7 s per slag. Står still om telefonen är inställd på mindre rörelse | `gorpuls` i `stil.css` |
+| Skydd som räknas som markplan | högst 0,6 m från markens höjd | `egnaPlatser` i `js/grupp.js` |
+| Förbindelsens version | 6 (förut 5), 11 byte per soldat (förut 10) | `js/nat/lage.js` och `js/nat/gruppnat.js` |
+| Fönster (används inte än) | nås inom 1,25 m, öppnas på drygt en halv sekund (2,6 radianer per sekund) | `FONSTER` i `js/vaningshus.js` |
+| Stöd mot fönsterbrädan (används inte än) | ögat 0,2 m över brädan, högst 0,6 m | `BRADA` i `js/spelare.js` |
+
+### Storlek
+
+Oförändrad mot 3h: 50,2 MB hämtas före start på Fältet, 45,3 MB i Byn och 46,7 MB på Prickskyttebanan. Hela mappen på sidan är 109,4 MB. Koden (`spel.js`) växte med 13 kB.
+
+### Källor
+
+Inga nya bilder, modeller eller ljud. Knappens två symboler (hand och fönster) är ritade i koden av samordningschatten.
 
 ## Provversion 3h – prickskyttebanan, fri bild och kort arm på alla vapen
 

@@ -256,3 +256,19 @@ Spelets storlek: 50,2 MB hämtas före start på Fältet, 45,3 MB i Byn och 46,7
 
 Sett i bilderna: dammet från en kula i marken ser ut som platta ljusa fläckar i datorns bild (inte nytt, inte sett på telefon). I granatläget ligger rutan "Ångra" över vapenknappens namn i stående telefon.
 
+## Provversion 3i (26 december)
+
+Nytt i bilden: knappen för allt speciellt (`#gor`). Den visas bara när det finns något särskilt att göra, nu när man står vid en fallen soldats vapen, och pulserar svagt (1,7 s per slag, ingen puls om telefonen är inställd på mindre rörelse). Stående telefon: mitt i bilden, 172 punkter över nederkanten, ovanför vapenknappen. Liggande: mitt i nederkanten. Den döljs i kikarsiktet i helskärm. I provet låg den inte över någon annan knapp i något av lägena.
+"Ångra" i granatläget ligger nu bredvid granaten: till höger i stående telefon, till vänster i liggande.
+
+Inga nya bilder eller modeller. Mätt som förut, på den låsta sidan:
+
+| Läge | Ritanrop | Trianglar | Bildminne (uppskattat) |
+|---|---|---|---|
+| Fältet, ensam, uppvärmning | 106 | 184 000 | 215 MB |
+| Byn, ensam med grupp | 121 | 170 000 | 235 MB |
+| Prickskyttebanan, ensam med grupp | 83 | 127 000 | 227 MB |
+| Match med alla soldater: Fältet, Byn, Prickskyttebanan | – | – | 231, 235 och 227 MB |
+
+Samma tal som i 3h. **Inget är mätt på telefon.**
+

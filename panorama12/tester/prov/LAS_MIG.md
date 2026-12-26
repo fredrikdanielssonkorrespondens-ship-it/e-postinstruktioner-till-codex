@@ -102,6 +102,9 @@ Den byggda duellsidan (`verktyg/bygg_lank.mjs <utmapp> --nat`) provas med `P12_A
 Samma två värden fungerar framför `spel.js` (alla scener), `ensamstart.js` och `minnesvakt.js`. Den byggda sidan söker själv upp den öppna mötesplatsen när duellen är framme.
 Går den inte att nå (som i molnet) ger det ett fel i webbläsarens logg. Sätt då också `P12_MOTESPLATS=127.0.0.1:9123` framför `ensamstart.js` och `minnesvakt.js`, så används mötesplatsen på den egna datorn.
 
+`node vapenplock.js <utmapp>` provar knappen för allt speciellt i spelet för två, på den byggda sidan (samma två värden framför): en soldat faller i det ena fönstret, och i det andra visas knappen "Ta …" som trycks med ett riktigt fingertryck.
+Provet ser efter att spelaren får vapnet, att vapnet på marken försvinner, att motspelaren ser det nya vapnet i händerna, att knappen inte ligger över någon annan knapp (stående och liggande telefon) och att den försvinner när man går därifrån. `P12_BANA=falt` kör det på Fältet, annars på Prickskyttebanan.
+
 ## Spela ensam (`ensamstart.js` och scenerna `ensam_*`)
 
 - `node ensamstart.js <utmapp>` trycker på riktigt på startsidans knappar: Spela ensam, uppdrag, svårighet, Starta och tillbaka till duellen. `P12_STORLEK=393x852` kör samma prov med telefonen upprätt.
