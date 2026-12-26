@@ -20,6 +20,7 @@ import { deflateRawSync } from 'node:zlib';
 import { build } from 'esbuild';
 import { packa, oppna, nyNyckel, nyckelUrLank } from '../js/paket.js';
 import { vapenpaket } from '../js/vapenhander.js';
+import { BARA_OVNINGSBYN } from '../js/bana.js';
 
 const flaggor = process.argv.slice(2).filter(a => a.startsWith('--')), [ut, adress = ''] = process.argv.slice(2).filter(a => !a.startsWith('--')), NAT = flaggor.includes('--nat');
 const rot = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -41,7 +42,8 @@ if (NAT && ny) { console.error('Det finns ingen nyckel än. Bygg den vanliga sid
 if (adress && !NAT) writeFileSync(adressfil, JSON.stringify({ lank: new URL(adress).href.replace(/#.*$/, '') + '#' + nyckel }) + '\n');
 
 // ---- paketen ----
-const allaFiler = ['modeller', 'texturer', 'ljud'].flatMap(alla).filter(n => TYPER[extname(n)] && !n.endsWith('.glb.json')).sort().map(las);
+// Övningsbyn går inte att öppna på duellsidan. Dess egna filer tas inte med där, så att ingen hämtar dem i onödan.
+const allaFiler = ['modeller', 'texturer', 'ljud'].flatMap(alla).filter(n => TYPER[extname(n)] && !n.endsWith('.glb.json') && !(NAT && BARA_OVNINGSBYN.test(n.split(sep).join('/')))).sort().map(las);
 // Vapnens paket. Ett vapen som saknar alla sina filer får inget paket (då används den gamla modellen). Saknas bara några är något fel, och bygget stoppas.
 const VP = vapenpaket(), iDel = new Map(), delar = {}; for (const [n, l] of Object.entries(VP)) for (const s of l) iDel.set(s, n);
 for (const [n, l] of Object.entries(VP)) {

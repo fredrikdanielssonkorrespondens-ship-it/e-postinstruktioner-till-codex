@@ -4,7 +4,7 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BANOR, lasBana, banlank, farBytaBana, minnesvakt } from '../js/bana.js';
+import { BANOR, lasBana, banlank, farBytaBana, minnesvakt, BARA_OVNINGSBYN } from '../js/bana.js';
 import { skapaBanmark } from '../js/banmark.js';
 import { skapaKollision } from '../js/kollision.js';
 import { hojd, underlag, stegunderlag, sattMark } from '../js/mark.js';
@@ -13,6 +13,10 @@ const rot = join(dirname(fileURLToPath(import.meta.url)), '..'), plats = (search
 const NYCKEL = 'abcdefghijklmnopqrstuv';
 
 // ---------- banans namn i adressen ----------
+// Övningsbyns egna filer följer inte med duellsidan. Ingen annan bana får behöva dem.
+ok(['modeller/natur.glb', 'modeller/natur.json', 'modeller/sandsackar.glb', 'modeller/skyddsplatser_byn.json', 'texturer/natur/a.webp', 'texturer/hus/a.webp', 'texturer/mark/ang.webp'].every(n => BARA_OVNINGSBYN.test(n)), 'övningsbyns egna filer känns igen');
+ok(!['modeller/soldater_tyska.glb', 'modeller/mg42.glb', 'texturer/marken/skotthal_a.json', 'texturer/glas/glasruta_a.webp', 'texturer/fx/fx_atlas.webp', 'texturer/vapenmeny/x.webp', 'banor/byn/bilder/mark.jpg', 'banor/falt/hus/a.glb'].some(n => BARA_OVNINGSBYN.test(n)), 'inget annat räknas dit');
+ok(Object.values(BANOR).filter(b => b.mapp).every(b => !BARA_OVNINGSBYN.test(b.skyddfil || '')), 'ingen annan bana pekar på en av dem');
 ok(lasBana(plats('', '')) === 'by', 'utan namn i adressen gäller byn');
 ok(lasBana(plats('', '#' + NYCKEL + '&rum=abc123&bana=falt')) === 'falt', 'banan läses efter #, bredvid nyckeln och rummet');
 ok(lasBana(plats('?prov&bana=falt', '')) === 'falt', 'och efter ? (för proven)');

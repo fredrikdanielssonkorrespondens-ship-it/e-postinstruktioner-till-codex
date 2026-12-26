@@ -25,6 +25,8 @@ if (globalThis.P12NAT) { const till = forvalEnsam(); if (till) { try { history.r
 const nycklar = [...new Set([nyckelUrLank(location.hash), nyckelUrLank(minne.las())])].filter(Boolean);
 async function lasUpp(buf) { let fel = new PaketFel('ingen-nyckel'); for (const n of nycklar) { try { const m = await oppna(buf, n); minne.spara(n); return m; } catch (e) { fel = e; } } throw fel; }
 const tillAdresser = m => { for (const [namn, f] of m) paket.karta.set(namn, URL.createObjectURL(new Blob([f.data], { type: f.typ }))); };
+// En fil som är inläst släpps ur minnet (js/laddare.js säger till). Bilder som sidan visar själv, till exempel i vapenmenyn, rörs inte.
+paket.slapp = namn => { const u = paket.karta.get(namn); if (u) { URL.revokeObjectURL(u); paket.karta.delete(namn); } };
 const adress = f => new URL(f, document.baseURI).href;
 // Figurerna på knapparna ligger i startpaketet. De läggs in i sidans stil som data (stil.css använder dem som mask: --symSta och så vidare).
 const SYMBOLER = { sta: '--symSta', kna: '--symKna', ligg: '--symLigg', springer: '--symSpringer' };

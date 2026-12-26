@@ -41,7 +41,9 @@ export function lasBana(plats = globalThis.location) {
   return 'by';
 }
 // Duellen och ensamspelet: gamla länkar säger by, eller ingenting. Där är det miljöchattens Byn som gäller.
+// Därför följer övningsbyns egna filer inte med duellsidan (verktyg/bygg_lank.mjs --nat). Används en av dem på en annan bana ska den bort härifrån.
 export const spelbana = namn => namn === 'by' ? 'byn' : namn;
+export const BARA_OVNINGSBYN = /^(texturer\/(natur|hus|mark)\/|modeller\/(natur\.(glb|json)|sandsackar\.glb|skyddsplatser_byn\.json)$)/;
 // Adressen till samma sida med en annan bana. Banan står efter #, bredvid nyckeln, och skickas därför aldrig till webbservern.
 // Nyckeln (om den finns) står kvar först: den måste vara det första efter #.
 export function banlank(namn, plats = globalThis.location) {
