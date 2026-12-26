@@ -1,6 +1,6 @@
 # Läget i spelchatten – paus natten mot 26 december 2026
 
-Provversion 3f är ute. Arbetet är pausat: nästa ändringar samlas till en ny testversion. Här står vad som är klart, vad som är halvklart och vad som är nästa steg.
+Provversion 3g är ute sedan natten mot 26 december. Arbetet är pausat igen: nästa ändringar samlas till en ny testversion. Här står vad som är klart, vad som är halvklart och vad som är nästa steg.
 Den som tar vid börjar här, och läser sedan `RAPPORT.md` (det översta avsnittet) och `INSTRUKTION.md`.
 
 ## Klart och utlagt
@@ -9,39 +9,42 @@ Den som tar vid börjar här, och läser sedan `RAPPORT.md` (det översta avsnit
 |---|---|---|
 | Normandie Panorama 12, version 7 | spelets vanliga länk | Orörd. Fredrik har inte provat allt på telefon. |
 | Duell 1 (två spelare) | mappen `duell/` | Orörd. Inte provad på två riktiga telefoner. |
-| **Provversion 3f** (som 3d, plus nya armar på 13 vapen, vapenknapp med vapenhyllor, liten livruta, automatisk omladdning, skada per vapen, och rättningen av startsidan) | mappen `prov/` | Utlagd sent 25 december (`gh-pages` 064d688, från `main` 74f9ca5). Provad här i dator, inte på telefon. |
+| **Provversion 3g** (som 3f, plus tre datorstyrda medspelare per lag i spelet för två, nya Fältet och nya Byn, glas, kulhål i marken, mässingsskyltar i vapenhyllan, stopp före backning, lugnare vapen, puls och språngtid i rutan) | mappen `prov/` | Utlagd natten mot 26 december (`gh-pages` 7e905e0, från `main` ca08726). Provad på den låsta sidan i dator, inte på telefon. Båda spelarna måste ladda om sidan. |
 
-- Koden till 3f ligger i `main`. Sidan ligger i grenen `gh-pages`, som delas med flygspelet i mappen `flyg/`: hämta alltid grenen precis före en ändring, och ändra bara `panorama12/prov/`.
+- Koden till 3g ligger i `main`. Sidan ligger i grenen `gh-pages`, som delas med flygspelet i mappen `flyg/`: hämta alltid grenen precis före en ändring, och ändra bara `panorama12/prov/`.
 - Länkarna med nyckel har Fredrik fått i spelchatten. Nyckeln ska aldrig ligga i arkivet.
 
 ## Halvklart
 
-**Grenen `halvklart-vapenhylla-v3`:** samordnarens version 3 av vapenhyllan (mässingsskylt på hyllkanten, tryck på skylten för mer om vapnet). Patchen är inlagd ovanpå 3f och typsnittet är kontrollerat, men inget är kört i webbläsare.
-Kvar: byta bilderna (`vapenmeny_v3.zip` i samordnarens mapp `KNAPPAR_OCH_VAPENHYLLA_V3_26_DEC` på Drive, bara i det låsta paketet), skriva om proven för den nya hyllan, källrader, och köra allt. Läs grenens senaste ändringstext.
+**Samordningschattens två tillägg** kom när den låsta sidan för 3g redan var byggd och provad. De är inte inlagda och väntar på nästa version:
 
-Det äldre halvklara ligger i grenen **`halvklart-glas-sikte-ktx2`**. Läs `HALVKLART.md` där. Kort:
+1. `tillagg_3g.patch` och åtta ljudfiler: träden på långt håll utan mörkt kryss, och ljud när glas spricker och går sönder.
+2. `tillagg2_armar_v12.patch` och nio handfiler: kort arm på alla 13 vapen och vid omladdning. Patch och modeller måste komma samtidigt, och modellerna bara i det låsta paketet. Inte provat av någon: nära väggar, kolvslag, duell. De tio vapen som inte fanns i 3g är inte godkända av Fredrik.
 
-1. **Glas som går sönder** (kommentar 44). Skrivet och provat i en kopia med en bana som har glasrutor. Inte kört om efter de sista rättningarna.
-2. **Byn lättare i kikarsiktet** (samordnarens riktmärke: 600 000 trianglar, mot 775 000 i dag). Regeln är skriven och har enhetsprov. Inte körd i webbläsare och inte mätt.
-3. **Prov med komprimerade bilder (KTX2).** Bara verktyg och de första talen. Samordnaren har sagt att provet inte ska påbörjas under pausen.
+Läggs på i den ordningen ovanpå samlingen (`git am`). Filerna ligger i samordningschattens mapp på Drive.
 
-Sedan tidigare finns grenen `vilande-nya-ljud` (kulsprutans ljuddel, lagd åt sidan eftersom samordnaren har byggt samma sak).
+Grenarna `halvklart-vapenhylla-v3` och `halvklart-glas-sikte-ktx2` är nu inslagna i `main` genom samlingen (vapenhyllan version 3 och glaset). Kvar i den senare:
+
+1. **Byn lättare i kikarsiktet** (riktmärke: 600 000 trianglar). Regeln följde med samlingen. Inte mätt i nya Byn.
+2. **Prov med komprimerade bilder (KTX2).** Bara verktyg och de första talen. Påbörjas inte förrän samordningschatten säger till.
+
+Sedan tidigare finns grenen `vilande-nya-ljud` (kulsprutans ljuddel, lagd åt sidan).
 
 ## Nästa steg, i den här ordningen
 
-1. Vänta på besked från Fredrik eller samordnaren. Gör ingenting före det.
-2. Fredriks telefonprov går före allt annat: provversion 3f, helst två telefoner mot varandra. Ett fel som stör spelet för två rättas direkt.
-3. Nästa samling ändringar (samordnaren samlar 5–10 åt gången): först vapenhyllan version 3 ur grenen ovan. Bildminnet (219 MB mot riktmärket 200) står också på listan.
-4. Glaset: kör provscenen mot en bana med glas, skriv källrader, lägg in i `main`.
-5. Byn i kikarsiktet: mät, välj värde, lägg in i `main` och skicka talen till samordnaren.
-6. KTX2-provet, när samordnaren säger till: mät minne, laddtid och bild före och efter. Byt inget i spelet förrän talen är sedda.
-7. Samordnarens paket (gruppstrid, två spelare med var sin grupp, packade banor): läggs in och provas när det kommer. Bygg det inte här.
-8. Små saker i proven: gyroprovet via den egna länken går till övningsbanan, som inte finns på Fältet (kartan ger då ett sidfel i provet). `ensam.test.mjs` har ett slumpinslag och föll en gång av fyra.
+1. Vänta på besked från Fredrik eller samordningschatten. Gör ingenting före det.
+2. Fredriks telefonprov går före allt annat: provversion 3g, två telefoner mot varandra med tre medspelare var. Ett fel som stör spelet för två rättas direkt.
+3. Nästa version: de två tilläggen ovan, och det Fredrik har bett om sedan dess (samordningschatten samlar).
+4. Bildminnet: 231–235 MB med alla soldater, mot riktmärket 200. Vapenhyllans bilder kan släppas när menyn stängs.
+5. Vapenhyllan: hyllblockets mitt ligger på skyltens tryckyta. Fråga samordningschatten om det ska ändras.
+6. Banorna Skogsbrynet, Kyrkbyn, Stranden och Bron väntar på Fredriks ja. De ska inte ligga i mappen `banor/` när sidan byggs: bygget gör ett paket av varje mapp där.
+7. Proven: `duell_vapen.js` med medspelare behöver en plats utan kamrater i närheten, eller mäta bara det egna skottet. Gyroprovet via den egna länken går till övningsbanan, som inte finns på Fältet. `ensam.test.mjs` har ett slumpinslag.
 
 ## Väntar på Fredrik
 
 - Om arkivet ska göras privat. Tills dess hålls filer utan licensbevis utanför (se `KALLOR.md`).
-- Hur vapenhyllorna ser ut (version 2 är ute, version 3 väntar). Jag har inte sett något godkännande.
+- Hur vapenhyllorna ser ut (version 3 med mässingsskylt är ute i 3g). Jag har inte sett något godkännande.
+- Byn som ny bana, och de fyra banor som inte visas än.
 - Allt som i rapporten står under "Väntar på Fredriks ja, används i provversionen".
 
 ## Finns bara i spelchattens container
@@ -52,6 +55,9 @@ Det här går inte att spara i ett öppet arkiv. Försvinner containern behöver
 - De låsta filerna (soldater, vapen, natur, markbilder, effektbild, några ljud, titelbild). De finns i studions bibliotek och i de låsta paketen på sidan.
 - Kopian med miljöchattens packade Fält, som glaset provades i. Den hämtas om från miljöchattens gren i biblioteket.
 - Provbilder och utskrifter från provrundorna. De går att köra om.
+- **Så är arbetsmappen ordnad för 3g.** Mappen `banor/falt` innehåller det NYA Fältet, men arkivet har kvar det gamla: filerna där är märkta så att git inte ser ändringen (`git update-index --skip-worktree`), och nya filer i mappen står i `.git/info/exclude`. Samma sak gäller två gamla fjärrljud som är undanlagda och de 360 nya ljudfilerna. Kör `git status` före varje sparande: bara kod och text ska synas.
+- Nya Fältet och nya Byn kommer ur miljöchattens gren i biblioteket (mappen `leverans_chatt_2/banor_packade`). Soldater, lätta vapen, armar version 11, vapenhyllans bilder version 3 och ljuden kommer ur samordningschattens paket på Drive. Allt måste hämtas om ifall containern försvinner.
+- De fyra banor som väntar, de 69 undanlagda ljudfilerna och kopior av allt som skrevs över ligger i spelchattens arbetsmapp, inte i arkivet. Inget är raderat.
 - De kodade KTX2-bilderna (alla 42 i den lätta varianten, 25 av 42 i den tunga). De görs om med skripten i grenen.
 
 ## Lärdomar som inte är skickade till skill-chatten än
@@ -65,3 +71,9 @@ Det här går inte att spara i ett öppet arkiv. Försvinner containern behöver
 7. Prova knapparna på startsidan MEDAN sidan laddar, med långsamt nät. Ett tryck före "Klart" öppnade förbindelsen i en värld som inte fanns, och startsidan fastnade. På en telefon tar laddningen så lång tid att man hinner trycka.
 8. Jämför kontrollsummorna på paketen före en utläggning. Är bara sidan och koden nya kan en sida som redan är öppen hämta sina filer som förut, och ingen match störs.
 9. Ett typsnitt eller annan fil från en annan chatt: jämför den med den officiella källan (samma kontrollsumma) innan den läggs i ett öppet arkiv, och låt hela licenstexten följa med.
+10. Läs meddelanden från de andra chattarna precis före ett låst bygge, inte bara före utläggningen. Två tillägg låg olästa i en halvtimme och kom därför inte med.
+11. Ett prov som är skrivet mot utvecklingssidan behöver nyckeln för att öppna den låsta sidan. Kör varje nytt prov en gång mot den byggda sidan innan det räknas.
+12. Låt provet trycka där spelaren trycker. Ett tryck mitt på ett block kan hamna på en annan knapp som ligger ovanpå (skylten på vapenhyllan).
+13. Bygget gör ett paket av varje mapp i `banor/`. Titta i mappen före bygget, så att inget som väntar på ja följer med ut.
+14. En anvisning från en annan chatt om att kopiera in filer: kör enhetsproven direkt efteråt. Ljudprovet visade att 69 ljudfiler inte hörde hemma i den här versionen.
+15. Ett prov som jämför var en kula landar måste ha något att landa på. I en by med låga hus flyger ett skott över huvudet ut ur banan.

@@ -1,7 +1,104 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3f)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3g)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 3g – tre medspelare i varje lag, nya Fältet och nya Byn
+
+Byggt och utlagt natten mot 26 december 2026, bara i mappen `panorama12/prov/`. Kod `main` 712d0a2 (samordningschattens samling) och ca08726, sidan `gh-pages` 7e905e0. Samma provlänk och samma nyckel som förut. Version 7 och Duell 1 är orörda, och flygspelets mapp på samma gren är orörd.
+Fredrik bad om en ny test med tre medspelare i varje lag och rättningarna från spelkvällen ("Då kör vi nästa test ... Sätt igång och gör det första nu"). Samordningschatten slog ihop delarna och provade dem hos sig. Jag slog ihop samlingen med `main`, byggde den låsta sidan, provade den och lade ut den.
+**Båda spelarna måste ladda om sidan.** En sida med 3f och en med 3g kan inte spela mot varandra: förbindelsens version är höjd från 3 till 4.
+
+### Nytt för spelaren
+
+- I spelet för två har varje spelare tre datorstyrda medspelare: en med kulspruta och två med gevär utan kikarsikte. "Tre var" är förvalt på startsidan, och värden kan välja "Inga". Var och en ser sin egen sida som amerikaner och den andra som tyskar. Först till fem fällda spelare vinner. En fälld medspelare kommer tillbaka efter 20 sekunder.
+- Alla 13 vapen går att välja i spelet för två.
+- Motspelarens vapen pekar dit hen tittar också utan att sikta (Fredriks felrapport). Förut kunde det peka upp till 74 grader fel.
+- Ett drag nedåt stannar. Nästa drag nedåt backar.
+- Vapnet svajar och skakar hälften så mycket i alla ställningar, men mer efter en rusning med hög puls.
+- Det går att springa i 27 sekunder (förut 15). Rutan visar pulsen i hjärtat, farten i procent och hur många sekunder som är kvar att springa.
+- Kulhål som ligger kvar i marken, tydligare märken på trädstammar, och glasrutor som spricker och går sönder.
+- Vapenhyllan har en mässingsskylt på hyllkanten. Tryck på vapnet för att ta det, tryck på skylten för att läsa mer.
+- Kortare arm i bild på Lee-Enfield, Springfield och MG 42. De tio andra vapnen är som i 3f.
+- Två banor på startsidan: Fältet (miljöchattens nya version) och Byn (miljöchattens nya by, i stället för den gamla övningsbyn).
+
+### FUNGERAR (provat här, i dator, på den låsta sidan)
+
+1. **Kodprov.** 90 kodfiler utan syntaxfel. 28 korta provfiler gröna med alla sex banmappar på plats. Långa delar: gruppstriden i duell på Fältet 4 av 4 och i Byn 4 av 4, medspelarna över nätet i Byn 7 av 7 och en hel match på Fältet 13 av 13.
+2. **Startsidan**, stående telefon 393 × 852: 28 av 28. Två bankort, valet "Soldater: Tre var / Inga" och texten "provversion 3g".
+3. **Tidiga tryck under laddningen:** 23 av 23.
+4. **Vapenpaketen:** 15 av 15. Bara det valda vapnets paket hämtas vid start. Ett tryck på vapnet i hyllan hämtar och tar det. Ett paket som inte går att hämta ger besked och går att försöka igen.
+5. **Duell utan medspelare**, genom en lokal kopia av mötesplatsen: Fältet 30 av 30. Nya Byn 27 av 28: det som föll var provets skott över huvudet, som i Byn inte landar någonstans, så nedslaget går inte att jämföra. Samma steg är godkänt på Fältet.
+6. **Vapenbyte mitt i en match** utan medspelare: 24 av 24. Den ena byter till pistolen med ett tryck på hyllan, den andra får veta det, och skadan per vapen stämmer.
+7. **Vapenbyte med medspelare i matchen:** bytet går och båda vet vilket vapen den andra har. Provets övriga steg (skada, ljud, antal flammor) går inte att bedöma när kamraterna skjuter samtidigt.
+8. **Tre medspelare var**, två fönster, på Fältet och i Byn, två gånger per bana: "Tre var" är förvalt, alla 13 vapen går att välja, båda ser den andras tre soldater som tyskar, samma ställning på båda sidor, samma soldater vid liv, på samma platser (0,2–0,6 m skillnad), soldaternas skott syns hos den andra (till exempel 68 av 68 och 27 av 27), inga fel i konsolen.
+9. **Motspelarens vapen.** Vinkeln mellan blicken och pipan är mätt hos den andra spelaren i tio lägen: höft från sidan, sikte, 20 grader uppåt, på knä, vänd mot kameran och direkt efter ett skott, med Garand, Thompson, Colt, MG 42 och Kar 98k. Störst fel 0,6 grader. Bilderna är sedda.
+10. **Knapparna** i stående telefon: scenen går igenom utan konsolfel. Sedda bilder: hyllorna med skyltar, hjärtat med puls, fart i procent och sekunder kvar att springa.
+11. **Bildminne** (uppskattat som förut): 215 MB ensam på Fältet (3f: 219). Med alla soldater i en match: 231 MB på Fältet och 235 MB i Byn.
+12. **Den riktiga sidan efter utläggningen:** alla 20 filer är lika med det provade bygget. Sidan startar, visar "provversion 3g" och ger inga konsolfel.
+13. **Licenstexterna på sidan:** raderna för vapenmodellerna, soldaterna, rösterna, stridsvagnsvraket i Byn, typsnittet (med hela licensen) och träden (med MIT-texten) finns med. Nyckeln finns inte i någon öppen fil.
+
+### FUNGERAR INTE eller är svagt
+
+- **Bildminnet** med alla soldater (231–235 MB) ligger över riktmärket 200 MB. Samordningschattens gräns för den här versionen var 250. Inte mätt på telefon.
+- **Nedladdningen är större:** 49,9 MB vid start på Fältet (3f: 43,8) och 45,1 MB i Byn.
+- **Tätt intill en låg mur** (närmare än ungefär 0,3 m) spärras Lee-Enfield och Springfield i höftläge och MG 42 helt, och vapnet sänks ur bild. Ett steg bakåt eller sikta, så går det. Det är regeln från version 5 att vapnet inte går genom väggar. Den nya hållningen ändrar inget där: mätt med både den nya och den gamla. Garand och Kar 98k går fria stående.
+- **Vapenhyllan:** hyllblockets mitt ligger på skyltens tryckyta. Den som trycker mitt i blocket får "mer info" i stället för vapnet. Ett tryck på själva vapnet tar vapnet (mätt på alla 13 i fyra skärmstorlekar).
+- Motspelarens Thompson och pistol låter som en Garand hos den andra spelaren, och visas med gevär. Som i 3f.
+- En motspelare som nyss har börjat om blinkar i några sekunder (skyddad). Det är avsett, men kan se ut som ett fel.
+- Samlingens extra handljud (66 filer) är inte med. Ljudkartan använder dem inte, och ljudprovet blir rött med dem i mappen. De ligger åt sidan, inget är raderat.
+- Samordningschattens två tillägg kom efter att den låsta sidan var byggd och provad och är inte med: träden på långt håll utan mörkt kryss, ljud när glas går sönder, och kort arm på alla 13 vapen (armar version 12). De väntar till nästa version.
+- I det öppna arkivet ligger fortfarande det gamla Fältet och två gamla fjärrljud. Det nya Fältet finns bara i det låsta paketet. Den som klonar arkivet får alltså inte samma bana som sidan.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon:** bildflyt, värme och minne med åtta soldater, gyro, ljud.
+- Två riktiga telefoner mot varandra med medspelare, över nätet.
+- Uppackningen av de komprimerade paketen i Safari. Sidan har en egen uppackare som tar över på äldre iPhone.
+- Den riktiga mötesplatsen på nätet går inte att nå från provdatorn. Proven använder en lokal kopia.
+- Att värden byter mellan "Tre var" och "Inga" mitt i en match.
+- Hur ljudmixen låter.
+- Glaset, kulhålen i marken och märkena på stammar har jag inte provat om på den låsta sidan. Samordningschatten provade dem på utvecklingssidan.
+- Liggande telefon: bilderna togs men är inte genomsedda.
+- Medspelarnas uppträdande i en lång match. Bara matcher på en och en halv till två minuter är körda.
+
+### Väntar på Fredriks ja, används i provversionen
+
+- Byn som ny bana. Kartbildens och bankortens utseende.
+- Medspelarnas och de tyska soldaternas nya utseenden (amerikansk soldat b och c, tysk gruppchef), deras nya rörelser och deras lätta vapen.
+- Rop på båda språken, ljuden till BAR och alla ljud bakom inställningen "Nya ljud".
+- Bilderna till kulhålen i marken och till glasrutorna.
+- Vapenhyllans utseende. Händerna och armarna (används i provversionen, förbättras vidare).
+- Godkänt sedan tidigare: den amerikanska soldaten (a), Fältet och husen.
+
+### Inställningar som är nya eller ändrade
+
+| Inställning | Värde nu | Förut |
+|---|---|---|
+| Ork: så länge går det att springa (`orkSprangTid`) | 27 s, går att ställa 4–60 | 15 s |
+| Glasrutor som går sönder (`glasPa`) | på | ny |
+| Nya ljud (`nyaLjud`) | på (av = de förra ljuden) | ny |
+
+Fasta värden i koden: svaj och skak gånger 0,5 (`LUGN` i `js/spelare.js`), mer efter en rusning (`RUSAT`). Medspelare i spelet för två: på, valet sparas i telefonen, och `grupp=0` i adressen stänger av. Först till fem. En fälld medspelare är tillbaka efter 20 s. Soldaternas läge skickas 10 gånger i sekunden. Förbindelsens version är 4.
+
+### Storlek
+
+| Del | 3g | 3f |
+|---|---|---|
+| Hämtas vid start på Fältet (sida, kod, startpaket, paket, bana, valt vapen) | 49,9 MB | 43,8 MB |
+| Hämtas vid start i Byn | 45,1 MB | (gamla byn låg i paketet) |
+| Gemensamt paket (`paket.bin`) | 22,0 MB | |
+| Banan Fältet (`bana_falt.bin`) | 24,0 MB | |
+| Banan Byn (`bana_byn.bin`) | 19,2 MB | ny |
+| Kod (`spel.js`) | 1,5 MB | |
+| Tolv vapenpaket, hämtas när vapnet väljs | 1,2–2,4 MB styck | |
+| Hela mappen på sidan | 88,7 MB | |
+
+Modeller, tabeller och banor ligger nu komprimerade i paketen.
+
+### Källor
+
+`KALLOR.md` har samlingens nya rader (soldater, lätta vapen, ljud, rop, banor) och två nya rader för kulhålen i marken och glasrutorna. Banor, bankort, modeller, vapenhyllans bilder och de tyska ropen ligger bara i de låsta paketen, inte i det öppna arkivet.
 
 ## Provversion 3e och 3f – nya armar, vapenhyllor och spel för två
 

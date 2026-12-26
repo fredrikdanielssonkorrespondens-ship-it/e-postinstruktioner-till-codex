@@ -215,3 +215,24 @@ Två saker att känna till på Fältet:
 | Lee-Enfield No. 4 (T) med kikare | Godkänd hos vapenchatten, inte inlagd än | Spelets Enfield med kikare |
 | Kratrar, och att kunna krypa under bron och i trummorna | Saknas i banan | – |
 | Amerikansk soldat (medsoldat) | Godkänd hos figurchatten, inte inlagd än | – |
+
+## Provversion 3g (26 december)
+
+Nytt i bilden: tre medspelare per lag i spelet för två (upp till åtta soldater i samma match), miljöchattens nya Fält och nya By, glasrutor som går sönder, kulhål i marken (egen bild, eget ritanrop, de äldsta byts ut), tydligare märken på stammar, mässingsskyltar i vapenhyllan och kortare arm i bild på Lee-Enfield, Springfield och MG 42 (egen hållning per vapen, olika för stående och liggande telefon: `hall` i `js/vapenhander.js`).
+
+Mätt i dator utan grafikkort, på den låsta sidan, i telefonstorlek med telefonen upprätt:
+
+| Läge | Ritanrop | Trianglar | Bilder | Bildminne (uppskattat) |
+|---|---|---|---|---|
+| Ensam på Fältet, vapnet i höften | 105 | 184 000 | 96 | 215 MB |
+| Match på Fältet med alla soldater | 102–126 | 187 000–203 000 | 104–105 | 231 MB |
+| Match i Byn med alla soldater | 118–141 | 178 000–182 000 | 161 | 235 MB |
+
+Riktmärket är 200 MB för hela bilden. Samordningschattens gräns för 3g var 250 MB. Bildflytet säger de här talen ingenting om: **inget är mätt på telefon**.
+
+Spelets storlek: 49,9 MB hämtas före start på Fältet (3f: 43,8) och 45,1 MB i Byn. Modeller, tabeller och banor ligger komprimerade i paketen.
+
+Går att stänga av: glaset (`glasPa`), de nya ljuden (`nyaLjud`), medspelarna (valet "Inga" på startsidan eller `grupp=0` i adressen).
+
+Tätt intill en låg mur sänks de tre vapnen med ny hållning ur bild i höftläge. Det är den gamla regeln att vapnet inte går genom väggar, och den gamla hållningen ger samma resultat på samma plats.
+
