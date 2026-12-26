@@ -4,12 +4,13 @@
 //   peer  = fönstren kopplas ihop som två telefoner, genom en mötesplats på den egna datorn (P12_MOTESPLATS=127.0.0.1:9123)
 // NATFEL=0.08,0.04,0.05 gör förbindelsen sämre med flit: fördröjning och ojämnhet i sekunder, tapp som andel.
 // Den byggda sidan provas med P12_ADRESS=<adressen> och P12_NYCKEL=<nyckeln>. Nyckeln skrivs aldrig ut.
-// P12_BANA=falt spelar matchen på Fältet i stället för i byn. P12_BANBYTE=1 provar bara att en gäst med fel bana byter till värdens.
+// P12_BANA=falt spelar matchen på Fältet i stället för i byn, P12_BANA=byn i den nya, packade Byn. P12_BANBYTE=1 provar bara att en gäst med fel bana byter till värdens.
 // P12_BANVAL=1 provar bara knapparna för banval på värdens startsida (tar också bilder av startsidan, stående och liggande).
 // Riktiga telefoner och mobilnät provas inte här.
 const { chromium } = require('playwright'); const fs = require('fs');
 const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index.html';
 const ut = process.argv[2] || 'ut', sort = process.argv[3] || 'lokal', FEL = process.env.NATFEL || '', MOTE = process.env.P12_MOTESPLATS || '127.0.0.1:9123';
+const GRUPP = process.env.P12_GRUPP ? '&grupp=' + process.env.P12_GRUPP : '';      // P12_GRUPP=0: utan medspelare, så att provet bara gäller de två spelarna
 const BANA = process.env.P12_BANA || 'by', BANBYTE = !!process.env.P12_BANBYTE, BANVAL = !!process.env.P12_BANVAL, PX = x => BANA === 'falt' ? x - 1 : x;      // fältet: provsträckan är södra bygatan, z = 86
 const NYCKEL = process.env.P12_NYCKEL || '', skriv = console.log; console.log = (...a) => skriv(...a.map(x => NYCKEL && typeof x === 'string' ? x.split(NYCKEL).join('<nyckel>') : x));
 const vanta = ms => new Promise(r => setTimeout(r, ms)), SLO = FEL ? 700 : 350;      // så länge väntar provet på att ett meddelande ska hinna fram
@@ -18,7 +19,7 @@ const vanta = ms => new Promise(r => setTimeout(r, ms)), SLO = FEL ? 700 : 350; 
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-features=WebRtcHideLocalIpsWithMdns'] });
   const direkt = sort !== 'lokal', sam = await b.newContext({ viewport: { width: 393, height: 739 }, deviceScaleFactor: 1 }), samB = direkt ? await b.newContext({ viewport: { width: 393, height: 739 }, deviceScaleFactor: 1 }) : sam;
   const logg = [], ny = async (namn, adress, s = namn === 'B' ? samB : sam) => { const p = await s.newPage(); p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/GPU stall|GL Driver|WebGL: INVALID|Automatic fallback|favicon/.test(t)) logg.push(namn + ' ' + m.type() + ': ' + t.slice(0, 260)); }); p.on('pageerror', e => logg.push(namn + ' SIDFEL: ' + String(e.stack || e).slice(0, 400))); await p.goto(adress); await p.waitForFunction('window.__p12', null, { timeout: 120000 }); return p; };
-  const fraga = '?prov&nat=1&ensam=nej' + (direkt ? '&natserver=' + MOTE : '&vag=lokal') + (FEL ? '&natfel=' + FEL : '') + (BANA !== 'by' ? '&bana=' + BANA : '');
+  const fraga = '?prov&nat=1&ensam=nej' + (direkt ? '&natserver=' + MOTE : '&vag=lokal') + (FEL ? '&natfel=' + FEL : '') + (BANA !== 'by' ? '&bana=' + BANA : '') + GRUPP;
   const A = await ny('A', ADRESS + fraga + (NYCKEL ? '#' + NYCKEL : '')), lank = await A.evaluate(() => window.__p12.natspel.lank());
   ok((await A.evaluate(() => window.__p12.BANA)) === BANA && (BANA === 'by') === !/bana=/.test(lank.split('#')[1] || ''), 'värden står på banan ' + BANA + ', och inbjudan bär med sig banan');
   if (BANVAL) {
@@ -67,7 +68,7 @@ const vanta = ms => new Promise(r => setTimeout(r, ms)), SLO = FEL ? 700 : 350; 
   const bild = async (p, namn) => { await p.evaluate(() => window.__p12.kor(1, 1 / 60)); await p.screenshot({ path: `${ut}/${namn}.png` }); };
   const tills = async (p, vad, sek, steg = 100) => { const t0 = Date.now(); for (;;) { const l = await las(p); if (vad(l)) return l; if (Date.now() - t0 > sek * 1000) return null; await vanta(steg); } };
   // Ställ spelaren på en plats, vänd mot en punkt.
-  const stall = (p, x0, z0, motX0, motZ0) => p.evaluate(([x, z, mx, mz]) => { const G = window.__p12; G.R.S.vaxel = 0; G.R.sattStallning('sta'); G.stall(x, z, Math.atan2(mx - x, -(mz - z)), 0); }, BANA === 'falt' ? [x0 - 1, 86, motX0 - 1, 86] : [x0, z0, motX0, motZ0]);
+  const stall = (p, x0, z0, motX0, motZ0) => p.evaluate(([x, z, mx, mz]) => { const G = window.__p12; G.R.S.vaxel = 0; G.R.sattStallning('sta'); G.stall(x, z, Math.atan2(mx - x, -(mz - z)), 0); }, BANA === 'falt' ? [x0 - 1, 86, motX0 - 1, 86] : BANA === 'byn' ? [x0 - 16, -18 - (x0 + 14) / 7, motX0 - 16, -18 - (motX0 + 14) / 7] : [x0, z0, motX0, motZ0]);      // nya Byn: bygatans raka sträcka från (-30, -18) till (-2, -22)
   // Sikta på en kroppsdel hos motspelarens soldat och skjut ett skott. Ger vad kulan skulle träffa enligt spelets egen träffräkning, före skottet.
   const sikta = (p, del, fel = 0) => p.evaluate(([del, fel]) => { const G = window.__p12, s = G.natspel.soldat, T = G.THREE, k = new T.Vector3(); G.kamera.getWorldPosition(k);
     const m = del === 'huvud' ? s.tp.hk.clone() : del === 'ben' ? s.tp.knaH.clone().lerp(s.tp.fotH, 0.3) : s.tp.hals.clone().lerp(s.tp.backen, 0.5); m.y += fel; const d = m.sub(k);

@@ -13,7 +13,7 @@ const vanta = ms => new Promise(r => setTimeout(r, ms));
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-features=WebRtcHideLocalIpsWithMdns'] });
   const direkt = sort !== 'lokal', sam = await b.newContext({ viewport: { width: 393, height: 739 }, deviceScaleFactor: 2 }), samB = direkt ? await b.newContext({ viewport: { width: 393, height: 739 }, deviceScaleFactor: 2 }) : sam;
   const logg = [], ny = async (namn, adress, s = namn === 'B' ? samB : sam) => { const p = await s.newPage(); p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/GPU stall|GL Driver|WebGL: INVALID|Automatic fallback|favicon/.test(t)) logg.push(namn + ' ' + m.type() + ': ' + t.slice(0, 260)); }); p.on('pageerror', e => logg.push(namn + ' SIDFEL: ' + String(e.stack || e).slice(0, 400))); await p.goto(adress); await p.waitForFunction('window.__p12', null, { timeout: 150000 }); return p; };
-  const fraga = '?prov&nat=1&ensam=nej' + (direkt ? '&natserver=' + MOTE : '&vag=lokal');
+  const fraga = '?prov&nat=1&ensam=nej' + (direkt ? '&natserver=' + MOTE : '&vag=lokal') + (process.env.P12_GRUPP ? '&grupp=' + process.env.P12_GRUPP : '') + (process.env.P12_BANA ? '&bana=' + process.env.P12_BANA : '');
   const A = await ny('A', ADRESS + fraga + (NYCKEL ? '#' + NYCKEL : '')), lank = await A.evaluate(() => window.__p12.natspel.lank()), B = await ny('B', lank + (direkt ? '' : '&gast=1'));
   // Varje fönster stegar sitt eget spel i riktig tid, 60 steg i sekunden, utan att rita. Provet räknar flammor och skottljud från motspelaren.
   const igang = p => p.evaluate(() => { const G = window.__p12; G.starta(); const R = window.__rakna = { flamma: 0, ljud: [], besked: [] };
@@ -25,7 +25,7 @@ const vanta = ms => new Promise(r => setTimeout(r, ms));
     soldat: { lever: s.lever, skyddad: !!s.skyddad, ksp: !!(s.def && s.def.ksp) }, d: { poang: D.poang, mot: { ...D.mot } }, hud: document.getElementById('uppdrag').textContent, rakna: { flamma: window.__rakna.flamma, ljud: window.__rakna.ljud.slice(), besked: window.__rakna.besked.slice(-4) }, vapen: G.vapen.id, nyModell: G.vapen.nya.pa, skott: T.skott, kan: T.kanSkjuta }; });
   const tills = async (p, vad, sek, steg = 100) => { const t0 = Date.now(); for (;;) { const l = await las(p); if (vad(l)) return l; if (Date.now() - t0 > sek * 1000) return null; await vanta(steg); } };
   const bild = async (p, namn) => { await p.evaluate(() => window.__p12.kor(1, 1 / 60)); await p.screenshot({ path: `${ut}/${namn}.png` }); };
-  const stall = (p, x, z, mx, mz) => p.evaluate(([x, z, mx, mz]) => { const G = window.__p12; G.R.S.vaxel = 0; G.R.sattStallning('sta'); G.stall(x, z, Math.atan2(mx - x, -(mz - z)), 0); }, [x, z, mx, mz]);
+  const stall = (p, x, z, mx, mz) => p.evaluate(([x, z, mx, mz]) => { const G = window.__p12; G.R.S.vaxel = 0; G.R.sattStallning('sta'); G.stall(x, z, Math.atan2(mx - x, -(mz - z)), 0); }, process.env.P12_BANA === 'falt' ? [x - 1, 86, mx - 1, 86] : [x, z, mx, mz]);      // Fältet: södra bygatan, som i duellprov.js
   const sikta = (p, del, upp = 0) => p.evaluate(([del, upp]) => { const G = window.__p12, s = G.natspel.soldat, T = G.THREE, k = new T.Vector3(); G.kamera.getWorldPosition(k);
     const m = del === 'ben' ? s.tp.knaH.clone().lerp(s.tp.fotH, 0.3) : s.tp.hals.clone().lerp(s.tp.backen, 0.5); m.y += upp; const d = m.sub(k);
     G.blick.sattRiktning(Math.atan2(d.x, -d.z), Math.atan2(d.y, Math.hypot(d.x, d.z))); G.vapen.T.sikta = true; return true; }, [del, upp]);
@@ -66,7 +66,7 @@ const vanta = ms => new Promise(r => setTimeout(r, ms));
   ok(s === 'sköt' && Math.abs(a.jag.halsa - (fore.jag.halsa - 75)) < 0.6, 'en träff i kroppen med MG 42 tar full skada', fore.jag.halsa + ' → ' + a.jag.halsa);
   // ---------- 6. pistol, och byte genom vapenmenyn mitt i matchen ----------
   await A.click('#vapenknapp'); await vanta(600); const oppen = await las(A); await bild(A, '2_A_vapenhyllorna_i_duell');
-  await A.click('[data-g="vapen:colt"]'); a = await tills(A, l => l.vapen === 'colt' && l.kan && l.lage === 'spel', 40);
+  await A.click('[data-g="vapen:colt"]', { position: { x: 40, y: 24 } }); a = await tills(A, l => l.vapen === 'colt' && l.kan && l.lage === 'spel', 40);
   ok(oppen.lage === 'meny' && !!a && a.nyModell && a.ansluten, 'A byter till pistolen med ett tryck på hyllan, och förbindelsen håller', a ? a.vapen : 'bytet gick inte');
   bb = await tills(B, l => IDN[l.mot.vapen] === 'colt', 5); ok(!!bb, 'B får veta att A har bytt vapen', bb ? IDN[bb.mot.vapen] : 'inget besked');
   await stall(A, -7, -24, 5, -24); fore = await frisk(B); s = await skjutPa(A, 'kropp'); await vanta(700); bb = await las(B);

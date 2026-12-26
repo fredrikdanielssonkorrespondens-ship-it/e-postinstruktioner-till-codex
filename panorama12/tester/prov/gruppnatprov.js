@@ -1,10 +1,12 @@
 // Duell med tre medspelare var, i en riktig webbläsare: två fönster på samma dator, med en låtsasspelare i varje som går, siktar och skjuter.
 // Kör:  node gruppnatprov.js <utmapp> <minuter i spelet> [fart]      (webbservern ska vara igång, se LAS_MIG.md)
 //   fart = så många gånger fortare än verkligheten klockan går (standard 3). NATFEL=0.08,0.04,0.05 gör förbindelsen sämre med flit.
-//   P12_ADRESS=<adressen> som i duellprov.js. P12_BANA=falt är standard. BILDER=1 tar bilder under matchen (långsammare).
+//   P12_ADRESS=<adressen> som i duellprov.js. Den byggda, låsta sidan: också P12_NYCKEL=<nyckeln>. Nyckeln skrivs aldrig ut.
+//   P12_BANA=falt är standard. BILDER=1 tar bilder under matchen (långsammare).
 // Provar: båda har samma ställning och samma soldater vid liv, skotten syns hos den andra, inga fel i konsolen, och hur lång tid ett steg tar.
 const { chromium } = require('playwright'); const fs = require('fs');
 const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index.html', ut = process.argv[2] || 'ut', MIN = +(process.argv[3] || 3), FART = +(process.argv[4] || 3), BANA = process.env.P12_BANA || 'falt', BILDER = !!process.env.BILDER;
+const NYCKEL = process.env.P12_NYCKEL || '', skriv = console.log; console.log = (...a) => skriv(...a.map(x => NYCKEL && typeof x === 'string' ? x.split(NYCKEL).join('<nyckel>') : x));
 const FEL = (process.env.NATFEL || '').split(',').filter(Boolean).map(Number), vanta = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   fs.mkdirSync(ut, { recursive: true }); let fel = 0; const ok = (v, namn, info = '') => { if (!v) fel++; console.log((v ? 'OK   ' : 'FEL  ') + namn + (info !== '' ? '  → ' + info : '')); return v; };
@@ -13,7 +15,7 @@ const FEL = (process.env.NATFEL || '').split(',').filter(Boolean).map(Number), v
   await sam.addInitScript(k => { const p0 = performance.now.bind(performance); performance.now = () => p0() * k; }, FART);
   const ny = async (namn, adress) => { const p = await sam.newPage(); p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/GPU stall|GL Driver|WebGL: INVALID|Automatic fallback|favicon|404/.test(t)) logg.push(namn + ': ' + t.slice(0, 260)); }); p.on('pageerror', e => logg.push(namn + ' SIDFEL: ' + String(e.stack || e).slice(0, 500))); await p.goto(adress); await p.waitForFunction('window.__p12 && !document.getElementById("starta").disabled', null, { timeout: 110000 }); return p; };
   const natfel = FEL.length === 3 ? `&natfel=${FEL[0] / FART},${FEL[1] / FART},${FEL[2]}` : '';
-  const A = await ny('A', ADRESS + '?prov&nat=1&ensam=nej&vag=lokal' + natfel + '&bana=' + BANA), lank = await A.evaluate(() => window.__p12.natspel.lank()), start = await A.evaluate(() => ({ syns: !document.getElementById('medval').hidden, vald: [...document.querySelectorAll('#medval .vald')].map(k => k.textContent).join(), egna: (window.__p12.natspel.egna() || []).length, vapen: window.__p12.vapen.id, val: [...document.querySelectorAll('#vapenlista button')].map(k => k.dataset.g) }));
+  const A = await ny('A', ADRESS + '?prov&nat=1&ensam=nej&vag=lokal' + natfel + '&bana=' + BANA + (NYCKEL ? '#' + NYCKEL : '')), lank = await A.evaluate(() => window.__p12.natspel.lank()), start = await A.evaluate(() => ({ syns: !document.getElementById('medval').hidden, vald: [...document.querySelectorAll('#medval .vald')].map(k => k.textContent).join(), egna: (window.__p12.natspel.egna() || []).length, vapen: window.__p12.vapen.id, val: (() => { const h = window.__p12.hud; h.oppnaMeny({ del: 'vapen' }); const v = [...document.querySelectorAll('#vapenlista .vta')].map(k => k.dataset.g); h.stangMeny(); return v; })() }));      // hyllorna ritas först när vapenmenyn öppnas
   ok(start.syns && start.vald === 'Tre var' && start.egna === 3, 'startsidan visar valet av soldater, tre var är förvalt', JSON.stringify(start)); ok(start.val.length >= 13, 'spelaren får välja bland alla vapen', start.val.join(' '));
   await A.evaluate(() => { document.getElementById('intro').hidden = true; }); await A.screenshot({ path: `${ut}/start_staende.png` }); await A.setViewportSize({ width: 844, height: 390 }); await vanta(200); await A.screenshot({ path: `${ut}/start_liggande.png` }); await A.setViewportSize({ width: 390, height: 844 });
   const B = await ny('B', lank + '&gast=1'), tva = [A, B];
@@ -45,6 +47,7 @@ const FEL = (process.env.NATFEL || '').split(',').filter(Boolean).map(Number), v
   const skottrad = [ab, ba].map(k => `${k.n - k.borta} av ${k.n}` + (k.borta ? ` (${k.still} kom medan sidan stod still)` : '')).join(' och ');
   if (ab.n + ba.n - ab.still - ba.still < 10) console.log('     för få skott för att bedöma om de syns hos den andra, spela längre  → ' + skottrad); else ok([ab, ba].every(k => k.borta - k.still <= k.n * 0.1), 'soldaternas skott syns hos den andra', skottrad);
   for (const [n, l] of [['A', a], ['B', c]]) console.log(`  ${n}: ${l.r.mina} egna skott, ${(l.r.ms / l.r.n).toFixed(2)} ms per steg i snitt, längst ${l.r.mest.toFixed(1)}, över 8 ms ${l.r.over8} av ${l.r.n} | ${l.r.besked.slice(0, 14).map(x => x.join(' s: ')).join(' | ').slice(0, 900)}`);
+  if (process.env.MINNE) { const kod = JSON.parse(fs.readFileSync(__dirname + '/scener/matning.json', 'utf8')).steg[0].gor.split('G.stega(90);')[0]; for (const [n, p] of [['A', A], ['B', B]]) { await p.evaluate(new Function('return (async (G) => {' + kod + '})(window.__p12)')); console.log(`  bildminne hos ${n}, med alla soldater i matchen: ` + JSON.stringify(await p.evaluate(() => window.mat()))); } }       // samma mätning som scener/matning.json
   for (const [i, p] of tva.entries()) { await p.evaluate(() => window.__p12.kor(1, 1 / 60)); await p.screenshot({ path: `${ut}/slut_${'AB'[i]}.png` }); }
   console.log(logg.length ? 'LOGG:\n' + [...new Set(logg)].slice(0, 20).join('\n') : 'inga fel i konsolen'); if (logg.length) fel++; console.log(fel ? fel + ' fel' : 'ALLT GICK BRA'); await b.close(); process.exit(fel ? 1 : 0);
 })().catch(e => { console.log('PROVFEL', String(e.stack || e).slice(0, 900)); process.exit(1); });
