@@ -1,6 +1,7 @@
 // Strid utan bild: riktiga banan, riktiga gångnätet, riktiga reglerna (js/lag.js) och riktiga hjärnan (js/grupp.js).
 // Bara kropparna är förenklade: de går, vänder sig, siktar och skjuter i samma takt som i js/soldat.js, men ritas inte.
 // Används av tester/lag.test.mjs, tester/grupp.test.mjs och tester/nat/gruppnat.test.mjs.
+import { medGomstallen } from '../js/gomstallen.js';
 import { SOLDATVAPEN, skurtakt } from '../js/soldatvapen.js';
 import { readFileSync } from 'node:fs';
 const rot = new URL('../', import.meta.url), js = n => import(new URL('js/' + n, rot));
@@ -15,7 +16,7 @@ export { OGA, MYNNING, stegaVag, KROPP };
 function laddaByn() {
   const K = skapaKollision({ hojd: byhojd }); for (const f of JSON.parse(readFileSync(process.env.BYFORMER, 'utf8')).former) if (f.typ === 'cyl') K.laggCylinder(f); else K.laggLada(f);
   const o = BANOR.by.omrade, nat = skapaGangnat({ K, hojd: byhojd, grans: o }), sk = JSON.parse(readFileSync(new URL('../modeller/skyddsplatser_byn.json', import.meta.url), 'utf8')); nat.forbered();
-  return { bana: { bana: o, platser: DUELLPLATSER.map(p => [p.namn, p.x, p.z]), start: { A: NATSTART.vard, B: NATSTART.gast }, oppningar: sk.oppningar || [] }, kol: null, mark: null, K, nat, hojd: byhojd, fonster: oppnaFonster(K, sk.platser, { alla: process.env.FONSTER === 'alla' }) };
+  return { bana: { bana: o, platser: DUELLPLATSER.map(p => [p.namn, p.x, p.z]), start: { A: NATSTART.vard, B: NATSTART.gast }, oppningar: sk.oppningar || [] }, kol: null, mark: null, K, nat, hojd: byhojd, skydd: sk, fonster: oppnaFonster(K, sk.platser, { alla: process.env.FONSTER === 'alla' }) };
 }
 export function laddaBana(namn = 'falt') {
   if (namn === 'by') return laddaByn();
@@ -23,7 +24,7 @@ export function laddaBana(namn = 'falt') {
   const mark = skapaBanmark({ hojdnat: las(namn + '_hojd.json'), ytor: las(namn + '_ytor.json') }), K = skapaKollision({ hojd: mark.hojd, vatten: mark.vatten, markslag: mark.markslag }); sattMark(namn === 'by' ? null : mark);
   for (const l of kol.lador) K.laggLada(l); for (const c of kol.cylindrar) K.laggCylinder(c); for (const l of kol.veteLador || []) K.laggLada(l);
   RACKVIDD.k = (BANOR[namn] || {}).rackvidd || 1;
-  const nat = skapaGangnat({ K, hojd: mark.hojd, grans: bana.bana, ruta: (BANOR[namn] || {}).ruta }), sk = las('skyddsplatser.json'); nat.forbered(); if ((sk.oppningar || []).length) bana.oppningar = sk.oppningar; return { bana, kol, mark, K, nat, hojd: mark.hojd, fonster: oppnaFonster(K, sk.platser, { placering: bana.placering, alla: process.env.FONSTER === 'alla' }) };      // som i js/huvud.js: skyddsfilens öppningar gäller före banans
+  const nat = skapaGangnat({ K, hojd: mark.hojd, grans: bana.bana, ruta: (BANOR[namn] || {}).ruta }), sk = medGomstallen(las('skyddsplatser.json'), bana.gomstallen, mark.hojd); nat.forbered(); if ((sk.oppningar || []).length) bana.oppningar = sk.oppningar; return { bana, kol, mark, K, nat, hojd: mark.hojd, skydd: sk, fonster: oppnaFonster(K, sk.platser, { placering: bana.placering, alla: process.env.FONSTER === 'alla' }) };      // som i js/huvud.js: skyddsfilens öppningar gäller före banans
 }
 export const GANG = { spring: { fart: 4.3, st: 'sta' }, ga: { fart: 1.3, st: 'sta' }, huka: { fart: 1.0, st: 'kna' }, kryp: { fart: 0.6, st: 'ligg' } };
 export const KADENS = { bar: SOLDATVAPEN.bar.kadens, mg42: SOLDATVAPEN.mg42.kadens };

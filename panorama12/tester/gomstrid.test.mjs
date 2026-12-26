@@ -1,0 +1,22 @@
+// Prov av soldaternas gömställen i häck och snår (js/gomstallen.js) på en bana som har dem, utan webbläsare.
+// Kör: BANA=prick node tester/gomstrid.test.mjs      Hoppas över om banans filer inte finns eller inte har några gömställen.
+import { existsSync } from 'node:fs'; import { laddaBana, skapaVarld, skapaAnforare, fro, hyp, ledig } from './stridsim.mjs'; import { provaGom, GOMVAL } from '../js/gomstallen.js';
+const BANA = process.env.BANA || 'prick'; if (!existsSync(new URL(`../banor/${BANA}/${BANA}_bana.json`, import.meta.url))) { console.log('GÖMSTRID: hoppas över, banans filer finns inte här'); process.exit(0); }
+const B = laddaBana(BANA), { K, hojd, nat } = B, gom = B.skydd.platser.filter(p => p.typ === 'gom'); if (!gom.length) { console.log('GÖMSTRID: hoppas över, banan har inga gömställen'); process.exit(0); }
+let fel = 0, n = 0; const ok = (v, t, i = '') => { n++; if (!v) { fel++; console.log('FEL: ' + t, i); } else if (process.env.VISA) console.log('ok   ' + t, i); }, dt = 1 / 20;
+// 1. varje gömställe: går att nå, och minst en riktning går att skjuta i
+for (const p of gom) { let bast = 0; for (const d of [15, 30, 50]) for (const a of [-0.15, 0, 0.15]) { const x = p.x + Math.sin(p.riktning + a) * d, z = p.z - Math.cos(p.riktning + a) * d; if (provaGom(p, { x, z, y: hojd(x, z) + 1.6 }, { K, hojd, ser: nat.ser })) bast++; } ok(bast >= 3, 'går att skjuta från ' + p.id, bast + ' av 9'); ok(nat.narmast(p.x, p.z, 1.5), 'går att nå ' + p.id); }
+// 2. strider: två soldater nära ett gömställe mot en grupp 45 meter bort, rakt ut från öppningen. De börjar snett bakom: rakt bakom ligger gömstället i ledarens skottlinje, och dit går de aldrig
+const S = { iGom: 0, skydd: 0, ligger: 0, dold: 0, skott: 0, traff: 0, uppe: 0, strider: 0, tva: 0, fast: 0, hinder: 0, exakt: 0, exaktN: 0 };
+const val = gom.filter((p, i) => i % Math.ceil(gom.length / +(process.env.ANTAL || 10)) === 0);
+for (const [i, g] of val.entries()) { const ux = Math.sin(g.riktning), uz = -Math.cos(g.riktning), W = skapaVarld(B, { slump: fro(i * 31 + 5) });
+  const sd = i % 2 ? 6 : -6, a0 = nat.narmast(g.x - ux * 5 - uz * sd, g.z - uz * 5 + ux * sd, 5), b0 = nat.narmast(g.x + ux * 45, g.z + uz * 45, 10); if (!a0 || !b0 || !nat.vag(a0[0], a0[1], g.x, g.z, { max: 4000 })) continue; S.strider++;
+  const pa = a0, pb = b0; const mk = (p, sida, r) => [0, 1].map(k => { const q = ledig(B, p[0] + k * 2.5, p[1] + k); return W.soldat({ x: q[0], z: q[1], sida, riktning: r }); });
+  const A = mk(pa, 0, g.riktning), M = mk(pb, 1, g.riktning + Math.PI); for (const s of M) { s.halsa = 1e5; } for (const s of A) s.halsa = 1e5;
+  const LA = skapaAnforare({ nat, hojd, x: pa[0], z: pa[1], mal: [[pa[0], pa[1]]], lage: 'forsvar', sida: 0, slump: W.slump }), LB = skapaAnforare({ nat, hojd, x: pb[0], z: pb[1], mal: [[pb[0], pb[1]]], lage: 'forsvar', sida: 1, slump: W.slump });
+  W.grupp({ sida: 0, ledare: LA, soldater: A, platser: B.skydd, anforare: LA }); W.grupp({ sida: 1, ledare: LB, soldater: M, platser: null, anforare: LB }); let forra = A.map(s => s.skott);
+  while (W.t < 75) { W.steg(dt); let iG = 0; A.forEach((s, k) => { const p = s.grp.plats, h = s.gruppen.G.hot, i = p && p.typ === 'gom' && hyp(p.x - s.x, p.z - s.z) < 1; if (p && !s.order) S.skydd++; if (i && !s.order) { iG++; S.iGom++; S.exaktN++; if (hyp(p.x - s.x, p.z - s.z) < 0.15) S.exakt++; if (s.stallning === 'ligg') { S.ligger++; if (h && !K.fritt(h.x, h.y, h.z, s.x, s.y + 0.3, s.z, 'sikt')) S.dold++; } else S.uppe++; S.skott += s.skott - forra[k]; } forra[k] = s.skott; }); if (iG > 1) S.tva++; }
+  S.fast += W.stat.fast; S.hinder += W.stat.iHinder; }
+const pr = (a, b) => b ? Math.round(a / b * 100) + ' %' : '-'; console.log(`  ${S.strider} strider: i gömställe ${pr(S.iGom, S.skydd)} av tiden i skydd, ligger ${pr(S.ligger, S.iGom)} av den tiden, dold när han ligger ${pr(S.dold, S.ligger)}, ${S.skott} skott därifrån, exakt plats ${pr(S.exakt, S.exaktN)}, två samtidigt nära varandra ${S.tva} steg, fast ${S.fast}, i hinder ${S.hinder}`);
+ok(S.strider >= 4, 'striderna gick att ställa upp', S.strider); ok(S.iGom > S.skydd * 0.1, 'soldaterna använder gömställena'); ok(S.dold > S.ligger * 0.9, 'och är dolda när de ligger'); ok(S.skott > 10, 'och skjuter därifrån', S.skott); ok(S.exakt > S.exaktN * 0.95, 'på exakt rätt ställe'); ok(S.tva === 0, 'aldrig två i samma buskage'); ok(S.hinder === 0 && S.fast <= 2, 'ingen fastnar', `${S.fast} ${S.hinder}`);
+console.log(fel ? `GÖMSTRID: ${fel} FEL av ${n}` : `GÖMSTRID: alla ${n} prov godkända`); process.exit(fel ? 1 : 0);

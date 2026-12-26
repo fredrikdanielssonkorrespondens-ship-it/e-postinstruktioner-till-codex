@@ -23,6 +23,7 @@
 import { OGA, MYNNING_KSP } from './gangnat.js';
 import { skapaHusfolje } from './husfolje.js';
 import { RACKVIDD } from './lag.js';
+import { GOMVAL, provaGom } from './gomstallen.js';
 
 export const GRUPPVAL = {
   // var var och en går när det är lugnt: [meter åt höger, meter framåt] från ledaren. Kulsprutan får den tredje.
@@ -124,7 +125,7 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
   // ---------- att välja plats ----------
   const andras = s => { const ut = []; for (const o of G.alla) if (o !== s && lever(o)) { ut.push([o.x, o.z]); if (o.grp.plats) ut.push([o.grp.plats.x, o.grp.plats.z]); }
     for (const m of G.egna) if (m.lever && !m.arSpelare && !G.alla.includes(m.soldat) && hyp(m.x - s.x, m.z - s.z) < 40) { ut.push([m.x, m.z]); const p = m.soldat && m.soldat.grp && m.soldat.grp.plats; if (p) ut.push([p.x, p.z]); } return ut; };
-  const dold = (s, h) => { const y = hojd(s.x, s.z), pl = s.grp.plats; return (pl && pl.lag === 'ligg' ? [0.3] : [0.5, 1.0]).every(d => !K.fritt(h.x, h.y, h.z, s.x, y + d, s.z, 'kula')); };
+  const dold = (s, h) => { const y = hojd(s.x, s.z), pl = s.grp.plats; return (pl && pl.lag === 'ligg' ? [0.3] : [0.5, 1.0]).every(d => !K.fritt(h.x, h.y, h.z, s.x, y + d, s.z, pl && pl.typ === 'gom' ? 'sikt' : 'kula')); };
   // hur stort skottfält har eldplatsen? Antal fria riktningar av fem, inom 30 grader åt var sida, 35 meter bort
   function skottfalt(e, h) { const y = hojd(e.x, e.z) + MYNNING_KSP[e.st][0], r = mot(e.x, e.z, h.x, h.z); let n = 0; for (const d of [-0.52, -0.26, 0, 0.26, 0.52]) { const x = e.x + Math.sin(r + d) * 35, z = e.z - Math.cos(r + d) * 35; if (K.fritt(e.x + Math.sin(r + d) * 1.2, y, e.z - Math.cos(r + d) * 1.2, x, hojd(x, z) + 1.1, z, 'kula')) n++; } return n; }
   // Bästa skyddet runt en punkt (kring), på rätt sida om hoten, nära ledaren men inte i vägen för honom. Ger { x, z, lag, eld, vag } eller null.
@@ -135,14 +136,15 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
       if (dM > radie || dH < minst || dL < 1.9 || dL > langst || (inte && hyp(inte.x - x, inte.z - z) < 3) || upptaget.some(u => hyp(u[0] - x, u[1] - z) < val.strid.isar) || iVagen(x, z) || sparrad(x, z)) return;
       const framfor = (hyp(L.x - h.x, L.z - h.z) - dH); kand.push({ x, z, nod, dS, grov: extra - dM * 0.42 - dS * 0.3 - Math.max(0, framfor - 7) * 0.5 + slump() * 1.2 });
     };
-    if (egnaPlatser) for (const p of egnaPlatser) if (Math.abs(p.x - kring.x) < radie && Math.abs(p.z - kring.z) < radie && Math.abs(vink(p.riktning - mot(p.x, p.z, h.x, h.z))) < 0.95) lagg(p.x, p.z, 4 + (ksp && p.ksp ? 4 : 0), p);
+    if (egnaPlatser) for (const p of egnaPlatser) if (Math.abs(p.x - kring.x) < radie && Math.abs(p.z - kring.z) < radie && Math.abs(vink(p.riktning - mot(p.x, p.z, h.x, h.z))) < (p.typ === 'gom' ? GOMVAL.vinkel : 0.95)) { if (p.typ !== 'gom') lagg(p.x, p.z, 4 + (ksp && p.ksp ? 4 : 0), p); else if (!ksp && !G.alla.some(q => q !== s && q.lever && q.grp && q.grp.plats && q.grp.plats.typ === 'gom' && hyp(q.grp.plats.x - p.x, q.grp.plats.z - p.z) < GOMVAL.isar)) lagg(p.x, p.z, 4 + GOMVAL.poang[p.sort], p); }
     const R = Math.ceil(radie); for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) { const c = nat.rutaVid(kring.x + dx, kring.z + dz); if (c < 0) continue; const p = nat.plats(c); if (!nat.fri(p[0], p[1]) || !nat.vidKant(c)) continue; lagg(p[0], p[1], 0, null); }
     kand.sort((a, b) => b.grov - a.grov); const dolda = []; let n = 0;
-    for (const k of kand) { if (n++ >= prova * 2.5 || dolda.length >= prova) break; const sk = nat.provaSkydd(k.x, k.z, h, false); if (!sk) continue; let p = k.grov + (sk.lag === 'kna' ? 3 : 0); for (const m of H.slice(1)) if (K.fritt(m.x, m.y, m.z, k.x, sk.y + (sk.lag === 'kna' ? 0.8 : 0.3), k.z, 'kula')) p -= 3.5; dolda.push({ ...k, lag: sk.lag, y: sk.y, poang: p }); }
+    for (const k of kand) { if (n++ >= prova * 2.5 || dolda.length >= prova) break; const gom = k.nod && k.nod.typ === 'gom', sk = gom ? provaGom(k.nod, h, { K, hojd, ser: nat.ser }) : nat.provaSkydd(k.x, k.z, h, false); if (!sk) continue; let p = k.grov + (sk.lag === 'kna' ? 3 : 0); for (const m of H.slice(1)) if (K.fritt(m.x, m.y, m.z, k.x, sk.y + (sk.lag === 'kna' ? 0.8 : 0.3), k.z, 'kula')) p -= 3.5; dolda.push({ ...k, lag: sk.lag, y: sk.y, poang: p }); }
     dolda.sort((a, b) => b.poang - a.poang); const klara = [];
-    for (const k of dolda.slice(0, ksp ? 5 : 4)) { const e = nat.eldplats(k.x, k.z, k.y, k.lag, h, ksp); k.eld = e; if (e) { if (iVagen(e.x, e.z)) k.poang -= 5; if (forbiLedaren(e, h)) k.poang -= ksp ? 7 : 4; k.poang += 6 - hyp(e.x - k.x, e.z - k.z) * 1.5; if (ksp) k.poang += skottfalt(e, h) * 1.3; } if (e || !maste) klara.push(k); }
+    for (const k of dolda.slice(0, ksp ? 5 : 4)) { const e = k.nod && k.nod.typ === 'gom' ? { ...k.nod.eld } : nat.eldplats(k.x, k.z, k.y, k.lag, h, ksp); k.eld = e; if (e) { if (iVagen(e.x, e.z)) k.poang -= 5; if (forbiLedaren(e, h)) k.poang -= ksp ? 7 : 4; k.poang += 6 - hyp(e.x - k.x, e.z - k.z) * 1.5; if (ksp) k.poang += skottfalt(e, h) * 1.3; } if (e || !maste) klara.push(k); }
     klara.sort((a, b) => b.poang - a.poang);
-    for (const k of klara.slice(0, 2)) { const v = vagTill(s, k.x, k.z, { max: 5000, langst: Math.max(14, k.dS * 2.3 + 6) }); if (v) return { x: k.x, z: k.z, lag: k.lag, eld: k.eld || null, vag: v, typ: k.nod ? k.nod.typ : null }; }
+    for (const k of klara.slice(0, 2)) { const v = vagTill(s, k.x, k.z, { max: 5000, langst: Math.max(14, k.dS * 2.3 + 6) }); if (v && k.nod && k.nod.typ === 'gom') v.push([k.x, k.z]);       // sista biten till exakt rätt ställe: öppningen är bara 0,7 meter bred
+      if (v) return { x: k.x, z: k.z, lag: k.lag, eld: k.eld || null, vag: v, typ: k.nod ? k.nod.typ : null }; }
     return null;
   }
   // Ett naturligt ställe att vila på när det är lugnt: helst vid en mur, ett hus eller i ett dike, vänd utåt.
