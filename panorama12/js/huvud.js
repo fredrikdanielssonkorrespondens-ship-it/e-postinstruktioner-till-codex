@@ -259,7 +259,7 @@ function startaSpel() {
   if (!lada) { lada = monteraGyrobox({ spel: 'panorama12', axlar: [{ id: 'sida', funktion: 'Sikta i sidled', axel: 'vridning' }, { id: 'hojd', funktion: 'Sikta i höjdled', axel: 'lutning' }], standard: { sida: { spann: 90 }, hojd: { spann: 60 } },
       funktion: id => blick.B.gyro ? (id === 'sida' ? 'Sikta i sidled' : 'Sikta i höjdled') : 'Gyro av', aktiv: () => aktivAxel, nollText: 'Nollställ gyro', kalibrera: () => { if (!blick.B.gyro) return provaGyro(); blick.nolla(); hud.besked('Nollställt: så här håller du rakt fram.', 2); }, las: id => id === 'sida' ? blick.raSida() : blick.raHojd(), tillampa: () => {} }); blick.kopplaLada(lada); }
   if (ENSAM && !ensamIgang()) { harVisat = true; nyOmgang(); }
-  if (!harVisat) { harVisat = true; hud.besked(NAT.pa ? `Duell för två${medLag() ? ', med tre soldater var' : ''}. Motspelaren börjar ${BANINFO.motsatt}. Först till ${DUELLVAL.malPoang} vinner.` : BY ? 'Tre uppdrag: kulsprutan, ammunitionen och gården. Gula rutor på kartan visar vägen.' : BANINFO.titel + ': gå runt och se dig om. Här finns inga fiender än.', 7);
+  if (!harVisat) { harVisat = true; hud.besked(NAT.pa ? `Motspelaren börjar ${BANINFO.motsatt}. Först till ${DUELLVAL.malPoang} vinner.` : BY ? 'Tre uppdrag: kulsprutan, ammunitionen och gården. Gula rutor på kartan visar vägen.' : BANINFO.titel + ': gå runt och se dig om. Här finns inga fiender än.', 7);
     if (vakt && vakt.steg) setTimeout(() => hud.besked('Banan visas med lättare ytor, eftersom sidan stängdes av förra gången.', 6), 7600); }
   gyroBesked(); hud.visaKanter(); ljud.paus(false);
 }
@@ -510,7 +510,7 @@ if (!BY) $('menyBana').hidden = true;           // testbanan hör till byn
 // På sidan med egen länk ligger varje vapen i en egen fil, som hämtas först när vapnet väljs. Vapenmenyn står kvar, och spelet är pausat, medan filen hämtas.
 // Går den inte att hämta behåller man vapnet man har, och kan försöka igen.
 let nyaFiler = null, vapenPaVag = ''; nyaVapen.then(f => { nyaFiler = f; }, () => {});
-function bytTill(id, sagNamn) { if (vapen.valj(id) || sagNamn) hud.besked(VAPEN[id].namn, 1.5); hud.valtVapen(id); return true; }
+function bytTill(id) { vapen.valj(id); hud.valtVapen(id); return true; }      // namnet står på vapenknappen, inget besked i bilden
 // Ger true när vapnet är valt, false om det inte gick att hämta och null om spelaren hann välja ett annat under tiden.
 async function valjVapen(id) {
   if (!VAPEN[id] || !vapen) return false; const f = nyaFiler || await nyaVapen.catch(() => ({}));

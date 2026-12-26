@@ -44,13 +44,10 @@ export function skapaHud(o) {
   }
   // ---- besked ----
   let beskedT = 0; const bEl = $('besked');
-  function besked(text, tid = 2.4) { bEl.textContent = text; bEl.classList.add('syns'); beskedT = tid; laggBesked(); beskedLagt = 0.05; }      // mäts om strax: precis vid start har rutorna till höger inte fått alla sina rader än
-  // Med telefonen upprätt läggs beskedet under både kartan och rutorna till höger, hur många rader de än har. Liggande gäller stilen.
-  let beskedLagt = 0;
+  function besked(text, tid = 2.4) { bEl.textContent = text; bEl.classList.add('syns'); document.body.classList.add('harbesked'); beskedT = tid; laggBesked(); }      // mäts om strax: precis vid start har rutorna till höger inte fått alla sina rader än
+  // Beskeden står på en smal rad allra överst (stil.css), aldrig mitt i bilden. En lång mening får mindre text, så att den ryms.
   function laggBesked() {
-    beskedLagt = 0.4; if (globalThis.innerWidth >= globalThis.innerHeight) { if (bEl.style.top) bEl.style.top = ''; return; }
-    const under = id => { const e = $(id); return e && !e.hidden ? e.getBoundingClientRect().bottom : 0; }, y = Math.max(under('status'), $('karta').classList.contains('stor') ? 0 : under('karta'));
-    if (y > 0) { const ny = Math.round(y + 8) + 'px'; if (bEl.style.top !== ny) bEl.style.top = ny; }
+    bEl.style.fontSize = ''; const b = bEl.scrollWidth, plats = bEl.clientWidth; if (b > plats && plats > 0) bEl.style.fontSize = Math.max(8.5, Math.floor(12 * plats / b * 10) / 10) + 'px';
   }
   // ---- målkikaren: visar var skotten tog på tavlan ----
   const kik = $('kikare'), kg = kik.getContext('2d'); let kikMal = null, kikT = 0; const kikTraffar = new Map();
@@ -72,7 +69,7 @@ export function skapaHud(o) {
   const hjarta = skapaHjarta($('hjarta'));
   function uppdatera(dt, s) {
     hjarta.uppdatera(dt, s);
-    if (beskedT > 0) { beskedT -= dt; if (beskedT <= 0) bEl.classList.remove('syns'); else if ((beskedLagt -= dt) <= 0) laggBesked(); }
+    if (beskedT > 0) { beskedT -= dt; if (beskedT <= 0) { bEl.classList.remove('syns'); document.body.classList.remove('harbesked'); } }
     if (kikT > 0) { kikT -= dt; if (kikT <= 0) kik.hidden = true; }
     skadaK = Math.max(s.halsa < 45 ? (45 - s.halsa) / 90 : 0, skadaK - dt * 1.2); satt1('sk', Math.round(skadaK * 40), v => { skadaEl.style.opacity = (v / 40).toFixed(3); });
     blixtK = Math.max(0, blixtK - dt * 3.5); satt1('bl', Math.round(blixtK * 40), v => { blixtEl.style.opacity = (v / 40).toFixed(3); });
