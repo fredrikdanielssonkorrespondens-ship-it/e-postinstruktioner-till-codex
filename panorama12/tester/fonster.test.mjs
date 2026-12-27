@@ -24,7 +24,7 @@ function prov(w, f, { tid = 90, avst = 45, skjuter = false, tar = true } = {}) {
   const M = { framme: 0, dold: 0, doldOk: 0, byten: 0, golv: true, inne: true, tid: 0, skott: 0, W, P, s, d: hyp(P.x - w.eld.x, P.z - w.eld.z) }; let forra = w, nasta = 1; W.grupper.push({ sida: 1, G: G.G, anforare: null, uppdatera: d => G.uppdatera(d), fallen() {} });
   while (W.t < tid && s.lever && P.lever) { W.spelarsteg(P, dt); W.steg(dt); const a = s.grp; if (a.lage === 'uppe') M.framme += dt; if (a.lage === 'dold') { M.dold += dt; if (!K.fritt(P.x, P.y + 1.6, P.z, s.x, s.y + 0.8, s.z, 'kula')) M.doldOk += dt; } if (a.plats !== forra) { M.byten++; forra = a.plats; } if (Math.abs(s.y - a.plats.y) > 0.01) M.golv = false; const h = w.glugg ? { x: w.eld.x, z: w.eld.z, c: 1, s: 0, bx: 2.6, bz: 2.6 } : K.former[w.hus], dx = s.x - h.x, dz = s.z - h.z; if (Math.abs(dx * h.c - dz * h.s) > h.bx || Math.abs(dx * h.s + dz * h.c) > h.bz) M.inne = false;
     const brost = skjuter && (nasta -= dt) <= 0 && K.fritt(P.x, P.y + 1.5, P.z, s.x, s.y + s.malet.oga * 0.8, s.z, 'kula');
-    if (brost || (skjuter && nasta <= 0 && K.fritt(P.x, P.y + 1.6, P.z, s.x, s.y + s.malet.oga, s.z, 'kula'))) { nasta = 2.4; if (W.slump() < (brost ? 0.35 : 0.2)) s.malet.skada(75, { fran: P, av: { sida: 0 } }); else s.beskjuten++; } }
+    if (brost || (skjuter && nasta <= 0 && K.fritt(P.x, P.y + 1.6, P.z, s.x, s.y + s.malet.oga, s.z, 'kula'))) { nasta = 2.4; if (W.slump() < (brost ? 0.35 : 0.2)) s.malet.skada(brost && W.slump() < 0.5 ? 200 : 20, { fran: P, av: { sida: 0 } }); else s.beskjuten++; } }
   M.tid = W.t; M.skott = W.stat.skott[1]; return M;
 }
 let sag = 0, traff = 0, skott = 0, n = 0, dold = 0, doldOk = 0, byten = 0, fallna = 0, tidF = 0, golv = true, inne = true;

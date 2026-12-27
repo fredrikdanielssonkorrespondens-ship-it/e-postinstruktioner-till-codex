@@ -101,7 +101,7 @@ export function skapaGruppnat({ D, soldater, P, mot, ledare, nat, K, hojd, plats
     if (i ? !s || !s.lever || s.synlig === false || s.skyddad : !M.lever || M.skydd) return false;
     const v = av && av.nr !== undefined ? av.nr + 1 : 0; traffad[i].t = tid; traffad[i].av = v ? 'kamrat' : 'jag';
     skickaSakert({ t: 'gt', m: D.match, i, l: i ? s.livnr : M.liv, h: Math.round(mangd), d: DEL.includes(del) ? del : 'kropp', v, p: fran ? [fran.x, fran.y, fran.z].map(q => Math.round(q * 100) / 100) : null });
-    if (i) soldater.styrdTraff(s); return true;
+    soldater.styrdTraff(i ? s : mot, { av, del, fran }); return true;
   }
   // En träff från motspelarens telefon. Ger true om meddelandet hörde hit.
   function besked(m) {

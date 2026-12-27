@@ -36,6 +36,8 @@ export const EN_GANG = new Set(['fonsterNer', 'fonsterUpp', 'fonsterKnaNer', 'fo
 export const DYK = { broms: 0.6, langd: 0.96 };
 // Den som redan sitter på knä börjar en bit in i fallet (s), där höfterna är ungefär lika lågt.
 export const FALLSTART = { fallerFram: 0.6, fallerV: 0.6, fallerH: 0.6, sjunkerMotMur: 0.95 };
+// Träffad i huvudet: kroppen är slapp med en gång och rasar ihop. Klippet börjar där knäna viker sig (fran, och kna för den som redan sitter på knä, s) och går fortare (fart).
+export const RAS = { fallerSnabbt: { fran: 0.2, kna: 0.42, fart: 1.3 }, fallerFram: { fran: 0.4, kna: 0.82, fart: 1.7 }, fallerV: { fran: 0.36, kna: 0.72, fart: 1.6 }, fallerH: { fran: 0.36, kna: 0.72, fart: 1.6 } };
 // Ljudet när kroppen slår i marken: vilket (fall_… i js/ljudkarta.js) och var i klippet ljudfilen börjar (s). Mätt på ledernas höjd i klippen.
 export const FALLJUD = { fallerFram: ['fram', 0.6], fallerV: ['sida', 0.6], fallerH: ['sida', 0.6], sjunkerMotMur: ['mur', 0.95], faller: ['sida', 0.68], fallerSnabbt: ['dyk', 0.22] };
 // Fallen behöver plats (m): framåt, åt sidan. Muren ska stå så här långt bakom hans mittpunkt när han glider ner längs den.
@@ -86,4 +88,4 @@ export const GEVAR98 = {
 // Träffytor (meter) och hur mycket en träff tar av soldatens 100 poäng.
 // Huvudets klot sitter mitt i huvudet med hjälm: upp och fram räknas från huvudleden i huvudets egna riktningar (m vid storlek 1),
 // så klotet följer med när soldaten lutar huvudet mot kolven. Mätt på figurerna i utgåva 2: haka −0,02, hjälmens topp 0,18.
-export const TRAFFYTOR = { huvud: { radie: 0.125, upp: 0.077, fram: 0.023, skada: 200 }, kropp: { radie: 0.2, skada: 75 }, ben: { radie: 0.095, skada: 45 } };
+export const TRAFFYTOR = { huvud: { radie: 0.125, upp: 0.077, fram: 0.023 }, kropp: { radie: 0.2 }, ben: { radie: 0.095 } };          // vad en träff tar står i js/traffregler.js

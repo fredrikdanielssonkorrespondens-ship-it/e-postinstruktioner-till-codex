@@ -1,6 +1,6 @@
 // Duell med olika vapen: två fönster i telefonstorlek spelar mot varandra med var sitt vapen.
 // Provar: vapenbyte under matchen (också genom vapenmenyn), att motspelaren hör rätt skottljud och ser rätt vapen,
-// skada per vapen, kulsprutans skottakt över nätet, och raden med ställningen överst på skärmen.
+// att alla vapen slår lika hårt, kulsprutans skottakt över nätet, och raden med ställningen överst på skärmen.
 // Kör:  node duell_vapen.js <utmapp> [lokal|peer]     Den byggda sidan provas med P12_ADRESS och P12_NYCKEL. Nyckeln skrivs aldrig ut.
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
 const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index.html';
@@ -8,7 +8,7 @@ const ut = process.argv[2] || 'ut_duell_vapen', sort = process.argv[3] || 'lokal
 const NYCKEL = process.env.P12_NYCKEL || '', skriv = console.log; console.log = (...a) => skriv(...a.map(x => NYCKEL && typeof x === 'string' ? x.split(NYCKEL).join('<nyckel>') : x));
 const vanta = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
-  const { VAPEN, skadefaktor } = await import('file://' + path.resolve(__dirname, '../../js/vapenlista.js')), IDN = Object.keys(VAPEN);
+  const { VAPEN } = await import('file://' + path.resolve(__dirname, '../../js/vapenlista.js')), IDN = Object.keys(VAPEN);
   fs.mkdirSync(ut, { recursive: true }); let fel = 0; const ok = (v, namn, info = '') => { if (!v) fel++; console.log((v ? 'OK   ' : 'FEL  ') + namn + (info !== '' ? '  → ' + (typeof info === 'string' ? info : JSON.stringify(info)) : '')); return v; };
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-features=WebRtcHideLocalIpsWithMdns'] });
   const direkt = sort !== 'lokal', sam = await b.newContext({ viewport: { width: 393, height: 739 }, deviceScaleFactor: 2 }), samB = direkt ? await b.newContext({ viewport: { width: 393, height: 739 }, deviceScaleFactor: 2 }) : sam;
@@ -47,10 +47,10 @@ const vanta = ms => new Promise(r => setTimeout(r, ms));
   ok(IDN[bb.mot.vapen] === 'thompson' && IDN[a.mot.vapen] === 'mg42', 'var och en vet vilket vapen den andra har', IDN[bb.mot.vapen] + ' / ' + IDN[a.mot.vapen]);
   ok(a.soldat.ksp && !bb.soldat.ksp, 'A ser B med kulspruta, och B ser A med gevär (närmaste modell till Thompson)', { AserKsp: a.soldat.ksp, BserKsp: bb.soldat.ksp });
   await bild(A, '1_A_ser_kulsprutan'); await bild(B, '1_B_ser_geväret');
-  // ---------- 3. Thompson: halv skada, och motspelaren hör skottet ----------
+  // ---------- 3. Thompson: en träff, och motspelaren hör skottet ----------
   let fore = await frisk(B), foreA = await las(A), s = await skjutPa(A, 'kropp'); await vanta(700); a = await las(A); bb = await las(B);
   ok(s === 'sköt' && foreA.skott - a.skott === 1, 'ett tryck med Thompson ger ett skott', foreA.skott + ' → ' + a.skott);
-  ok(Math.abs(bb.jag.halsa - (fore.jag.halsa - 75 * skadefaktor('thompson'))) < 0.6, 'träff i kroppen med Thompson tar hälften av en gevärskulas skada', fore.jag.halsa + ' → ' + bb.jag.halsa);
+  ok(Math.abs(bb.jag.halsa - (fore.jag.halsa - 20)) < 0.6, 'en träff i kroppen med Thompson tar 20, som alla vapen', fore.jag.halsa + ' → ' + bb.jag.halsa);
   ok(bb.rakna.flamma - fore.rakna.flamma === 1 && ljudEfter(bb, fore).join() === VAPEN.thompson.ljud, 'B ser flamman och hör Thompsons skottljud', ljudEfter(bb, fore).join() || 'inget ljud');
   ok(Math.abs(a.d.mot.halsa - bb.jag.halsa) < 1.1, 'A vet hur mycket B har kvar', a.d.mot.halsa);
   // ---------- 4. MG 42: skottakten över nätet (B skjuter över huvudet på A) ----------
@@ -61,22 +61,22 @@ const vanta = ms => new Promise(r => setTimeout(r, ms));
   ok(sedda === skjutna, 'alla skotten kommer fram: A ser lika många flammor som B sköt skott', sedda + ' av ' + skjutna);
   ok(horda.length >= 1 && horda.every(n => n === VAPEN.mg42.ljud), 'A hör kulsprutans ljud', horda.length + ' ljud: ' + [...new Set(horda)].join());
   ok(a.jag.halsa === fore.jag.halsa, 'skotten över huvudet skadar inte', a.jag.halsa);
-  // ---------- 5. MG 42: full skada ----------
+  // ---------- 5. MG 42: en träff ----------
   fore = await frisk(A); s = await skjutPa(B, 'kropp'); await vanta(700); a = await las(A); bb = await las(B);
-  ok(s === 'sköt' && Math.abs(a.jag.halsa - (fore.jag.halsa - 75)) < 0.6, 'en träff i kroppen med MG 42 tar full skada', fore.jag.halsa + ' → ' + a.jag.halsa);
+  ok(s === 'sköt' && Math.abs(a.jag.halsa - (fore.jag.halsa - 20)) < 0.6, 'en träff i kroppen med MG 42 tar också 20', fore.jag.halsa + ' → ' + a.jag.halsa);
   // ---------- 6. pistol, och byte genom vapenmenyn mitt i matchen ----------
   await A.click('#vapenknapp'); await vanta(600); const oppen = await las(A); await bild(A, '2_A_vapenhyllorna_i_duell');
   await A.click('[data-g="vapen:colt"]', { position: { x: 40, y: 24 } }); a = await tills(A, l => l.vapen === 'colt' && l.kan && l.lage === 'spel', 40);
   ok(oppen.lage === 'meny' && !!a && a.nyModell && a.ansluten, 'A byter till pistolen med ett tryck på hyllan, och förbindelsen håller', a ? a.vapen : 'bytet gick inte');
   bb = await tills(B, l => IDN[l.mot.vapen] === 'colt', 5); ok(!!bb, 'B får veta att A har bytt vapen', bb ? IDN[bb.mot.vapen] : 'inget besked');
   await stall(A, -7, -24, 5, -24); fore = await frisk(B); s = await skjutPa(A, 'kropp'); await vanta(700); bb = await las(B);
-  ok(!!fore && s === 'sköt' && Math.abs(bb.jag.halsa - (100 - 75 * skadefaktor('colt'))) < 0.6, 'träff i kroppen med pistolen tar hälften', '100 → ' + bb.jag.halsa);
+  ok(!!fore && s === 'sköt' && Math.abs(bb.jag.halsa - (100 - 20)) < 0.6, 'och en med pistolen', '100 → ' + bb.jag.halsa);
   ok(ljudEfter(bb, fore).join() === VAPEN.colt.ljud, 'B hör pistolskottet', ljudEfter(bb, fore).join() || 'inget ljud');
-  // ---------- 7. karbinen: 70 procent, och det fäller B ----------
+  // ---------- 7. karbinen: fem träffar fäller B ----------
   ok(await byt(A, 'carbine'), 'A tar karbinen'); await stall(A, -7, -24, 5, -24); fore = await frisk(B); s = await skjutPa(A, 'kropp'); await vanta(500); bb = await las(B);
-  ok(!!fore && s === 'sköt' && Math.abs(bb.jag.halsa - (100 - 75 * skadefaktor('carbine'))) < 0.6, 'träff i kroppen med karbinen tar 70 procent', '100 → ' + bb.jag.halsa);
-  s = await skjutPa(A, 'kropp'); bb = await tills(B, l => !l.jag.lever, 4); a = await tills(A, l => l.d.poang.jag === 1, 4);
-  ok(s === 'sköt' && !!bb && !!a, 'nästa träff med karbinen fäller B, och A får poängen', a ? a.hud : 'ingen poäng');
+  ok(!!fore && s === 'sköt' && Math.abs(bb.jag.halsa - (100 - 20)) < 0.6, 'och en med karbinen', '100 → ' + bb.jag.halsa);
+  for (let i = 0; i < 4; i++) s = await skjutPa(A, 'kropp'); bb = await tills(B, l => !l.jag.lever, 4); a = await tills(A, l => l.d.poang.jag === 1, 4);
+  ok(s === 'sköt' && !!bb && !!a, 'femte träffen med karbinen fäller B, och A får poängen', a ? a.hud : 'ingen poäng');
   // ---------- 8. raden med ställningen ligger fritt överst, stående och liggande ----------
   const rad = p => p.evaluate(() => { const r = id => { const e = typeof id === 'string' ? document.querySelector(id) : id; if (!e || e.offsetParent === null) return null; const b = e.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), b: Math.round(b.width), h: Math.round(b.height) }; };
     const u = r('#poang'), krock = (a, b) => !!a && !!b && a.x < b.x + b.b && b.x < a.x + a.b && a.y < b.y + b.h && b.y < a.y + a.h, andra = { gyrorutan: r('.gyrobox'), ammunitionen: r('#ammo'), livrutan: r('#lage'), raden: r('#uppdrag'), nollstall: r('.gyrobox-noll'), menyknappen: r('#menyknapp'), kartan: r('#karta') };

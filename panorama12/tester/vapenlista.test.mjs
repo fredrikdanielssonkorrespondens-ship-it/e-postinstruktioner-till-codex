@@ -14,8 +14,7 @@ for (const id of ids) {
 ok(skadefaktor('finns-inte') === 1 && skadefaktor(undefined) === 1, 'ett okänt vapen räknas som gevär');
 ok(skadefaktor('garand') === 1 && skadefaktor('kar98k') === 1 && skadefaktor('mg42') === 1 && skadefaktor('bar') === 1 && skadefaktor('g43') === 1, 'gevär och kulsprutor gör full skada');
 ok(skadefaktor('colt') === 0.5 && skadefaktor('p38') === 0.5 && skadefaktor('thompson') === 0.5 && skadefaktor('carbine') === 0.7, 'pistolkulor gör hälften, karbinen 70 %');
-// Med de talen: kroppsträff 75. Pistolkula 37,5 (tre träffar fäller), karbin 52,5 (två träffar), huvudet 200 × 0,5 = 100 (fäller direkt).
-ok(75 * skadefaktor('colt') * 2 < 100 && 75 * skadefaktor('colt') * 3 >= 100 && 75 * skadefaktor('carbine') * 2 >= 100 && 200 * skadefaktor('p38') >= 100, 'tre pistolträffar i kroppen fäller, två med karbinen, och ett huvudskott fäller alltid');
+// Hur mycket en träff tar är lika för alla vapen just nu och provas i tester/traffregler.test.mjs. Faktorerna står kvar för den dag vapnen ska skilja sig igen.
 {
   const s = SCHEMA.find(x => x.id === 'vapen'), iSchema = s.val.map(v => v[0]);
   ok(ids.every(id => iSchema.includes(id)) && iSchema.every(id => VAPEN[id]), 'inställningen för vapen har samma vapen som listan', iSchema.filter(id => !VAPEN[id]).concat(ids.filter(id => !iSchema.includes(id))).join(', '));

@@ -5,6 +5,7 @@ import { hojd, stegunderlag, vattendjup, vadfart, LIGGDJUP, MAXDJUP } from './ma
 import { START, TESTBANA, KANT } from './karta.js';
 import { farter } from './styrning.js';
 import { STOD, stodkant } from './stod.js';
+import { sartak, traffRaknas } from './traffregler.js';
 
 const klocka = () => (globalThis.performance ? performance.now() : Date.now()) / 1000;
 export const LUTNING = { sta: [-1.25, 1.3], kna: [-1.1, 1.3], ligg: [-0.3, 0.75] };
@@ -49,11 +50,12 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
   function hallAndan(pa) { if (pa && P.luft > 0.2 && I.andningPa) P.hallerAndan = true; else P.hallerAndan = false; }
   function rekyl(styrka = 1) { if (!I.rekylPa) return; const s = styrka * I.rekylStyrka; rk.vp += 0.55 * s; rk.vy += (Math.random() - 0.5) * 0.3 * s; }
   function skaka(styrka) { if (I.rekylPa) P.skak = Math.max(P.skak, styrka * I.rekylStyrka); }
-  function skada(n, fran) { if (P.skyddad) return; if (!P.lever || (I.ododlig && !P.duell)) { vid('traffad', fran); return; }        // skyddad: nyss startad i en duell. Provläget gäller inte mot en annan spelare.
+  // kula: en träff av ett vapen (js/traffregler.js). Två kulor i samma ögonblick räknas som en.
+  function skada(n, fran, kula = false) { if (P.skyddad || (kula && P.lever && !traffRaknas(P, n, P.tid, 'spelare'))) return; if (!P.lever || (I.ododlig && !P.duell)) { vid('traffad', fran); return; }        // skyddad: nyss startad i en duell. Provläget gäller inte mot en annan spelare.
     P.halsa -= n; P.senastTraff = P.tid; skaka(0.6); vid('traffad', fran); if (P.halsa <= 0) { P.halsa = 0; P.lever = false; R.stanna(); vid('dod'); } }
 
   function uppdatera(dt, t) {
-    P.tid = t; const st = R.S.stallning; R.tick(klocka()); const S = R.uppdatera(dt);       // fingrarnas tider mäts med webbläsarens klocka, inte med speltiden
+    P.tid = t; const st = R.S.stallning; R.tick(klocka()); P.sar = P.lever ? sartak(P.halsa) : 1; R.S.sarTak = P.sar < 1 ? Math.max(...farter('sta').filter(v => v <= P.sar * I.maxFart + 1e-6)) : Infinity; const S = R.uppdatera(dt);       // fingrarnas tider mäts med webbläsarens klocka, inte med speltiden
     // i ett gömställe tar löven emot uppåt och neråt (js/gomkansla.js)
     blick.begransa(...(P.gom ? P.gom.lutning : LUTNING[st])); if (R.led && P.lever) blick.vandKropp(R.led.yaw, dt); blick.B.gar = P.lever && Math.hypot(S.v, S.vs) > 0.02; const b = blick.uppdatera(dt), sy = Math.sin(b.yaw), cy = Math.cos(b.yaw);
     // Man går dit kroppen är vänd, och kroppen styrs med fingret. Vrids telefonen flyttas bara blicken och vapnet. Går kartläget åt spelaren (R.led) följs dess riktning exakt.
@@ -66,7 +68,7 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
       if (P.omrade === 't') { nx = Math.max(TESTBANA.x0 + 4, Math.min(TESTBANA.x1 - 4, nx)); nz = Math.max(TESTBANA.z0 + 4, Math.min(TESTBANA.z1 - 4, nz)); } else { nx = Math.max(GRANS.x0, Math.min(GRANS.x1, nx)); nz = Math.max(GRANS.z0, Math.min(GRANS.z1, nz)); }
       if (fordjupt(nx, nz)) { if (!fordjupt(nx, P.z)) nz = P.z; else if (!fordjupt(P.x, nz)) nx = P.x; else { nx = P.x; nz = P.z; } }
       const gick = Math.hypot(nx - P.x, nz - P.z); P.fartNu = gick / dt; P.x = nx; P.z = nz;
-      const f0 = Math.floor(P.fas * 2); P.fas += gick / STEGLANGD[st]; const inne = K.vaning && K.vaning.inne(P.x, P.y, P.z); if (Math.floor(P.fas * 2) !== f0) vid('steg', { stallning: st, underlag: P.iLov ? 'vass' : stegunderlag(P.x, P.z), inne: inne ? inne.yta : null, fart: P.fartNu, sprint: st === 'sta' && R.S.vaxel === 4 });
+      const f0 = Math.floor(P.fas * 2); P.fas += gick / STEGLANGD[st]; const inne = K.vaning && K.vaning.inne(P.x, P.y, P.z); if (Math.floor(P.fas * 2) !== f0) vid('steg', { stallning: st, underlag: P.iLov ? 'vass' : stegunderlag(P.x, P.z), inne: inne ? inne.yta : null, fart: P.fartNu, sprint: st === 'sta' && R.S.vaxel === 4 && P.sar === 1 });
       if (r.stott && gick < Math.hypot(dx, dz) * 0.25 && Math.abs(S.v) > 1) { R.S.v *= 0.6; }
     } else P.fartNu = 0;
     P.iLov = !!K.blockerad(P.x, P.z, 0.1, P.y + 0.2, P.y + KROPP[st], 'gles');        // inne i en buske: det går långsamt och prasslar
@@ -87,8 +89,8 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
     // --- orken (stapeln på skärmen): språng tär på den, allt annat ger tillbaka, och fortast går det i stillhet ---
     // När orken är slut går det inte att springa. Det går först igen när den har hämtat sig till I.orkTillbaka procent.
     // (P.trott här ovanför är pulsen efter ett språng: den gör siktet oroligt och går över fortare. Den syns inte på skärmen.)
-    if (st === 'sta' && R.S.vaxel === 4 && P.fartNu > (farter('sta')[3] + I.maxFart) / 2) P.ork = Math.max(0, P.ork - dt / I.orkSprangTid); else P.ork = Math.min(1, P.ork + dt / I.orkVilaTid * (P.fartNu < 0.2 ? (st === 'sta' ? VILA_STILLA : VILA_LAGT) : 1));
-    if (!P.orkSlut && P.ork <= 0) { P.orkSlut = true; vid('ork-slut'); } else if (P.orkSlut && P.ork >= I.orkTillbaka / 100) { P.orkSlut = false; vid('ork-ater'); }
+    if (st === 'sta' && R.S.vaxel === 4 && P.fartNu > (farter('sta')[3] + I.maxFart) / 2) P.ork = Math.max(0, P.ork - dt / I.orkSprangTid); else P.ork = Math.min(P.sar, P.ork + dt / I.orkVilaTid * (P.fartNu < 0.2 ? (st === 'sta' ? VILA_STILLA : VILA_LAGT) : 1));
+    if (!P.orkSlut && P.ork <= 0) { P.orkSlut = true; vid('ork-slut'); } else if (P.orkSlut && P.ork >= Math.min(I.orkTillbaka / 100, P.sar)) { P.orkSlut = false; vid('ork-ater'); }
     R.S.utanOrk = P.orkSlut; if (P.orkSlut && st === 'sta' && R.S.vaxel === 4) R.S.vaxel = 3;
     if (P.hallerAndan) { P.luft -= dt / Math.max(0.5, I.hallAndanTid); if (P.luft <= 0) { P.luft = 0; P.hallerAndan = false; P.andfadd = 1; vid('andas-ut'); } } else { P.luft = Math.min(1, P.luft + dt / (I.hallAndanTid * 1.4)); P.andfadd = Math.max(0, P.andfadd - dt / 2.5); }
     const hadeStod = P.stod; P.stod = false; P.stodNamn = '';

@@ -13,6 +13,8 @@ import { I, fart } from './installningar.js';
 
 export const STALLNINGAR = ['sta', 'kna', 'ligg'];
 export const VAXELNAMN = { sta: ['Står still', 'Smyger', 'Går sakta', 'Går', 'Springer'], kna: ['Sitter still', 'Hukar sakta', 'Hukgång'], ligg: ['Ligger still', 'Kryper mycket sakta', 'Kryper', 'Kryper fort'] };
+// Den snabbaste farten i ställningen som den som är sårad klarar (S.sarTak, m/s).
+export const hogstaVaxel = S => { const f = farter(S.stallning); let n = f.length - 1; while (n > 1 && f[n] > (S.sarTak ?? Infinity) + 1e-6) n--; return n; };
 export const farter = st => st === 'sta' ? [0, fart.del(I.fartSmyg), fart.del(I.fartSakta), fart.del(I.fartGa), I.maxFart] : st === 'kna' ? [0, fart.del(I.fartSmyg), fart.del(I.fartSakta)] : [0, fart.kryp(1), fart.kryp(2), fart.kryp(3)];
 export const fartProcent = st => farter(st).map(v => Math.round(v / I.maxFart * 1000) / 10);
 // Ett drag i en ställningsknapp: dx, dy = hur långt fingret har gått (bildpunkter), rum = så långt fingret kan gå åt det hållet innan skärmen tar slut.
@@ -44,7 +46,7 @@ export function vridning(dx, fingerfart, bredd, hojd, gangfart) {
 export const VRID_MAX = 175;          // ett enda drag vrider aldrig mer än så här många grader
 
 export function skapaRorelse(vidHandelse = () => {}) {
-  const S = { stallning: 'sta', vaxel: 0, back: false, utanOrk: false, sida: 0, sidaSnabb: false, vridDx: 0, vridDy: 0, vridFart: 0, v: 0, vs: 0, paus: 0, drag: null, tak: Infinity };      // drag: man drar i en ställningsknapp. tak: högsta farten just nu (hörnläget bromsar in)
+  const S = { stallning: 'sta', vaxel: 0, back: false, utanOrk: false, sida: 0, sidaSnabb: false, vridDx: 0, vridDy: 0, vridFart: 0, v: 0, vs: 0, paus: 0, drag: null, tak: Infinity, sarTak: Infinity };      // drag: man drar i en ställningsknapp. tak: högsta farten just nu (hörnläget bromsar in). sarTak: den som är sårad kommer inte upp i mer (js/spelare.js)
   const fingrar = new Map(); let yttre = 0, kantTryck = { kant: 0, t: -9 }, led = null, dragPa = false, dragSlut = false;                  // yttre = sidsteg från tangenterna (A och D)
   const sag = (typ) => vidHandelse(typ, S);
   function slappLed() { if (!led) return; led = null; sag('led-slut'); }
@@ -93,7 +95,7 @@ export function skapaRorelse(vidHandelse = () => {}) {
     const st = S.stallning, f = farter(st), d = S.drag; if (d) return [d.fram * dragFramfart(st), d.sida * dragSidfart(st)];
     return [S.back ? -backFart(st) : led && led.fart !== undefined ? Math.max(0, Math.min(f[f.length - 1], S.utanOrk && st === 'sta' ? f[3] : Infinity, led.fart)) : f[Math.min(S.vaxel, f.length - 1)], S.sida * sidFart(st, S.sidaSnabb)];
   }
-  const malfart = () => Math.hypot(...malfarter());
+  const malfart = () => Math.min(S.sarTak, Math.hypot(...malfarter()));
   // Kartläget sätter riktningen, och med fart även farten. Växeln följer med, så att knapparna, orken och vapnet vet hur fort soldaten går.
   function sattLed(v) {
     if (!v) { led = null; return; } if (!led) { S.back = false; S.drag = null; } led = v; if (v.fart === undefined) return;
@@ -101,7 +103,7 @@ export function skapaRorelse(vidHandelse = () => {}) {
   }
   // mjuk fart: bromsar först, vänder sedan. Ger fart framåt (v) och åt sidan (vs) i m/s.
   function uppdatera(dt) {
-    let [mal, ms] = malfarter(); { const h = Math.hypot(mal, ms); if (h > S.tak) { mal *= S.tak / h; ms *= S.tak / h; } }
+    let [mal, ms] = malfarter(); { const h = Math.hypot(mal, ms), tak = Math.min(S.tak, S.sarTak); if (h > tak) { mal *= tak / h; ms *= tak / h; } }
     if (S.paus > 0) { S.paus -= dt; S.v = 0; }
     else if (mal * S.v < 0 || Math.abs(mal) < Math.abs(S.v)) {            // bromsa (eller byta håll: bromsa till noll först)
       const ny = S.v - Math.sign(S.v) * I.broms * dt, forbi = mal * S.v < 0 ? 0 : mal;

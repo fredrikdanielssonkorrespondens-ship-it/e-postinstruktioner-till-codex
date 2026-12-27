@@ -78,6 +78,7 @@ export const SCHEMA = [
   { id: 'rekylPa', grupp: 'Förbättringar', namn: '5. Rekyl i bilden', varde: true, typ: 'bool' },
   { id: 'rekylStyrka', grupp: 'Förbättringar', namn: '5. Rekylens styrka', varde: 1, min: 0, max: 2, steg: 0.05, enhet: '×' },
   { id: 'skottmarkenPa', grupp: 'Förbättringar', namn: '6. Skottmärken i väggar, murar, trä och plåt', varde: true, typ: 'bool' },
+  { id: 'blod', grupp: 'Förbättringar', namn: '6. Blod vid träffar', varde: true, typ: 'bool' },
   { id: 'skottmarkeStorlek', grupp: 'Förbättringar', namn: '6. Skottmärkenas storlek', varde: 1, min: 0.5, max: 1.6, steg: 0.1, enhet: '×' },
   { id: 'skottmarkenMax', grupp: 'Förbättringar', namn: '6. Högsta antal skottmärken (gäller nästa gång spelet startas)', varde: 96, min: 24, max: 192, steg: 24, enhet: 'st' },
   // --- Spel

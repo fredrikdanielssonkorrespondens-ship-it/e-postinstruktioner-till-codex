@@ -12,6 +12,7 @@
 //   lag.rikta(s, dt)               varje bildruta: soldatens inriktning på s.mal (den dolda regeln i js/inriktning.js)
 //   lag.far(s, mynning)            får han skjuta nu? Ger { mal, x, y, z } att sikta på, eller null
 //   lag.skott(s, mynning, punkt)   räknar ut skottet: { r: [x, y, z], traff, del, mangd, tr, forbi }. Skadan delas ut här.
+import { TRAFFREGLER, traffskada } from './traffregler.js';
 import { INRIKTNING, nyInriktning, stegaInriktning, egetSkott, lardeAvSkott, riktfel, varningssida, grundfel } from './inriktning.js';
 
 // Hur långt soldaterna ser och skjuter på den här banan (BANOR.<bana>.rackvidd i js/bana.js). 1 = som på Fältet och i Byn.
@@ -29,8 +30,6 @@ export const LAGVAL = {
   minns: 0.9,                                     // sekunder ett mål räknas som sett efter att strålen senast nådde fram
   egnaFria: 0.6,                                  // så långt från skottlinjen måste de egna vara (meter)
   tur: { spelare: [1.15, 1.7], soldat: [0.25, 0.6] },     // sekunder mellan två gevärsskott mot samma mål. Kulsprutan står utanför
-  // skada per träff. Mot spelaren som i dag. Mot soldater mer, så att striden rör sig framåt
-  skada: { spelare: { gevar: [22, 34], ksp: [6, 10], kpist: [8, 12] }, soldat: { gevar: [38, 62], ksp: [11, 19], kpist: [14, 22] } },
   forbi: 2.2,                                     // en kula så nära en soldat får honom att ta skydd
   // Mot en spelare gäller den dolda regeln oförändrad. Soldater syns så korta stunder att de riktas in fortare, annars träffar de aldrig varandra.
   motSoldat: { ...INRIKTNING, tid: 2.6, traffFran: 0.22, forstaVarnar: false, felVidGrans: 2.4, felVidFull: 0.8 },
@@ -132,13 +131,13 @@ export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
       if (!ksp && !foljd) tur.set(m.id, mellan(m.arSpelare ? val.tur.spelare : val.tur.soldat, slump()) * L.takt[s.sida]);
     } else { sida = (slump() < 0.5 ? -1 : 1) * mellan(val.tryck, slump()); upp = slump() * 0.8 - 0.3; }
     let rx = r[0] * d + sx * sida, ry = r[1] * d + upp, rz = r[2] * d + sz * sida; const q = hyp(rx, ry, rz); rx /= q; ry /= q; rz /= q; if (!foljd) s.skott = (s.skott || 0) + 1;
-    const tr = K.strale(a.x, a.y, a.z, rx, ry, rz, d + 60, 'kula'), stopp = tr ? tr.t : d + 60; let traff = null, tt = 1e9; const forbi = [];
+    const tr = K.strale(a.x, a.y, a.z, rx, ry, rz, d + 60, 'kula'), stopp = tr ? tr.t : d + 60; let traff = null, tt = 1e9, del = 'kropp'; const forbi = [], H = TRAFFREGLER.huvud;
     for (const o of lista) { if (o.sida === s.sida || !o.lever) continue;       // vem är närmast kulans bana?
-      if (o.huvud && !(rf && rf.varning) && m && !o.skyddad) { const hv = o.huvud, th = (hv.x - a.x) * rx + (hv.y - a.y) * ry + (hv.z - a.z) * rz; if (th > 0.5 && th <= stopp + 0.05 && hyp(hv.x - a.x - rx * th, hv.y - a.y - ry * th, hv.z - a.z - rz * th) < HUVUDRADIE) { if (th < tt) { tt = th; traff = o; } continue; } }       // huvudet runt hörnet
+      if (o.huvud && !(rf && rf.varning) && m && !o.skyddad) { const hv = o.huvud, th = (hv.x - a.x) * rx + (hv.y - a.y) * ry + (hv.z - a.z) * rz; if (th > 0.5 && th <= stopp + 0.05 && hyp(hv.x - a.x - rx * th, hv.y - a.y - ry * th, hv.z - a.z - rz * th) < HUVUDRADIE) { if (th < tt) { tt = th; traff = o; del = o.arSpelare ? 'kropp' : 'huvud'; } continue; } }       // huvudet runt hörnet
       const px = o.x - a.x, pz = o.z - a.z, t = (px * rx + pz * rz) / (rx * rx + rz * rz || 1); if (t < 0.5 || t > stopp + (o.soldat && o.soldat.golv !== undefined ? 1.6 : 0.3)) continue;      // den som står i ett fönster märker kulorna i väggen intill
       const h2 = hyp(px - rx * t, pz - rz * t), y = a.y + ry * t, dyy = Math.max(0, o.y + 0.1 - y, y - (o.y + o.oga + 0.08)), av = hyp(h2, dyy);
-      if (t <= stopp + 0.3 && av < (o.oga < 0.6 ? 0.3 : 0.27) && !(rf && rf.varning) && !(!m && o.arSpelare) && !o.skyddad) { if (t < tt) { tt = t; traff = o; } } else if (av < 8) forbi.push({ mal: o, avst: av, t }); }
-    let mangd = 0, del = null; if (traff) { mangd = mellan(val.skada[traff.arSpelare ? 'spelare' : 'soldat'][ksp ? 'ksp' : s.kpist ? 'kpist' : 'gevar'], slump()); del = 'kropp'; traff.skada(mangd, { fran: { x: s.x, y: s.y, z: s.z }, del, av: s }); }
+      if (t <= stopp + 0.3 && av < (o.oga < 0.6 ? 0.3 : 0.27) && !(rf && rf.varning) && !(!m && o.arSpelare) && !o.skyddad) { if (t < tt) { tt = t; traff = o; del = !o.arSpelare && h2 < H.sida && Math.abs(y - o.y - o.oga) < H.hojd ? 'huvud' : 'kropp'; } } else if (av < 8) forbi.push({ mal: o, avst: av, t }); }
+    let mangd = 0; if (!traff) del = null; else { mangd = traffskada(del, traff.arSpelare ? 'spelare' : 'soldat'); traff.skada(mangd, { fran: { x: s.x, y: s.y, z: s.z }, del, av: s }); }
     // de som kulan går nära, eller som sitter precis bakom det den tog i, märker det
     for (const f of forbi) if (f.mal.soldat && !f.mal.soldat.styrd && f.avst < val.forbi && f.t < tt) f.mal.soldat.beskjuten = (f.mal.soldat.beskjuten || 0) + (ksp || foljd ? (slump() < 0.4 ? 1 : 0) : 1);
     if (traff && traff.soldat && !traff.soldat.styrd) traff.soldat.beskjuten = (traff.soldat.beskjuten || 0) + 1;

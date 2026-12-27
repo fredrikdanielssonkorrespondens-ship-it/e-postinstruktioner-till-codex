@@ -7,16 +7,16 @@ import { skapaNatlage, nattext, natkort, PROTOKOLL } from './lage.js';
 import { lokalVag, medFel } from './vag.js';
 import { peerVag } from './peervag.js';
 import { nyckelUrLank } from '../paket.js';
-import { VAPEN, skadefaktor } from '../vapenlista.js';
+import { VAPEN } from '../vapenlista.js';
 import { skapaDuell, valjPlats, DUELLVAL } from './duell.js';
-import { TRAFFYTOR } from '../klippkarta.js';
+import { traffskada } from '../traffregler.js';
 import { TORG } from '../karta.js';
 import { hojd } from '../mark.js';
 import { byggRapport } from './rapport.js';
 import { skapaGruppnat } from './gruppnat.js';
 import { HORNFIGUR } from '../hornfigur.js';
 
-export const NATVERSION = 'provversion 3x';
+export const NATVERSION = 'provversion 3y';
 // Platser runt byn där man börjar och börjar om. Alla ligger på fri mark, och ingen står i ett hinder (provat i webbläsare).
 // riktning: 0 = norrut (mot −z), π/2 = österut (mot +x). Alla är vända mot torget.
 const mot = (x, z) => Math.atan2(TORG.x - x, -(TORG.z - z));
@@ -86,7 +86,7 @@ export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu
   const punkt = p => Array.isArray(p) && p.length === 3 && p.every(v => Number.isFinite(v) && Math.abs(v) < 5000) ? p : null;
   P.duell = true; P.skyddad = true; let motHarGrupp = true; const minStart = val.vard ? start.vard : start.gast;
   // Medspelarna: mina tre styrs här, motspelarens tre visas efter det som kommer över nätet (gruppnat.js).
-  const G = grupp ? skapaGruppnat({ ...grupp, D, soldater, P, mot, K, skickaSakert: m => { if (ansluten()) vag.skickaSakert(m); }, vid: h => { if (h.typ === 'skadad') spelare.skada(h.mangd, h.fran ? { x: h.fran[0], y: h.fran[1], z: h.fran[2] } : null); else vid(h); } }) : null;
+  const G = grupp ? skapaGruppnat({ ...grupp, D, soldater, P, mot, K, skickaSakert: m => { if (ansluten()) vag.skickaSakert(m); }, vid: h => { if (h.typ === 'skadad') spelare.skada(h.mangd, h.fran ? { x: h.fran[0], y: h.fran[1], z: h.fran[2] } : null, true); else vid(h); } }) : null;
   // Medspelarna av eller på. Spelet får veta det, för då byts också vilka vapen spelaren kan välja.
   function sattGrupp(ja) { if (!G) return; const forr = G.pa; G.satt(ja); if (G.pa !== forr) vid({ typ: 'medspelare', pa: G.pa }); }
   if (G) { G.stallUpp(minStart); G.satt(val.grupp); }
@@ -124,7 +124,7 @@ export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu
     return valjPlats(platser, mott, p => { const y = hojd(p.x, p.z); return K.fritt(mott.x, mott.y + oga, mott.z, p.x, y + 1.62, p.z, 'sikt') || K.fritt(mott.x, mott.y + oga, mott.z, p.x, y + 0.9, p.z, 'sikt'); });
   }
   function handelse(h) {
-    if (h.typ === 'traffad') spelare.skada((TRAFFYTOR[h.del] || TRAFFYTOR.kropp).skada * skadefaktor(IDN[h.vapen]), h.fran ? { x: h.fran[0], y: h.fran[1], z: h.fran[2] } : null);
+    if (h.typ === 'traffad') spelare.skada(traffskada(h.del, 'spelare'), h.fran ? { x: h.fran[0], y: h.fran[1], z: h.fran[2] } : null, true);
     else if (h.typ === 'omstart') { vid({ typ: 'omstart', plats: nyPlats() }); D.borjatOm(); }
     else if (h.typ === 'nymatch') { vid({ typ: 'nymatch', plats: minStart, egen: h.egen }); if (G) G.stallUpp(minStart); D.borjatOm(); }
     else if (h.typ === 'fallde') vid({ ...h, avMig: nu() - minTraff < 3 });
@@ -164,8 +164,8 @@ export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu
   function skott(d) {
     D.skot(); const tr = d.traff, form = tr && tr.typ === 'form';
     if (ansluten()) vag.skickaSakert({ t: 'sk', v: Math.max(0, IDN.indexOf(vapen.id)), r: tal3(d.riktning), e: tr ? [r3(tr.x), r3(tr.y), r3(tr.z)] : tal3(d.slut), n: form ? [r3(tr.nx), r3(tr.ny), r3(tr.nz)] : null, mat: tr ? String(tr.material || '') : '' });
-    if (tr && tr.typ === 'soldat' && tr.soldat === mot && D.traff(tr.del, [r3(P.x), r3(P.y), r3(P.z)], d.langd / (vapen.D.v0 || 800), Math.max(0, IDN.indexOf(vapen.id)))) { minTraff = nu(); soldater.styrdTraff(mot); vid({ typ: 'traff', del: tr.del }); }
-    if (G) { const del = G.mittSkott(d, n => (TRAFFYTOR[n] || TRAFFYTOR.kropp).skada * (vapen.D.skada || 1)); if (del) vid({ typ: 'traff', del }); }
+    if (tr && tr.typ === 'soldat' && tr.soldat === mot && D.traff(tr.del, [r3(P.x), r3(P.y), r3(P.z)], d.langd / (vapen.D.v0 || 800), Math.max(0, IDN.indexOf(vapen.id)))) { minTraff = nu(); soldater.styrdTraff(mot, { del: tr.del }); vid({ typ: 'traff', del: tr.del }); }
+    if (G) { const del = G.mittSkott(d, n => traffskada(n, 'soldat')); if (del) vid({ typ: 'traff', del }); }
   }
   // Jag kastade en granat, och den smällde.
   function tagitVapen(s) { const v = G && G.vems(s); if (v && ansluten()) vag.skickaSakert({ t: 'va', d: v[0], i: v[1] }); }      // vapnet försvinner från marken också hos den andra

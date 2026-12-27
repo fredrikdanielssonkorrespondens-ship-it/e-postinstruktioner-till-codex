@@ -2,7 +2,7 @@
 //   Kort tryck på en annan ställning: byter ställning. Kort tryck på den man redan har: nästa fart (stå 14, 24, 44, 100 och sedan 14 igen).
 //   Håll in och dra: man går dit fingret pekar, sett från kroppen. Släpp = stanna (knappdrag i styrning.js).
 // Farten syns i själva knappen: figuren rör sig i takt med soldaten och procenten står under. Står man still visas den vanliga figuren. (Fredriks önskemål 27 december.)
-import { fartProcent, farter, knappdrag } from './styrning.js';
+import { fartProcent, knappdrag, hogstaVaxel } from './styrning.js';
 import { I } from './installningar.js';
 
 const DRAG = 12;               // så långt (bildpunkter) får fingret glida innan det räknas som ett drag
@@ -13,12 +13,12 @@ const RORELSE = { ga: { rad: 1, meter: 1.43 }, spring: { rad: 2, meter: 2.77 }, 
 export const rorelseFor = (st, n) => st === 'sta' ? (n === 4 ? 'spring' : 'ga') : st === 'kna' ? 'huk' : 'kryp';
 export const procentText = p => String(p).replace('.', ',') + ' %';
 // Farten ett kort tryck ger: ett steg fortare, och från den snabbaste till den långsammaste. Den som backar eller tar sidsteg börjar om från den långsammaste.
-export const nastaFart = S => S.back || S.drag ? 1 : S.vaxel >= farter(S.stallning).length - 1 ? 1 : S.vaxel + 1;
+export const nastaFart = S => S.back || S.drag ? 1 : S.vaxel >= hogstaVaxel(S) ? 1 : S.vaxel + 1;
 // Det knappen visar: { rad, meter, p } när man går, kryper, backar eller tar sidsteg, annars null. p = farten man har valt, i procent av den högsta.
 export function gangart(R) {
   const S = R.S, st = S.stallning; let v = R.malfart(), p; if (v < 1e-3) return null; const ren = !S.back && !S.drag && !S.sida && !(R.led && R.led.fart !== undefined);
-  if (ren) p = fartProcent(st)[Math.min(S.vaxel, farter(st).length - 1)]; else { p = v / I.maxFart * 100; p = st === 'ligg' ? Math.round(p * 2) / 2 : Math.max(1, Math.round(p)); }
-  return { ...RORELSE[rorelseFor(st, ren ? S.vaxel : 0)], p };
+  const n = Math.min(S.vaxel, hogstaVaxel(S)); if (ren) p = fartProcent(st)[n]; else { p = v / I.maxFart * 100; p = st === 'ligg' ? Math.round(p * 2) / 2 : Math.max(1, Math.round(p)); }
+  return { ...RORELSE[rorelseFor(st, ren ? n : 0)], p };          // sårad: knappen visar farten man faktiskt klarar
 }
 
 // knappar = { sta, kna, ligg } (element), R = fingerstyrningen, vid(vad, data): 'stallning' (st) och 'fart' (n)

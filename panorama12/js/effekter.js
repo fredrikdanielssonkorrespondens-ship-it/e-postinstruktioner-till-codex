@@ -30,7 +30,7 @@ FX_V2.effekter.p12_traff = {
           { grupp: 'droppe', add: 0, antal: 6, liv: 0.5, fart: 2.6, kon: 42, gravity: 9.81, drag: 0.4, storlek: [0.24, 0.12], farg0: fm(SKUM, 0.8), farg1: fm(SKUM, 0.1) },
           { grupp: 'slinga', add: 0, antal: 1, liv: 1.1, fart: 0.1, kon: 80, mark: true, drag: 1, storlek: [0.35, 1.3], farg0: fm(SKUM, 0.55), farg1: fm(SKUM, 0) }];
         case 'sack': return [damm(SAND, 3, 0.55, 1.2, 0.7), { ...flis(SAND, 4, 1.4, 0.14), kon: 60, liv: 0.7 }];                // sand som rinner ut
-        case 'kropp': return [damm(TYG, 2, 0.3, 0.9, 0.35)];
+        case 'kropp': return [{ ...damm(TYG, 1, 0.16, 0.7, 0.3), farg0: fm(TYG, 0.4) }];                                   // lite tygdamm. Blodet är en egen effekt (js/blod.js)
         default: return [damm(DAMM, 4, 0.7, 1.6), sprut(MORK, 2, 0.8, 3.2), flis(MORK, 3, 2.8, 0.2)];                           // jord: dammpuff och en stråle jord
       }
     })();

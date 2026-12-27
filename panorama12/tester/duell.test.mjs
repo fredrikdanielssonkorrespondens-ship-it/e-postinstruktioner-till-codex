@@ -1,10 +1,11 @@
 // Prov för duellens regler (js/nat/duell.js). Kör: node tester/duell.test.mjs
 // Två spelare kopplas ihop med en låtsad förbindelse som kan fördröja meddelandena.
 import { skapaDuell, valjPlats, DUELLVAL } from '../js/nat/duell.js';
-import { VAPEN, skadefaktor } from '../js/vapenlista.js';
+import { VAPEN } from '../js/vapenlista.js';
+import { traffskada } from '../js/traffregler.js';
 let fel = 0, antal = 0;
 const ok = (v, text, extra = '') => { antal++; if (!v) { fel++; console.log('FEL  ' + text + (extra !== '' ? '  → ' + extra : '')); } };
-const SKADA = { huvud: 200, kropp: 75, ben: 45 }, IDN = Object.keys(VAPEN), nr = id => IDN.indexOf(id);
+const IDN = Object.keys(VAPEN), nr = id => IDN.indexOf(id);
 
 // En liten värld: två duellanter med var sin hälsa, och en kö åt varje håll.
 function varld({ fordrojning = 0, minneA = null, minneB = null, rum = 'rum1' } = {}) {
@@ -13,7 +14,7 @@ function varld({ fordrojning = 0, minneA = null, minneB = null, rum = 'rum1' } =
   W.a = spelare('a', minneA); W.b = spelare('b', minneB);
   W.kopplad = true;
   const hantera = s => { for (const h of s.d.hamtaHandelser()) { W.logg[s.namn].push(h.typ);
-    if (h.typ === 'traffad' && s.lever) { s.halsa -= SKADA[h.del] * skadefaktor(IDN[h.vapen]); if (s.halsa <= 0) { s.halsa = 0; s.lever = false; } }
+    if (h.typ === 'traffad' && s.lever) { s.halsa -= traffskada(h.del, 'spelare'); if (s.halsa <= 0) { s.halsa = 0; s.lever = false; } }
     if (h.typ === 'omstart' || h.typ === 'nymatch') { s.halsa = 100; s.lever = true; s.omstarter++; s.d.borjatOm(); } } };
   W.steg = (dt = 0.05) => { W.t += dt;
     for (const [s, o] of [[W.a, W.b], [W.b, W.a]]) { s.d.minHalsa(s.halsa, s.lever); s.d.steg(dt); hantera(s); for (const m of s.d.hamtaUt()) if (W.kopplad) W.ko.push({ t: W.t + fordrojning, till: o, m: JSON.parse(JSON.stringify(m)) }); }
@@ -32,9 +33,9 @@ function varld({ fordrojning = 0, minneA = null, minneB = null, rum = 'rum1' } =
   W.a.d.spelarNu(true); W.b.d.spelarNu(true); W.kor(1); ok(W.b.d.skyddad, 'skyddet gäller också en stund efter starten');
   W.kor(DUELLVAL.skyddTid); ok(!W.a.d.skyddad && !W.b.d.skyddad && !W.a.d.mot.skydd, 'sedan upphör skyddet', JSON.stringify(W.a.d.mot));
   ok(W.a.d.traff('ben') === true, 'en träff i benet skickas'); W.kor(0.3);
-  ok(W.b.halsa === 55 && W.b.lever, 'den träffade tar skadan själv', W.b.halsa); ok(Math.round(W.a.d.mot.halsa) === 55, 'och skytten får veta den nya hälsan', W.a.d.mot.halsa);
-  W.a.d.traff('kropp'); W.kor(0.3);
-  ok(!W.b.lever && W.b.d.dod === 1, 'två träffar fäller motspelaren'); ok(W.a.d.poang.jag === 1 && W.a.d.poang.mot === 0 && W.b.d.poang.jag === 0 && W.b.d.poang.mot === 1, 'båda visar 1–0', JSON.stringify([W.a.d.poang, W.b.d.poang]));
+  ok(W.b.halsa === 80 && W.b.lever, 'den träffade tar skadan själv', W.b.halsa); ok(Math.round(W.a.d.mot.halsa) === 80, 'och skytten får veta den nya hälsan', W.a.d.mot.halsa);
+  for (let i = 0; i < 3; i++) { W.a.d.traff('kropp'); W.kor(0.3); } ok(W.b.lever && W.b.halsa === 20, 'fyra träffar fäller inte', W.b.halsa); W.a.d.traff('kropp'); W.kor(0.3);
+  ok(!W.b.lever && W.b.d.dod === 1, 'den femte träffen fäller motspelaren'); ok(W.a.d.poang.jag === 1 && W.a.d.poang.mot === 0 && W.b.d.poang.jag === 0 && W.b.d.poang.mot === 1, 'båda visar 1–0', JSON.stringify([W.a.d.poang, W.b.d.poang]));
   ok(W.logg.a.includes('fallde') && W.logg.b.includes('dod'), 'skytten får veta att motspelaren föll, och den fällde att hen föll', JSON.stringify(W.logg));
   ok(W.a.d.traff('huvud') === false, 'en fälld motspelare går inte att träffa igen');
   const livFore = W.b.d.liv; W.kor(DUELLVAL.omstartTid + 0.3);
@@ -70,7 +71,7 @@ function varld({ fordrojning = 0, minneA = null, minneB = null, rum = 'rum1' } =
   const W = varld(); W.redo(); let kast = '';
   for (const m of [null, 7, 'hej', {}, { t: 'st' }, { t: 'st', m: -4 }, { t: 'st', m: 'x', l: {}, d: NaN }, { t: 'tr' }, { t: 'tr', m: 1, l: W.b.d.liv, del: 'pansar', p: [1, NaN, 3], f: 'x' }, { t: 'ny', m: 'tolv' }, { t: 'okänd' }]) { try { W.b.d.tagEmot(m); } catch (e) { kast = String(e); } }
   W.kor(0.2); ok(!kast, 'trasiga meddelanden får inte krascha något', kast);
-  ok(W.b.halsa === 25 && W.b.d.match === 1, 'en okänd kroppsdel räknas som kroppen, och inget annat ändrades', W.b.halsa + ' ' + W.b.d.match);
+  ok(W.b.halsa === 80 && W.b.d.match === 1, 'en okänd kroppsdel räknas som kroppen, och inget annat ändrades', W.b.halsa + ' ' + W.b.d.match);
   W.b.d.tagEmot({ t: 'st', m: 1, l: 1, d: 99999, h: -50, a: 1 }); ok(W.b.d.mot.dod <= 999 && W.b.d.mot.halsa === 0, 'orimliga tal kläms', JSON.stringify(W.b.d.mot));
 }
 // ---------- en hel match, också med fördröjning ----------
@@ -134,7 +135,7 @@ for (const fordrojning of [0, 0.4]) {
   const livFore = W.b.d.liv; W.b = { namn: 'b', d: skapaDuell({ rum: 'rum1', minne: mB }), halsa: 100, lever: true, omstarter: 0 }; W.b.d.ansluten(true); W.a.d.ansluten(true); W.b.d.spelarNu(true); W.kor(DUELLVAL.skyddTid + 1);
   ok(W.b.d.poang.mot === 2 && W.b.d.poang.jag === 1 && W.a.d.poang.jag === 2 && W.a.d.poang.mot === 1, 'efter omladdning hos gästen är ställningen 2–1 kvar hos båda', JSON.stringify([W.a.d.poang, W.b.d.poang]));
   ok(W.b.d.liv > livFore, 'det nya livet har ett nytt nummer, så gamla träffar räknas inte', W.b.d.liv + ' > ' + livFore);
-  ok(W.a.d.traff('kropp') === true, 'och spelet fortsätter'); W.kor(0.3); ok(W.b.halsa === 25, 'träffen går fram efter omladdningen', W.b.halsa);
+  ok(W.a.d.traff('kropp') === true, 'och spelet fortsätter'); W.kor(0.3); ok(W.b.halsa === 80, 'träffen går fram efter omladdningen', W.b.halsa);
   // ett annat rum minns ingenting
   const ny = skapaDuell({ rum: 'annat', minne: mB }); ok(ny.match === 1 && ny.dod === 0, 'i ett annat rum börjar allt från noll');
   // en som har glömt allt (privat läge) möter en som är i match 3: högsta numret gäller
@@ -158,26 +159,17 @@ for (const fordrojning of [0, 0.4]) {
   W.kor(20); ok(n >= 8 && n <= 14, 'i vila skickas ett läge ungefär varannan sekund', n + ' på 20 s');
   n = 0; for (let i = 0; i < 100; i++) { W.a.halsa = 60 + i * 0.4; W.steg(0.05); } ok(n <= 24, 'när hälsan återhämtar sig skickas högst fyra lägen i sekunden', n + ' på 5 s');
 }
-// ---------- vapnet följer med träffen: den som träffas räknar skadan efter vapnet ----------
-{
-  const W = varld(); W.redo();
-  W.a.d.traff('kropp', null, 0, nr('colt')); W.kor(0.3); ok(Math.abs(W.b.halsa - 62.5) < 0.01, 'en pistolkula i kroppen tar hälften så mycket som en gevärskula', W.b.halsa);
-  W.a.d.traff('kropp', null, 0, nr('thompson')); W.kor(0.3); ok(W.b.lever && Math.abs(W.b.halsa - 25) < 0.01, 'två träffar med pistolkula fäller inte', W.b.halsa);
-  W.a.d.traff('kropp', null, 0, nr('p38')); W.kor(0.3); ok(!W.b.lever, 'den tredje gör det');
+// ---------- vapnet följer med träffen, men alla vapen slår lika hårt (js/traffregler.js) ----------
+for (const id of ['garand', 'colt', 'thompson', 'carbine', 'mg42']) {
+  const W = varld(); W.redo(); for (let i = 0; i < 4; i++) { W.a.d.traff(i % 2 ? 'ben' : 'kropp', null, 0, nr(id)); W.kor(0.3); }
+  ok(W.b.lever && W.b.halsa === 20, id + ': fyra träffar fäller inte', W.b.halsa); W.a.d.traff('kropp', null, 0, nr(id)); W.kor(0.3); ok(!W.b.lever, id + ': den femte gör det');
 }
 {
   const W = varld(); W.redo(); W.a.d.traff('huvud', null, 0, nr('colt')); W.kor(0.3); ok(!W.b.lever, 'en pistolkula i huvudet fäller direkt');
 }
 {
-  const W = varld(); W.redo(); W.a.d.traff('kropp', null, 0, nr('carbine')); W.kor(0.3); ok(Math.abs(W.b.halsa - 47.5) < 0.01, 'karbinens kula tar 70 % av en gevärskula', W.b.halsa);
-  W.a.d.traff('kropp', null, 0, nr('carbine')); W.kor(0.3); ok(!W.b.lever, 'två träffar med karbinen fäller');
-}
-{
-  const W = varld(); W.redo(); W.a.d.traff('kropp', null, 0, nr('garand')); W.kor(0.3); ok(W.b.halsa === 25, 'ett gevär gör full skada', W.b.halsa);
-}
-{
-  // Ett nummer som inte finns i listan (en äldre eller trasig motpart) räknas som ett gevär, och ett tal utanför en byte kläms.
-  const W = varld(); W.redo(); W.b.d.tagEmot({ t: 'tr', m: W.b.d.match, l: W.b.d.liv, del: 'ben', p: null, f: 0, v: 9999 }); W.kor(0.1); ok(W.b.halsa === 55, 'okänt vapennummer ger gevärets skada', W.b.halsa);
-  W.b.d.tagEmot({ t: 'tr', m: W.b.d.match, l: W.b.d.liv, del: 'ben', p: null, f: 0 }); W.kor(0.1); ok(W.b.halsa === 10, 'en träff utan vapennummer räknas som gevär', W.b.halsa);
+  // Ett nummer som inte finns i listan (en äldre eller trasig motpart) ändrar inget, och ett tal utanför en byte kläms.
+  const W = varld(); W.redo(); W.b.d.tagEmot({ t: 'tr', m: W.b.d.match, l: W.b.d.liv, del: 'ben', p: null, f: 0, v: 9999 }); W.kor(0.1); ok(W.b.halsa === 80, 'okänt vapennummer räknas som en vanlig träff', W.b.halsa);
+  W.b.d.tagEmot({ t: 'tr', m: W.b.d.match, l: W.b.d.liv, del: 'ben', p: null, f: 0 }); W.kor(0.1); ok(W.b.halsa === 60, 'en träff utan vapennummer också', W.b.halsa);
 }
 console.log(fel ? `${fel} av ${antal} prov misslyckades` : `Alla ${antal} prov klarades`); process.exit(fel ? 1 : 0);

@@ -1,7 +1,7 @@
 // Panorama 12 – gevären man kan välja mellan. En rad per gevär: vill man lägga till ett till görs det här.
 // Alla mått är i meter i gevärets egna mått (pipan pekar mot -z). sikte: 'rodpunkt', 'kikare', 'kikare6', 'kikare10', 'jarn' eller 'mgjarn'.
 //   oga = var ögat ligger när man siktar.   lut = riktlinjens lutning (radianer).   lins = [linsens z, linsens radie].
-// skada = så stor del av en gevärskulas skada som kulan gör (1 om inget står). Pistolkulor och karbinens kula är svagare.
+// skada = så stor del av en gevärskulas skada som kulan gör (1 om inget står). Används inte för träffar just nu: där slår alla vapen lika hårt (js/traffregler.js).
 // Ordningen på raderna får inte ändras: i en duell skickas vapnet som sitt nummer i listan (js/nat/natspel.js). Nya vapen läggs sist.
 import { SIKTLAGE } from './sikte.js';
 import { KIKARLAGE } from './kikarsikte.js';

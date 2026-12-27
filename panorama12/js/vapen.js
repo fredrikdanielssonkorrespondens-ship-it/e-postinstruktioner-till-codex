@@ -148,7 +148,7 @@ export function skapaVapen(THREE, o) {
     }
     if (traff) {
       pv.set(traff.x, traff.y, traff.z); tn.set(traff.nx, traff.ny, traff.nz); const yta = fx.traff(traff.material, pv, tn, sr); ljud.S.traff(traff.form && traff.form.yta || traff.material, pv, { yta, namn: traff.form && traff.form.namn, egen: true });
-      if (traff.typ === 'soldat') soldater.traffad(traff.soldat, traff.del, sr, D.skada || 1);
+      if (traff.typ === 'soldat') soldater.traffad(traff.soldat, traff.del, sr, pv);
       else if (traff.form && traff.form.mal && traff.form.mal.typ === 'plat') { const m = traff.form.mal; m.fart += 2.4 * (sr.z < 0 ? -1 : 1); vid('plat', m); }
     }
     if (passerat.length) vid('mal', passerat.find(p => p.traff) || passerat.reduce((a, b) => Math.hypot(b.dx, b.dy) / b.mal.avstand < Math.hypot(a.dx, a.dy) / a.mal.avstand ? b : a));     // bara tavlan man siktade på
@@ -206,7 +206,7 @@ export function skapaVapen(THREE, o) {
     if (T.vantarGrepp > 0) T.vantarGrepp -= dt;
     rigg.scale.set(P.vapenSkala, P.vapenSkala, 1); rigg.traverse(ritaFramst); sparr(dt);
     // siktläge: bara när inget annat pågår
-    const villAds = T.sikta && !T.ner && T.laddar < 0 && T.kast < 0 && !T.hindradSikte && Math.abs(T.hindVinkel) < 0.05 && !(st === 'sta' && R.S.vaxel === 4) && P.lever;
+    const villAds = T.sikta && !T.ner && T.laddar < 0 && T.kast < 0 && !T.hindradSikte && Math.abs(T.hindVinkel) < 0.05 && !(st === 'sta' && R.S.vaxel === 4 && !(P.sar < 1)) && P.lever;
     T.ads += ((villAds ? 1 : 0) - T.ads) * (1 - Math.exp(-dt / 0.075)); if (T.ads < 0.002) T.ads = 0; if (T.ads > 0.998) T.ads = 1; P.sikt = T.ads; P.ksp = !!D.auto && !D.latt; P.stodOver = stodOver(id); P.stodUpp = STOD.benstod[id] ? STOD.uppBenstod : 0;
     T.stodK += ((STOD.benstod[id] && P.stod && !ligg && T.ads > 0.3 ? 1 : 0) - T.stodK) * (1 - Math.exp(-dt / 0.14));       // benstödet fälls ut när kulsprutan ställs på en mur (js/stod.js)
     // helskärmssikte (ett tryck på kikarsiktet): siktbilden fyller skärmen. Valet finns kvar under en omladdning: efteråt fyller siktet skärmen igen.

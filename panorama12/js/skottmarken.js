@@ -158,6 +158,7 @@ export function skapaSkottmarken(THREE, { scen, bild, data, max = 96, storlek = 
     senaste = { yta: r.material, grupp: m ? m.grupp : null, fx: svar.fx, marke: svar.marke, plats: [r.x, r.y, r.z], normal: [r.nx, r.ny, r.nz], flyttad: Math.hypot(r.x - pos.x, r.y - pos.y, r.z - pos.z) };
     return svar;
   }
+  traff.vagg = Y; traff.mark = YM;                                    // den ritade väggen och marken, för blodet (js/blod.js)
   // senaste = vad den senaste sökningen gav (till proven): ytans material, märkets grupp, platsen och hur långt från kollisionens punkt den låg.
   return { nat, lagg, rensa, traff, laggTillMesh, samla, sok: Y, jord, get jordLagda() { return jordLagda; }, get lagda() { return lagda; }, get ytor() { return Y.antal; }, get senaste() { return senaste; }, get sokta() { return sokta; } };
 }

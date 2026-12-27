@@ -36,7 +36,7 @@ export const GRUPPVAL = {
   skytt: { uppe: [2.4, 4.2], nere: [1.4, 3.6], skott: [1, 3], magasin: 8, ladda: 2.7, tryckt: [2.2, 3.6], bytEfter: 3 },
   ksp: { uppe: [6, 11], nere: [1.2, 2.6], skott: [16, 32], magasin: 60, ladda: 4.2, tryckt: [1.4, 2.4], bytEfter: 3 },        // hur långa skurarna är och vilan emellan hör till vapnet (js/soldatvapen.js)
   flank: { efter: 11, vinkel: [0.8, 1.25], langd: [13, 20], langstLedare: 25, paus: 24, stanna: 16 },
-  sarad: { under: 35, vila: 9, lakTill: 70, lakFart: 6 },
+  sarad: { under: 45, vila: 9, lakTill: 70, lakFart: 6 },
   prat: [[6, 14], [11, 22]],   // sekunder utan rop på min sida (0 = spelarens, 1 = tyskarna) innan någon säger det han gör just nu
   borta: 55,               // längre från ledaren än så: ställs närmare om ingen människa ser det
   tyst: { nara: 42, langst: 22, langstAvst: 95 },       // elden är fri när en fiende är närmare än nara, eller efter så många sekunder om han är inom langstAvst
