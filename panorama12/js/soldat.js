@@ -679,7 +679,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   }
   function urLaget(s) { s.ilag = false; if (s.malet) lag.taBort(s.malet); }
   // Samma kropp börjar om på en ny plats: en kamrat som kommer tillbaka, eller förstärkning. Regin ser till att ingen ser det.
-  function nyttLiv(s, p) { s.def = { ...s.def, golv: p.golv, x: p.x, z: p.z, riktning: p.riktning || 0, stallning: p.stallning || 'sta' }; aterstall(s); nollaLag(s); lag.lagg(s.malet); }
+  function nyttLiv(s, p) { s.skal = null; s.def = { ...s.def, golv: p.golv, x: p.x, z: p.z, riktning: p.riktning || 0, stallning: p.stallning || 'sta' }; aterstall(s); nollaLag(s); lag.lagg(s.malet); }
   // Spelaren lämnar sin kropp och datorn tar över den (js/kroppsbyte.js): samma soldat ställs där spelaren stod, med spelarens vapen, ställning och hälsa.
   function nyKropp(s, q) { const v = VM[q.vapen] ? q.vapen : s.vapen, ksp = !!(VM[v] || {}).ksp; s.def = { ...s.def, x: q.x, z: q.z, golv: q.golv, riktning: q.riktning, stallning: q.stallning, vapen: v, roll: ksp ? 'ksp' : 'skytt' }; bytVapen(s, vapenAv(s.def)); aterstall(s); iLaget(s, s.def); s.halsa = q.halsa; s.synliga = []; }
   // av = vem som sköt, del = var kulan tog, fran = varifrån, sedd = träffen syns redan (spelarens egen kula)
@@ -738,7 +738,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     if (s.bult > 0) { s.bult -= dt; if (s.bult <= 0) ljud.S.fiendeBult(s.gp.clone()); }
   }
   function skjutLag(s) {
-    const v = s.vap; a.copy(v.myn).applyQuaternion(s.gq).add(s.gp); const p = lag.far(s, a); if (!p) return;
+    const v = s.vap; if (s.skal && s.skal.mynning) s.skal.mynning(a); else a.copy(v.myn).applyQuaternion(s.gq).add(s.gp); const p = lag.far(s, a); if (!p) return;
     const r = lag.skott(s, a, p), ksp = s.roll === 'ksp', kp = s.kpist, forst = !s.skur; b.set(r.r[0], r.r[1], r.r[2]); fx.mynning(a, b);
     if (r.tr) { const dn = Math.hypot(r.tr.x - P.x, r.tr.z - P.z); if (dn < 60 || (dn < 130 && (!(ksp || kp) || s.skur % 2))) { c.set(r.tr.x, r.tr.y, r.tr.z); d.set(r.tr.nx, r.tr.ny, r.tr.nz); const yta = fx.traff(r.tr.material, c, d, b); if (dn < 45) ljud.S.traff(r.tr.form && r.tr.form.yta || r.tr.material, c.clone(), { yta, namn: r.tr.form && r.tr.form.namn }); } }
     for (const f of r.forbi) if (f.mal === jag && P.lever) { const np = new V().copy(a).addScaledVector(b, f.t); np.avst = f.avst; vid('nara', np); }
@@ -902,7 +902,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   function uppdatera(dt, t) {
     tid += dt; tur -= dt; lag.uppdatera(dt); blod.steg(dt);
     for (let k = 0; k < lista.length; k++) {
-      const s = lista[k], aktiv = s.omrade === P.omrade && s.synlig !== false, syns = aktiv && !(s.skyddad && s.lever && Math.floor(t * 5) % 2 === 1);      // en skyddad motspelare blinkar
+      const s = lista[k], aktiv = s.omrade === P.omrade && s.synlig !== false, syns = aktiv && !s.skal && !(s.skyddad && s.lever && Math.floor(t * 5) % 2 === 1);      // en skyddad motspelare blinkar
       if (s.rot.visible !== syns) { s.rot.visible = syns; s.gevar.visible = syns; if (!syns) { s.linjer.visible = false; if (s.nade) s.nade.visible = false; flackar.dolj(k); } }
       if (s.vapenTaget) { if (s.lever) s.vapenTaget = false; s.gevar.visible = syns && s.lever; }
       if (!aktiv) continue;
@@ -931,7 +931,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     blod.rensa();
     const tagna = new Set(), ut = defs.map(def => {
       const F = familjAv(def), v = variantAv(F, def); let s = ensamma.find(q => !tagna.has(q) && q.F === F && (!v || q.variant === v)); if (!s) { s = skapa(def, lista.length, 'a', false); s.ensam = true; ensamma.push(s); lista.push(s); }
-      tagna.add(s); s.def = def; s.synlig = true; bytVapen(s, vapenAv(def)); aterstall(s); Object.assign(s, { order: null, framme: false, fast: false, eldForbud: false, hallLarm: false, beskjuten: 0, skott: 0, fart: 0, lyft: 0, ai: null });
+      tagna.add(s); s.def = def; s.skal = null; s.synlig = true; bytVapen(s, vapenAv(def)); aterstall(s); Object.assign(s, { order: null, framme: false, fast: false, eldForbud: false, hallLarm: false, beskjuten: 0, skott: 0, fart: 0, lyft: 0, ai: null });
       if (def.sida === undefined) urLaget(s); else iLaget(s, def); return s; });
     for (const s of ensamma) if (!tagna.has(s)) { urLaget(s); Object.assign(s, { synlig: false, lever: false, klar: true, order: null, larm: false }); }
     uppdatera(0.001, 0); return ut;

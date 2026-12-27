@@ -1,0 +1,48 @@
+{
+ "w": 844,
+ "h": 390,
+ "dpr": 2,
+ "fraga": "&nat=1&vag=lokal&ensam=gruppstrid",
+ "steg": [
+  {
+   "namn": "paketet finns",
+   "gor": "G.I.ododlig = true; G.I.andningPa = false; window.V = G.THREE.Vector3; window.post = () => G.ensam.L.grupper.find(o => o.ksp); const o = post(), F = G.kspfigur; if (!o || !F || !F.par) return { OK: false, grupp: !!o, figur: !!F }; const { skytt, laddare } = F.par; window.sk = skytt; window.la = laddare; window.antal0 = G.ensam.L.antal; return { antal: antal0, syns: F.rot.visible, skytt: [skytt.x, skytt.z, skytt.vapen && skytt.vapen.id || skytt.def.vapen], avstand: +Math.hypot(laddare.x - skytt.x, laddare.z - skytt.z).toFixed(2), OK: F.rot.visible && !!sk.skal && !!la.skal };",
+   "kor": 1
+  },
+  {
+   "namn": "skytten ser spelaren och skjuter",
+   "gor": "const r = sk.riktning, K = G.varld.K; window.plats = null; for (const a of [45, 38, 52, 32, 60, 26, 20, 70]) { for (const v of [0, 0.15, -0.15, 0.3, -0.3, 0.45, -0.45]) { const x = sk.x + Math.sin(r + v) * a, z = sk.z - Math.cos(r + v) * a, y = G.markhojd(x, z); if (K.blockerad(x, z, 0.45, y + 0.1, y + 1.7)) continue; const hx = sk.tp.huvud.x, hy = sk.tp.huvud.y, hz = sk.tp.huvud.z, d = Math.hypot(hx - x, hy - y - 1.6, hz - z), s = K.strale(x, y + 1.6, z, (hx - x) / d, (hy - y - 1.6) / d, (hz - z) / d, d - 0.7, 'kula'); if (s && s.t < d - 0.8) continue; if (!K.fritt(sk.x, G.markhojd(sk.x, sk.z) + 0.3, sk.z, x, y + 1.6, z, 'sikt')) continue; plats = { x, z, y, a, d }; break; } if (plats) break; } if (!plats) return { OK: false, varfor: 'ingen fri plats' }; window.titta = (p, dx = 0) => { const q = plats, ox = q.x + dx, d = Math.hypot(p.x - ox, p.z - q.z), oy = G.markhojd(ox, q.z) + 1.6; G.stall(ox, q.z, Math.atan2(p.x - ox, -(p.z - q.z)), Math.atan2(p.y - oy, d)); }; titta(sk.tp.huvud); const s0 = sk.skott; let forsta = -1; for (let i = 0; i < 40 && sk.skott - s0 < 12; i++) { titta(sk.tp.huvud); G.stega(15); if (forsta < 0 && sk.skott > s0) forsta = i / 4; } return { avstand: Math.round(plats.d), skott: sk.skott - s0, forstaSkottSekund: forsta, laddareSkott: la.skott, OK: sk.skott - s0 >= 5 && !(la.skott > 0) };",
+   "kor": 1,
+   "bild": "1_eld"
+  },
+  {
+   "namn": "i kikaren",
+   "gor": "titta(sk.tp.huvud); G.handling('sikta'); G.stega(20); titta(sk.tp.huvud); G.stega(1); const F = G.kspfigur, fram = [Math.sin(F.riktning), -Math.cos(F.riktning)], mark = G.markhojd(sk.x, sk.z); return { huvud: +(sk.tp.huvud.y - mark).toFixed(2), laddarhuvud: +(la.tp.huvud.y - G.markhojd(la.x, la.z)).toFixed(2), OK: sk.tp.huvud.y - mark > 0.15 && sk.tp.huvud.y - mark < 0.8 };",
+   "kor": 1,
+   "bild": "2_sikte"
+  },
+  {
+   "namn": "närbild",
+   "gor": "const F = G.kspfigur, r = F.riktning + 0.7, K = G.varld.K; let p = null; for (const a of [3.2, 4, 2.6]) for (const v of [0.7, -0.7, 0.4, -0.4, 1.1, -1.1]) { const x = sk.x + Math.sin(F.riktning + v) * a, z = sk.z - Math.cos(F.riktning + v) * a, y = G.markhojd(x, z); if (!p && !K.blockerad(x, z, 0.45, y + 0.1, y + 1.7)) p = { x, z, y }; } if (!p) return 'ingen plats'; const m = { x: (sk.x + la.x) / 2, y: G.markhojd(sk.x, sk.z) + 0.3, z: (sk.z + la.z) / 2 }; G.stall(p.x, p.z, Math.atan2(m.x - p.x, -(m.z - p.z)), Math.atan2(m.y - p.y - 1.6, Math.hypot(m.x - p.x, m.z - p.z)));",
+   "kor": 1,
+   "bild": "3_nara"
+  },
+  {
+   "namn": "ett skott i huvudet fäller skytten, laddaren går därifrån",
+   "gor": "const q = post(); titta(sk.tp.huvud); G.stega(1); const levde = [sk.lever, la.lever], uppe = !!(sk.skal && la.skal); let n = 0; const T = G.vapen.T; for (; n < 14 && sk.lever; n++) { for (let i = 0; i < 40 && (T.laddar >= 0 || T.tom || !T.kanSkjuta || T.skott < 1); i++) { if (T.skott < 1 && T.laddar < 0) G.vapen.ladda(); titta(sk.tp.huvud); G.stega(8); } T.sikta = true; titta(sk.tp.huvud); G.stega(30); titta(sk.tp.huvud); G.stega(1); G.vapen.skjut(G.soldater, G.varld.mal); G.stega(3); } const x0 = la.x, z0 = la.z; for (let i = 0; i < 30; i++) G.stega(15); return { levde, uppe, forsok: n, skyttLever: sk.lever, laddareLever: la.lever, laddareSkal: !!la.skal, laddareGick: +Math.hypot(la.x - x0, la.z - z0).toFixed(1), stallning: la.stallning, OK: !sk.lever && !la.skal };",
+   "kor": 1,
+   "bild": "4_fallen"
+  },
+  {
+   "namn": "kulsprutan står kvar och skytten ligger",
+   "gor": "const F = G.kspfigur, K = G.varld.K; let p = null; for (const a of [3.2, 4, 2.6]) for (const v of [0.7, -0.7, 0.4, -0.4, 1.1, -1.1]) { const x = sk.x + Math.sin(F.riktning + v) * a, z = sk.z - Math.cos(F.riktning + v) * a, y = G.markhojd(x, z); if (!p && !K.blockerad(x, z, 0.45, y + 0.1, y + 1.7)) p = { x, z, y }; } if (!p) return 'ingen plats'; const y = G.markhojd(sk.x, sk.z) + 0.2; G.stall(p.x, p.z, Math.atan2(sk.x - p.x, -(sk.z - p.z)), Math.atan2(y - p.y - 1.6, Math.hypot(sk.x - p.x, sk.z - p.z))); G.stega(2);",
+   "kor": 1,
+   "bild": "5_efter"
+  },
+  {
+   "namn": "ny omgång: paret ligger där igen",
+   "gor": "G.nyOmgang(); G.stega(20); const F = G.kspfigur; return { antal: G.ensam.L.antal, par: !!F.par, syns: F.rot.visible, OK: !!F.par && F.rot.visible && G.ensam.L.antal === antal0 && F.par.skytt.lever };",
+   "kor": 1
+  }
+ ]
+}

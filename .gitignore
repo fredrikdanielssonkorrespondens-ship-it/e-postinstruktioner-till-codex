@@ -61,3 +61,5 @@ panorama12/texturer/horisont/
 
 # Bankorten på startsidan: väntar på ja, ligger bara i det låsta paketet
 panorama12/bilder/bankort/
+# Kulsprutepaketet (Fredriks leverans från ChatGPT): bara i det låsta paketet
+panorama12/modeller/ksp_duo.glb
