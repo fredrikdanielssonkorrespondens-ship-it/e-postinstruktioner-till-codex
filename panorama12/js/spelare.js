@@ -53,10 +53,12 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
   function uppdatera(dt, t) {
     P.tid = t; const st = R.S.stallning; R.tick(klocka()); const S = R.uppdatera(dt);       // fingrarnas tider mäts med webbläsarens klocka, inte med speltiden
     // i ett gömställe tar löven emot uppåt och neråt (js/gomkansla.js)
-    blick.begransa(...(P.gom ? P.gom.lutning : LUTNING[st])); const b = blick.uppdatera(dt), sy = Math.sin(b.yaw), cy = Math.cos(b.yaw);
+    blick.begransa(...(P.gom ? P.gom.lutning : LUTNING[st])); if (R.led && P.lever) blick.vandKropp(R.led.yaw, dt); blick.B.gar = P.lever && Math.hypot(S.v, S.vs) > 0.02; const b = blick.uppdatera(dt), sy = Math.sin(b.yaw), cy = Math.cos(b.yaw);
+    // Man går dit kroppen är vänd, och kroppen styrs med fingret. Vrids telefonen flyttas bara blicken och vapnet. Går kartläget åt spelaren (R.led) följs dess riktning exakt.
+    const gr = R.led ? R.led.yaw : b.kropp, sg = Math.sin(gr), cg = Math.cos(gr);
     // --- flytta med kollision (framåt/bakåt och sidled) ---
     let dx = 0, dz = 0; const djup = P.djup = vattendjup(P.x, P.z), vad = vadfart(djup) * (P.iLov ? LOVFART : 1) * dt, fordjupt = (x, z) => { const d = vattendjup(x, z); return d > MAXDJUP && d > djup; };
-    if (P.lever) { dx = (sy * S.v + cy * S.vs) * vad; dz = (-cy * S.v + sy * S.vs) * vad; if (st === 'ligg' && djup > LIGGDJUP + 0.05) stallning('kna'); }
+    if (P.lever) { dx = (sg * S.v + cg * S.vs) * vad; dz = (-cg * S.v + sg * S.vs) * vad; if (st === 'ligg' && djup > LIGGDJUP + 0.05) stallning('kna'); }
     if (dx || dz) {
       const r = (K.vaning || K).flytta(P.x, P.z, P.x + dx, P.z + dz, I.spelarRadie, P.y, KROPP[st]); let nx = r.x, nz = r.z;
       if (P.omrade === 't') { nx = Math.max(TESTBANA.x0 + 4, Math.min(TESTBANA.x1 - 4, nx)); nz = Math.max(TESTBANA.z0 + 4, Math.min(TESTBANA.z1 - 4, nz)); } else { nx = Math.max(GRANS.x0, Math.min(GRANS.x1, nx)); nz = Math.max(GRANS.z0, Math.min(GRANS.z1, nz)); }
@@ -83,7 +85,7 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
     // --- orken (stapeln på skärmen): språng tär på den, allt annat ger tillbaka, och fortast går det i stillhet ---
     // När orken är slut går det inte att springa. Det går först igen när den har hämtat sig till I.orkTillbaka procent.
     // (P.trott här ovanför är pulsen efter ett språng: den gör siktet oroligt och går över fortare. Den syns inte på skärmen.)
-    if (st === 'sta' && R.S.vaxel === 4 && P.fartNu > (I.gaFart + I.maxFart) / 2) P.ork = Math.max(0, P.ork - dt / I.orkSprangTid); else P.ork = Math.min(1, P.ork + dt / I.orkVilaTid * (P.fartNu < 0.2 ? (st === 'sta' ? VILA_STILLA : VILA_LAGT) : 1));
+    if (st === 'sta' && R.S.vaxel === 4 && P.fartNu > (farter('sta')[3] + I.maxFart) / 2) P.ork = Math.max(0, P.ork - dt / I.orkSprangTid); else P.ork = Math.min(1, P.ork + dt / I.orkVilaTid * (P.fartNu < 0.2 ? (st === 'sta' ? VILA_STILLA : VILA_LAGT) : 1));
     if (!P.orkSlut && P.ork <= 0) { P.orkSlut = true; vid('ork-slut'); } else if (P.orkSlut && P.ork >= I.orkTillbaka / 100) { P.orkSlut = false; vid('ork-ater'); }
     R.S.utanOrk = P.orkSlut; if (P.orkSlut && st === 'sta' && R.S.vaxel === 4) R.S.vaxel = 3;
     if (P.hallerAndan) { P.luft -= dt / Math.max(0.5, I.hallAndanTid); if (P.luft <= 0) { P.luft = 0; P.hallerAndan = false; P.andfadd = 1; vid('andas-ut'); } } else { P.luft = Math.min(1, P.luft + dt / (I.hallAndanTid * 1.4)); P.andfadd = Math.max(0, P.andfadd - dt / 2.5); }

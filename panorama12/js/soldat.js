@@ -480,7 +480,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     s.def.ksp = !!m.ksp && !!VM.ksp; bytVapen(s, VM[m.spelarvapen ? figurvapen(m.spelarvapen) : m.vapen] || (s.def.ksp ? VM.ksp : VM.gevar));
     if (!s.synlig) { s.synlig = true; s.sikt = 0; s.liggB = m.stallning === 'ligg' ? 1 : 0; }
     if (m.lever || s.lever) s.riktning = m.riktning;                                          // den som har fallit ligger still, också när den andra spelaren vrider sin telefon
-    s.omrade = m.omrade; s.x = m.x; s.y = m.y; s.z = m.z; s.stig = m.stig; s.stallning = m.stallning; s.fart = m.fart; s.backar = !!m.backar; s.villSikta = m.siktar; s.skyddad = !!m.skyddad; s.laddar = !!m.laddar; s.kurar = !!m.kurar; s.vidFonster = !!m.fonster;
+    s.omrade = m.omrade; s.x = m.x; s.y = m.y; s.z = m.z; s.stig = m.stig; s.stallning = m.stallning; s.fart = m.fart; s.backar = !!m.backar; s.villSikta = m.siktar; s.skyddad = !!m.skyddad; s.laddar = !!m.laddar; s.kurar = !!m.kurar; s.vidFonster = !!m.fonster; s.manniska = !!m.spelarvapen;
     s.hm = m.lever && m.hornSida ? Object.assign(s.hm || {}, { sida: m.hornSida, riktning: m.hornR, u: m.hornU, siktar: !!m.siktar, nere: !!m.nere, granat: !!m.granat, kastar: !!m.kastar }) : null; s.ogaIn = m.oga || 0;
     if (!m.lever && s.lever) fall(s);
     else if (m.lever && !s.lever) { s.liggB = m.stallning === 'ligg' ? 1 : 0; Object.assign(s, { lever: true, klar: false, halsa: 100, ik: 1, dodT: 0, sikt: 0, rekyl: 0, bas: null }); s.mixer.stopAllAction(); s.klippKand = false; bytBas(s, s.stallning, 0); s.gevar.visible = true; }
@@ -496,6 +496,10 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   function styrdSteg(s, dt) {
     s.golv = s.y - hojd(s.x, s.z) > 0.15 ? s.y : undefined;            // i ett hus: kroppen lutas efter golvet, inte efter marken under
     const fart = s.fart || 0, ror = fart > 0.12; s.rorSig = ror; s.krypFas += fart * dt / 0.3;
+    // Motspelaren kan titta åt ett annat håll än hen går. Då vrids höften och benen åt det håll figuren verkligen flyttar sig (högst en radian), och går det bakåt spelas stegen baklänges.
+    if (s.manniska) { const vx = s.x - (s.fx ?? s.x), vz = s.z - (s.fz ?? s.z), hopp = Math.hypot(vx, vz) > 1; s.fx = s.x; s.fz = s.z; const tr = 1 - Math.exp(-dt / 0.1); s.rx = hopp ? 0 : (s.rx || 0) + (vx - (s.rx || 0)) * tr; s.rz = hopp ? 0 : (s.rz || 0) + (vz - (s.rz || 0)) * tr;
+      let sid = 0; if (ror && Math.hypot(s.rx, s.rz) > 0.04 * dt) { const dm = vinkel(Math.atan2(s.rx, -s.rz) - s.riktning), bak = Math.abs(dm) > (s.benBak ? 1.6 : 1.9); s.benBak = bak; s.backar = bak; sid = s.stallning === 'ligg' ? 0 : Math.max(-1, Math.min(1, bak ? dm - Math.sign(dm) * Math.PI : dm)); }
+      s.sidled = (s.sidled || 0) + (sid - (s.sidled || 0)) * (1 - Math.exp(-dt * 9)); }
     const bas = s.stallning === 'sta' ? (fart > 2.4 && s.F.klipp.spring && !s.backar ? s.medspelare && s.F.klipp.springLag ? 'springLag' : 'spring' : ror ? 'ga' : 'sta') : s.stallning === 'kna' ? (ror && s.F.klipp.knaGa ? 'knaGa' : s.kurar && s.F.klipp.kura ? 'kura' : 'kna') : ror && s.F.klipp.kryp ? 'kryp' : 'ligg';
     // stegen följer farten, och klippet spelas baklänges när motspelaren backar
     // vid ett fönster (m.fonster, js/nat/gruppnat.js): samma bräda på den här telefonen
@@ -507,7 +511,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     const uppratt = s.hn && !s.hn.nere && s.stallning !== 'ligg';                             // vid ett hushörn hålls vapnet upprätt tills han är nästan ute med siktet inne
     const vill = uppratt ? (s.hn.siktar && s.hn.vu > 0.5 ? 1 : 0) : s.villSikta || s.stallning === 'ligg' || (s.stallning === 'kna' && !ror && !s.medspelare && !s.kurar) ? 1 : 0; s.sikt += Math.max(-dt * 1.6, Math.min(dt * 2.6, vill - s.sikt));
     const hoft = s.stallning !== 'ligg' && bas !== 'spring' && !uppratt ? 1 : 0; s.hoftV = Math.max(0, Math.min(1, (s.hoftV || 0) + (hoft ? dt * 4 : -dt * 3)));
-    const v = Math.max(s.sikt, 0.85 * s.hoftV); s.kroppsvinkel = BLAD[s.stallning] * v * v * (3 - 2 * v);
+    const v = Math.max(s.sikt, 0.85 * s.hoftV); s.kroppsvinkel = BLAD[s.stallning] * v * v * (3 - 2 * v) + (s.manniska ? s.sidled : 0);
     // Bakom en mur, en vall eller en fönsterbräda: ögats höjd kommer över nätet, och höften höjs eller sänks lika mycket (flyttaKropp).
     if (s.ogaSt !== s.stallning) { s.ogaSt = s.stallning; s.ogaT = 0; } else s.ogaT += dt;
     const od = s.ogaIn && MUR.vanlig[s.stallning] && !s.hn && !s.fk && !ror && s.ogaT > MUR.vanta && Math.abs(s.ogaIn - MUR.vanlig[s.stallning]) > MUR.minst ? Math.max(MUR.ner, Math.min(MUR.upp, s.ogaIn - MUR.figur[s.stallning])) : 0;

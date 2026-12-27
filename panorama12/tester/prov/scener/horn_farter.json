@@ -1,0 +1,19 @@
+{
+ "forklaring": "Går mot upp till 30 hushörn i varje fart. Stannar själv i 14, 24 och 44 procent, aldrig i språng. Byt bana med bana= och P12_BANA",
+ "fraga": "&nat=1&vag=lokal&bana=byn&ensam=bystrid",
+ "w": 393,
+ "h": 852,
+ "touch": true,
+ "steg": [
+  {
+   "namn": "tysta",
+   "gor": "let n=0;for(const s of G.soldater.lista||[]){if(!s.medspelare){s.eldForbud=true;s.lever=false;n++}}return n",
+   "kor": 0
+  },
+  {
+   "namn": "hörn",
+   "gor": "const P=G.spelare.P,K=G.varld.K,ut=[];G.R.stanna();const l=G.hornen().allt();ut.push('hörn i listan '+l.length);\nconst start=(h,bak)=>{const t=h.riktning,tx=Math.sin(t),tz=-Math.cos(t);for(let s=0;s<=bak;s+=0.15){const x=h.x-tx*s,z=h.z-tz*s,y=G.markhojd(x,z);if(K.blockerad(x,z,0.31,y+0.35,y+1.7,'ga')||Math.abs(y-h.y||0)>9)return s>=0.9?s-0.3:0}return bak};\nfor(const [st,n] of [['sta',1],['sta',2],['sta',3],['sta',4],['kna',1],['kna',2]]){let ja=0,prov=0,fel=[];for(const h of l){if(prov>=30)break;const bak=start(h,1.8);if(bak<0.6)continue;const t=h.riktning,x=h.x-Math.sin(t)*bak,z=h.z+Math.cos(t)*bak;prov++;G.R.stanna();G.handling(st);G.stall(x,z,t);P.horn=null;G.hornlage.H.lamnat=null;G.hornlage.H.fx=null;G.stega(25,1/60);G.stall(x,z,t);G.R.valjVaxel(n);for(let i=0;i<(n===1?330:200)&&!(P.horn&&P.horn.aktiv);i++){P.halsa=100;G.stega(1,1/60);}if(P.horn&&P.horn.aktiv&&Math.hypot(P.x-h.x,P.z-h.z)<0.6)ja++;else fel.push([+h.x.toFixed(1),+h.z.toFixed(1),+bak.toFixed(1),P.horn?1:0,P.lever]);if(!P.lever){ut.push('fallen');return ut}}ut.push(st+n+': '+ja+' av '+prov+' '+JSON.stringify(fel.slice(0,4)))}G.R.stanna();return ut",
+   "kor": 1
+  }
+ ]
+}

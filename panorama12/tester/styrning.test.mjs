@@ -1,14 +1,14 @@
 // Prov av fingerstyrningen (ren logik). Körs med: node tester/styrning.test.mjs
-import { skapaRorelse, farter, backFart, sidFart, kantzon, vridning, VRID_MAX } from '../js/styrning.js';
+import { skapaRorelse, farter, fartProcent, backFart, sidFart, kantzon, vridning, VRID_MAX, knappdrag, KNAPPDRAG, dragSidfart, dragFramfart } from '../js/styrning.js';
 import { I, fart } from '../js/installningar.js';
 let fel = 0, antal = 0; const ok = (v, text) => { antal++; if (!v) { fel++; console.log('FEL:', text); } };
 const nara = (a, b, e = 1e-6) => Math.abs(a - b) < e;
 const kor = (R, s) => { for (let i = 0; i < s * 100; i++) R.uppdatera(0.01); };
 { const R = skapaRorelse(), S = R.S;
   // dra uppåt = gå
-  R.ner(1, 100, 400, 0); R.flytt(1, 102, 360, 0.1); R.upp(1, 0.2); ok(S.vaxel === 3 && !S.back, 'dra uppåt ska ge gång'); kor(R, 2); ok(nara(S.v, I.gaFart), 'gångfart ' + S.v);
+  R.ner(1, 100, 400, 0); R.flytt(1, 102, 360, 0.1); R.upp(1, 0.2); ok(S.vaxel === 3 && !S.back, 'dra uppåt ska ge gång'); kor(R, 2); ok(nara(S.v, farter('sta')[3]), 'gångfart ' + S.v);
   // kort tryck = sakta ner, två gånger, tredje gången ligger kvar på lägsta
-  R.ner(2, 50, 50, 3); R.upp(2, 3.1); ok(S.vaxel === 2, 'kort tryck = sakta'); kor(R, 1); ok(nara(S.v, I.gaLangsam), 'långsam fart');
+  R.ner(2, 50, 50, 3); R.upp(2, 3.1); ok(S.vaxel === 2, 'kort tryck = sakta'); kor(R, 1); ok(nara(S.v, farter('sta')[2]), 'långsam fart');
   R.ner(2, 50, 50, 4); R.upp(2, 4.1); ok(S.vaxel === 1, 'kort tryck igen = ännu saktare'); R.ner(2, 50, 50, 5); R.upp(2, 5.1); ok(S.vaxel === 1, 'kort tryck stannar inte');
   // håll in = stanna (utan att släppa)
   R.ner(3, 50, 50, 6); R.tick(6.2); ok(S.vaxel === 1, 'inte stopp för tidigt'); R.tick(6 + I.hallTid + 0.01); ok(S.vaxel === 0, 'håll in = stanna'); R.upp(3, 7); ok(S.vaxel === 0, 'släpp efter håll ska inte räknas som tryck'); kor(R, 1); ok(S.v === 0, 'står still');
@@ -30,7 +30,7 @@ const kor = (R, s) => { for (let i = 0; i < s * 100; i++) R.uppdatera(0.01); };
   R.framat(); R.ner(6, 20, 200, 33, kantzon(20, W)); ok(S.sida === -1, 'vänster kantzon = sidsteg vänster'); R.upp(6, 33.05); ok(S.sida === 0 && S.vaxel === 3, 'kort tryck i kantzonen saktar inte ner'); R.stanna();
   // ett finger på var kant tar ut varandra, och sidsteg går att göra medan man går
   R.ner(6, 20, 200, 34, -1); R.ner(9, 830, 200, 34, 1); ok(S.sida === 0, 'båda kanterna samtidigt = inget sidsteg'); R.upp(6, 34.5); ok(S.sida === 1, 'ena fingret kvar'); R.avbryt(9); ok(S.sida === 0, 'avbrutet finger slutar sidstega');
-  R.framat(); R.ner(6, 20, 200, 35, -1); kor(R, 2); ok(nara(S.v, I.gaFart) && nara(S.vs, -sidFart('sta')), 'sidsteg medan man går'); R.upp(6, 37); R.stanna(); kor(R, 2); ok(S.v === 0 && S.vs === 0, 'stilla igen');
+  R.framat(); R.ner(6, 20, 200, 35, -1); kor(R, 2); ok(nara(S.v, farter('sta')[3]) && nara(S.vs, -sidFart('sta')), 'sidsteg medan man går'); R.upp(6, 37); R.stanna(); kor(R, 2); ok(S.v === 0 && S.vs === 0, 'stilla igen');
   // ett drag åt sidan i mitten vrider kroppen lika långt som fingret går, och rör varken fart eller sidsteg
   { let start = 0, dx = 0; const R2 = skapaRorelse((typ, S2) => { if (typ === 'vrid-start') start++; if (typ === 'vrid') dx += S2.vridDx; }); R2.ner(1, 400, 200, 0); R2.flytt(1, 430, 204); R2.flytt(1, 500, 260); R2.flytt(1, 450, 190); R2.tick(0.2); R2.tick(3); R2.upp(1, 3.1); ok(R2.S.sida === 0 && R2.S.vaxel === 0 && !R2.S.back && start === 1 && dx === 36, 'drag åt sidan vrider: ' + start + ', ' + dx); }
   { let dx = 0; const R2 = skapaRorelse((typ, S2) => { if (typ === 'vrid') dx += S2.vridDx; }); R2.ner(1, 400, 200, 0); R2.flytt(1, 300, 200); R2.upp(1, 0.05); ok(dx === -86, 'ett snabbt svep i ett enda steg vrider också: ' + dx); }
@@ -62,6 +62,29 @@ const kor = (R, s) => { for (let i = 0; i < s * 100; i++) R.uppdatera(0.01); };
 { const sagt = [], R = skapaRorelse(typ => sagt.push(typ)), S = R.S, dra = t => { R.ner(1, 100, 400, t); R.flytt(1, 102, 360, t + 0.1); R.upp(1, t + 0.2); };
   dra(0); dra(1); ok(S.vaxel === 4, 'två drag uppåt ger språng när orken finns');
   S.vaxel = 3; S.utanOrk = true; sagt.length = 0; dra(2); ok(S.vaxel === 3 && sagt.includes('utan-ork') && !sagt.includes('framat'), 'utan ork: ett drag uppåt ger inget språng, och spelet får veta varför (' + sagt.join(',') + ')');
-  R.stanna(); dra(3); ok(S.vaxel === 3, 'utan ork går det fortfarande att börja gå'); kor(R, 2); ok(nara(S.v, I.gaFart), 'i vanlig gångfart');
+  R.stanna(); dra(3); ok(S.vaxel === 3, 'utan ork går det fortfarande att börja gå'); kor(R, 2); ok(nara(S.v, farter('sta')[3]), 'i vanlig gångfart');
   S.utanOrk = false; dra(6); ok(S.vaxel === 4, 'när orken är tillbaka går det att springa igen'); }
+// ---------- farterna i procent av högsta fart ----------
+{ ok(fartProcent('sta').join() === '0,14,24,44,100' && fartProcent('kna').join() === '0,14,24' && fartProcent('ligg').join() === '0,1.5,3,5', 'farterna i procent: ' + [fartProcent('sta'), fartProcent('kna'), fartProcent('ligg')].join(' | '));
+  ok(farter('sta')[1] === farter('kna')[1] && farter('sta')[2] === farter('kna')[2], '14 och 24 procent är samma fart stående och på knä');
+  for (const st of ['sta', 'kna', 'ligg']) for (let n = 1; n < farter(st).length; n++) { const R = skapaRorelse(), S = R.S; R.sattStallning(st); R.valjVaxel(n); kor(R, 3); ok(S.vaxel === n && nara(S.v, farter(st)[n]), `${st}: fart ${n} direkt från stillastående, ${S.v}`); R.valjVaxel(1); kor(R, 2); ok(nara(S.v, farter(st)[1]), st + ': och direkt till den långsammaste'); R.valjVaxel(0); kor(R, 2); ok(S.v === 0, st + ': 0 = stanna'); }
+  const sagt = [], R = skapaRorelse(typ => sagt.push(typ)), S = R.S; R.valjVaxel(3); R.valjVaxel(3); ok(sagt.join() === 'fart', 'samma fart en gång till säger inget: ' + sagt); S.utanOrk = true; R.valjVaxel(4); ok(S.vaxel === 3 && sagt.includes('utan-ork'), 'utan ork går det inte att välja språng'); S.utanOrk = false; R.valjVaxel(4); ok(S.vaxel === 4 && sagt.at(-1) === 'framat', 'med ork går det');
+  R.stanna(); R.bakat(); R.valjVaxel(2); ok(!S.back && S.vaxel === 2, 'en vald fart gäller även när man backade'); R.sattStallning('kna'); R.valjVaxel(4); ok(S.vaxel === 2, 'på knä finns bara två farter'); }
+// ---------- hålla in en ställningsknapp och dra ----------
+{ const k = (x, y, rum) => knappdrag(x, y, rum), F = KNAPPDRAG.fullt; ok(k(5, 5).sida === 0 && k(5, 5).fram === 0, 'en liten rörelse gör ingenting');
+  ok(k(F, 0).sida === 1 && k(F, 0).fram === 0 && k(-F, 4).sida === -1, 'rakt åt sidan, full fart'); ok(k(300, 0).sida === 1, 'aldrig mer än full fart'); let forra = 0; for (let x = 14; x <= F; x += 5) { const s = k(x, 0).sida; ok(s > forra, 'fortare ju längre man drar: ' + x + ' → ' + s); forra = s; } ok(k(14, 0).sida < 0.25, 'och sakta i början: ' + k(14, 0).sida);
+  ok(k(0, -40).fram === 1 && k(0, -40).sida === 0 && k(3, 60).fram === -1 && k(3, 60).sida === 0, 'uppåt = framåt, neråt = bakåt'); const s = k(50, -50), b = k(-50, 50); ok(s.sida > 0.4 && s.fram === 1 && b.sida < -0.4 && b.fram === -1, 'snett = båda: ' + JSON.stringify([s, b])); ok(k(60, 15).fram === 0 && k(10, -60).sida === 0, 'lite snett räknas som rakt');
+  ok(k(-34, 0, 34).sida === -1 && k(-20, 0, 34).sida < -0.4, 'nära skärmens kant räcker en kortare väg till full fart: ' + k(-20, 0, 34).sida);
+  for (const st of ['sta', 'kna', 'ligg']) { const sagt = [], R = skapaRorelse(typ => sagt.push(typ)), S = R.S; R.sattStallning(st); sagt.length = 0; R.valjVaxel(1); R.dra({ sida: 1, fram: 0 }); kor(R, 2); ok(nara(S.vs, dragSidfart(st)) && S.v === 0 && S.vaxel === 0, `${st}: draget går rakt åt höger, ${S.vs} ${S.v}`); R.dra({ sida: 0.3, fram: 0 }); kor(R, 1); ok(nara(S.vs, 0.3 * dragSidfart(st)), st + ': kortare drag, långsammare');
+    R.dra({ sida: -1, fram: 1 }); kor(R, 2); ok(nara(S.vs, -dragSidfart(st)) && nara(S.v, dragFramfart(st)), st + ': snett uppåt = åt vänster och sakta framåt'); R.dra({ sida: 0, fram: -1 }); kor(R, 2); ok(S.vs === 0 && nara(S.v, -dragFramfart(st)), st + ': neråt = sakta bakåt'); R.dra({ sida: 0, fram: 0 }); kor(R, 1); ok(S.v === 0 && S.vs === 0 && S.drag, st + ': tillbaka mot mitten = står still, men draget gäller');
+    R.dra({ sida: 1, fram: 0 }); kor(R, 1); R.dra(null); ok(!S.drag && S.vaxel === 0 && sagt.at(-1) === 'drag-slut', st + ': släpp'); kor(R, 1); ok(S.v === 0 && S.vs === 0, st + ': släpp = stanna'); }
+  ok(nara(dragSidfart('sta') / I.maxFart, 0.44) && nara(dragSidfart('kna') / I.maxFart, 0.24) && nara(dragSidfart('ligg') / I.maxFart, 0.05), 'högst 44, 24 och 5 procent åt sidan');
+  { const R = skapaRorelse(), S = R.S; R.dra({ sida: 1, fram: 0 }); kor(R, 1); R.stanna(); R.dra({ sida: 1, fram: 0 }); kor(R, 1); ok(!S.drag && S.vs === 0, 'stoppas draget (stoppknappen, ett hörn) börjar det inte om förrän fingret har släppts'); R.dra(null); R.dra({ sida: 1, fram: 0 }); ok(S.drag, 'men sedan'); }
+  { const R = skapaRorelse(), S = R.S; let storst = 0, forra = 0; R.dra({ sida: 1, fram: 1 }); for (let i = 0; i < 400; i++) { if (i === 150) R.dra({ sida: -1, fram: -1 }); if (i === 280) R.dra(null); R.uppdatera(0.01); storst = Math.max(storst, Math.abs(S.vs - forra)); forra = S.vs; } ok(storst <= I.broms * 0.01 + 1e-9, 'farten åt sidan hoppar aldrig: ' + storst); } }
+// ---------- kartläget går åt spelaren (R.led) ----------
+{ const nytt = () => { const sagt = [], R = skapaRorelse(typ => sagt.push(typ)); return { R, S: R.S, sagt }; };
+  { const { R, S, sagt } = nytt(); R.valjVaxel(2); R.led = { yaw: 1 }; kor(R, 2); ok(nara(S.v, farter('sta')[2]), 'utan fart gäller den valda växeln'); R.valjVaxel(3); kor(R, 2); ok(R.led && nara(S.v, farter('sta')[3]) && !sagt.includes('led-slut'), 'att byta fart släpper inte vägen'); R.sattStallning('kna'); ok(R.led, 'inte heller att byta ställning'); R.led = null; ok(!sagt.includes('led-slut'), 'kartläget kan släppa själv utan händelse'); }
+  { const { R, S } = nytt(); R.led = { yaw: 0, fart: 1.6 }; kor(R, 2); ok(nara(S.v, 1.6) && S.vaxel === 3, 'med fart gäller den, och växeln följer med: ' + S.v + ' ' + S.vaxel); R.led = { yaw: 0, fart: 3.6 }; ok(S.vaxel === 4, 'språng'); S.utanOrk = true; R.led = { yaw: 0, fart: 3.6 }; kor(R, 3); ok(S.vaxel === 3 && nara(S.v, farter('sta')[3]), 'inget språng utan ork'); R.led = { yaw: 0, fart: 0 }; kor(R, 2); ok(S.v === 0 && S.vaxel === 0, 'fart 0 = står'); }
+  for (const [namn, gor] of [['svänger', R => { R.ner(1, 200, 300, 0); R.flytt(1, 260, 300, 0.1); }], ['tar sidsteg', R => R.ner(1, 5, 300, 0, -1)], ['drar i en knapp', R => R.dra({ sida: 1, fram: 0 })], ['stannar', R => R.stanna()], ['drar neråt', R => { R.ner(1, 200, 300, 0); R.flytt(1, 200, 360, 0.1); }]]) { const { R, sagt } = nytt(); R.valjVaxel(3); R.led = { yaw: 1 }; gor(R); ok(R.led === null && sagt.filter(t => t === 'led-slut').length === 1, namn + ' = tar över styrningen: ' + sagt); }
+  { const { R, sagt } = nytt(); R.valjVaxel(2); R.led = { yaw: 1 }; R.ner(1, 200, 300, 0); R.flytt(1, 203, 240, 0.1); R.upp(1, 0.2); ok(R.led && R.S.vaxel === 3, 'ett drag uppåt ändrar bara farten'); R.ner(1, 200, 300, 1); R.upp(1, 1.1); ok(R.led && R.S.vaxel === 2 && !sagt.includes('led-slut'), 'ett kort tryck också'); } }
 console.log(fel ? `STYRNING: ${fel} FEL av ${antal}` : `STYRNING: alla ${antal} prov godkända`); process.exit(fel ? 1 : 0);

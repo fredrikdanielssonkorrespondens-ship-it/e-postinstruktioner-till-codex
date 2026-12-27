@@ -5,6 +5,7 @@
 import * as THREE from '../js/vendor/three.module.js';
 import { skapaGyrolov } from '../js/gyrolov.js';
 import { skapaBlick } from '../js/blick.js';
+import { I } from '../js/installningar.js';
 
 let fel = 0, antal = 0; const ok = (v, text) => { antal++; if (!v) { fel++; console.log('FEL:', text); } };
 const SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
@@ -123,4 +124,16 @@ for (const skarm of [90, 270, 0]) {
   for (let i = 1; i <= 10; i++) mata(6 + i * 2, 2 + i * 2); const fore = B.yaw; blick.nolla(); blick.uppdatera(0.016); ok(Math.abs(B.yaw - fore) < 1e-9 && Math.abs(B.pitch) < 1e-9, lage + ': nollställ behåller riktningen och gör höjden vågrät');
   mata(36, 22); ok(Math.abs((B.yaw - fore) / D - 10) < 0.01, lage + ': efter nollställning följer siktet som förut');
 }
+// ---------- kroppen och blicken: fingret vrider kroppen, telefonen flyttar bara blicken ----------
+{ globalThis.screen.orientation.angle = 0; const nytt = () => { const blick = skapaBlick(THREE), B = blick.B, mata = (yaw, pitch = 0) => { blick.vidProv(telefonvinklar(yaw, pitch, 0, 0)); B.gyro = true; blick.uppdatera(1 / 60); }; mata(0); mata(0); return { blick, B, mata, grad: v => v / D, svep: (fran, till, steg = 2) => { const n = Math.max(1, Math.ceil(Math.abs(till - fran) / steg)); for (let i = 1; i <= n; i++) mata(fran + (till - fran) * i / n); } }; };
+  const nara = (a, b, e = 0.02) => Math.abs(a - b) < e, M = I.blickMest;
+  { const { B, svep } = nytt(); svep(0, 60); ok(nara(B.yaw / D, 60) && nara(B.kropp, 0), 'står still: telefonen flyttar blicken 60°, kroppen står kvar: ' + B.kropp / D); svep(60, 130); ok(nara(B.yaw / D, 130) && nara(B.kropp / D, 130 - M), 'förbi gränsen följer kroppen med: ' + B.kropp / D); svep(130, 0); ok(nara(B.yaw, 0) && nara(B.kropp / D, 130 - M), 'tillbaka: blicken grad för grad, kroppen blir kvar där den hamnade'); }
+  { const { B, svep } = nytt(); B.gar = true; svep(0, 130); ok(nara(B.yaw / D, M) && B.kropp === 0, 'går man stannar blicken vid ' + M + '° och gångriktningen ändras aldrig: ' + B.yaw / D); svep(130, 120); ok(nara(B.yaw / D, M - 10), 'vrider man tillbaka följer blicken med direkt: ' + B.yaw / D); svep(120, -200); ok(nara(B.yaw / D, -M) && B.kropp === 0, 'likadant åt andra hållet: ' + B.yaw / D); }
+  { const { blick, B, svep, mata } = nytt(); svep(0, 40); blick.vrid(50 * D); for (let i = 0; i < 60; i++) mata(40); ok(nara(B.kropp / D, 50) && nara(B.yaw / D, 90), 'fingret vrider kroppen, och blicken följer med: ' + B.kropp / D + ' ' + B.yaw / D);
+    blick.nolla(); mata(40); ok(nara(B.yaw / D, 90) && nara(B.kropp / D, 90), 'nollställ stillastående: kroppen vänds dit man tittar'); svep(40, 70); ok(nara(B.yaw / D, 120) && nara(B.kropp / D, 90), 'och sedan är telefonens nya läge rakt fram'); B.gar = true; blick.nolla(); let hopp = 0, forra = B.yaw; for (let i = 0; i < 120; i++) { mata(70); hopp = Math.max(hopp, Math.abs(B.yaw - forra)); forra = B.yaw; } ok(nara(B.kropp / D, 90) && nara(B.yaw / D, 90, 0.05) && hopp < 4 * D, 'nollställ medan man går: gångriktningen är kvar och blicken glider dit, utan hopp: ' + hopp / D); }
+  { const { blick, B, mata, svep } = nytt(); svep(0, 30); let mest = 0, forra = B.kropp; for (let i = 0; i < 200; i++) { blick.vandKropp(170 * D, 1 / 60); mata(30); mest = Math.max(mest, Math.abs(B.kropp - forra) * 60); forra = B.kropp; } ok(nara(B.kropp / D, 170, 0.1) && nara(B.yaw / D, 200, 0.1), 'kartläget vänder kroppen, och blicken följer med som huvudet på kroppen: ' + B.kropp / D + ' ' + B.yaw / D); ok(mest <= 3.21, 'aldrig fortare än ett halvt varv i sekunden: ' + mest);
+    for (let i = 0; i < 200; i++) { blick.vandKropp(-170 * D, 1 / 60); mata(30); } ok(nara(Math.cos(B.kropp + 170 * D), 1, 1e-4) && B.kropp > Math.PI, 'och tar kortaste vägen förbi bakåt: ' + B.kropp / D); }
+  { const { blick, B, svep, mata } = nytt(); blick.sektor({ mitt: 0, vanster: 30 * D, hoger: 30 * D, mjuk: 2 * D }); svep(0, 70); const vid = B.yaw / D; ok(vid > 29 && vid < 35 && nara(B.kropp, 0), 'i ett gömställe tar löven emot vapnet, och kroppen vrids inte av telefonen: ' + vid + ' ' + B.kropp / D); svep(70, 60); ok(B.yaw / D < vid - 5, 'vrider man tillbaka följer siktet med direkt: ' + B.yaw / D);
+    for (let i = 0; i < 40; i++) { blick.vrid(5 * D); mata(60); } for (let i = 0; i < 40; i++) mata(60); ok(B.kropp / D < 36 && B.yaw / D < 35, 'inte heller fingret kommer förbi: ' + B.kropp / D + ' ' + B.yaw / D); }
+  { const { blick, B, svep } = nytt(); svep(0, 50); blick.sattRiktning(1); ok(B.yaw === 1 && B.kropp === 1, 'ny plats: kropp och blick åt samma håll'); } }
 console.log(fel ? `GYRO: ${fel} FEL av ${antal}` : `GYRO: alla ${antal} prov godkända`); process.exit(fel ? 1 : 0);

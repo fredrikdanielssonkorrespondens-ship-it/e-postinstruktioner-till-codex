@@ -34,11 +34,11 @@ let ko = Promise.resolve(); const lasUppITur = buf => { const p = ko.then(() => 
 paket.slapp = namn => { const u = paket.karta.get(namn); if (u) { URL.revokeObjectURL(u); paket.karta.delete(namn); } };
 const adress = f => new URL(f, document.baseURI).href;
 // Figurerna på knapparna ligger i startpaketet. De läggs in i sidans stil som data (stil.css använder dem som mask: --symSta och så vidare).
-const SYMBOLER = { sta: '--symSta', kna: '--symKna', ligg: '--symLigg', springer: '--symSpringer' };
+const SYMBOLER = { sta: '--symSta', kna: '--symKna', ligg: '--symLigg', springer: '--symSpringer' }, FIGURER = ['bilder/symboler/figurer.webp', '--figurer'];      // FIGURER: de rörliga figurerna på fartknapparna
 const somData = f => { const u = new Uint8Array(f.data); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return 'url("data:' + f.typ + ';base64,' + btoa(s) + '")'; };
 // Bankorten på startsidan (bilder/bankort) ligger också i startpaketet.
 const laggInKort = m => { for (const n of m.keys()) { const t = /^bilder\/bankort\/([a-z0-9]+)\.webp$/.exec(n); if (t) document.documentElement.style.setProperty('--kort_' + t[1], 'url("' + paket.karta.get(n) + '")'); } };
-const laggInFigurer = m => { for (const n in SYMBOLER) { const f = m.get('bilder/symboler/symbol_' + n + '.png'); if (f) document.documentElement.style.setProperty(SYMBOLER[n], somData(f)); } };
+const laggInFigurer = m => { for (const n in SYMBOLER) { const f = m.get('bilder/symboler/symbol_' + n + '.png'); if (f) document.documentElement.style.setProperty(SYMBOLER[n], somData(f)); } const g = m.get(FIGURER[0]); if (g) document.documentElement.style.setProperty(FIGURER[1], somData(g)); };
 
 if (!nycklar.length) { visaStopp('ingen-nyckel'); paket.redo = new Promise(() => {}); }
 else {

@@ -1,7 +1,7 @@
 // Hörnläget (js/horn.js): hitta hushörnet, stanna före det och luta sig ut med telefonen. Kör: node tester/horn.test.mjs
 import { skapaKollision } from '../js/kollision.js';
 import { HORN, hittaHorn, rullning, lutning, girdel, ogonvag, sattOgonvag, vagUrMatt, skapaHornlage } from '../js/horn.js';
-import { I } from '../js/installningar.js';
+import { I, STANDARD } from '../js/installningar.js';
 
 let fel = 0, n = 0; const ok = (v, namn, mer = '') => { n++; if (!v) { fel++; console.log('FEL: ' + namn + ' ' + mer); } return !!v; };
 const nara = (a, b, tol = 1e-6) => Math.abs(a - b) <= tol, plan = () => 0, D = Math.PI / 180;
@@ -103,6 +103,19 @@ const hus = (o = {}) => K => K.laggLada({ x: -5.16, z: -2.5, bx: 4.84, bz: 7.5, 
   const hl = skapaHornlage({ P, K, R, blick: { B: { yaw: Math.PI }, rulle: () => 0 }, malfart: () => 0.9 }), dt = 1 / 60;
   for (let i = 0; i < 200; i++) { hl.uppdatera(dt); const q = K.flytta(P.x, P.z, P.x, P.z + 0.9 * dt, 0.32, 0, 1.8); P.x = q.x; P.z = q.z; }
   ok(!P.horn && P.z > 5.5, 'går man fortare än 15 procent stannar man inte', P.z); }
+// Med den riktiga fingerstyrningen och spelets egen gräns: man stannar själv i alla farter utom språng, mjukt och på rätt plats
+{ const { skapaRorelse, farter } = await import('../js/styrning.js'); Object.assign(I, { hornFart: STANDARD.hornFart, maxFart: 3.6 }); const dt = 1 / 60;
+  for (const [st, n, stannar] of [['sta', 1, 1], ['sta', 2, 1], ['sta', 3, 1], ['sta', 4, 0], ['kna', 1, 1], ['kna', 2, 1], ['ligg', 1, 1], ['ligg', 3, 1]]) for (const x of [0.02, 0.15, 0.4]) {
+    const K = med(hus()), P = { x, y: 0, z: 1.2, lever: true }, hand = [], R = skapaRorelse(), S = R.S, hl = skapaHornlage({ P, K, R, blick: { B: { yaw: Math.PI }, rulle: () => 0 }, vid: t => hand.push(t) }); R.sattStallning(st); R.valjVaxel(n); let ryck = 0, vidStopp = 0, forra = 0;
+    for (let i = 0; i < 60 * (st === 'ligg' ? 90 : 14) && !(P.horn && P.horn.aktiv) && P.z < 7.5; i++) { R.uppdatera(dt); forra = S.v; const q = K.flytta(P.x, P.z, P.x + S.vs * dt, P.z + S.v * dt, 0.32, 0, 1.8); P.x = q.x; P.z = q.z; hl.uppdatera(dt); if (P.horn) vidStopp = forra; else ryck = Math.max(ryck, forra - S.v); }
+    const text = `${st} fart ${n} (${farter(st)[n].toFixed(2)} m/s) ${x} m från väggen`; if (!stannar) { ok(!P.horn, text + ': språng går förbi', P.z); continue; }
+    ok(P.horn && P.horn.aktiv && Math.abs(P.z - (5 - HORN.fore)) < 0.05, text + ': stannar på platsen', P.z + ' ' + JSON.stringify(hand)); ok(vidStopp < 0.55, text + ': har saktat ner före stoppet', vidStopp);
+    R.valjVaxel(n); for (let i = 0; i < 60 * (st === 'ligg' ? 40 : 3); i++) { R.uppdatera(dt); const q = K.flytta(P.x, P.z, P.x, P.z + S.v * dt, 0.32, 0, 1.8); P.x = q.x; P.z = q.z; hl.uppdatera(dt); } ok(!P.horn && P.z > 5.2, text + ': en vald fart går vidare förbi hörnet', P.z); }
+  // sidsteg längs väggen med en ställningsknapp: stannar vid hörnet, och går inte vidare förrän fingret har släppts
+  { const K = med(hus()), P = { x: 0.1, y: 0, z: 2.5, lever: true }, R = skapaRorelse(), S = R.S, hl = skapaHornlage({ P, K, R, blick: { B: { yaw: -Math.PI / 2 }, rulle: () => 0 } }), steg = (antal, d) => { for (let i = 0; i < antal; i++) { if (d !== undefined) R.dra(d); R.uppdatera(dt); const q = K.flytta(P.x, P.z, P.x, P.z - S.vs * dt, 0.32, 0, 1.8); P.x = q.x; P.z = q.z; hl.uppdatera(dt); } };
+    steg(400, { sida: -1, fram: 0 }); ok(P.horn && P.horn.aktiv && Math.abs(P.z - (5 - HORN.fore)) < 0.05, 'sidsteg med knappen stannar också vid hörnet', P.z); steg(60, { sida: -1, fram: 0 }); ok(P.horn && P.horn.aktiv, 'och står kvar fast fingret ligger kvar'); R.dra(null); steg(5); steg(90, { sida: -1, fram: 0 }); ok(!P.horn && P.z > 5.2, 'ett nytt drag går vidare', P.z); }
+  { const K = med(hus()), P = { x: 0.1, y: 0, z: 2.5, lever: true }, R = skapaRorelse(), hl = skapaHornlage({ P, K, R, blick: { B: { yaw: Math.PI }, rulle: () => 0 } }); R.valjVaxel(2); for (let i = 0; i < 400; i++) { R.led = { yaw: Math.PI }; R.uppdatera(dt); const q = K.flytta(P.x, P.z, P.x, P.z + R.S.v * dt, 0.32, 0, 1.8); P.x = q.x; P.z = q.z; hl.uppdatera(dt); } ok(!P.horn && P.z > 5.5, 'när kartläget går åt spelaren stannar hörnen inte soldaten', P.z); }
+  I.hornFart = 15; }
 // avstängt i inställningarna
 { const K = med(hus()), P = { x: 0.1, y: 0, z: 3.2, lever: true }, S = { stallning: 'sta', vaxel: 1, back: false, sida: 0 }, R = { S, stanna() { S.vaxel = 0; } };
   I.hornPa = false; const hl = skapaHornlage({ P, K, R, blick: { B: { yaw: Math.PI }, rulle: () => 0 }, malfart: () => 0.45 }), dt = 1 / 60;

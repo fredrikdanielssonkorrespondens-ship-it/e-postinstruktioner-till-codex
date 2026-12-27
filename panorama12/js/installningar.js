@@ -6,10 +6,13 @@ export const SCHEMA = [
   { id: 'orkSprangTid', grupp: 'Rörelse', namn: 'Ork: så länge går det att springa', varde: 27, min: 4, max: 60, steg: 1, enhet: 's' },
   { id: 'orkVilaTid', grupp: 'Rörelse', namn: 'Ork: tid att hämta sig helt (gående)', varde: 10, min: 5, max: 60, steg: 1, enhet: 's' },
   { id: 'orkTillbaka', grupp: 'Rörelse', namn: 'Ork som krävs för att springa igen', varde: 20, min: 5, max: 90, steg: 5, enhet: '%' },
-  { id: 'gaFart', grupp: 'Rörelse', namn: 'Gå', varde: 1.6, min: 0.6, max: 2.5, steg: 0.05, enhet: 'm/s' },
-  { id: 'gaLangsam', grupp: 'Rörelse', namn: 'Gå långsammare (ett tryck)', varde: 0.9, min: 0.3, max: 2, steg: 0.05, enhet: 'm/s' },
-  { id: 'gaSmyg', grupp: 'Rörelse', namn: 'Smyg (två tryck)', varde: 0.45, min: 0.1, max: 1.5, steg: 0.05, enhet: 'm/s' },
-  { id: 'knaFaktor', grupp: 'Rörelse', namn: 'På knä: andel av gångfarten', varde: 0.55, min: 0.2, max: 1, steg: 0.05, enhet: '×' },
+  { id: 'fartSmyg', grupp: 'Rörelse', namn: 'Smyg, stående och på knä: andel av maxfart', varde: 14, min: 4, max: 30, steg: 1, enhet: '%' },
+  { id: 'fartSakta', grupp: 'Rörelse', namn: 'Gå sakta, stående och på knä: andel av maxfart', varde: 24, min: 10, max: 45, steg: 1, enhet: '%' },
+  { id: 'fartGa', grupp: 'Rörelse', namn: 'Gå, bara stående: andel av maxfart', varde: 44, min: 20, max: 80, steg: 1, enhet: '%' },
+  { id: 'knappSida', grupp: 'Rörelse', namn: 'Dra i ställningsknappen: högsta fart åt sidan, andel av maxfart', varde: 44, min: 10, max: 60, steg: 1, enhet: '%' },
+  { id: 'knappFram', grupp: 'Rörelse', namn: 'Dra i ställningsknappen: fart framåt och bakåt, andel av maxfart', varde: 14, min: 4, max: 30, steg: 1, enhet: '%' },
+  { id: 'blickMest', grupp: 'Rörelse', namn: 'Så långt åt sidan går det att titta utan att kroppen följer med', varde: 80, min: 30, max: 120, steg: 5, enhet: '°' },
+  { id: 'knaFaktor', grupp: 'Rörelse', namn: 'På knä: andel av farten bakåt och i sidsteg vid kanten', varde: 0.55, min: 0.2, max: 1, steg: 0.05, enhet: '×' },
   { id: 'backFart', grupp: 'Rörelse', namn: 'Backa', varde: 0.6, min: 0.1, max: 1.5, steg: 0.05, enhet: 'm/s' },
   { id: 'sidledProcent', grupp: 'Rörelse', namn: 'Sidsteg, andel av maxfart', varde: 5, min: 1, max: 40, steg: 0.5, enhet: '%' },
   { id: 'sidledSnabb', grupp: 'Rörelse', namn: 'Snabbt sidsteg (två tryck), andel av maxfart', varde: 25, min: 5, max: 60, steg: 1, enhet: '%' },
@@ -34,8 +37,8 @@ export const SCHEMA = [
   { id: 'vapenTillbaka', grupp: 'Kollision', namn: 'Hur långt geväret dras tillbaka vid hinder', varde: 0.3, min: 0.05, max: 0.5, steg: 0.01, enhet: 'm' },
   { id: 'visaFormer', grupp: 'Kollision', namn: 'Provläge: visa osynliga hinder', varde: false, typ: 'bool' },
   // --- Hörnläget (js/horn.js)
-  { id: 'hornPa', grupp: 'Hörnläge', namn: 'Stanna själv före ett hushörn när man smyger längs väggen', varde: true, typ: 'bool' },
-  { id: 'hornFart', grupp: 'Hörnläge', namn: 'Stoppet gäller under så här stor del av maxfarten', varde: 15, min: 5, max: 40, steg: 1, enhet: '%' },
+  { id: 'hornPa', grupp: 'Hörnläge', namn: 'Stanna själv före ett hushörn när man går längs väggen', varde: true, typ: 'bool' },
+  { id: 'hornFart', grupp: 'Hörnläge', namn: 'Stoppet gäller under så här stor del av maxfarten', varde: 45, min: 5, max: 60, steg: 1, enhet: '%' },
   { id: 'hornBorjar', grupp: 'Hörnläge', namn: 'Vrid telefonen så här mycket innan man börjar luta sig ut', varde: 5, min: 2, max: 15, steg: 1, enhet: '°' },
   { id: 'hornTittar', grupp: 'Hörnläge', namn: 'Hela huvudet är förbi hörnet när telefonen är vriden', varde: 30, min: 15, max: 60, steg: 1, enhet: '°' },
   { id: 'hornSiktar', grupp: 'Hörnläge', namn: 'Med siktet inne: man kan skjuta längs väggen när telefonen är vriden', varde: 40, min: 20, max: 70, steg: 1, enhet: '°' },
@@ -120,6 +123,7 @@ export function aterstall() { Object.assign(I, STANDARD); spara(); for (const f 
 export function vidAndring(f) { lyssnare.add(f); return () => lyssnare.delete(f); }
 // Härledda värden (m/s) så att all kod räknar lika.
 export const fart = {
+  del: p => I.maxFart * p / 100,
   kryp: n => I.maxFart * Math.min(5, [I.krypProcent1, I.krypProcent2, I.krypProcent3][n - 1]) / 100,      // n = 1 (mycket sakta), 2, 3 (snabb). Aldrig över 5 % av maxfart.
   sidled: () => I.maxFart * I.sidledProcent / 100,
   sidledSnabb: () => I.maxFart * Math.max(I.sidledProcent, I.sidledSnabb) / 100

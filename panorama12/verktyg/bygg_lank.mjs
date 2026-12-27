@@ -54,10 +54,10 @@ for (const [n, l] of Object.entries(VP)) {
 }
 const filer = allaFiler.filter(x => !delar['vapen_' + iDel.get(x.namn)]);
 // Startpaketet: titelbilden, bankorten och figurerna på knapparna. Det är litet och öppnas först, så att startsidan blir klar direkt.
-const SYMBOLER = ['sta', 'kna', 'ligg', 'springer'].map(n => 'bilder/symboler/symbol_' + n + '.png');
+const SYMBOLER = ['sta', 'kna', 'ligg', 'springer'].map(n => 'bilder/symboler/symbol_' + n + '.png').concat('bilder/symboler/figurer.webp');      // figurer.webp: de rörliga figurerna på fartknapparna
 const KORT = existsSync(join(rot, 'bilder/bankort')) ? alla('bilder/bankort').filter(n => extname(n) === '.webp').sort().map(las) : [];
 for (const d of existsSync(join(rot, 'banor')) ? readdirSync(join(rot, 'banor')) : []) if (existsSync(join(rot, 'banor', d, 'LICENSER.txt')) && !KORT.some(k => k.namn === `bilder/bankort/${d}.webp`)) throw new Error('Banan ' + d + ' saknar bankort: bilder/bankort/' + d + '.webp');
-const start = await packa([las('bilder/titel.webp'), ...KORT, ...SYMBOLER.map(n => ({ namn: n, typ: 'image/png', data: new Uint8Array(readFileSync(join(rot, n))) }))], nyckel), paket = await packa(filer, nyckel, klam);
+const start = await packa([las('bilder/titel.webp'), ...KORT, ...SYMBOLER.map(n => ({ namn: n, typ: n.endsWith('.webp') ? 'image/webp' : 'image/png', data: new Uint8Array(readFileSync(join(rot, n))) }))], nyckel), paket = await packa(filer, nyckel, klam);
 if ((await oppna(paket, nyckel)).size !== filer.length) throw new Error('Paketet gick inte att öppna igen.');
 const banor = {}, licenser = [];
 for (const d of existsSync(join(rot, 'banor')) ? readdirSync(join(rot, 'banor'), { withFileTypes: true }).filter(d => d.isDirectory()) : []) {
@@ -77,7 +77,7 @@ let stil = await css('stil.css') + await css('js/delat/gyrobox.css'); let titlar
 if (!titlar || /bilder\/titel/.test(stil)) throw new Error('Titelbilden hittades inte i stil.css.');
 // Figurerna på knapparna (bilder/symboler) ligger i det låsta startpaketet. På sidan står en genomskinlig mask i deras ställe
 // tills js/egenlank.js har öppnat paketet och lagt in dem.
-let figurer = 0; stil = stil.replace(/url\(["']?bilder\/symboler\/[a-z_]+\.png["']?\)/g, () => { figurer++; return 'linear-gradient(transparent,transparent)'; });
+let figurer = 0; stil = stil.replace(/url\(["']?bilder\/symboler\/[a-z_]+\.(?:png|webp)["']?\)/g, () => { figurer++; return 'linear-gradient(transparent,transparent)'; });
 if (figurer !== SYMBOLER.length || /bilder\/symboler\//.test(stil)) throw new Error('Figurerna i stil.css stämmer inte med startpaketet (' + figurer + ' av ' + SYMBOLER.length + ').');
 
 // ---- sidan ----
