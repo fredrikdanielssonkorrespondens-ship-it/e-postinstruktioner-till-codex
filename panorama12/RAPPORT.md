@@ -1,7 +1,143 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3y)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4b)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 4b – tydligare mynningsflammor, längre karta och granaten i sidled
+
+Byggt och utlagt på morgonen den 27 december 2026, bara i mappen `panorama12/prov/`. Kod `main` c231f34, sidan `gh-pages` 2d83173. Samma provlänk och samma nyckel. På sidan ändrades `index.html` och `spel.js`. Version 7, Duell 1 och flygspelets mapp är orörda.
+Fredriks besked samma morgon: "Tydligare mynningsflammor / Det ska finnas en lite list nere i rutan som visar kartan när man är i vanliga vyn som man kan dra ner så kartan blir längre och man kan dra tillbaka sen / Gör stoppknappen lite större". Och: "Bilden ska inte frysa i sidled när man tagit upp granaten för att kasta".
+Förbindelsens version är 20, samma som i 4a.
+
+### Nytt för spelaren
+
+- **Mynningsflammorna** är större och pekar framåt. Förut pekade den egna lågan snett bakåt, för att en vinkel var spegelvänd. Andras flammor ritas aldrig mindre än 36 bildpunkter, så att de syns på håll. När man siktar är den långa lågan borta, så att den inte täcker målet.
+- **En list under den lilla kartan.** Dra ner den för en längre karta och upp igen. Ett tryck på listen gör samma sak. Längden är kvar nästa gång.
+- **Stoppknappen** är 70 bildpunkter i stället för 54. Den är större på den stora kartan också.
+- **Bilden följer med åt sidan** när granaten är uppe och när man svingar.
+
+### FUNGERAR (provat här, i dator, på den låsta sidan om inget annat sägs)
+
+- **Provrundan: 50 av 50 delar gröna till slut.** 36 var klara när rundan började om. Tio föll för att provets egna servrar stängdes mitt i, och de var gröna när de kördes igen. Två föll för att proven var skrivna för den gamla kartan. Hörnprovet för två var rött en gång och grönt vid omkörning, precis som i 4a. Det mäter i verklig tid och är känsligt när datorn är upptagen.
+- **Den riktiga sidan** är jämförd fil för fil med den provade: 21 av 21 lika. Den startar utan fel, och listen är provad där också.
+- **Listen** med riktiga fingerdrag på Fältet, i Byn och på Prickskyttebanan: 120 bildpunkters drag gör kartan 120 längre, den slutar ovanför knapparna, längden är kvar efter omstart, och ett drag öppnar inte den stora kartan. Sidsteg går lika bra på den långa kartan.
+- **Stoppknappen:** ett tryck i kanten stannar soldaten, och den ligger inte på någon annan knapp.
+- **Granaten:** med telefonen vriden 25 grader vrids bilden 25, och vriden 55 vrids den 55. En sving på 60 grader bakåt vrider inte bilden. Provat i stående och liggande läge.
+- **Mynningsflammorna** är jämförda på bilder på 14, 40 och 80 meter, från sidan, rakt framifrån, i kikarsiktet och med kulspruta. Bilderna är tagna på källsidan. Högst 155 av 700 partiklar används samtidigt.
+- **Bildminnet** är oförändrat: Fältet 211,6 MB, Byn 215,8 och Prickskyttebanan 202,6. Hela sidan är 108,5 MB (108,4 i 4a).
+
+### FUNGERAR INTE eller är svagt
+
+- **På en liggande telefon finns listen inte.** Det finns ingen plats mellan kartan och knapparna.
+- **Vid kast runt ett hörn** hålls bilden still i sidled medan telefonen vrids mer än 10 grader för själva kastet. Annars skulle kastet vrida bilden.
+- **I höjdled** står bilden still så länge granaten är uppe, som förut.
+- Resten av listan för 4a, 3z och 3y gäller fortfarande.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon**, inte heller gyrot eller två riktiga telefoner mot varandra. Vridningen i proven är låtsad.
+- **Bildflytet på telefon.**
+
+### Inställningar som är nya
+
+| Inställning | Värde nu | Gränser | Var |
+|---|---|---|---|
+| Mynningsflammans storlek | 1 | 0,4–2 | menyn, Förbättringar |
+| Minsta flamma på långt håll | 36 bildpunkter | 6–80 | menyn, Förbättringar |
+| Stoppknappens storlek | 70 bildpunkter på en vanlig telefon | 64–82 | `stil.css`, `#stopp` |
+| Luft mellan listen och knapparna | 14 bildpunkter | – | `js/kartlist.js`, `KARTLIST.luft` |
+| När bilden hålls still vid hörnkast | över 10 grader | – | `js/huvud.js`, `HORNSVING` |
+
+### Väntar på Fredriks ja, med i provversionen
+
+- Hur flammorna och listen ser ut, och hur stor stoppknappen är.
+- Att ett tryck på listen också fäller ut kartan (mitt val).
+- Att bilden hålls still vid kast runt ett hörn (mitt val).
+
+## Provversion 4a – fienden på kartan och byte till en medspelare
+
+Byggt och utlagt på morgonen den 27 december 2026 (05:51 UTC), bara i mappen `panorama12/prov/`. Kod `main` 79bba01, sidan `gh-pages` 18c9ce3. Samma provlänk och samma nyckel. På sidan ändrades `index.html` och `spel.js`. Version 7, Duell 1 och flygspelets mapp är orörda.
+Fredrik bad om det samma morgon, i samordningschatten och i spelchatten: "När man har kartvyn och väljer en medspelare och sedan trycker på rutan som visar hur han ser i vanliga vyn byter man till att spela den medspelaren istället för den man just spelade".
+Samordnaren har byggt spaningen och bytet. Spelchatten har slagit ihop, rättat och provat.
+**Förbindelsens version är 20 (var 19).** Den som har 3z eller äldre öppen måste ladda om sidan.
+
+### Nytt för spelaren
+
+- **Fiender som någon i laget ser** syns röda på kartan, med riktning. När ingen ser fienden längre tonar märket bort på sju sekunder.
+- **Eget lag är blått.** Ett kors i lagets färg visar var någon har fallit.
+- **Byt till en medspelare:** välj soldaten på kartan och tryck på rutan med hens vy.
+- **En fråga kommer upp** när en medspelare ser en fiende. "Ja, byt" byter, "Ignorera" gör ingenting.
+- **Kikarsiktet öppnas i helskärm från kartan** medan man går vidare mot sin flagga.
+- **Ett tryck var som helst tar ner siktet**, och zoomvredet syns i helskärmssiktet.
+
+### FUNGERAR (provat här, i dator, på den låsta sidan om inget annat sägs)
+
+- **Den riktiga sidan** är jämförd fil för fil med den provade: 21 av 21 lika. Den startar utan fel.
+- **Bytet** med riktiga tryck till alla tre medspelarna, också på den riktiga sidan. Det går på alla tre banorna, ensam och två mot varandra, också om man fälls precis efter bytet eller om motspelaren försvinner mitt i.
+- **Frågerutan** i stående och liggande läge.
+- **Tryck som tar ner siktet:** med kikaren på vapnet ger ett tryck på kikaren helskärm, och ett tryck på resten av bilden tar ner siktet.
+- **Provrundan:** 63 av 79 delar hann köras klart och var gröna, sedan stoppades den och resten kördes på 4b. Ett hörnprov för två var rött en gång och grönt vid omkörning.
+- **Bildminnet** är oförändrat: Fältet 211,6 MB, Byn 215,8 och Prickskyttebanan 202,6. Hela sidan är 108,4 MB.
+
+### FUNGERAR INTE eller är svagt
+
+- **Frågerutan kan tryckas av misstag** när man siktar.
+- **De yttersta 20 procenten på varje sida** tar inte ner siktet. Där går man åt sidan.
+- Resten av listan för 3z och 3y gäller fortfarande.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon**, inte heller gyrot eller två riktiga telefoner mot varandra.
+- **Bildflytet på telefon.**
+
+### Väntar på Fredriks ja, med i provversionen
+
+- Hur märkena, korsen, frågerutan och zoomvredet ser ut.
+- Namnen Walker, Harris, Miller och Novak.
+- Att de andra stannar kvar när man byter till någon längre bort än 20 meter.
+
+## Provversion 3z – murar i rätt höjd att skjuta över
+
+Byggt och utlagt på morgonen den 27 december 2026, bara i mappen `panorama12/prov/`. Kod `main` 02b3337, sidan `gh-pages` 3afcafd. Samma provlänk och samma nyckel. På sidan ändrades `index.html`, `spel.js` och de tre banfilerna. Version 7, Duell 1 och flygspelets mapp är orörda.
+Murarna är ombyggda av miljöchatten och valda av samordnaren. Fredrik fick veta att de kommer i 3z och svarade "Ok", och bad sedan om länken när 3z är ute. Höjderna och utseendet är inte godkända.
+Spelets regler och styrning är oförändrade. Figurens egna rörelser bakom en mur (3v) är inte med.
+**Förbindelsens version är 19 (var 18)**, så att två spelare alltid har lika höga murar. Den som har 3y eller äldre öppen måste ladda om sidan.
+
+### Nytt för spelaren
+
+- **Höga murar är ungefär 1,26 meter** (förut omkring 1,6). Stående ser man över dem och lägger vapnet på kanten. På knä är man dold.
+- **Låga murar är ungefär 0,87 meter.** Där lägger man upp vapnet på knä, och liggande är man dold.
+- **Tre murar är kvar som hela skydd**, 1,58 meter: två på Prickskyttebanan och en i Byn.
+- Sandsäckarna är sänkta 5 centimeter, vedtravarna i Byn 13 och ett murhörn på Fältet 9.
+- Datorns soldater har fått nya platser vid murarna och skjuter över dem.
+
+### FUNGERAR (provat här, i dator)
+
+- **Den riktiga sidan** startade utan fel, och filerna var desamma som i det provade bygget.
+- **Vapnet läggs upp** på alla 24 murar som provades på de tre banorna.
+- **Man kommer aldrig in i en mur:** 42 försök i Byn på den riktiga sidan, och ingen gick igenom.
+- **Fler fria hörn:** Fältet 37 av 60 (förut 31), Byn 42 av 50 (41) och Prickskyttebanan 59 av 101 (54).
+- **Datorns soldater** har 29 platser vid murar på Fältet (förut 13), 15 i Byn (16) och 18 på Prickskyttebanan (12).
+- **Trettio simulerade matcher** mellan datorstyrda lag (södra sidan vann, norra sidan vann, oavgjort): Fältet 6, 2, 2. Byn 4, 5, 1. Prickskyttebanan 3, 5, 2.
+- **Provrundan:** 45 av 73 delar hann köras klart och var gröna, sedan stoppades den och allt kördes på 4a och 4b i stället.
+
+### FUNGERAR INTE eller är svagt
+
+- **Vid tio platser ligger datorns soldat bakom muren och reser sig helt** när den ska skjuta: åtta på Fältet, en i Byn och en på Prickskyttebanan. På knä skulle den synas mindre. Marken gör att den ser längre stående, och banan väljer det som ger bäst sikt. Den blir då lättare att träffa.
+- **En soldat som springer kan knycka till** om den får en ny order precis när den har stannat. Det hände en gång på tio matcher i Byn. Det finns också i 3y och har inte med murarna att göra.
+- **Står man snett vid ett murhörn** kan man behöva ta ett steg fram för att vapnet ska läggas upp.
+- Resten av listan för 3y gäller fortfarande.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon**, inte heller gyrot eller två riktiga telefoner mot varandra.
+- **Bildflytet på telefon.**
+
+### Väntar på Fredriks ja, med i provversionen
+
+- Murarnas höjd och utseende.
+- Att tre murar är kvar som höga skydd.
+- Allt som stod under samma rubrik för 3y och äldre.
 
 ## Provversion 3y – träffar med blod och fall, gå dit man tittar, kartan för två, snabbare huka och krypa
 
