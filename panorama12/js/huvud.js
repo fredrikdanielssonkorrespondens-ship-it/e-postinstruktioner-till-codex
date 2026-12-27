@@ -35,6 +35,8 @@ import { skapaIntro, harSettIntro } from './intro.js';
 import { skapaHud } from './hud.js';
 import { skapaHornkast, hornbana } from './hornkast.js';
 import { skapaKastsving } from './kastsving.js';
+import { skapaKartlage } from './kartlage.js';
+import { FAKTA } from './vapenmeny.js';
 import { skapaOversikt } from './oversikt.js';
 import { VAGAR, KANT, TESTBANA, GARD } from './karta.js';
 import { skapaUppdrag } from './uppdrag.js';
@@ -78,7 +80,8 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 // Gemensam färgton för hela bilden (fargton.js). Måste sättas innan något material ritas. I prov kan adressen välja styrka: ...&ton=mycket
 const TON = installeraFargton(THREE, new URLSearchParams(location.search).get('ton') || I.fargton);
 const kamera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.05, kval.synvidd);
-function storlek() { const w = innerWidth, h = innerHeight, tak = Math.sqrt(kval.pixlar / Math.max(1, w * h)), dpr = Math.max(0.5, Math.min(devicePixelRatio || 1, tak) * skalning); renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); kamera.aspect = w / h; kamera.updateProjectionMatrix(); }
+function storlek() { const rm = kartlage && kartlage.ruta(), w = rm ? rm[0] : innerWidth, h = rm ? rm[1] : innerHeight, tak = Math.sqrt(kval.pixlar / Math.max(1, w * h)), dpr = Math.max(0.5, Math.min(devicePixelRatio || 1, tak) * skalning); renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); kamera.aspect = w / h; kamera.updateProjectionMatrix(); }
+let kartlage = null;      // kartläget (js/kartlage.js) byggs första gången man öppnar kartan
 storlek(); addEventListener('resize', storlek); addEventListener('orientationchange', () => setTimeout(storlek, 250));
 
 // ---------- laddning ----------
@@ -247,6 +250,12 @@ function regi() {
     regier[slag] = slag === 'ensam' ? skapaEnsam(del) : skapaGruppstrid({ ...del, ledare: ledaren(), platser: skyddsplatser, undvik: oppningar(), fonster, hus: husen(), horn: hornen() }); }
   if (ensam && ensam !== regier[slag]) ensam.sluta(); return ensam = regier[slag];
 }
+// Kartläget: bara när man spelar själv (med eller utan medspelare). I duellen förstoras den lilla kartan som förut.
+function oppnaKartlage() {
+  if (!kartlage) { const k = varld.karta || {}; kartlage = skapaKartlage({ K: varld.K, hojd: markhojd, kart: { vagar: k.vagar || VAGAR, platser: k.platser || [], omraden: k.omraden, ytor: k.ytor, placering: k.placering }, spelare, blick, R, vapen, soldater, kamera, renderer, varld, regi: () => ensamIgang() ? ensam : null, handling, storlek, knack, fakta: id => FAKTA[id],
+    nollstallGyro: () => { if (!blick.B.gyro) return provaGyro(); blick.nolla(); if (hornlage) hornlage.nolla(); } }); }
+  kartlage.oppna();
+}
 let slutT = null;
 function nyOmgang() {
   const E = regi(); if (!E || !ENSAM) return; clearTimeout(slutT); visaSlut(null); P.bas = E.startplats(ENSAM.scenario); if (glasrutor) glasrutor.nollstall(); bytBana(P.omrade); dodT = -1;
@@ -312,7 +321,7 @@ function handling(vad, data) {
     case 'zoom': { let n = 0; for (let i = 0; i < Math.abs(data); i++) if (vapen.zooma(Math.sign(data))) n++; if (n) { ljud.S.rattklick(); knack(5); } break; }
     case 'gor': if (handlingar.tryck()) hud.handling(handlingar.uppdatera(0, true)); break;
     case 'vapenval': oppnaMeny('vapen'); break;
-    case 'karta': ljud.S.karta(oversikt.vaxla()); break;
+    case 'karta': if (ensamIgang()) { ljud.S.karta(true); oppnaKartlage(); } else ljud.S.karta(oversikt.vaxla()); break;
   }
 }
 // ---------- handgranat med telefonen ----------
@@ -627,7 +636,8 @@ let provStyrd = false, fpsJamn = 60, trogT = 0, snabbT = 0, fpsText = '', fpsT =
 // Ritar bilden. När kikarsiktet fyller skärmen syns bara siktbilden, och då ritas inte världen en gång till runt om: bara själva siktet.
 // Soldaterna har tre detaljnivåer. De väljs om före varje ritning: efter avståndet i den vanliga bilden, och efter avståndet delat med förstoringen i siktets.
 const nivaPlats = new THREE.Vector3();
-function rita() {
+function rita() { if (kartlage && kartlage.oppen) kartlage.rita(ritaVarld); else ritaVarld(); }
+function ritaVarld() {
   ritaSikte(); if (P.hel > 0.97 && vapen.sikte && vapen.sikte.grupp) { renderer.render(vapen.sikte.grupp, kamera); return; }
   if (soldater) { kamera.getWorldPosition(nivaPlats); soldater.valjNivaer(nivaPlats.x, nivaPlats.y, nivaPlats.z, 1, 0); } renderer.render(scen, kamera);
 }
@@ -662,6 +672,7 @@ function steg(dt) {
   hud.handling(handlingar.uppdatera(dt, P.lever));
   if (gomkansla) gomkansla.uppdatera(dt, vapen.T.sedanSkott);
   if (hornlage) { hornlage.uppdatera(dt); if (hornEld > 0) { hornEld -= dt; const h = spelare.P.horn; if (!h || !h.aktiv) hornEld = 0; else if (vapen.T.kanSkjuta && h.vapenUpp < 0.03) { hornEld = 0; handling('eld'); } } }
+  if (kartlage) kartlage.steg(dt);
   spelare.uppdatera(dt, t); granatSteg(dt); fiendekvist(dt); vapen.uppdatera(dt, t); if (vapen.D.auto && vapen.T.eldNere && vapen.T.kanSkjuta) { vapen.skjut(soldater, varld.mal); knack(6); } granater.uppdatera(dt); if (glasrutor) glasrutor.uppdatera(dt); if (natspel) { natspel.uppdatera(dt, true); granatvarning(); for (const [s, q] of motSkurar) if (t - q.t > 0.2) { ljud.S.skurSlut(q.p, q.ljud); motSkurar.delete(s); } } if (ensamIgang()) { ensam.uppdatera(dt); granatvarning(); } soldater.uppdatera(dt, t); if (faglar) faglar.uppdatera(dt, P.x, P.z, soldater.lista); fx.uppdatera(dt); if (varld.vind && varld.vind.tryck) { const h = spelare.P.horn, f = spelare.P.fram, l = Math.hypot(f.x, f.z) || 1; varld.vind.tryck(kamera.position.x + f.x / l * HORN.gras[1], kamera.position.z + f.z / l * HORN.gras[1], HORN.gras[0], h ? h.k * h.ligg : 0); }      /* liggande vid ett hörn: gräset närmast trycks ner */ varld.uppdatera(kamera.position, t, kamera); smallar(dt);
   for (const m of varld.mal) if (m.typ === 'plat' && (m.fart || m.sving)) { m.fart += (-m.sving * 38 - m.fart * 1.5) * dt; m.sving += m.fart * dt; m.arm.rotation.x = m.sving; if (Math.abs(m.sving) < 0.002 && Math.abs(m.fart) < 0.01) m.sving = m.fart = 0; }
   ljud.lyssnare(kamera.position.x, kamera.position.y, kamera.position.z, blick.B.yaw); if (P.omrade !== ljudOmrade) { ljudOmrade = P.omrade; ljud.bakgrund({ strid: P.omrade !== 't' }); } const mina = natspel ? natspel.egna() : ensamIgang() && ensam.egna ? ensam.egna() : null, kamrater = !mina ? null : natspel ? natspel.kamrater() : ensam.lage().kamrater; hud.kamrater(kamrater); oversikt.uppdatera(P.x, P.z, blick.B.kropp, P.omrade, mina ? mina.filter(s => s.lever) : undefined, mina && !natspel ? ensam.sista() : undefined, blick.B.yaw); stallknappar.uppdatera(); kamratljud(dt, mina); rumsprov(dt); andning(dt);
@@ -686,7 +697,7 @@ requestAnimationFrame(ms => { forraMs = ms; requestAnimationFrame(bild); });
 
 // ---------- provkrokar (bara med ?prov i adressen): används för automatiska prov och bilder ----------
 function provkrokar() {
-  window.__p12 = { THREE, stallknappar, markhojd, husvag: () => husen().husvag, hornen, HORNPLATS, siktbild, valjVapen: id => bytTill(id), hamtaOchValj: valjVapen, renderer, kamera, R, blick, ljud, laddare, I, hud, handling, sving, get varld() { return varld; }, get skyddsplatser() { return skyddsplatser; }, get fonster() { return fonster; }, rumnu: () => rumForra, get spelare() { return spelare; }, get hornlage() { return hornlage; }, gyroprov, get vapen() { return vapen; }, get granater() { return granater; }, uppdrag, get soldater() { return soldater; }, get fx() { return fx; }, get marken() { return marken; }, get faglar() { return faglar; }, get glas() { return glasrutor; }, get t() { return t; },
+  window.__p12 = { THREE, get kartlage() { return kartlage; }, stallknappar, markhojd, husvag: () => husen().husvag, hornen, HORNPLATS, siktbild, valjVapen: id => bytTill(id), hamtaOchValj: valjVapen, renderer, kamera, R, blick, ljud, laddare, I, hud, handling, sving, get varld() { return varld; }, get skyddsplatser() { return skyddsplatser; }, get fonster() { return fonster; }, rumnu: () => rumForra, get spelare() { return spelare; }, get hornlage() { return hornlage; }, gyroprov, get vapen() { return vapen; }, get granater() { return granater; }, uppdrag, get soldater() { return soldater; }, get fx() { return fx; }, get marken() { return marken; }, get faglar() { return faglar; }, get glas() { return glasrutor; }, get t() { return t; },
     starta() { harBorjat = true; provStyrd = true; startaSpel(); }, kor(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) { steg(dt); kamera.updateWorldMatrix(true, false); } rita(); kamratmarken(); return renderer.info.render; }, stega(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) { steg(dt); kamera.updateWorldMatrix(true, false); } },       // kamerans plats räknas om efter varje steg, som när spelet ritar varje bild: vapnets hinderkoll (js/vapen.js) läser den
     stall(x, z, yaw = 0, pitch = 0) { P.x = x; P.z = z; blick.sattRiktning(yaw, pitch); }, bana(n) { bytBana(n); }, NAT, BANA, vakt, kval, get natspel() { return natspel; }, get ensam() { return ensam; }, get ENSAM() { return ENSAM; }, valjEnsam, valjDuell, nyOmgang, fri(pa = true) { provStyrd = !pa; } };
 }

@@ -1,0 +1,45 @@
+{
+ "forklaring": "Kartläget: öppna med ett tryck på lilla kartan, sätt en flagga, bekräfta, gå dit, ändra farten, sväng själv, ge en kamrat en order, ångra och stäng. Byt bana med bana= och P12_BANA",
+ "fraga": "&nat=1&vag=lokal&bana=byn&ensam=bystrid",
+ "w": 393,
+ "h": 852,
+ "touch": true,
+ "steg": [
+  {
+   "namn": "öppna",
+   "gor": "const P=G.spelare.P;G.I.ododlig=true;window.peka=(e,typ,x,y,id=1,mer={})=>e.dispatchEvent(new PointerEvent(typ,{pointerId:id,isPrimary:id===1,clientX:x,clientY:y,bubbles:true,cancelable:true,pointerType:'touch',...mer}));window.tryck=(e,x,y)=>{if(x===undefined){const r=e.getBoundingClientRect();x=r.left+r.width/2;y=r.top+r.height/2}peka(e,'pointerdown',x,y);peka(e,'pointerup',x,y);e.dispatchEvent(new MouseEvent('click',{clientX:x,clientY:y,bubbles:true}))};window.el=i=>document.getElementById(i);G.stega(30,1/60);G.handling('karta');G.kor(4,1/60);return {oppen:!!(G.kartlage&&G.kartlage.oppen),syns:!el('kartlage').hidden,soldater:el('klLag').children.length,kamrater:G.ensam.egna?G.ensam.egna().length:0}",
+   "kor": 2,
+   "bild": "oppen"
+  },
+  {
+   "namn": "flagga och bekräfta",
+   "gor": "const P=G.spelare.P,r=el('klKarta').getBoundingClientRect();window.fran=[P.x,P.z];const x=r.left+r.width*0.5,y=r.top+r.height*0.5;let satt=false;for(const [dx,dy] of [[0,0],[40,-40],[-40,-40],[60,20],[-60,30],[0,-90]]){tryck(el('klKarta'),x+dx,y+dy);G.kor(2,1/60);if(!el('klJa').hidden){satt=true;break}}const text=el('klJa').textContent,tips=el('klTips').textContent;return {satt,text,tips}",
+   "kor": 2,
+   "bild": "flagga"
+  },
+  {
+   "namn": "går, farten ändras och order finns kvar",
+   "gor": "const P=G.spelare.P;tryck(el('klJa'));G.stega(60,1/60);const led=!!G.R.led,f1=+G.R.S.v.toFixed(2),st=document.querySelector('#klRad [data-s=sta]');tryck(document.querySelector('#klLag button'));G.kor(1,1/60);tryck(st);G.kor(2,1/60);const kn=[...el('klFart').children];const t=kn.map(k=>k.textContent);tryck(kn[2]);G.stega(60,1/60);return {led,f1,farter:t,f2:+G.R.S.v.toFixed(2),ledEfter:!!G.R.led,gatt:+Math.hypot(P.x-fran[0],P.z-fran[1]).toFixed(1)}",
+   "kor": 2,
+   "bild": "gar"
+  },
+  {
+   "namn": "framme",
+   "gor": "const P=G.spelare.P;let n=0;while(G.R.led&&n<60*150){P.halsa=100;G.stega(1,1/60);n++}G.stega(30,1/60);return {sek:Math.round(n/60),led:!!G.R.led,fart:+G.R.S.v.toFixed(2),st:G.R.S.stallning,tips:el('klTips').textContent,gatt:+Math.hypot(P.x-fran[0],P.z-fran[1]).toFixed(1)}",
+   "kor": 2,
+   "bild": "framme"
+  },
+  {
+   "namn": "kamrat får en flagga",
+   "gor": "const V=G.kartlage.prov,alla=G.ensam.egna(),e=alla[0];if(!e)return 'inga kamrater';const u=V.U.find(q=>q.s===e);if(V.val!==u)tryck(el('klLag').children[V.U.indexOf(u)]);G.kor(1,1/60);const r=el('klKarta').getBoundingClientRect(),x0=e.x,z0=e.z;let satt=false;ut:for(const L of [18,24,30,36])for(let v=0;v<6.28;v+=0.6){const x=e.x+Math.sin(v)*L,z=e.z-Math.cos(v)*L;const px=r.left+V.X(x),py=r.top+V.Y(z);if(V.U.some(q=>Math.hypot(V.X(q.x)-V.X(x),V.Y(q.z)-V.Y(z))<34))continue;if(px<r.left+20||px>r.right-20||py<r.top+20||py>r.bottom-20)continue;tryck(el('klKarta'),px,py);G.kor(1,1/60);if(u.plan){satt=true;break ut}}if(!satt)return {satt,tips:el('klTips').textContent};const mal=u.plan.p.at(-1);tryck(el('klJa'));G.stega(5,1/60);let n=0,foll=0;while(e.kart&&u.order&&n<60*120){G.spelare.P.halsa=100;e.halsa=100;if(!e.lever)foll++;G.stega(1,1/60);n++}G.stega(30,1/60);const lage=e.kart?e.kart.lage:'ingen order',fran=+Math.hypot(e.x-mal[0],e.z-mal[1]).toFixed(1);G.kor(1,1/60);const kan=!el('klAngra').disabled;tryck(el('klRensa'));G.stega(30,1/60);return {satt,sek:Math.round(n/60),foll,lage,metrarFranFlaggan:fran,gatt:+Math.hypot(e.x-x0,e.z-z0).toFixed(1),st:e.stallning,angraGar:kan,efterRensa:!!e.kart}",
+   "kor": 2,
+   "bild": "kamrat"
+  },
+  {
+   "namn": "den vanliga vyn tillbaka, och draget i en knapp tar över",
+   "gor": "const P=G.spelare.P;G.R.led={yaw:G.blick.B.kropp};G.R.valjVaxel(2);G.stega(20,1/60);tryck(el('klRuta'));G.kor(2,1/60);return {oppen:G.kartlage.oppen,led:!!G.R.led,duk:[G.renderer.domElement.clientWidth,G.renderer.domElement.clientHeight],hud:getComputedStyle(el('hud')).visibility,vaxel:G.R.S.vaxel}",
+   "kor": 2,
+   "bild": "stangd"
+  }
+ ]
+}

@@ -31,7 +31,7 @@ const SLAG = [
 const HUSGRUND = [[/(^|\/)lada_oppen_a$/, 'hus', 6.2, 3.8], [/(^|\/)stationshus_a$/, 'hus', 6.2, 3.8], [/(^|\/)godsmagasin_a$/, 'hus', 5.8, 3.7], [/(^|\/)godsmagasin_a$/, 'platta', 5.6, 1, 4.6], [/(^|\/)plattform_(rak|mitt)_a$/, 'platta', 2.5, 1.5], [/(^|\/)plattform_horn_a$/, 'platta', 1.5, 1.5], [/(^|\/)plattform_ramp_a$/, 'platta', 1.25, 1.5], [/(^|\/)vattentorn_a$/, 'hus', undefined, 2.1]];
 const minne = new Map(), slagAv = namn => { if (!minne.has(namn)) minne.set(namn, (SLAG.find(([m]) => m.test(namn)) || [])[1] || null); return minne.get(namn); };
 
-export function ritaKartbild(k, { omrade, pxm = 8, hojd, vagar = [], former = [], ytor = {}, platser = [], placering = [], bokstaver = true }) {
+export function ritaKartbild(k, { omrade, pxm = 8, hojd, vagar = [], former = [], ytor = {}, platser = [], placering = [], bokstaver = true, rutnat = true }) {
   const { x0, x1, z0, z1 } = omrade, B = x1 - x0, D = z1 - z0, F = KARTFARG, R = slump(1944), px = 1 / pxm, bredd = (m, minst = 0.8) => Math.max(m, minst * px);
   const U = ytor.underlag || {}, skiften = ytor.skiften || [], diken = ytor.diken || [], inne = (f, m = 3) => f.x > x0 - m && f.x < x1 + m && f.z > z0 - m && f.z < z1 + m;
   const G = {}; for (const f of former) { const s = slagAv(f.namn || ''); if (s && inne(f, 12)) (G[s] ||= []).push(f); }
@@ -161,7 +161,7 @@ export function ritaKartbild(k, { omrade, pxm = 8, hojd, vagar = [], former = []
   for (const f of G.brunn || []) { fyll(F.vatten, () => cirkel(k, f.x, f.z, 0.9)); streck(F.vattenlinje, bredd(0.3, 1), () => cirkel(k, f.x, f.z, 0.9)); }
 
   // --- rutnät: ungefär 20 meter, bokstäver åt öster och siffror åt söder
-  const RUTA = B / Math.max(1, Math.round(B / 20)), kol = Math.round(B / RUTA), rad = Math.ceil(D / RUTA - 0.05); streck('rgba(58,74,92,0.34)', bredd(0.12), () => { for (let i = 1; i < kol; i++) { k.moveTo(x0 + i * RUTA, z0); k.lineTo(x0 + i * RUTA, z1); } for (let j = 1; j < rad; j++) { k.moveTo(x0, z0 + j * RUTA); k.lineTo(x1, z0 + j * RUTA); } });
+  const RUTA = B / Math.max(1, Math.round(B / 20)), kol = Math.round(B / RUTA), rad = Math.ceil(D / RUTA - 0.05); if (rutnat) streck('rgba(58,74,92,0.34)', bredd(0.12), () => { for (let i = 1; i < kol; i++) { k.moveTo(x0 + i * RUTA, z0); k.lineTo(x0 + i * RUTA, z1); } for (let j = 1; j < rad; j++) { k.moveTo(x0, z0 + j * RUTA); k.lineTo(x1, z0 + j * RUTA); } });
   const text = (s, x, z, m, stil = '700') => { k.save(); k.translate(x, z); k.scale(px, px); k.font = `${stil} ${Math.round(m * pxm)}px ${KARTTEXT.typsnitt}`; k.textAlign = 'center'; k.textBaseline = 'middle'; k.lineJoin = 'round'; k.lineWidth = m * pxm * 0.34; k.strokeStyle = 'rgba(236,225,195,0.9)'; k.strokeText(s, 0, 0); k.fillStyle = F.rutnat; k.fillText(s, 0, 0); k.restore(); };
   if (bokstaver) for (let i = 0; i < kol; i++) { const x = x0 + Math.min(B - 4, i * RUTA + Math.min(RUTA, B - i * RUTA) / 2), s = String.fromCharCode(65 + i); text(s, x, z0 + 2.6, 2.7); text(s, x, z1 - 2.6, 2.7); } if (bokstaver) for (let j = 0; j < rad; j++) { if (D - j * RUTA < 8) continue; const z = z0 + j * RUTA + Math.min(RUTA, D - j * RUTA) / 2; text(j + 1, x0 + 2.4, z, 2.7); text(j + 1, x1 - 2.4, z, 2.7); }
 

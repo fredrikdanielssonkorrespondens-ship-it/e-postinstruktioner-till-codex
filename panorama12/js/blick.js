@@ -11,7 +11,7 @@ export function skapaBlick(THREE) {
   const zee = new THREE.Vector3(0, 0, 1), eul = new THREE.Euler(), q = new THREE.Quaternion(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), fram = new THREE.Vector3(), uppat = new THREE.Vector3(), D = Math.PI / 180;
   const B = { yaw: 0, kropp: 0, pitch: 0, gar: false, gyro: false, harFragat: false, svar: '', pitchMin: -1.25, pitchMax: 1.3 }, lov = skapaGyrolov();
   let senast = -1e9, antalProv = 0, forraYaw = null, yawAck = 0, enhPitch = 0, yaw0 = 0, pitch0 = 0, basYaw = 0, fYaw = 0, fPitch = 0, lada = null, villNolla = true, lyssnar = false, sekt = null;
-  let luta = 0, forraLuta = null, vidLuta = null, lasP = null, lasY = null, offP = 0, offY = 0, kvarY = 0, kvarP = 0, rulle = 0, kvitt = 0, vidVrid = null, vridSida = 1, vridFran = null; const qVrid = new THREE.Quaternion(), hornet = new THREE.Vector3(), overst = new THREE.Vector3();      // luta = telefonens lutning runt sin egen tvärled, utan hopp förbi lodrätt
+  let luta = 0, forraLuta = null, vidLuta = null, lasP = null, lasY = null, offP = 0, offY = 0, kvarY = 0, kvarP = 0, rulle = 0, kvitt = 0, titt = 0, vidVrid = null, vridSida = 1, vridFran = null; const qVrid = new THREE.Quaternion(), hornet = new THREE.Vector3(), overst = new THREE.Vector3();      // luta = telefonens lutning runt sin egen tvärled, utan hopp förbi lodrätt
   function vidProv(e) {
     const p = provFranEvent(e); if (!p) return; senast = performance.now(); antalProv++; lov.handelse(p);
     eul.set(p.beta * D, p.alpha * D, -p.gamma * D, 'YXZ'); q.setFromEuler(eul).multiply(q1).multiply(q0.setFromAxisAngle(zee, -skarmGrader() * D));
@@ -39,7 +39,7 @@ export function skapaBlick(THREE) {
   }
   // Nollställ: den riktning telefonen har nu blir "rakt fram", och i höjdled blir det vågrätt. Står man still vänds kroppen dit man tittar.
   // Går man ändras inte gångriktningen: då glider blicken i stället tillbaka till dit man går.
-  function nolla() { kvarY = kvarP = kvitt = 0; const mal = B.gar ? B.kropp : B.yaw; offP = 0; offY = B.gar ? Math.atan2(Math.sin(B.yaw - mal), Math.cos(B.yaw - mal)) : 0; basYaw = B.kropp = mal; fYaw = 0; yaw0 = yawAck; pitch0 = enhPitch; fPitch = 0; }
+  function nolla() { kvarY = kvarP = kvitt = titt = 0; const mal = B.gar ? B.kropp : B.yaw; offP = 0; offY = B.gar ? Math.atan2(Math.sin(B.yaw - mal), Math.cos(B.yaw - mal)) : 0; basYaw = B.kropp = mal; fYaw = 0; yaw0 = yawAck; pitch0 = enhPitch; fPitch = 0; }
   const raSida = () => (yawAck - yaw0) / D, raHojd = () => (enhPitch - pitch0) / D;
   function uppdatera(dt) {
     if (B.gyro && performance.now() - senast > 3000) B.gyro = false;        // sensorn tystnade (t.ex. fliken i bakgrunden)
@@ -52,7 +52,7 @@ export function skapaBlick(THREE) {
       sida = lada ? lada.koppla('sida', rs * D, rs, dt) : rs * D; hojdV = lada ? lada.koppla('hojd', rh * D, rh, dt) : rh * D;
     }
     // Låst vy (granatkastet): bilden står still fast telefonen svingas. När låset släpps glider bilden mjukt tillbaka till telefonens riktning.
-    let av = sida - kvitt; { const m = I.blickMest * D, over = av > m ? av - m : av < -m ? av + m : 0; if (over) { kvitt += over; av -= over; if (!B.gar) basYaw += over; } }
+    let av = sida - kvitt + titt; { const m = I.blickMest * D, over = av > m ? av - m : av < -m ? av + m : 0; if (over) { kvitt += over; av -= over; if (!B.gar) basYaw += over; } }
     let y = basYaw + fYaw + av; B.tryck = 0;
     // I ett gömställe (js/gomkansla.js) går vapnet bara att vrida så långt löven tillåter. Förbi gränsen fjädrar det lite och tar sedan stopp.
     // Det man vrider förbi stoppet glöms, så att siktet följer med direkt när man vrider tillbaka.
@@ -70,8 +70,10 @@ export function skapaBlick(THREE) {
   function vandKropp(yaw, dt, mest = 3.2) { const d = Math.atan2(Math.sin(yaw - B.kropp), Math.cos(yaw - B.kropp)), s = Math.sign(d) * Math.min(Math.abs(d), Math.min(mest, Math.max(0.35, Math.abs(d) * 5)) * dt); basYaw += s; B.kropp += s; }
   function vrid(rad, upp = 0) { kvarY += rad; kvarP += upp; }                       // vrid kroppen med ett drag. Gyrot fortsätter att sikta ovanpå.
   function las(hojd, sida) { lasP = hojd ? (lasP ?? B.pitch) : null; lasY = sida ? (lasY ?? B.yaw) : null; }
-  function sattRiktning(yaw, pitch = 0) { kvarY = kvarP = kvitt = 0; offP = offY = 0; if (lasP !== null) lasP = pitch; if (lasY !== null) lasY = yaw; basYaw = yaw; fYaw = 0; fPitch = pitch; yaw0 = yawAck; pitch0 = enhPitch; B.yaw = B.kropp = yaw; B.pitch = pitch; }
-  return { B, lov, fragaOmGyro, lyssna, nolla, uppdatera, finger, vrid, vandKropp, las, sattRiktning, get luta() { return luta; }, rulle: () => B.gyro ? rulle : 0, vidLutning(f) { vidLuta = f; },
+  // Vrider bara blicken (draget i kartlägets lilla ruta), under samma gräns som telefonen.
+  function titta(rad) { titt += rad; B.yaw += rad; }
+  function sattRiktning(yaw, pitch = 0) { kvarY = kvarP = kvitt = titt = 0; offP = offY = 0; if (lasP !== null) lasP = pitch; if (lasY !== null) lasY = yaw; basYaw = yaw; fYaw = 0; fPitch = pitch; yaw0 = yawAck; pitch0 = enhPitch; B.yaw = B.kropp = yaw; B.pitch = pitch; }
+  return { B, lov, fragaOmGyro, lyssna, nolla, uppdatera, finger, vrid, titta, vandKropp, las, sattRiktning, get luta() { return luta; }, rulle: () => B.gyro ? rulle : 0, vidLutning(f) { vidLuta = f; },
     foljVridning(sida, f) { vidVrid = sida ? f : null; vridSida = sida || 1; vridFran = sida && antalProv && performance.now() - senast < 300 ? q.clone().invert() : null; },      // sida = 1 eller -1, 0 = sluta följa
     raSida, raHojd, vidProv, kopplaLada(l) { lada = l; }, begransa(min, max) { B.pitchMin = min; B.pitchMax = max; }, sektor(o) { sekt = o; } };
 }
