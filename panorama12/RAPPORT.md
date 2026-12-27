@@ -1,7 +1,84 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3w)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3x)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 3x – kartan med hus, avsluta spelet och tydligare ställning
+
+Byggt och utlagt på morgonen den 27 december 2026, bara i mappen `panorama12/prov/`. Kod `main` 995188d, sidan `gh-pages` 03a2917. Samma provlänk och samma nyckel. På sidan ändrades 4 av 21 filer (startsidan, spelets kod, startpaketet och det gemensamma paketet). Version 7, Duell 1 och flygspelets mapp är orörda.
+Fredriks besked samma natt: "Implementera allt från kartan som gjordes i andra chatten", "Man måste trycka på knappen hålla andan för att göra det och så hörs ett svagt andetag in", "Om man går bakåt så är ett svep uppåt stanna helt nästa svep uppåt = framåt", "Visa istället samman dvs farten i knappen/knapparna under" och "Ha med som val i menyn att avsluta spelet och välja ny bana / Tydligare poängställning uppe".
+Kartans del är byggd av samordnaren. Murarna (3v) är inte med. Träffar med blod, fall och hur många skott man tål byggs för sig av samordnaren och är inte med här.
+**Förbindelsens version är 17 (var 16).** Den som har 3w eller äldre öppen måste ladda om sidan för att kunna spela mot någon.
+
+### Nytt för spelaren
+
+- **Kartan: in i hus.** Sätter man flaggan på ett hus man kan gå in i väljer man våning. Soldaten går genom dörren, uppför trappan och fram till ett fönster, och byter fönster när man vrider siktet längre än fönstret räcker till. Gäller en själv och kamraterna. Bara Prickskyttebanan har sådana hus, och inte alla hus där. Annars sätts flaggan utanför, och en text säger det.
+- **Kartan: porträtt på infokortet**, och kortet lägger sig där det täcker minst av soldatens väg. Håller man in en knapp i nedersta raden och drar styr man själv direkt.
+- **Ångra överst till vänster** i den vanliga bilden, bara när det finns något att ångra. Det tar tillbaka kamraternas senaste order, ett steg i taget, och säger vad som ångrades.
+- **Nollställ gyro överst i mitten.**
+- **Farten står i ställningsknappen.** Rutan med fart och rutan med kamrater uppe till höger är borta. Ett tryck på den ställning man redan har ger nästa fart.
+- **Backar man** stannar första svepet uppåt soldaten, och nästa svep går framåt.
+- **Håll andan** händer bara när man trycker på knappen. Då hörs ett svagt andetag in.
+- **Avsluta spelet och välj ny bana** finns i menyn, med en fråga först. I spel för två får den andra besked. Startar värden en ny omgång följer gästen med.
+- **Ställningen står stort uppe till höger:** "Fiender kvar 7 av 8" när man spelar själv, "Du 2 – 1 Motspelaren" i spel för två.
+- **Robotrösterna är tysta.** När en granat ligger nära visas i stället ett granatmärke med pil och avstånd.
+- **Skjutknappen** sitter 48 punkter längre in och sikta-knappen 10 punkter längre ut.
+- **Reservskotten** i rutan visar rätt antal direkt efter ett vapenbyte.
+
+### FUNGERAR (provat här, i dator, på den låsta sidan om inget annat sägs)
+
+- **In i hus från kartan** på Prickskyttebanan, stående och liggande skärm: en kamrat går från gården utanför till fönstret på övervåningen på 19 sekunder, och spelaren själv på 34. Porträttet syns på infokortet.
+- **Kartan på alla tre banorna:** egen flagga, byta fart utan att ordern försvinner, ta skydd framme, order till en kamrat (2,6 till 4,6 meter från flaggan), ta bort flaggor, och tillbaka till den vanliga bilden.
+- **Ångra i den vanliga bilden:** kamratens order försvinner, texten säger vad som ångrades, och knappen krockar inte med Nollställ gyro.
+- **Avsluta spelet, ensam:** frågan, Fortsätt spela, och Avsluta till startsidan med samma val framme. En ny omgång går att starta.
+- **Avsluta spelet, för två:** den andra får besked, samma länk fungerar igen, och en ny match börjar på 0–0. Väljer värden en annan bana byter gästens sida till den av sig själv.
+- **Ställningen:** räknar ner när en fiende faller, och är lika i båda fönstren i spel för två.
+- **Farten i knappen:** fem tryck ger 14, 24, 44, 100 och 14 igen. Farten behålls när man byter ställning.
+- **Backa och svepa uppåt:** första svepet stannar, nästa går framåt. (Provat i kod, inte med riktiga svep på den låsta sidan.)
+- **Håll andan:** tio sekunder med nedräkning. Skakningen är 17 procent av den fria stående och 13 på knä.
+- **Hel match för två** på Fältet till 5–0 och ny match, och matcher med tre soldater var.
+- **Hela rundan:** 60 delar, 55 gröna direkt. Tre röda (tidigt tryck, tre soldater var i Byn, vapen i spel för två) läste rutor som är flyttade eller borttagna i 3x. Proven är rättade och gröna. Provet av hörn i spel för två föll i två punkter när fyra prov gick samtidigt, och var helt grönt i två nya körningar. Det sista röda provet hör till den gamla testbanan, som inte finns på den låsta sidan. Sidan lades ut när de viktigaste 20 delarna var gröna, resten kördes klart efteråt på samma filer.
+- **Kodproven:** 46 filer gröna. Banprovet klagar som väntat på de fyra banor som inte ligger i spelet. De åtta långa proven och kartans egna prov på alla tre banorna är gröna.
+- **Den riktiga sidan på nätet:** alla 21 filer är identiska med de provade, och spelet startar och ritar utan fel.
+- **Nedladdning före start:** Fältet 44,7 MB, Byn 40,7 och Prickskyttebanan 43,0 (47,4, 43,4 och 45,7 i 3w), för att ropen inte hämtas. Bildminnet är som i 3w.
+
+### FUNGERAR INTE eller är svagt
+
+- **Liggande står siktet helt stilla även utan att man håller andan.** Det är Fredriks tidigare önskan, men kan se ut som att andan hålls av sig själv.
+- **Kartläget finns inte i spelet för två.**
+- **Ett tryck på kartan nära en annan soldat väljer den soldaten** i stället för att sätta en flagga. Nyp för att zooma in först.
+- **Att avsluta laddar om sidan**, så det tar några sekunder innan startsidan är tillbaka. Väljer värden en ny bana följer gästens sida med av sig själv, men gästen måste trycka på Starta.
+- **Med stopp vid 44 procent stannar soldaten vid varje hushörn i vanlig gång.** Gränsen är samordnarens val för provet, inte Fredriks beslut.
+- **Övningen före spelet** berättar inte om de nya knapparna och kartan. Texterna under "Så styr du" gör det för knapparna.
+- **Inte gjort än av det Fredrik har bett om:** träffar med blod och fall, och hur många skott man tål (byggs av samordnaren), riktigt mänskliga röster, murarnas höjder.
+- Resten av listan för 3w gäller fortfarande.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon.** Inte heller hur det svaga andetaget låter för ett mänskligt öra.
+- **Två riktiga telefoner mot varandra.**
+- **Bildflytet på telefon**, varken i den vanliga bilden eller med kartan öppen.
+
+### Väntar på Fredriks ja, med i provversionen
+
+- **Var skjutknappen och sikta-knappen sitter.** Samordnaren har tolkat Fredriks röda och blå märken på en bild. Fredrik har inte skrivit det i ord.
+- Att ett tryck på ställningen man redan har ger nästa fart.
+- Hur granatmärket, ställningsrutan, avsluta-frågan, porträtten och våningsvalet ser ut.
+- Allt som stod under samma rubrik för 3w och äldre.
+
+### Inställningar som är nya eller ändrade
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Rop i ord från soldaterna | av | `ROP.pa` i `js/ljudkarta.js` |
+| Hur starkt andetaget in hörs | 0,35 (var 0,5), nytt ljud | `halla_andan` i `js/ljudkarta.js` |
+| Så långt åt sidan når ett fönster innan soldaten byter | 58 grader | `RACKER` i `js/karthus.js` |
+| Så länge siktet ska hållas där innan man själv byter fönster | 0,4 s | `minFon` i `js/kartlage.js` |
+| Farten inne i hus | högst 44 %, alltid stående | `stegaMig` i `js/kartlage.js` |
+| Förbindelsens version | 17 | `PROTOKOLL` i `js/nat/lage.js` |
+
+Alla andra inställningar har samma värden som i tabellerna för 3w och äldre längre ner.
+
 
 ## Provversion 3w – ny styrning och kartläget
 

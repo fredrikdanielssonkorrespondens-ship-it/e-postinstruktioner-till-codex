@@ -22,7 +22,7 @@ const vanta = ms => new Promise(r => setTimeout(r, ms));
     let forra = performance.now(), rest = 0; window.__takt = setInterval(() => { const nu = performance.now(); rest += (nu - forra) / 1000; forra = nu; let n = Math.floor(rest * 60); if (n > 6) { n = 6; rest = 0; } else rest -= n / 60; if (n > 0) G.stega(n, 1 / 60); }, 8); });
   await igang(A); await igang(B);
   const las = p => p.evaluate(() => { const G = window.__p12, N = G.natspel, D = N.duell, m = N.motspelare, s = N.soldat, P = G.spelare.P, T = G.vapen.T; return { ansluten: N.ansluten, lage: document.getElementById('meny').hidden ? 'spel' : 'meny', jag: { halsa: P.halsa, lever: P.lever, skyddad: !!P.skyddad }, mot: m && { vapen: m.vapen, lever: m.lever, skyddad: m.skyddad, ksp: !!m.ksp },
-    soldat: { lever: s.lever, skyddad: !!s.skyddad, ksp: !!(s.def && s.def.ksp) }, d: { poang: D.poang, mot: { ...D.mot } }, hud: document.getElementById('uppdrag').textContent, rakna: { flamma: window.__rakna.flamma, ljud: window.__rakna.ljud.slice(), besked: window.__rakna.besked.slice(-4) }, vapen: G.vapen.id, nyModell: G.vapen.nya.pa, skott: T.skott, kan: T.kanSkjuta }; });
+    soldat: { lever: s.lever, skyddad: !!s.skyddad, ksp: !!(s.def && s.def.ksp) }, d: { poang: D.poang, mot: { ...D.mot } }, hud: document.getElementById('poang').getAttribute('aria-label'), rakna: { flamma: window.__rakna.flamma, ljud: window.__rakna.ljud.slice(), besked: window.__rakna.besked.slice(-4) }, vapen: G.vapen.id, nyModell: G.vapen.nya.pa, skott: T.skott, kan: T.kanSkjuta }; });
   const tills = async (p, vad, sek, steg = 100) => { const t0 = Date.now(); for (;;) { const l = await las(p); if (vad(l)) return l; if (Date.now() - t0 > sek * 1000) return null; await vanta(steg); } };
   const bild = async (p, namn) => { await p.evaluate(() => window.__p12.kor(1, 1 / 60)); await p.screenshot({ path: `${ut}/${namn}.png` }); };
   const stall = (p, x, z, mx, mz) => p.evaluate(([x, z, mx, mz]) => { const G = window.__p12; G.R.S.vaxel = 0; G.R.sattStallning('sta'); G.stall(x, z, Math.atan2(mx - x, -(mz - z)), 0); }, process.env.P12_BANA === 'falt' ? [x - 1, 86, mx - 1, 86] : [x, z, mx, mz]);      // Fältet: södra bygatan, som i duellprov.js
@@ -40,7 +40,7 @@ const vanta = ms => new Promise(r => setTimeout(r, ms));
   // ---------- 1. start ----------
   ok(await tills(A, l => l.ansluten && l.mot, 40) && await tills(B, l => l.ansluten && l.mot, 15), 'fönstren hittar varandra', sort === 'lokal' ? 'i samma webbläsare' : 'genom mötesplatsen');
   let a = await tills(A, l => !l.jag.skyddad && !l.soldat.skyddad && l.d.mot.kand && !l.d.mot.skydd, 12), bb = await tills(B, l => !l.jag.skyddad && l.d.mot.kand && !l.d.mot.skydd, 12);
-  ok(a && bb && a.hud === 'Du 0 – 0 motspelaren', 'skyddet upphör och ställningen står på skärmen', a && a.hud);
+  ok(a && bb && a.hud === 'Du 0 – 0 Motspelaren', 'skyddet upphör och ställningen står på skärmen', a && a.hud);
   // ---------- 2. var sitt vapen ----------
   ok(await byt(A, 'thompson') && await byt(B, 'mg42'), 'A tar Thompson och B tar MG 42');
   await stall(A, -7, -24, 5, -24); await stall(B, 5, -24, -7, -24); await vanta(1200); a = await las(A); bb = await las(B);
@@ -79,8 +79,8 @@ const vanta = ms => new Promise(r => setTimeout(r, ms));
   ok(s === 'sköt' && !!bb && !!a, 'nästa träff med karbinen fäller B, och A får poängen', a ? a.hud : 'ingen poäng');
   // ---------- 8. raden med ställningen ligger fritt överst, stående och liggande ----------
   const rad = p => p.evaluate(() => { const r = id => { const e = typeof id === 'string' ? document.querySelector(id) : id; if (!e || e.offsetParent === null) return null; const b = e.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), b: Math.round(b.width), h: Math.round(b.height) }; };
-    const u = r('#uppdrag'), krock = (a, b) => !!a && !!b && a.x < b.x + b.b && b.x < a.x + a.b && a.y < b.y + b.h && b.y < a.y + a.h, andra = { gyrorutan: r('.gyrobox'), ammunitionen: r('#ammo'), livrutan: r('#lage'), menyknappen: r('#menyknapp'), kartan: r('#karta') };
-    return { text: document.getElementById('uppdrag').textContent, ruta: u, inom: !!u && u.x >= 0 && u.y >= 0 && u.x + u.b <= innerWidth && u.y + u.h <= innerHeight, krockar: Object.keys(andra).filter(k => krock(u, andra[k])) }; });
+    const u = r('#poang'), krock = (a, b) => !!a && !!b && a.x < b.x + b.b && b.x < a.x + a.b && a.y < b.y + b.h && b.y < a.y + a.h, andra = { gyrorutan: r('.gyrobox'), ammunitionen: r('#ammo'), livrutan: r('#lage'), raden: r('#uppdrag'), nollstall: r('.gyrobox-noll'), menyknappen: r('#menyknapp'), kartan: r('#karta') };
+    return { text: document.getElementById('poang').getAttribute('aria-label'), ruta: u, inom: !!u && u.x >= 0 && u.y >= 0 && u.x + u.b <= innerWidth && u.y + u.h <= innerHeight, krockar: Object.keys(andra).filter(k => krock(u, andra[k])) }; });
   let r = await rad(A); ok(r.inom && r.krockar.length === 0 && /^Du 1 – 0/.test(r.text), 'stående telefon: ställningen syns överst och ligger inte över något annat', r); await bild(A, '3_A_staende');
   await A.setViewportSize({ width: 852, height: 393 }); await vanta(500); r = await rad(A); ok(r.inom && r.krockar.length === 0, 'liggande telefon: samma sak', r); await bild(A, '3_A_liggande'); await A.setViewportSize({ width: 393, height: 739 });
   a = await las(A); bb = await las(B); ok(a.ansluten && bb.ansluten, 'förbindelsen håller hela vägen');
