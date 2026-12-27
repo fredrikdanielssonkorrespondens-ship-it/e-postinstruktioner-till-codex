@@ -321,10 +321,11 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
   function kartsteg(s, dt) {
     const a = s.grp, k = s.kart, v = V(s), nytt = (s.beskjuten || 0) - a.sett; a.sett = s.beskjuten || 0; a.lage = 'lugn'; a.plats = null; a.satt = false; a.vill = null; a.reagera = -1; s.hallLarm = true;
     if (s.duckar > 0) s.duckar -= dt; if (nytt > 0) { a.tryckt = mellan(v.tryckt, slump()); s.duckar = 0.7; } else if (a.tryckt > 0) a.tryckt -= dt;
-    if (k.ny) { k.ny = false; k.lage = 'gar'; k.miss = 0; ga(s, k.vag.map(p => [p[0], p[1]]), k.satt, k.fart); }
+    if (k.vantar) { k.vantar = false; k.ny = true; } if (k.ny) { k.ny = false; k.lage = 'gar'; k.miss = 0; ga(s, k.vag.map(p => [p[0], p[1]]), k.satt, k.fart); }
     if (k.lage === 'hall' && !s.order && hyp(s.x - k.x, s.z - k.z) > 1.2) { k.lage = 'gar'; k.hem = true; k.miss = 0; k.vag = [[k.x, k.z]]; k.satt = 'huka'; k.fart = 1.2; }      // han sprang undan en granat eller blev knuffad
     if (k.lage === 'gar') {
       s.eldForbud = true; s.mal = s.eldMot = null; s.kurar = false; s.titta = null; s.larm = false;
+      if (s.framme && k.hus && HF && !k.hem) { s.framme = false; HF.gaIn(s, k.hus.w, k.hus.inre); return; }      // vid dörren: in i huset och fram till fönstret
       if (s.framme) { s.framme = false; k.lage = k.hem ? 'hall' : 'framme'; k.hem = false; }
       else if (s.fast || !s.order) { if (!pott.ta()) return; s.fast = false; const m = k.vag[k.vag.length - 1], w = ++k.miss < 5 ? vagTill(s, m[0], m[1], { max: 14000 }) : null; if (w) ga(s, w, k.satt, k.fart); else if (k.miss >= 5) { k.fast = true; k.lage = k.hem ? 'hall' : 'framme'; k.x = s.x; k.z = s.z; k.hem = false; } }
       return;
@@ -335,8 +336,17 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
     s.stallning = nere ? (k.st === 'ligg' ? 'ligg' : 'kna') : k.hogre || k.st; s.kurar = nere && a.tryckt > 0.5 && !s.laddar; s.larm = G.strid;
     s.mal = skjuter ? m : null; s.eldMot = skjuter && !m && s.roll === 'ksp' && h && !h.osaker && h.t < 5 ? { x: h.x, y: h.y - 0.3, z: h.z } : null; s.eldForbud = !(s.mal || s.eldMot); s.titta = { x: s.x + Math.sin(k.r) * 30, z: s.z - Math.cos(k.r) * 30 };
   }
-  // Ge (o) eller ta bort (null) en order. Han som är inne i ett hus kan inte få någon än.
-  function kartorder(s, o) { if (!lever(s) || (o && s.hus)) return false; const i = s.grp.plats0, sett = s.grp.sett, sk = s.grp.skottSedan; stanna(s); s.kart = o; s.grp = nyttLage(i); s.grp.sett = sett; s.grp.skottSedan = sk; s.laddar = false; s.eldForbud = true; s.mal = s.eldMot = null; s.horn = null; s.hornUt = false; if (G.strid) s.grp.reagera = 0.2; return true; }
+  // Ge (o) eller ta bort (null) en order. o.hus = { w, inre }: ett fönster i ett hus man kan gå in i, och vägen dit från dörren. o.ur = vägen ut ur huset han står i.
+  function kartorder(s, o) {
+    if (!lever(s)) return false;
+    if (s.hus && HF) {
+      if (!o) { s.kart = null; HF.fri(s); return true; }
+      if (o.hus && o.hus.w.hus === s.hus.id) { if (!HF.gaTill(s, o.hus.w)) return false; s.kart = { ...o, ny: false, lage: 'gar' }; return true; }
+      if (o.lage === 'hall') { const H = s.hus, k = s.kart; if (H.fas === 'ut' && k && k.vantar) { s.kart = { ...o, lage: 'gar', ny: false, vantar: true, vag: [[s.x, s.z]] }; return true; } if (H.fas === 'ut') { if (!HF.gaTill(s, H.w)) return false; } else H.karta = true; s.kart = { ...o, hus: { w: H.w }, lage: H.fas === 'fonster' ? 'hall' : 'gar' }; return true; }
+      s.kart = { ...o, ny: false, lage: 'gar', vantar: true }; HF.gaUt(s, o.ur || null); return true;
+    }
+    const i = s.grp.plats0, sett = s.grp.sett, sk = s.grp.skottSedan; stanna(s); s.kart = o; s.grp = nyttLage(i); s.grp.sett = sett; s.grp.skottSedan = sk; s.laddar = false; s.eldForbud = true; s.mal = s.eldMot = null; s.horn = null; s.hornUt = false; if (G.strid) s.grp.reagera = 0.2; return true;
+  }
 
   // Vem får flytta sig? En i taget medan det skjuts, två om någon är långt efter. Kulsprutan går sist, och täcker under tiden.
   function samordna(dt) {
@@ -408,7 +418,7 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
   function satt(soldater) { G.alla = soldater; const k = soldater.findIndex(s => s.roll === 'ksp'); soldater.forEach((s, i) => { s.grp = nyttLage(i); ater(s); s.sida = sida; }); if (k >= 0 && k !== 2 && soldater.length > 2) { soldater[k].grp.plats0 = 2; soldater[2].grp.plats0 = k; } }
   // fiender och egna: målen (se js/lag.js). egna används för att hålla avstånd också till andra grupper.
   function uppdatera(dt, { fiender = [], egna = [] } = {}) {
-    G.egna = egna; G.tid += dt; if (G.ropT > 0) G.ropT -= dt; foljLedaren(dt); if (HF) HF.uppdatera(dt, G, G.alla.some(s => s.kart) ? G.alla.filter(s => !s.kart) : G.alla); const ser = seRunt(dt), l = HF ? levande().filter(s => !s.hus) : levande(); let nyss = false; for (const s of l) if ((s.beskjuten || 0) > s.grp.sett) nyss = true;
+    G.egna = egna; G.tid += dt; if (G.ropT > 0) G.ropT -= dt; foljLedaren(dt); if (HF) { HF.uppdatera(dt, G, G.alla.some(s => s.kart) ? G.alla.filter(s => !s.kart || s.hus) : G.alla); for (const s of G.alla) if (s.kart && s.kart.hus && s.kart.lage === 'gar' && !s.kart.vantar && s.hus && s.hus.fas === 'fonster' && s.grp.lage !== 'byter') { s.kart.lage = s.kart.hem ? 'hall' : 'framme'; s.kart.hem = false; } } const ser = seRunt(dt), l = HF ? levande().filter(s => !s.hus) : levande(); let nyss = false; for (const s of l) if ((s.beskjuten || 0) > s.grp.sett) nyss = true;
     // från lugnt till strid och tillbaka
     if (!G.strid && G.hot && (ser || nyss || G.hot.t < 1.5)) { G.strid = true; G.stridT = 0; G.lugnT = 0; G.visat = false; for (const s of l) { s.grp.reagera = -1; s.grp.lage = 'lugn'; } led.ankare = { x: L.x, z: L.z }; if (ser) rop(l.find(s => (s.synliga || []).length) || l[0], 'kontakt', 20); }
     if (!G.strid && nyss && !G.hot) { const s = l.find(q => (q.beskjuten || 0) > q.grp.sett); if (s) { const r = L.riktning || led.kurs; larm({ x: s.x + Math.sin(r) * 40, z: s.z - Math.cos(r) * 40 }); } }

@@ -254,7 +254,7 @@ function regi() {
 }
 // Kartläget: bara när man spelar själv (med eller utan medspelare). I duellen förstoras den lilla kartan som förut.
 function oppnaKartlage() {
-  if (!kartlage) { const k = varld.karta || {}; kartlage = skapaKartlage({ K: varld.K, hojd: markhojd, kart: { vagar: k.vagar || VAGAR, platser: k.platser || [], omraden: k.omraden, ytor: k.ytor, placering: k.placering }, spelare, blick, R, vapen, soldater, kamera, renderer, varld, regi: () => ensamIgang() ? ensam : null, handling, storlek, knack, fakta: id => FAKTA[id],
+  if (!kartlage) { const k = varld.karta || {}; kartlage = skapaKartlage({ K: varld.K, hojd: markhojd, kart: { vagar: k.vagar || VAGAR, platser: k.platser || [], omraden: k.omraden, ytor: k.ytor, placering: k.placering }, spelare, blick, R, vapen, soldater, kamera, renderer, varld, hus: husen, oppnaFonster: id => { if (varld.vaning) varld.vaning.oppna(id, true); }, regi: () => ensamIgang() ? ensam : null, handling, storlek, knack, fakta: id => FAKTA[id],
     nollstallGyro: () => { if (!blick.B.gyro) return provaGyro(); blick.nolla(); if (hornlage) hornlage.nolla(); } }); }
   kartlage.oppna();
 }
@@ -333,7 +333,7 @@ function handling(vad, data) {
     case 'zoom': { let n = 0; for (let i = 0; i < Math.abs(data); i++) if (vapen.zooma(Math.sign(data))) n++; if (n) { ljud.S.rattklick(); knack(5); } break; }
     case 'gor': if (handlingar.tryck()) hud.handling(handlingar.uppdatera(0, true)); break;
     case 'vapenval': oppnaMeny('vapen'); break;
-    case 'karta-angra': if (kanAngra()) { kartlage.angra(); hud.besked('Ångrat på kartan.', 1.4); knack(6); } break;
+    case 'karta-angra': if (kanAngra()) { const svar = kartlage.angra(); if (svar) hud.besked(svar, 2); knack(6); } break;
     case 'karta': if (ensamIgang()) { ljud.S.karta(true); oppnaKartlage(); } else ljud.S.karta(oversikt.vaxla()); break;
   }
 }
