@@ -1,41 +1,54 @@
 {
- "forklaring": "Ställningsknapparna: kort tryck fäller ut farterna, ett drag går dit fingret pekar, och telefonen flyttar bara blicken",
+ "forklaring": "Ställningsknapparna: kort tryck på den man har ger nästa fart, farten syns i knappen, ett drag går dit fingret pekar, och telefonen flyttar bara blicken",
  "fraga": "&nat=1&vag=lokal&bana=falt&ensam=uppvarmning",
  "w": 393,
  "h": 852,
  "touch": true,
  "steg": [
   {
-   "namn": "kort tryck på stå",
-   "gor": "window.tr=(el,typ,x,y,id=7)=>el.dispatchEvent(new PointerEvent(typ,{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',clientX:x,clientY:y}));window.mitt=el=>{const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]};window.tryck=el=>{const [x,y]=mitt(el);tr(el,'pointerdown',x,y);tr(el,'pointerup',x,y)};G.stega(20,1/60);tryck(document.getElementById('sta'));G.stega(5,1/60);const f=document.getElementById('farter');return {syns:!f.hidden,text:[...f.children].map(b=>b.textContent+' '+b.getAttribute('aria-label')),ruta:JSON.stringify(f.getBoundingClientRect())}",
-   "kor": 3,
+   "namn": "still",
+   "gor": "window.tr=(el,typ,x,y,id=7)=>el.dispatchEvent(new PointerEvent(typ,{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',clientX:x,clientY:y}));window.mitt=el=>{const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]};window.tryck=el=>{const [x,y]=mitt(el);tr(el,'pointerdown',x,y);tr(el,'pointerup',x,y)};window.visar=()=>['sta','kna','ligg'].map(i=>{const e=document.getElementById(i);return i+(e.classList.contains('pa')?'*':'')+': '+(e.classList.contains('gar')?e.querySelector('.proc').textContent+' '+e.querySelector('.gang').style.getPropertyValue('--ruta'):'figur')});window.fart=()=>+(G.spelare.P.fartNu/G.I.maxFart*100).toFixed(1);G.stega(20,1/60);return visar()",
+   "kor": 2,
+   "bild": "still"
+  },
+  {
+   "namn": "stå: tryck fem gånger",
+   "gor": "const ut=[];for(let i=0;i<5;i++){tryck(document.getElementById('sta'));G.stega(150,1/60);ut.push([visar()[0],fart()]);if(i===1)window.b24=1}return ut",
+   "kor": 2,
    "bild": "sta"
   },
   {
-   "namn": "välj 24 procent",
-   "gor": "const f=document.getElementById('farter');tryck(f.children[1]);const x=G.spelare.P.x,z=G.spelare.P.z;G.stega(120,1/60);return {stangd:f.hidden,vaxel:G.R.S.vaxel,fart:G.spelare.P.fartNu,hud:document.getElementById('lageFart').textContent}",
-   "kor": 3
+   "namn": "stå 24",
+   "gor": "tryck(document.getElementById('sta'));G.stega(90,1/60);return [visar(),fart()]",
+   "kor": 2,
+   "bild": "sta24"
   },
   {
-   "namn": "knä i gång, samma knapp stänger",
-   "gor": "const f=document.getElementById('farter'),k=document.getElementById('kna');tryck(k);G.stega(60,1/60);const a=!f.hidden,t=[...f.children].map(b=>b.textContent+(b.classList.contains('pa')?'*':''));return {oppen:a,t,st:G.R.S.stallning,vaxel:G.R.S.vaxel,fart:G.spelare.P.fartNu}",
-   "kor": 3,
+   "namn": "spring",
+   "gor": "tryck(document.getElementById('sta'));tryck(document.getElementById('sta'));G.stega(120,1/60);return [visar(),fart()]",
+   "kor": 2,
+   "bild": "spring"
+  },
+  {
+   "namn": "knä behåller farten",
+   "gor": "tryck(document.getElementById('kna'));G.stega(90,1/60);return [visar(),fart(),G.R.S.vaxel]",
+   "kor": 2,
    "bild": "kna"
   },
   {
-   "namn": "samma knapp igen",
-   "gor": "const f=document.getElementById('farter'),k=document.getElementById('kna');tryck(k);G.stega(10,1/60);return {stangd:f.hidden,vaxel:G.R.S.vaxel}",
-   "kor": 1
+   "namn": "stopp",
+   "gor": "tryck(document.getElementById('stopp'));document.getElementById('stopp').click();G.stega(60,1/60);return [visar(),fart()]",
+   "kor": 2
   },
   {
    "namn": "ligg",
-   "gor": "const f=document.getElementById('farter'),k=document.getElementById('ligg');G.R.stanna();tryck(k);G.stega(90,1/60);return {oppen:!f.hidden,t:[...f.children].map(b=>b.textContent),st:G.R.S.stallning}",
-   "kor": 3,
+   "gor": "tryck(document.getElementById('ligg'));G.stega(90,1/60);const ut=[visar()[2]];for(let i=0;i<3;i++){tryck(document.getElementById('ligg'));G.stega(90,1/60);ut.push([visar()[2],fart()])}return ut",
+   "kor": 2,
    "bild": "ligg"
   },
   {
    "namn": "dra i stå-knappen åt höger",
-   "gor": "const el=document.getElementById('sta'),[x,y]=mitt(el);G.blick.sattRiktning(0,0);tr(el,'pointerdown',x,y);G.stega(60,1/60);const ut=[];const P=G.spelare.P;for(const [dx,dy] of [[30,0],[60,0],[110,0],[60,-60],[0,-60],[0,60],[-25,0]]){tr(el,'pointermove',x+dx,y+dy);G.stega(50,1/60);const x0=P.x,z0=P.z;G.stega(30,1/60);ut.push([dx,dy,+((P.x-x0)*2).toFixed(2),+(-(P.z-z0)*2).toFixed(2)])}tr(el,'pointerup',x-25,y);G.stega(40,1/60);return {farter:ut,efter:[G.R.S.v,G.R.S.vs],oppen:G.stallknappar.oppen,st:G.R.S.stallning}",
+   "gor": "const el=document.getElementById('sta'),[x,y]=mitt(el);G.blick.sattRiktning(0,0);tr(el,'pointerdown',x,y);G.stega(60,1/60);const ut=[];const P=G.spelare.P;for(const [dx,dy] of [[30,0],[60,0],[110,0],[60,-60],[0,-60],[0,60],[-25,0]]){tr(el,'pointermove',x+dx,y+dy);G.stega(50,1/60);const x0=P.x,z0=P.z;G.stega(30,1/60);ut.push([dx,dy,+((P.x-x0)*2).toFixed(2),+(-(P.z-z0)*2).toFixed(2)])}tr(el,'pointerup',x-25,y);G.stega(40,1/60);return {farter:ut,efter:[G.R.S.v,G.R.S.vs],visar:visar(),st:G.R.S.stallning}",
    "kor": 2,
    "bild": "drag"
   },

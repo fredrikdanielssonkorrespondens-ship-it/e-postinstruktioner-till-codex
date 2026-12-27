@@ -2,7 +2,7 @@
 // händelse. Ljudet går genom en låtsad ljudmotor, så provet hör ingenting: det kontrollerar vilka filer som startas, när och hur starkt.
 // Körs med: node tester/ljud.test.mjs
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { GRUPPER, NYA, LADDLJUD, SKUR, MULLER, HALVTAKT, SVANS, SLINGOR, MIX, KARTFILER, slingorFor, grupperFor, banfiler, valj, dbTillStyrka, avstandsvikt, explosionsvikter, steggrupp, krypgrupp, traffgrupp } from '../js/ljudkarta.js';
+import { ROP, GRUPPER, NYA, LADDLJUD, SKUR, MULLER, HALVTAKT, SVANS, SLINGOR, MIX, KARTFILER, slingorFor, grupperFor, banfiler, valj, dbTillStyrka, avstandsvikt, explosionsvikter, steggrupp, krypgrupp, traffgrupp } from '../js/ljudkarta.js';
 import { VAPEN } from '../js/vapenlista.js';
 import { underlag, stegunderlag } from '../js/mark.js';
 const MULLER_FORST = MULLER.forst; MULLER.forst = [1e9, 1e9];      // artilleriet långt borta kommer av sig självt: tyst i proven utom i sitt eget
@@ -13,8 +13,10 @@ const rot = new URL('..', import.meta.url).pathname;
 const pa = readdirSync(rot + 'ljud').filter(n => n.endsWith('.mp3')).map(n => n.replace('.mp3', ''));
 const { LJUDFILER } = await import('../js/ljud.js');
 ok(LJUDFILER.every(n => pa.includes(n)), 'varje ljud i listan finns som fil: saknas ' + LJUDFILER.filter(n => !pa.includes(n)));
-ok(pa.every(n => LJUDFILER.includes(n)), 'ingen ljudfil ligger oanvänd i mappen (den skulle följa med i paketet): ' + pa.filter(n => !LJUDFILER.includes(n)));
-ok(new Set(LJUDFILER).size === LJUDFILER.length && KARTFILER.length === 397, 'inga dubbletter, och kartan har 397 filer: ' + KARTFILER.length);
+const KVAR = n => (!ROP.pa && ROP.ord.test(n.replace(/_\d\d$/, ''))) || /^halla_andan_a_/.test(n);      // tysta sedan 3x: ligger kvar i mappen, men bygget tar inte med dem
+ok(pa.every(n => LJUDFILER.includes(n) || KVAR(n)), 'ingen ljudfil ligger oanvänd i mappen utan att vara tystad: ' + pa.filter(n => !LJUDFILER.includes(n) && !KVAR(n)));
+ok(ROP.pa || !LJUDFILER.some(KVAR), 'de tysta rösterna hämtas inte');
+ok(new Set(LJUDFILER).size === LJUDFILER.length && KARTFILER.length === (ROP.pa ? 397 : 306), 'inga dubbletter, och kartan har 306 filer (397 med rösterna): ' + KARTFILER.length);
 { const nya = new Set(Object.values(NYA).flatMap(g => g.filer)), forsta = KARTFILER.findIndex(n => nya.has(n)), sl = Object.values(SLINGOR).map(s => KARTFILER.indexOf(s.fil)); ok(nya.size === 178 && forsta === KARTFILER.length - 178 && sl.every(i => i < forsta && i >= forsta - 3), 'det gamla avkodas först, sedan de långa slingorna, och de 178 nya ljuden sist'); }
 for (const [namn, g] of Object.entries(GRUPPER)) ok(g.filer.length > 0 && g.volym > 0 && g.volym <= 3 && (g.ton ?? 0) <= 0.15 && (g.db ?? 0) <= 3 && g.ref > 0, 'rimliga värden i gruppen ' + namn);
 for (const [namn, s] of Object.entries(SLINGOR)) ok(s.fran >= 0 && s.till > s.fran + 10 && s.volym > 0, 'slingan ' + namn + ' har början och slut');
@@ -133,8 +135,9 @@ L.S.vissla(pos(2)); ok(sedan()[0].namn.startsWith('kula_forbi'), 'kulan som vine
   L.S.fiendeBult(pos(60)); ok(sedan().length === 0, 'fiendens slutstycke hörs inte på 60 m'); klocka += 5;
   for (const [antal, fil] of [[4, '01'], [6, '03'], [12, '06'], [16, '06']]) { klocka += 1; L.S.skott('skott_kar98k', pos(300)); L.S.skott('skott_mg42', pos(250), true, 9); sedan(); L.S.skott('skott_mg42', pos(250), true, antal); s = sedan(); ok(s[0].namn === 'kulspruta_fjarran_c_' + fil, 'en skur på ' + antal + ' skott långt bort låter lika lång: ' + namn(s)); }
   { let lika = 0, f = ''; for (let i = 0; i < 200; i++) { L.S.skott(i % 2 ? 'skott_springfield' : 'skott_kar98k'); const m = sedan()[0].namn; if (m === f) lika++; f = m; } ok(lika === 0, 'två gevär som delar filer spelar aldrig samma fil två gånger i rad'); }
+  if (!ROP.pa) { klocka += 5; for (const v of ['kontakt', 'laddar', 'granat', 'klart']) { L.S.fienderop('a', v, pos(45)); L.S.rop('b', v, pos(6)); klocka += 9; } L.S.rop('a', 'snyggt', pos(6)); ok(sedan().length === 0, 'inga rop i ord, varken från kamraterna eller tyskarna'); } else {
   klocka += 5; ok(!L.S.fienderop('a', 'kontakt', pos(12)), 'inget tyskt rop alldeles intill'); ok(L.S.fienderop('a', 'kontakt', pos(45)) && sedan()[0].namn.startsWith('fiende_a_kontakt'), 'tyskt rop på 45 m'); klocka += 2; ok(!L.S.fienderop('b', 'flyttar', pos(45)), 'inte två tyska rop tätt på varandra'); ok(L.S.fienderop('b', 'granat', pos(45)), '… men en granat får bryta in'); sedan(); klocka += 5;
-  L.S.rop('a', 'laddar', pos(6)); s = sedan(); ok(s.length === 1 && s[0].namn.startsWith('kompis_a_laddar'), 'kamratens rop: ' + namn(s)); klocka += 5; }
+  L.S.rop('a', 'laddar', pos(6)); s = sedan(); ok(s.length === 1 && s[0].namn.startsWith('kompis_a_laddar'), 'kamratens rop: ' + namn(s)); klocka += 5; } }
 // explosioner
 L.S.explosion(pos(6), 6); s = sedan(); ok(s.length === 2 && s[0].namn === 'explosion_granat_nara_b' && s[1].namn === 'jordregn_b' && nara(s[1].nar - s[0].nar, MIX.jordregn), 'explosion på 6 m: smällen och jord som regnar ner efteråt: ' + namn(s));
 L.S.explosion(pos(25), 25); s = sedan(); ok(namn(s).includes('explosion_granat_nara_b') && namn(s).includes('explosion_granat_mellan_a'), 'explosion på 25 m: nära och mellan blandas');
@@ -157,7 +160,7 @@ ok(L.matt.reserv === 0 && L.matt.filer > 300, 'inget reservljud behövdes: ' + J
   { const l = prov(() => T.S.ping(), ['garand_klamma_ut_a', 'garand_klamma_faller_jord_a'], 'Garandens klämma flyger ut och landar i gräset'); ok(nara(l[1].nar - l[0].nar, 0.6), '… 0,6 s senare'); } under = 'grus'; prov(() => T.S.ping(), ['garand_klamma_ut_a', 'garand_klamma_faller_sten_a'], '… och på grus klingar det');
   prov(() => T.S.torrklick(), 'tomt_klick_a', 'tomt vapen'); prov(() => { for (let i = 0; i < 5; i++) { T.S.rattklick(); klocka += 0.015; } }, ['siktvred_a', 'siktvred_a'], 'vredet: fem hack på 0,06 s ger två klick');
   prov(() => T.S.sikta(true), 'sikta_a', 'geväret till ögat'); prov(() => T.S.sikta(false), 'tyg_a', '… och ner igen'); prov(() => T.S.vapenbyte(), 'vapenbyte_a', 'vapenbyte'); prov(() => T.S.grepp(), 'vapen_grepp_a', 'handen tillbaka på geväret'); prov(() => T.S.tyg(), 'tyg_a', 'tyg');
-  prov(() => T.S.andas(true), 'halla_andan_a', 'andan hålls'); prov(() => T.S.andas(false), 'andas_ut_a', 'andas ut'); prov(() => T.S.sprint(), 'sprint_start_a', 'språnget börjar'); prov(() => T.S.hjalm(), 'hjalm_stoter_a', 'hjälmen i taket');
+  prov(() => T.S.andas(true), 'halla_andan_b', 'ett andetag in när andan hålls'); prov(() => T.S.andas(false), 'andas_ut_a', 'andas ut'); prov(() => T.S.sprint(), 'sprint_start_a', 'språnget börjar'); prov(() => T.S.hjalm(), 'hjalm_stoter_a', 'hjälmen i taket');
   prov(() => { T.S.stoter('tra'); T.S.stoter('sten'); }, 'vapen_stoter_a_02', 'pipan mot trä, högst ett ljud per 0,8 s'); prov(() => T.S.stoter('sten'), 'vapen_stoter_a_01', 'pipan mot sten'); prov(() => T.S.skadad(), 'smarta_traff_b', 'spelaren träffas'); prov(() => T.S.laggerSig('gras'), 'fall_dyk_gras_a', 'spelaren kastar sig ner');
   prov(() => T.S.granatsprint(), 'granat_sprint_a', 'sprinten dras'); prov(() => T.S.granatbygel(pos(1)), 'granat_bygel_a', 'bygeln flyger av'); prov(() => T.S.granatsnore(pos(1)), 'granat_snore_a', 'skaftgranatens snöre'); prov(() => T.S.kast(), 'granat_kast_a', 'kastet');
   for (const [m, f] of [['jord', 'jord'], ['gras', 'jord'], ['sack', 'jord'], ['grus', 'grus'], ['sten', 'sten'], ['tak', 'sten'], ['metall', 'sten'], ['tra', 'tra']]) prov(() => T.S.studs(pos(6), 0.8, m), 'granat_studs_' + f + '_a', 'granaten studsar mot ' + m);
@@ -195,7 +198,7 @@ ok(L.matt.reserv === 0 && L.matt.filer > 300, 'inget reservljud behövdes: ' + J
   const alla = new Set(Object.values(NYA).flatMap(g => g.filer.map(n => n.replace(/_\d\d$/, '')))); ok([...alla].every(n => hordes.has(n)), 'varje nytt ljud har hörts i provet: saknas ' + [...alla].filter(n => !hordes.has(n)));
   I.nyaLjud = false; startade.length = 0; klocka += 5; T.S.ping(); T.S.torrklick(); T.S.sikta(true); T.S.tyg(); T.S.andas(true); T.S.skadad(); T.S.knapp(); T.S.karta(true); T.S.vinst(); T.S.borjar(); T.S.skott('skott_mg42'); T.S.skurSlut(); T.S.hylsa(); T.S.studs(pos(4), 1, 'sten'); T.S.traff('lov', pos(4)); T.medveten(false); T.medveten(true); ok(startade.length > 8 && startade.every(x => !alla.has(x.namn.replace(/_\d\d$/, ''))), 'med reglaget av hörs inget av de nya, bara de förra: ' + new Set(startade.map(x => x.namn))); I.nyaLjud = true; startade.length = 0; }
 // ---- 8. Halva takten: ljud utan diskant avkodas i 24 000, resten som vanligt, och går det inte tas den vanliga vägen
-{ const halva = LJUDFILER.filter(n => HALVTAKT.test(n)); ok(halva.length > 90 && !halva.some(n => /^rum_|_nara_|slutstycke|hylsa|^steg|^kryp|skog_vind|klick|knapp/.test(n)), 'halva takten gäller aldrig spelarens egna steg, platsens klang eller det som är nära: ' + halva.length);
+{ const halva = LJUDFILER.filter(n => HALVTAKT.test(n)); ok(halva.length > (ROP.pa ? 90 : 60) && !halva.some(n => /^rum_|_nara_|slutstycke|hylsa|^steg|^kryp|skog_vind|klick|knapp/.test(n)), 'halva takten gäller aldrig spelarens egna steg, platsens klang eller det som är nära: ' + halva.length);
   { const D = JSON.parse(readFileSync(new URL('./diskant.json', import.meta.url), 'utf8')), alla = [...new Set([...halva, ...['skog', 'kyrkby', 'strand', 'bron', 'prick'].flatMap(b => banfiler(b)).filter(n => HALVTAKT.test(n))])], omatta = alla.filter(n => !D[n]), over = alla.filter(n => D[n] && D[n][0] >= -57);
     ok(omatta.length === 0, 'alla ljud i halva takten är mätta (verktyg/diskant.cjs): ' + omatta.join()); ok(over.length === 0, 'och ligger under −57 dB över 11 kHz: ' + over.map(n => n + ' ' + D[n][0]).join()); ok(HALVTAKT.test('kompis_steg_gras_1_a') && !HALVTAKT.test('kompis_steg_grus_1_a') && D.kompis_steg_grus_1_a[0] >= -57, 'kamraternas steg i grus har för mycket diskant');
     const bytta = alla.filter(n => { const u = new URL('../ljud/' + n + '.mp3', import.meta.url); return D[n] && existsSync(u) && statSync(u).size !== D[n][1]; }); ok(bytta.length === 0, 'en fil som har bytts ut måste mätas om: ' + bytta.join()); }

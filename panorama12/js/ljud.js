@@ -3,7 +3,7 @@
 // Ljud i världen blir svagare, dovare och fördröjda med avståndet (ljudets fart 343 m/s) och hörs åt rätt håll.
 import { I } from './installningar.js';
 import { skapaRumsklang, RUMFILER } from './rumsklang.js';
-import { SVANS, MIX, KARTFILER, HALVTAKT, KOMPISSTEG, LADDLJUD, SKUR, MULLER, djurFor, INNE, yta, slingorFor, grupperFor, banfiler, utanFor, valj, dbTillStyrka, avstandsvikt, explosionsvikter, steggrupp, krypgrupp, traffgrupp, TRAFFTAK, STUDS, VETESTEG } from './ljudkarta.js';
+import { SVANS, MIX, ROP, KARTFILER, HALVTAKT, KOMPISSTEG, LADDLJUD, SKUR, MULLER, djurFor, INNE, yta, slingorFor, grupperFor, banfiler, utanFor, valj, dbTillStyrka, avstandsvikt, explosionsvikter, steggrupp, krypgrupp, traffgrupp, TRAFFTAK, STUDS, VETESTEG } from './ljudkarta.js';
 
 // Två ljud ligger utanför ljudkartan: ett klick och spelarens egen skada. Resten står i ljudkarta.js.
 export const LJUDFILER = ['klick_brytare', 'skada_egen', ...RUMFILER, ...KARTFILER];
@@ -169,9 +169,9 @@ export function skapaLjud(laddare, { bana = '' } = {}) {
   const SKURLJUD = { skott_mg42: 'ksp_fjarran', skott_bar: 'bar_fjarran', skott_mp40: 'mp40_fjarran' };      // kulsprutorna: ett ljud per skott på nära håll, en hel skur på långt
   const S = {
     // Ett rop från en medspelare: vem = 'a', 'b' eller 'c'. Finns ropet inte blir det tyst.
-    rop(vem, vad, pos) { const s = grupp(`kompis_${vem}_${vad}`, { pos }); if (s) sank(andra, MIX.tystaVidRop); return s; },
+    rop(vem, vad, pos) { if (!ROP.pa) return null; const s = grupp(`kompis_${vem}_${vad}`, { pos }); if (s) sank(andra, MIX.tystaVidRop); return s; },
     // Ett rop från en tysk: vem = 'a' eller 'b'. Inte alldeles intill, och aldrig två tätt på varandra. En granat får bryta in.
-    fienderop(vem, vad, pos) { const t = tid(); if (avstand(pos) < MIX.fienderop.narmast || (vad !== 'granat' && t - ropT < MIX.fienderop.mellan)) return null; const s = grupp(`fiende_${vem}_${vad}`, { pos }); if (s) ropT = t; return s; },
+    fienderop(vem, vad, pos) { if (!ROP.pa) return null; const t = tid(); if (avstand(pos) < MIX.fienderop.narmast || (vad !== 'granat' && t - ropT < MIX.fienderop.mellan)) return null; const s = grupp(`fiende_${vem}_${vad}`, { pos }); if (s) ropT = t; return s; },
     // Ett skott ur vapnets ljudgrupp. Utan plats är det spelarens eget. Med plats hörs det därifrån, och mellan 60 och 150 m
     // tonas det över mot ett fjärran skott. forst = första skottet i en skur från en kulspruta: då läggs den fjärran skuren under.
     // antal = hur många skott skuren får, om det är bestämt.

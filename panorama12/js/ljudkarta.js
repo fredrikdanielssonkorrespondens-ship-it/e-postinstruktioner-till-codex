@@ -53,6 +53,9 @@ export const GRUPPER = {
   glas_krossad: { filer: serie('glasruta_krossas_a', 4), volym: 1.1, ton: 0.06, db: 1, ref: 41 },    // skärvorna landar 0,2 till 1,5 s efter
   forbi: { filer: serie('kula_forbi', 3), volym: 1.2, ton: 0.12, db: 3, ref: 30 }
 };
+// Ropen i ord är avstängda: rösterna lät som robotar, och Fredrik vill ha dem borta eller utbytta mot riktigt mänskliga (27 december). Filerna ligger kvar i
+// ljud/ men hämtas inte. Sätt pa: true för att höra dem igen. Smärta, andning och fall är inte rop och hörs som vanligt. Granaten syns i stället i bilden: hud.granatnara.
+export const ROP = { pa: false, ord: /^(kompis_[abc]|fiende_[ab])_(kontakt|laddar|tacker|flyttar|fallen|granat|klart|snyggt)$/ };
 // Medspelarnas rop. Var och en har en egen röst (a, b, c) och byter aldrig. Ett rop i taget: js/grupp.js bestämmer när.
 for (const r of 'abc') for (const [vad, n, volym] of [['kontakt', 3, 1.8], ['laddar', 3, 1.8], ['tacker', 2, 1.8], ['flyttar', 3, 1.8], ['fallen', 3, 1.8], ['granat', 3, 1.8], ['klart', 2, 1.4], ['snyggt', 2, 1.4]]) GRUPPER[`kompis_${r}_${vad}`] = { filer: serie(`kompis_${r}_${vad}`, n), volym, ton: 0, db: 1, ref: 12 };
 // Tyskarnas rop, två röster (a och b). De ligger lägre än kamraternas, och reglerna för hur ofta står i MIX.fienderop.
@@ -84,7 +87,7 @@ export const NYA = {
   regn_jord: ny('hylsregn_jord_a', 0.85, 0, 0, 5), regn_sten: ny('hylsregn_sten_a', 0.5, 0, 0, 5), regn_tra: ny('hylsregn_tra_a', 0.5, 0, 0, 5),
   regnslut_jord: ny('hylsregn_jord_slut_a', 0.85, 0.03, 0, 5), regnslut_sten: ny('hylsregn_sten_slut_a', 0.5, 0.03, 0, 5), regnslut_tra: ny('hylsregn_tra_slut_a', 0.5, 0.03, 0, 5),
   // Kroppen
-  tyg: ny(serie('tyg_a', 4), 0.35, 0.06, 2), halla_andan: ny(serie('halla_andan_a', 2), 0.5), andas_ut: ny(serie('andas_ut_a', 2), 0.6), sprint_start: ny(serie('sprint_start_a', 2), 0.4, 0.04, 2),
+  tyg: ny(serie('tyg_a', 4), 0.35, 0.06, 2), halla_andan: ny(serie('halla_andan_b', 2), 0.35), andas_ut: ny(serie('andas_ut_a', 2), 0.6), sprint_start: ny(serie('sprint_start_a', 2), 0.4, 0.04, 2),
   // En kropp slår i marken (S.duns): framåt i farten eller åt sidan, på tre slags underlag, eller ner längs en mur. Tonen får knappt ändras, för då kommer dunsen fel mot rörelsen.
   fall_fram_gras: ny(serie('fall_fram_gras_a', 3), 1.2, 0.02, 2, 3), fall_fram_grus: ny(serie('fall_fram_grus_a', 3), 1.2, 0.02, 2, 3), fall_fram_hart: ny(serie('fall_fram_hart_a', 3), 1.2, 0.02, 2, 3),
   fall_sida_gras: ny(serie('fall_sida_gras_a', 3), 1.2, 0.02, 2, 3), fall_sida_grus: ny(serie('fall_sida_grus_a', 3), 1.2, 0.02, 2, 3), fall_sida_hart: ny(serie('fall_sida_hart_a', 3), 1.2, 0.02, 2, 3), fall_mur: ny(serie('fall_mur_a', 3), 1.2, 0.02, 2, 3),
@@ -259,7 +262,7 @@ export const VETESTEG = { inom: 35, takt: 0.62, volym: 0.8 / 0.13, ref: 6 };
 export const HALVTAKT = /^(artillerimuller|gevar_fjarran|kulspruta_fjarran|bar_salva|mp40_salva_langt|explosion_granat_(mellan|fjarran)|traff_sack|kompis_[abc]_|fiende_[ab]_|skott_eko|bakgrund_(strid|vind|faglar|vagor)|halla_andan|andas_ut|hjalm_stoter|flas_|puls_|granat_studs_sten|du_foll|skog_(faglar|front)|kompis_steg_(gras|sten)|flock_lyfter|fagel_skrams|faglar_skrams|gammal_dorr|fall_(sida|dyk)_(grus|hart)|uppdrag_klart|skada_egen)/;
 // Alla filer kartan använder, i den ordning de ska avkodas: det man hör först kommer först, sedan de långa slingorna, och de nya ljuden sist.
 const NYAFILER = [...new Set(Object.values(NYA).flatMap(g => g.filer))];
-export const KARTFILER = [...new Set([...Object.entries(GRUPPER).filter(([n]) => !n.startsWith('ny_')).flatMap(([, g]) => g.filer), ...KOMPISSTEG.ytor.flatMap(y => [1, 3].map(n => KOMPISSTEG.fil(y, n))), SVANS, ...Object.values(SLINGOR).map(s => s.fil), ...NYAFILER])];
+export const KARTFILER = [...new Set([...Object.entries(GRUPPER).filter(([n]) => !n.startsWith('ny_') && (ROP.pa || !ROP.ord.test(n))).flatMap(([, g]) => g.filer), ...KOMPISSTEG.ytor.flatMap(y => [1, 3].map(n => KOMPISSTEG.fil(y, n))), SVANS, ...Object.values(SLINGOR).map(s => s.fil), ...NYAFILER])];
 
 // Välj en av antal filer, aldrig samma som förra gången. slump ger ett tal 0–1.
 export function valj(antal, forra = -1, slump = Math.random) {

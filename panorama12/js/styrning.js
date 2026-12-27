@@ -1,9 +1,10 @@
 // Panorama 12 – fingerstyrning (rörelse). Ren logik utan skärm: tar emot "finger ner / flyttat / upp" och håller reda på
 // växel, backning och sidsteg. Samma kod används i spelet och i introduktionen, och kan testas för sig.
 //   Dra uppåt = gå framåt (en gång till stående = spring).   Kort tryck = sakta ner ett steg.   Håll in = stanna.
-//   Dra neråt = stanna. En gång till = backa.                Dra åt sidan = vrid kroppen. Snabbt drag = mer vridning. Samma finger uppåt/neråt = titta upp/ner.
+//   Dra neråt = stanna. En gång till = backa. Backar man: dra uppåt = stanna, en gång till = framåt.
+//   Dra åt sidan = vrid kroppen. Snabbt drag = mer vridning. Samma finger uppåt/neråt = titta upp/ner.
 //   Håll fingret i skärmens kantzon = sidsteg åt det hållet. Tryck två gånger och håll = snabbare sidsteg.
-// Knapparna för stå, knä och ligg (js/stallknappar.js): ett kort tryck fäller ut farterna, och valjVaxel(n) sätter en av dem direkt, också från stillastående.
+// Knapparna för stå, knä och ligg (js/stallknappar.js): ett kort tryck på den man har ger nästa fart, och valjVaxel(n) sätter en fart direkt, också från stillastående.
 //   Håll in knappen och dra: åt sidan = rakt åt sidan, fortare ju längre man drar. Uppåt = sakta framåt, neråt = sakta bakåt, snett = båda på en gång. Släpp = stanna.
 // Kartläget går åt spelaren: R.led = { yaw, fart } sätts varje bildruta (fart i m/s, utan fart gäller den valda växeln). null släpper.
 //   Den släpps av sig själv, med händelsen 'led-slut', så fort spelaren svänger, tar sidsteg, backar, stannar eller drar i en knapp. Att bara ändra farten släpper den inte.
@@ -47,7 +48,8 @@ export function skapaRorelse(vidHandelse = () => {}) {
   const fingrar = new Map(); let yttre = 0, kantTryck = { kant: 0, t: -9 }, led = null, dragPa = false, dragSlut = false;                  // yttre = sidsteg från tangenterna (A och D)
   const sag = (typ) => vidHandelse(typ, S);
   function slappLed() { if (!led) return; led = null; sag('led-slut'); }
-  function framat() { S.drag = null; if (S.back) { S.back = false; S.vaxel = normalVaxel(S.stallning); } else if (S.stallning === 'sta' && S.vaxel >= 3) { if (S.utanOrk) { S.vaxel = 3; sag('utan-ork'); return; } S.vaxel = 4; } else S.vaxel = normalVaxel(S.stallning); sag('framat'); }
+  // Ett drag uppåt medan man backar stannar helt. Nästa drag uppåt går framåt. (Fredriks önskemål 27 december.)
+  function framat() { if (S.back || S.drag && S.drag.fram < 0) return stanna(); S.drag = null; if (S.stallning === 'sta' && S.vaxel >= 3) { if (S.utanOrk) { S.vaxel = 3; sag('utan-ork'); return; } S.vaxel = 4; } else S.vaxel = normalVaxel(S.stallning); sag('framat'); }
   // Väljer en fart direkt i den ställning man har: 1 = den långsammaste. 0 = stanna.
   function valjVaxel(n) { if (n <= 0) return stanna(); S.drag = null; S.back = false; n = Math.min(n, farter(S.stallning).length - 1); if (S.stallning === 'sta' && n === 4 && S.utanOrk) { S.vaxel = 3; sag('utan-ork'); return; } const fler = n !== S.vaxel; S.vaxel = n; if (fler) sag(n === 4 && S.stallning === 'sta' ? 'framat' : 'fart'); }
   function sakta() { if (S.back) { S.back = false; S.vaxel = 0; sag('stanna'); return; } if (S.vaxel > 1) { S.vaxel--; sag('sakta'); } else sag('sakta-botten'); }

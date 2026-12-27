@@ -4,7 +4,7 @@ import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { skapaLaddare, KVALITET } from './laddare.js';
 import { I, las as lasInstallningar } from './installningar.js';
 import { installeraFargton } from './fargton.js';
-import { MIX, VETESTEG } from './ljudkarta.js';
+import { MIX, VETESTEG, ROP } from './ljudkarta.js';
 import { skapaVarld } from './varld.js';
 import { BANOR, lasBana, spelbana, banlank, farBytaBana, minnesvakt } from './bana.js';
 import { skapaBanvarld, laddaBandata } from './banvarld.js';
@@ -266,6 +266,7 @@ function ensamHandelse(typ, d) {
   else if (typ === 'kamrat') hud.besked(d.hant === 'tillbaka' ? 'Din kamrat är tillbaka.' : 'En kamrat är nere.', 2);
   else if (typ === 'forstarkning') hud.besked('Fler tyskar är på väg.', 2.6);
   else if (typ === 'letar') hud.besked('De sista är inringade på kartan.', 3);
+  else if (typ === 'rop' && !ROP.pa) { if (!d.s.sida && d.vad === 'kontakt' && nuS() - kontaktT > 25) { kontaktT = nuS(); hud.besked('En kamrat ser fienden.', 2); } }      // ropen är tysta: det viktiga står i stället
   else if (typ === 'rop') { const p = new THREE.Vector3(d.s.x, d.s.y + 1.5, d.s.z); if (d.s.sida) ljud.S.fienderop('ab'[(d.s.i || 0) % 2], d.vad, p); else ljud.S.rop('abc'[d.s.nr || 0], d.vad, p); }
   else if (typ === 'borjar') ljud.S.borjar();
   else if (typ === 'vunnet' || typ === 'forlorat') { if (typ === 'vunnet') ljud.S.vinst(); clearTimeout(slutT); slutT = setTimeout(() => visaEnsamSlut(d), typ === 'vunnet' ? 1300 : 900); if (PROV) visaEnsamSlut(d); }
@@ -275,6 +276,15 @@ function visaEnsamSlut(d) {
   el.hidden = false; el.classList.add('ensam'); $('duellrubrik').textContent = d.slut === 'vunnet' ? 'Uppdraget klart' : 'Du blev fälld';
   $('duelltext').textContent = `${d.titel}, ${d.nivanamn.toLowerCase()}: ${d.fallna} av ${d.antal} fällda på ${m}:${s}`; $('nymatch').textContent = 'Ny omgång';
 }
+// En granat som kan skada spelaren visas i bilden, med en pil åt rätt håll (hud.granatnara). På kartan pekar pilen åt rätt håll på kartan.
+const GRANATNARA = { marginal: 1, egenEfter: 0.5 };      // m utanför den farliga radien, och s innan en egen kastad granat räknas
+let narGranat = null, kontaktT = -99;
+function granatNara() {
+  let b = null, bd = I.granatRadie + GRANATNARA.marginal; if (P.lever) for (const g of granater.lista) { if (g.vanta > 0 || (!g.frammande && g.t < GRANATNARA.egenEfter)) continue; const a = Math.hypot(g.p.x - P.x, g.p.z - P.z, (g.p.y - P.y) * 0.8); if (a < bd) { bd = a; b = g; } }
+  if (b && b !== narGranat) knack(26); narGranat = b; if (!b) return hud.granatnara(null);
+  const v = Math.atan2(b.p.x - P.x, -(b.p.z - P.z)) - (kartlage && kartlage.oppen ? 0 : blick.B.yaw); hud.granatnara({ vinkel: ((v * 180 / Math.PI) % 360 + 540) % 360 - 180, avstand: bd });
+}
+const kanAngra = () => !!(kartlage && !kartlage.oppen && kartlage.kanAngra);      // Ångra överst till vänster: det senaste på kartan
 // En granat som ligger stilla (eller nästan) nära marken: soldaterna runt omkring ser den och kastar sig undan.
 function granatvarning() { const E = natspel || ensam; if (E.granat) for (const g of granater.lista) if (!g.varnat && g.t > 0.4 && (g.vila || (g.v.length() < 4 && g.p.y - markhojd(g.p.x, g.p.z) < 0.5))) { g.varnat = true; E.granat(g.p, I.granatStubin - g.t); } }
 // Medspelarnas märken i bilden: ett litet märke över huvudet, så att man ser vilka som är ens egna. Inte medan man siktar.
@@ -321,6 +331,7 @@ function handling(vad, data) {
     case 'zoom': { let n = 0; for (let i = 0; i < Math.abs(data); i++) if (vapen.zooma(Math.sign(data))) n++; if (n) { ljud.S.rattklick(); knack(5); } break; }
     case 'gor': if (handlingar.tryck()) hud.handling(handlingar.uppdatera(0, true)); break;
     case 'vapenval': oppnaMeny('vapen'); break;
+    case 'karta-angra': if (kanAngra()) { kartlage.angra(); hud.besked('Ångrat på kartan.', 1.4); knack(6); } break;
     case 'karta': if (ensamIgang()) { ljud.S.karta(true); oppnaKartlage(); } else ljud.S.karta(oversikt.vaxla()); break;
   }
 }
@@ -584,7 +595,7 @@ function tillampaInstallningar(id) {
 }
 
 // ---------- pekare, mus och tangenter ----------
-const stallknappar = skapaStallknappar({ knappar: { sta: $('sta'), kna: $('kna'), ligg: $('ligg') }, ruta: $('farter'), R, vid: handling });
+const stallknappar = skapaStallknappar({ knappar: { sta: $('sta'), kna: $('kna'), ligg: $('ligg') }, R, vid: handling });
 // Tiden för ett tryck tas från själva händelsen. Då blir ett kort tryck kort även om bilden hackar till just då.
 const handelseTid = e => { const n = performance.now(), s = e && e.timeStamp; return (s > 0 && s <= n + 50 && s > n - 5000 ? s : n) / 1000; };
 const yta = $('yta'), pekare = new Map(), nuS = () => performance.now() / 1000, radPerPx = () => kamera.fov * Math.PI / 180 / innerHeight / (vapen && vapen.T.ads > 0.85 && vapen.sikte.zoomId ? Math.max(1, I[vapen.sikte.zoomId] / 1.5) : 1);      // finare rörelser ju mer siktet förstorar
@@ -675,13 +686,13 @@ function steg(dt) {
   if (kartlage) kartlage.steg(dt);
   spelare.uppdatera(dt, t); granatSteg(dt); fiendekvist(dt); vapen.uppdatera(dt, t); if (vapen.D.auto && vapen.T.eldNere && vapen.T.kanSkjuta) { vapen.skjut(soldater, varld.mal); knack(6); } granater.uppdatera(dt); if (glasrutor) glasrutor.uppdatera(dt); if (natspel) { natspel.uppdatera(dt, true); granatvarning(); for (const [s, q] of motSkurar) if (t - q.t > 0.2) { ljud.S.skurSlut(q.p, q.ljud); motSkurar.delete(s); } } if (ensamIgang()) { ensam.uppdatera(dt); granatvarning(); } soldater.uppdatera(dt, t); if (faglar) faglar.uppdatera(dt, P.x, P.z, soldater.lista); fx.uppdatera(dt); if (varld.vind && varld.vind.tryck) { const h = spelare.P.horn, f = spelare.P.fram, l = Math.hypot(f.x, f.z) || 1; varld.vind.tryck(kamera.position.x + f.x / l * HORN.gras[1], kamera.position.z + f.z / l * HORN.gras[1], HORN.gras[0], h ? h.k * h.ligg : 0); }      /* liggande vid ett hörn: gräset närmast trycks ner */ varld.uppdatera(kamera.position, t, kamera); smallar(dt);
   for (const m of varld.mal) if (m.typ === 'plat' && (m.fart || m.sving)) { m.fart += (-m.sving * 38 - m.fart * 1.5) * dt; m.sving += m.fart * dt; m.arm.rotation.x = m.sving; if (Math.abs(m.sving) < 0.002 && Math.abs(m.fart) < 0.01) m.sving = m.fart = 0; }
-  ljud.lyssnare(kamera.position.x, kamera.position.y, kamera.position.z, blick.B.yaw); if (P.omrade !== ljudOmrade) { ljudOmrade = P.omrade; ljud.bakgrund({ strid: P.omrade !== 't' }); } const mina = natspel ? natspel.egna() : ensamIgang() && ensam.egna ? ensam.egna() : null, kamrater = !mina ? null : natspel ? natspel.kamrater() : ensam.lage().kamrater; hud.kamrater(kamrater); oversikt.uppdatera(P.x, P.z, blick.B.kropp, P.omrade, mina ? mina.filter(s => s.lever) : undefined, mina && !natspel ? ensam.sista() : undefined, blick.B.yaw); stallknappar.uppdatera(); kamratljud(dt, mina); rumsprov(dt); andning(dt);
+  ljud.lyssnare(kamera.position.x, kamera.position.y, kamera.position.z, blick.B.yaw); if (P.omrade !== ljudOmrade) { ljudOmrade = P.omrade; ljud.bakgrund({ strid: P.omrade !== 't' }); } const mina = natspel ? natspel.egna() : ensamIgang() && ensam.egna ? ensam.egna() : null; oversikt.uppdatera(P.x, P.z, blick.B.kropp, P.omrade, mina ? mina.filter(s => s.lever) : undefined, mina && !natspel ? ensam.sista() : undefined, blick.B.yaw); stallknappar.uppdatera(P.fartNu * dt); kamratljud(dt, mina); rumsprov(dt); andning(dt);
   if (dodT > 0) { dodT -= dt; if (dodT <= 0) { dodT = -1; bytBana(P.omrade); hud.besked('Försök igen. Använd skydd och kryp nära.', 3); } }
   // vilken gyroaxel som rör sig mest just nu (visas i gyrolådan)
   const rs = blick.raSida(), rh = blick.raHojd(), ds = Math.abs(rs - forraRa[0]), dh = Math.abs(rh - forraRa[1]); forraRa = [rs, rh]; axelT -= dt; if (axelT <= 0 && (ds > 0.05 || dh > 0.05)) { const ny = ds > dh * 1.3 ? 'sida' : dh > ds * 1.3 ? 'hojd' : aktivAxel; if (ny !== aktivAxel) { aktivAxel = ny; axelT = 0.5; } }
   const w = innerWidth, h = innerHeight; hud.ratt(vapen.rattPaSkarm(w, h)); { const l = vapen.linsPaSkarm(w, h); hud.helsikte(l.hel && l.syns, l, vapen.sikte.zoomId ? I[vapen.sikte.zoomId] : 1, vapen.T.skott <= 0); }
-  const T = vapen.T; if (P.hallerAndan && T.ads < 0.3) andasUt();                 // knappen finns bara när man siktar
-  hud.uppdatera(dt, { fart: Math.round(P.fartNu / Math.max(0.1, I.maxFart) * 100), ork: Math.ceil(P.ork * 20 - 1e-6) * 5, sprang: Math.ceil(P.ork * I.orkSprangTid - 1e-6), orkSlut: P.orkSlut, stallning: R.S.stallning, fartnamn: R.S.sida ? ((R.S.sidaSnabb ? 'Snabbt sidsteg ' : 'Sidsteg ') + (R.S.sida < 0 ? 'vänster' : 'höger')) : R.namn(), sida: R.S.sida, gyroAv: !blick.B.gyro, stod: P.stod && T.ads > 0.5, gomd: P.gom ? (P.gom.gomd ? 2 : P.gom.halv ? 1 : 0) : 0, horn: !!(P.horn && P.horn.aktiv), halsa: P.halsa, luft: P.luft, hallerAndan: P.hallerAndan, skott: T.skott, klamrar: T.klamrar, mag: vapen.D.magasin, granater: T.granater, ads: T.ads, sikta: T.sikta, kanSkjuta: T.kanSkjuta, varfor: T.varfor, lever: P.lever,
+  granatNara(); hud.angra(kanAngra()); const T = vapen.T; if (P.hallerAndan && T.ads < 0.3) andasUt();                 // knappen finns bara när man siktar
+  hud.uppdatera(dt, { ork: Math.ceil(P.ork * 20 - 1e-6) * 5, sprang: Math.ceil(P.ork * I.orkSprangTid - 1e-6), orkSlut: P.orkSlut, stallning: R.S.stallning, fartnamn: R.S.sida ? ((R.S.sidaSnabb ? 'Snabbt sidsteg ' : 'Sidsteg ') + (R.S.sida < 0 ? 'vänster' : 'höger')) : R.namn(), sida: R.S.sida, gyroAv: !blick.B.gyro, stod: P.stod && T.ads > 0.5, gomd: P.gom ? (P.gom.gomd ? 2 : P.gom.halv ? 1 : 0) : 0, horn: !!(P.horn && P.horn.aktiv), halsa: P.halsa, luft: P.luft, hallerAndan: P.hallerAndan, skott: T.skott, klamrar: T.klamrar, mag: VAPEN[vapen.id].magasin, granater: T.granater, ads: T.ads, sikta: T.sikta, kanSkjuta: T.kanSkjuta, varfor: T.varfor, lever: P.lever,
     uppdrag: natspel ? natspel.duelltext() : ensamIgang() ? ensam.text() : P.omrade === 't' ? 'Testbana' : uppdrag.text(P.x, P.z), granatVald: vapen.granatVald(), zoomtext: vapen.zoomtext(), fpstext: fpsText, nattext: natspel ? natspel.kort : '' });
 }
 function bild(ms) {

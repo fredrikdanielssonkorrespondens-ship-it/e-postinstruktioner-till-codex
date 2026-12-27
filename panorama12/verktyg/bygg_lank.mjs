@@ -21,6 +21,7 @@ import { build } from 'esbuild';
 import { packa, oppna, nyNyckel, nyckelUrLank } from '../js/paket.js';
 import { vapenpaket } from '../js/vapenhander.js';
 import { BARA_OVNINGSBYN } from '../js/bana.js';
+import { LJUDFILER } from '../js/ljud.js';
 
 const flaggor = process.argv.slice(2).filter(a => a.startsWith('--')), [ut, adress = ''] = process.argv.slice(2).filter(a => !a.startsWith('--')), NAT = flaggor.includes('--nat');
 const rot = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -43,7 +44,9 @@ if (adress && !NAT) writeFileSync(adressfil, JSON.stringify({ lank: new URL(adre
 
 // ---- paketen ----
 // Övningsbyn går inte att öppna på duellsidan. Dess egna filer tas inte med där, så att ingen hämtar dem i onödan.
-const allaFiler = ['modeller', 'texturer', 'ljud'].flatMap(alla).filter(n => TYPER[extname(n)] && !n.endsWith('.glb.json') && !(NAT && BARA_OVNINGSBYN.test(n.split(sep).join('/')))).sort().map(las);
+// Ljud som spelet inte använder (till exempel de tysta rösterna, ROP i js/ljudkarta.js) ligger kvar i ljud/ men följer inte med.
+const ANVANDA = new Set(LJUDFILER.map(n => 'ljud/' + n + '.mp3')), oanvant = n => { const s = n.split(sep).join('/'); return s.startsWith('ljud/') && !ANVANDA.has(s); };
+const allaFiler = ['modeller', 'texturer', 'ljud'].flatMap(alla).filter(n => TYPER[extname(n)] && !n.endsWith('.glb.json') && !oanvant(n) && !(NAT && BARA_OVNINGSBYN.test(n.split(sep).join('/')))).sort().map(las);
 // Vapnens paket. Ett vapen som saknar alla sina filer får inget paket (då används den gamla modellen). Saknas bara några är något fel, och bygget stoppas.
 const VP = vapenpaket(), iDel = new Map(), delar = {}; for (const [n, l] of Object.entries(VP)) for (const s of l) iDel.set(s, n);
 for (const [n, l] of Object.entries(VP)) {
