@@ -3,6 +3,7 @@
 import { skapaEffekterV2d } from './delat/effekter_v2d.js';
 import { FX_V2 } from './delat/effekter_v2d_defs.js';
 import { I } from './installningar.js';
+import { skapaMynningseld } from './mynningseld.js';
 import { hojd, normal as marknormal } from './mark.js';
 
 const fm = (c, a) => [c[0], c[1], c[2], a];
@@ -91,10 +92,10 @@ export function skapaEffekter(THREE, scen, kamera, renderer, atlas, kvalitet) {
     tr.copy(n); if (anflyg) { const d = anflyg.dot(tr); tr.multiplyScalar(1.4).addScaledVector(anflyg, 0.5).addScaledVector(n, -d * 0.5).normalize(); }      // lite åt det håll kulan studsar
     fx.spela('p12_traff', { material: m, pos: tp.copy(p).addScaledVector(n, 0.03), riktning: tr, storlek: I.traffStorlek }); return synlig;
   }
-  function mynning(pos, riktning) { fx.spela('mynningsflamma', { pos, riktning, kaliber_mm: 7.62 }); }
+  const eld = skapaMynningseld(THREE, fx, kamera, renderer), mynning = eld.mynning;      // js/mynningseld.js
   function granat(pos, underlag) { FX_V2.effekter.p12_granat.budget.max_partiklar = I.granatMaxPartiklar; fx.spela('p12_granat', { pos, underlag, tak: I.granatMaxPartiklar, storlek: I.granatStorlek }); tryckvag(pos); }
   function uppdatera(dt) {
-    fx.uppdatera(dt);
+    fx.uppdatera(dt); eld.uppdatera(dt);
     for (const v of vagor) { if (v.t > 1) continue; v.t += dt; const a = v.t / 0.42; if (a >= 1) { v.ring.visible = v.skal.visible = false; v.t = 9; continue; } const r = 0.6 + 15 * (1 - Math.pow(1 - a, 2.2)); v.ring.scale.set(r, 1, r); v.ring.material.opacity = 0.5 * (1 - a) * (1 - a); const sa = v.t / 0.14; v.skal.visible = sa < 1; if (sa < 1) { const sr = 0.5 + 7 * sa; v.skal.scale.set(sr, sr * 0.75, sr); v.skal.material.opacity = 0.1 * (1 - sa); } }
     for (const h of hylsor) { if (h.t > 2) continue; h.t += dt; if (h.t > 1.2) { h.m.visible = false; h.t = 9; continue; } h.v.y -= 9.81 * dt; h.m.position.addScaledVector(h.v, dt); const g = hojd(h.m.position.x, h.m.position.z) + 0.01; if (h.m.position.y < g) { h.m.position.y = g; if (!h.landat) { h.landat = true; h.v.multiplyScalar(0.25); h.v.y = Math.abs(h.v.y) * 0.3; } else { h.v.set(0, 0, 0); h.s.set(0, 0, 0); } } else h.landat = h.landat && h.t > 0.05; h.m.rotation.x += h.s.x * dt; h.m.rotation.y += h.s.y * dt; h.m.rotation.z += h.s.z * dt; if (h.t < dt * 1.5) h.landat = false; }
   }

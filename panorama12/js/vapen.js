@@ -139,7 +139,7 @@ export function skapaVapen(THREE, o) {
     hoger.set(1, 0, 0).applyQuaternion(qK); uppK.set(0, 1, 0).applyQuaternion(qK);
     rikt.addScaledVector(uppK, traffvinkel(D.v0) * (0.3 + 0.7 * a)).normalize();
     // mynningsflamma, ljud och hylsa
-    tillVarld(D.mynning, M); fx.mynning(M, rikt); ljud.S.skott(D.ljud); if (D.auto) T.skur = true; if (D.repeter) { T.cykel = T.skott > 0 ? 0 : -1; T.utkast = false; } else kastaHylsa();
+    tillVarld(D.mynning, M); fx.mynning(M, rikt, true, T.ads); ljud.S.skott(D.ljud); if (D.auto) T.skur = true; if (D.repeter) { T.cykel = T.skott > 0 ? 0 : -1; T.utkast = false; } else kastaHylsa();
     // kulbanan i korta raka bitar (kulan faller)
     const g = I.kulfall ? 9.81 : 0, dtS = 22 / D.v0; fart.copy(rikt).multiplyScalar(D.v0); pv.copy(oga); let langd = 0, traff = null; const passerat = [];
     for (let i = 0; i < 60 && !traff; i++) {

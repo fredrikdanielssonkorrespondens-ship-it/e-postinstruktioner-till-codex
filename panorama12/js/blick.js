@@ -12,7 +12,7 @@ export function skapaBlick(THREE) {
   const zee = new THREE.Vector3(0, 0, 1), eul = new THREE.Euler(), q = new THREE.Quaternion(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), fram = new THREE.Vector3(), uppat = new THREE.Vector3(), D = Math.PI / 180;
   const B = { yaw: 0, kropp: 0, pitch: 0, fri: false, gar: false, gyro: false, harFragat: false, svar: '', pitchMin: -1.25, pitchMax: 1.3 }, lov = skapaGyrolov();
   let senast = -1e9, antalProv = 0, forraYaw = null, yawAck = 0, enhPitch = 0, yaw0 = 0, pitch0 = 0, basYaw = 0, fYaw = 0, fPitch = 0, lada = null, villNolla = true, lyssnar = false, sekt = null;
-  let luta = 0, forraLuta = null, vidLuta = null, lasP = null, lasY = null, offP = 0, offY = 0, kvarY = 0, kvarP = 0, rulle = 0, kvitt = 0, titt = 0, vidVrid = null, vridSida = 1, vridFran = null; const qVrid = new THREE.Quaternion(), hornet = new THREE.Vector3(), overst = new THREE.Vector3();      // luta = telefonens lutning runt sin egen tvärled, utan hopp förbi lodrätt
+  let luta = 0, forraLuta = null, vidLuta = null, lasP = null, lasY = null, offP = 0, offY = 0, kvarY = 0, kvarP = 0, rulle = 0, kvitt = 0, titt = 0, vidVrid = null, vridSida = 1, vridFran = null; const qVrid = new THREE.Quaternion(), hornet = new THREE.Vector3(), overst = new THREE.Vector3(), tvar = new THREE.Vector3(); let forraTvar = 0;      // luta = telefonens lutning runt sin egen tvärled, utan hopp förbi lodrätt
   function vidProv(e) {
     const p = provFranEvent(e); if (!p) return; senast = performance.now(); antalProv++; lov.handelse(p);
     eul.set(p.beta * D, p.alpha * D, -p.gamma * D, 'YXZ'); q.setFromEuler(eul).multiply(q1).multiply(q0.setFromAxisAngle(zee, -skarmGrader() * D));
@@ -26,8 +26,11 @@ export function skapaBlick(THREE) {
       vidVrid(Math.asin(Math.max(-1, Math.min(1, -hornet.z))) / D, vridSida * Math.atan2(overst.x, overst.y) / D, (Math.abs(e.timeStamp - senast) < 1000 ? e.timeStamp : senast) / 1000);
     }
     const yaw = Math.atan2(fram.x, -fram.z); enhPitch = Math.asin(Math.max(-1, Math.min(1, fram.y)));
-    if (forraYaw !== null && Math.abs(enhPitch) < 1.35) { let d = yaw - forraYaw; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; yawAck += d; }     // vik ut varven så att ±180° inte ger ett hopp
-    forraYaw = yaw;
+    // Vanligt: dit telefonens baksida pekar. Under ett granatkast (låst höjd) svingas telefonen nästan rakt upp, och då snurrar den riktningen av minsta darrning.
+    // Då räknas i stället telefonens tvärled: den ligger stilla när man svingar bakåt och framåt, men följer med när man vrider sig åt sidan.
+    tvar.set(1, 0, 0).applyQuaternion(q); const tv = Math.atan2(tvar.z, tvar.x), kastar = lasP !== null;
+    if (forraYaw !== null && (kastar ? Math.abs(tvar.y) < 0.9 : Math.abs(enhPitch) < 1.35)) { let d = kastar ? tv - forraTvar : yaw - forraYaw; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; yawAck += d; }     // vik ut varven så att ±180° inte ger ett hopp
+    forraYaw = yaw; forraTvar = tv;
   }
   function lyssna() { if (lyssnar) return; lyssnar = true; window.addEventListener('deviceorientation', vidProv, true); lyssnaSkarm(() => { villNolla = true; }); }
   // Fråga om lov. MÅSTE anropas direkt i ett tryck (iOS kräver det). Ger en kod: 'ja' när gyrot fungerar, annars orsaken (se gyrolov.js).

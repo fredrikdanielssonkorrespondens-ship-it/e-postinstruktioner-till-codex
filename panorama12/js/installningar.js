@@ -73,6 +73,8 @@ export const SCHEMA = [
   { id: 'stodPa', grupp: 'Förbättringar', namn: '1. Stadigare sikte med stöd eller liggande', varde: true, typ: 'bool' },
   { id: 'andningPa', grupp: 'Förbättringar', namn: '2. Andningsrörelse och Håll andan', varde: true, typ: 'bool' },
   { id: 'hallAndanTid', grupp: 'Förbättringar', namn: '2. Hur länge man kan hålla andan', varde: 10, min: 1, max: 20, steg: 0.5, enhet: 's' },
+  { id: 'flammaStorlek', grupp: 'Förbättringar', namn: '3. Mynningsflammornas storlek', varde: 1, min: 0.4, max: 2, steg: 0.1, enhet: '×' },
+  { id: 'flammaMinst', grupp: 'Förbättringar', namn: '3. Fiendens flamma: minsta storlek på skärmen', varde: 36, min: 6, max: 80, steg: 2, enhet: 'px' },
   { id: 'traffEffektPa', grupp: 'Förbättringar', namn: '3. Olika träffar i jord, trä, sten och metall', varde: true, typ: 'bool' },
   { id: 'traffStorlek', grupp: 'Förbättringar', namn: '3. Träffarnas storlek (damm och flisor)', varde: 1.6, min: 0.6, max: 3, steg: 0.1, enhet: '×' },
   { id: 'kastbanaPa', grupp: 'Förbättringar', namn: '4. Svag båge som visar var granaten landar', varde: true, typ: 'bool' },

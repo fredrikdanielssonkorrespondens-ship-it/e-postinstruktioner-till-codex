@@ -44,5 +44,6 @@ export function skapaOversikt(duk, { former, vagar, omraden, platser = [], mal =
   }
   if (omraden.a) rita('a');      // ritas medan banan laddas: det tar en tiondels sekund
   // Ett tryck: kartan blir stor och visar hela banan. Ett tryck till: liten igen (stilen #karta.stor).
-  return { uppdatera, vaxla() { allt = !allt; duk.classList.toggle('stor', allt); return allt; }, get allt() { return allt; } };
+  // hela(b): så hög måste en b bred liten karta vara för att visa banan från norr till söder.
+  return { uppdatera, hela(b) { const o = omraden[senast] || omraden.a; return o ? (o.z1 - o.z0) * b / 90 : 0; }, vaxla() { allt = !allt; duk.classList.toggle('stor', allt); return allt; }, get allt() { return allt; } };
 }
