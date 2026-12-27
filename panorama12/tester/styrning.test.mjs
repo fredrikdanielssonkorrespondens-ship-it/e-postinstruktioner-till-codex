@@ -51,7 +51,7 @@ const kor = (R, s) => { for (let i = 0; i < s * 100; i++) R.uppdatera(0.01); };
   R.sakta(); kor(R, 1); ok(nara(S.v, fart.kryp(2)), 'mellan'); R.sakta(); kor(R, 1); ok(nara(S.v, fart.kryp(1)), 'mycket sakta'); const f = farter('ligg'); ok(f[1] < f[2] && f[2] < f[3], 'tre olika farter');
   const sparad = I.krypProcent3; I.krypProcent3 = 40; ok(fart.kryp(3) <= I.maxFart * 0.05 + 1e-9, 'taket på 5 % går inte att ställa förbi'); I.krypProcent3 = sparad;
   // ställningsbyte i fart behåller rörelsen men inom den nya ställningens växlar
-  R.sattStallning('sta'); R.framat(); R.framat(); R.sattStallning('kna'); ok(S.vaxel === 2, 'spring → knä ger hukgång');
+  R.sattStallning('sta'); R.framat(); R.framat(); R.sattStallning('kna'); ok(S.vaxel === 3, 'spring → knä ger den snabbaste hukgången');
   // två fingrar samtidigt stör inte varandra
   R.stanna(); R.ner(7, 10, 10, 40); R.ner(8, 300, 300, 40); R.flytt(8, 300, 250, 40.1); ok(S.vaxel === 2 && R.fingrar === 2, 'andra fingret drar uppåt'); R.upp(8, 40.2); R.tick(40.3); R.tick(40 + I.hallTid + 0.05); ok(S.vaxel === 0, 'första fingret håller = stanna'); R.upp(7, 41);
 }
@@ -68,11 +68,13 @@ const kor = (R, s) => { for (let i = 0; i < s * 100; i++) R.uppdatera(0.01); };
   R.stanna(); dra(3); ok(S.vaxel === 3, 'utan ork går det fortfarande att börja gå'); kor(R, 2); ok(nara(S.v, farter('sta')[3]), 'i vanlig gångfart');
   S.utanOrk = false; dra(6); ok(S.vaxel === 4, 'när orken är tillbaka går det att springa igen'); }
 // ---------- farterna i procent av högsta fart ----------
-{ ok(fartProcent('sta').join() === '0,14,24,44,100' && fartProcent('kna').join() === '0,14,24' && fartProcent('ligg').join() === '0,1.5,3,5', 'farterna i procent: ' + [fartProcent('sta'), fartProcent('kna'), fartProcent('ligg')].join(' | '));
+{ ok(fartProcent('sta').join() === '0,14,24,44,100' && fartProcent('kna').join() === '0,14,24,44' && fartProcent('ligg').join() === '0,1.5,3,5,10', 'farterna i procent: ' + [fartProcent('sta'), fartProcent('kna'), fartProcent('ligg')].join(' | '));
   ok(farter('sta')[1] === farter('kna')[1] && farter('sta')[2] === farter('kna')[2], '14 och 24 procent är samma fart stående och på knä');
   for (const st of ['sta', 'kna', 'ligg']) for (let n = 1; n < farter(st).length; n++) { const R = skapaRorelse(), S = R.S; R.sattStallning(st); R.valjVaxel(n); kor(R, 3); ok(S.vaxel === n && nara(S.v, farter(st)[n]), `${st}: fart ${n} direkt från stillastående, ${S.v}`); R.valjVaxel(1); kor(R, 2); ok(nara(S.v, farter(st)[1]), st + ': och direkt till den långsammaste'); R.valjVaxel(0); kor(R, 2); ok(S.v === 0, st + ': 0 = stanna'); }
   const sagt = [], R = skapaRorelse(typ => sagt.push(typ)), S = R.S; R.valjVaxel(3); R.valjVaxel(3); ok(sagt.join() === 'fart', 'samma fart en gång till säger inget: ' + sagt); S.utanOrk = true; R.valjVaxel(4); ok(S.vaxel === 3 && sagt.includes('utan-ork'), 'utan ork går det inte att välja språng'); S.utanOrk = false; R.valjVaxel(4); ok(S.vaxel === 4 && sagt.at(-1) === 'framat', 'med ork går det');
-  R.stanna(); R.bakat(); R.valjVaxel(2); ok(!S.back && S.vaxel === 2, 'en vald fart gäller även när man backade'); R.sattStallning('kna'); R.valjVaxel(4); ok(S.vaxel === 2, 'på knä finns bara två farter'); }
+  R.stanna(); R.bakat(); R.valjVaxel(2); ok(!S.back && S.vaxel === 2, 'en vald fart gäller även när man backade'); R.sattStallning('kna'); R.valjVaxel(4); ok(S.vaxel === 3, 'på knä finns tre farter');
+    for (const [st, normal, snabb] of [['kna', 2, 3], ['ligg', 3, 4]]) { const Q = skapaRorelse(), T = Q.S; Q.sattStallning(st); Q.framat(); ok(T.vaxel === normal, st + ': första svepet ger den vanliga farten'); Q.framat(); ok(T.vaxel === snabb, st + ': ett svep till ger den snabbaste'); Q.framat(); ok(T.vaxel === snabb, st + ': och sedan händer inget mer'); kor(Q, 3); ok(nara(T.v, farter(st)[snabb]), st + ': farten nås'); Q.sakta(); ok(T.vaxel === normal, st + ': ett tryck saktar ner ett steg'); }
+    const sparad4 = I.krypProcent4; I.krypProcent4 = 60; ok(fart.kryp(4) <= I.maxFart * 0.15 + 1e-9, 'snabbaste krypningen har också ett tak'); I.krypProcent4 = sparad4; }
 // ---------- hålla in en ställningsknapp och dra ----------
 { const k = (x, y, rum) => knappdrag(x, y, rum), F = KNAPPDRAG.fullt; ok(k(5, 5).sida === 0 && k(5, 5).fram === 0, 'en liten rörelse gör ingenting');
   ok(k(F, 0).sida === 1 && k(F, 0).fram === 0 && k(-F, 4).sida === -1, 'rakt åt sidan, full fart'); ok(k(300, 0).sida === 1, 'aldrig mer än full fart'); let forra = 0; for (let x = 14; x <= F; x += 5) { const s = k(x, 0).sida; ok(s > forra, 'fortare ju längre man drar: ' + x + ' → ' + s); forra = s; } ok(k(14, 0).sida < 0.25, 'och sakta i början: ' + k(14, 0).sida);

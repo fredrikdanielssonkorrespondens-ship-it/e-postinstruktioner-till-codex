@@ -15,7 +15,7 @@ export const STALLNINGAR = ['sta', 'kna', 'ligg'];
 export const VAXELNAMN = { sta: ['Står still', 'Smyger', 'Går sakta', 'Går', 'Springer'], kna: ['Sitter still', 'Hukar sakta', 'Hukgång'], ligg: ['Ligger still', 'Kryper mycket sakta', 'Kryper', 'Kryper fort'] };
 // Den snabbaste farten i ställningen som den som är sårad klarar (S.sarTak, m/s).
 export const hogstaVaxel = S => { const f = farter(S.stallning); let n = f.length - 1; while (n > 1 && f[n] > (S.sarTak ?? Infinity) + 1e-6) n--; return n; };
-export const farter = st => st === 'sta' ? [0, fart.del(I.fartSmyg), fart.del(I.fartSakta), fart.del(I.fartGa), I.maxFart] : st === 'kna' ? [0, fart.del(I.fartSmyg), fart.del(I.fartSakta)] : [0, fart.kryp(1), fart.kryp(2), fart.kryp(3)];
+export const farter = st => st === 'sta' ? [0, fart.del(I.fartSmyg), fart.del(I.fartSakta), fart.del(I.fartGa), I.maxFart] : st === 'kna' ? [0, fart.del(I.fartSmyg), fart.del(I.fartSakta), fart.del(I.fartGa)] : [0, fart.kryp(1), fart.kryp(2), fart.kryp(3), fart.kryp(4)];
 export const fartProcent = st => farter(st).map(v => Math.round(v / I.maxFart * 1000) / 10);
 // Ett drag i en ställningsknapp: dx, dy = hur långt fingret har gått (bildpunkter), rum = så långt fingret kan gå åt det hållet innan skärmen tar slut.
 // Ger { sida: −1..1, fram: −1 | 0 | 1 }. Knapparna sitter nära vänsterkanten: där räcker en kortare väg till full fart.
@@ -27,7 +27,7 @@ export function knappdrag(dx, dy, rum = 999) {
   if (ay > ax * D.rakt && ay > D.dod * 0.6) ut.fram = dy < 0 ? 1 : -1;
   return ut;
 }
-export const dragSidfart = st => st === 'ligg' ? fart.kryp(3) : Math.min(fart.del(I.knappSida), farter(st)[farter(st).length - (st === 'sta' ? 2 : 1)]);
+export const dragSidfart = st => st === 'ligg' ? fart.kryp(3) : Math.min(fart.del(I.knappSida), farter(st)[st === 'sta' ? 3 : 2]);
 export const dragFramfart = st => st === 'ligg' ? fart.kryp(1) : fart.del(I.knappFram);
 const normalVaxel = st => st === 'sta' ? 3 : st === 'kna' ? 2 : 3;
 export const backFart = st => st === 'sta' ? I.backFart : st === 'kna' ? I.backFart * I.knaFaktor : fart.kryp(1);
@@ -51,7 +51,7 @@ export function skapaRorelse(vidHandelse = () => {}) {
   const sag = (typ) => vidHandelse(typ, S);
   function slappLed() { if (!led) return; led = null; sag('led-slut'); }
   // Ett drag uppåt medan man backar stannar helt. Nästa drag uppåt går framåt. (Fredriks önskemål 27 december.)
-  function framat() { if (S.back || S.drag && S.drag.fram < 0) return stanna(); S.drag = null; if (S.stallning === 'sta' && S.vaxel >= 3) { if (S.utanOrk) { S.vaxel = 3; sag('utan-ork'); return; } S.vaxel = 4; } else S.vaxel = normalVaxel(S.stallning); sag('framat'); }
+  function framat() { if (S.back || S.drag && S.drag.fram < 0) return stanna(); S.drag = null; if (S.stallning === 'sta' && S.vaxel >= 3) { if (S.utanOrk) { S.vaxel = 3; sag('utan-ork'); return; } S.vaxel = 4; } else S.vaxel = S.vaxel >= normalVaxel(S.stallning) ? farter(S.stallning).length - 1 : normalVaxel(S.stallning); sag('framat'); }      // ett svep till ger den snabbaste farten i ställningen
   // Väljer en fart direkt i den ställning man har: 1 = den långsammaste. 0 = stanna.
   function valjVaxel(n) { if (n <= 0) return stanna(); S.drag = null; S.back = false; n = Math.min(n, farter(S.stallning).length - 1); if (S.stallning === 'sta' && n === 4 && S.utanOrk) { S.vaxel = 3; sag('utan-ork'); return; } const fler = n !== S.vaxel; S.vaxel = n; if (fler) sag(n === 4 && S.stallning === 'sta' ? 'framat' : 'fart'); }
   function sakta() { if (S.back) { S.back = false; S.vaxel = 0; sag('stanna'); return; } if (S.vaxel > 1) { S.vaxel--; sag('sakta'); } else sag('sakta-botten'); }

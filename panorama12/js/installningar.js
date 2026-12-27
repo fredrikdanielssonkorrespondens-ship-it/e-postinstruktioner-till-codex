@@ -22,6 +22,7 @@ export const SCHEMA = [
   { id: 'krypProcent1', grupp: 'Krypning', namn: 'Jättelångsam, andel av maxfart', varde: 1.5, min: 0.5, max: 5, steg: 0.1, enhet: '%' },
   { id: 'krypProcent2', grupp: 'Krypning', namn: 'Lite snabbare, andel av maxfart', varde: 3, min: 0.5, max: 5, steg: 0.1, enhet: '%' },
   { id: 'krypProcent3', grupp: 'Krypning', namn: 'Snabb, andel av maxfart (högst 5 %)', varde: 5, min: 0.5, max: 5, steg: 0.1, enhet: '%' },
+  { id: 'krypProcent4', grupp: 'Krypning', namn: 'Snabbast, andel av maxfart', varde: 10, min: 5, max: 15, steg: 0.5, enhet: '%' },
   // --- Fingerstyrning (tillägg A)
   { id: 'dragTroskel', grupp: 'Fingerstyrning', namn: 'Hur långt man måste dra', varde: 26, min: 10, max: 80, steg: 2, enhet: 'px' },
   { id: 'hallTid', grupp: 'Fingerstyrning', namn: 'Håll in så här länge för att stanna (kortare = kort tryck)', varde: 0.5, min: 0.3, max: 1.5, steg: 0.05, enhet: 's' },
@@ -125,7 +126,7 @@ export function vidAndring(f) { lyssnare.add(f); return () => lyssnare.delete(f)
 // Härledda värden (m/s) så att all kod räknar lika.
 export const fart = {
   del: p => I.maxFart * p / 100,
-  kryp: n => I.maxFart * Math.min(5, [I.krypProcent1, I.krypProcent2, I.krypProcent3][n - 1]) / 100,      // n = 1 (mycket sakta), 2, 3 (snabb). Aldrig över 5 % av maxfart.
+  kryp: n => I.maxFart * (n === 4 ? Math.min(15, I.krypProcent4) : Math.min(5, [I.krypProcent1, I.krypProcent2, I.krypProcent3][n - 1])) / 100,      // n = 1 (mycket sakta), 2, 3 (snabb): aldrig över 5 % av maxfart. 4 = den snabbaste krypningen (Fredrik, 27 december).
   sidled: () => I.maxFart * I.sidledProcent / 100,
   sidledSnabb: () => I.maxFart * Math.max(I.sidledProcent, I.sidledSnabb) / 100
 };

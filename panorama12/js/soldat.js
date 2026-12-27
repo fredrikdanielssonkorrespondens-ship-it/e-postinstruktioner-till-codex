@@ -548,7 +548,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     if (!s.vidFonster) s.horn = null; else if (!s.fk && !s.horn && hornplatser && s.F.klipp.hornSta) s.horn = hornNara(s);      // samma flagga för fönster och hörn: båda telefonerna har samma bana och hittar samma plats
     if (s.horn) s.hornUt = s.villSikta; stegaHornplats(s, dt);
     if (s.vidFonster && !s.fk && !s.horn && s.F.klipp.fonsterSta) { const w = fonsterNara(s); if (w) s.fk = { w, vill: 'nere', nu: s.kurar ? 'nere' : s.stallning === 'sta' ? 'sta' : 'kna' }; } else if (!s.vidFonster) s.fk = null; if (!s.fk) s.dold = false;
-    if (s.fk) { s.fk.vill = s.kurar ? 'nere' : s.stallning === 'sta' ? 'sta' : 'kna'; stegaFonster(s, dt); } else if (!stegaHorn(s, dt)) bytBas(s, bas, 0.22); if (!s.fk && !s.hnKlipp && KLIPPFART[bas] && s.akt[bas]) s.akt[bas].setEffectiveTimeScale((s.backar ? -1 : 1) * Math.max(0.3, Math.min(1.9, fart / KLIPPFART[bas])));
+    if (s.fk) { s.fk.vill = s.kurar ? 'nere' : s.stallning === 'sta' ? 'sta' : 'kna'; stegaFonster(s, dt); } else if (!stegaHorn(s, dt)) bytBas(s, bas, 0.22); if (!s.fk && !s.hnKlipp && KLIPPFART[bas] && s.akt[bas]) s.akt[bas].setEffectiveTimeScale((s.backar ? -1 : 1) * Math.max(0.3, Math.min(2.3, fart / KLIPPFART[bas])));
     if (s.bult > 0) { s.bult -= dt; if (s.bult <= 0) ljud.S.fiendeBult(s.gp.clone()); }
     const uppratt = s.hn && !s.hn.nere && s.stallning !== 'ligg';                             // vid ett hushörn hålls vapnet upprätt tills han är nästan ute med siktet inne
     const vill = uppratt ? (s.hn.siktar && s.hn.vu > 0.5 ? 1 : 0) : s.villSikta || s.stallning === 'ligg' || (s.stallning === 'kna' && !ror && !s.medspelare && !s.kurar) ? 1 : 0; s.sikt += Math.max(-dt * 1.6, Math.min(dt * 2.6, vill - s.sikt));
@@ -727,7 +727,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     const steg = !g ? null : g.bas === 'spring' && s.larm && s.F.klipp.springLag ? 'springLag' : s.F.klipp[g.bas] ? g.bas : null;      // i strid springer han hopkrupen
     const vidHorn = !g && stegaHornplats(s, dt); if (!vidHorn && s.hornU !== undefined) { s.horn = null; stegaHornplats(s, dt); }
     if (s.fk) stegaFonster(s, dt); else if (!stegaHorn(s, dt)) bytBas(s, s.dyk >= 0 ? 'dyk' : steg || (s.tecken ? s.tecken.namn : s.kurar && s.stallning === 'kna' && s.F.klipp.kura ? 'kura' : s.stallning), s.dyk >= 0 ? 0.12 : steg ? 0.22 : s.kurar || s.bas === 'kura' ? 0.28 : 0.35);
-    if (steg && s.dyk < 0 && KLIPPFART[steg]) s.akt[steg].setEffectiveTimeScale((s.backar ? -1 : 1) * Math.max(0.4, Math.min(1.7, (s.fart || g.fart) / KLIPPFART[steg])));
+    if (steg && s.dyk < 0 && KLIPPFART[steg]) s.akt[steg].setEffectiveTimeScale((s.backar ? -1 : 1) * Math.max(0.4, Math.min(2.3, (s.fart || g.fart) / KLIPPFART[steg])));
     if (s.stF !== s.stallning) { s.stF = s.stallning; s.sikt = Math.min(s.sikt, 0.35); }          // den som reser eller lägger sig tar om siktet
     const vill = s.fk ? (s.fk.nu !== 'nere' && !s.fk.gar && s.larm && !s.eldForbud ? 1 : 0) : s.dyk >= 0 ? (s.dyk > 0.45 ? 1 : 0) : (g && s.stallning !== 'ligg') || s.tecken ? 0 : vidHorn ? (s.hornUt && s.hornU > 0.5 ? 1 : 0) : s.stallning === 'ligg' ? 1 : s.eldForbud ? 0 : s.larm ? 1 : 0; s.sikt += Math.max(-dt * 1.6, Math.min(dt * 2.6, vill - s.sikt)); s.lagB += Math.max(-dt * 3, Math.min(dt * 3, (s.stallning === 'kna' ? 1 : 0) - s.lagB)); s.kroppsvinkel = BLAD[s.stallning] * s.sikt * s.sikt * (3 - 2 * s.sikt) + s.sidled;
     s.benNer = !!s.vap.benstod && s.stallning === 'ligg' && !g; lag.rikta(s, dt); s.nastaSkott -= dt; s.skottT += dt;
@@ -841,7 +841,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
       dv = mal - s.riktning; dv = Math.atan2(Math.sin(dv), Math.cos(dv)); const maxv = (gang ? 7 : s.larm ? 3.4 : 1.6) * dt; s.riktning += Math.max(-maxv, Math.min(maxv, dv));
       // en stående soldat som blivit beskjuten går ofta ner på knä
       if (s.knaOm > 0 && s.larm) { s.knaOm -= dt; if (s.knaOm <= 0 && s.stallning === 'sta' && K.fritt(s.x, s.y + OGA.kna, s.z, P.x, P.y + Math.max(0.22, P.oga - 0.1), P.z, 'sikt')) s.stallning = 'kna'; }
-      bytBas(s, gang ? gang.bas : s.rorSig ? 'ga' : s.stallning, gang ? 0.22 : 0.35); if (gang && s.akt[gang.bas] && KLIPPFART[gang.bas]) s.akt[gang.bas].setEffectiveTimeScale(Math.max(0.4, Math.min(1.6, (s.fart || gang.fart) / KLIPPFART[gang.bas])));
+      bytBas(s, gang ? gang.bas : s.rorSig ? 'ga' : s.stallning, gang ? 0.22 : 0.35); if (gang && s.akt[gang.bas] && KLIPPFART[gang.bas]) s.akt[gang.bas].setEffectiveTimeScale(Math.max(0.4, Math.min(2.3, (s.fart || gang.fart) / KLIPPFART[gang.bas])));
       const vill = gang || s.eldForbud ? 0 : s.larm || s.passiv || s.stallning === 'ligg' ? 1 : 0; s.sikt += Math.max(-dt * 1.6, Math.min(dt * 2.6, vill - s.sikt));
       s.kroppsvinkel = BLAD[s.stallning] * s.sikt * s.sikt * (3 - 2 * s.sikt);
       if (s.larm) { const pst = P.oga > 1.3 ? 'sta' : P.oga > 0.7 ? 'kna' : 'ligg'; stegaInriktning(s.inr, dt, { ser: s.serNu && P.lever, osedd: s.osedd, egetSkydd: !!s.eldForbud, x: P.x, z: P.z, avstand: Math.hypot(P.x - s.x, P.z - s.z), fart: P.fartNu, stallning: pst, takt: s.ensam ? S.inrikt : 1 }); } else s.inr.v = 0;

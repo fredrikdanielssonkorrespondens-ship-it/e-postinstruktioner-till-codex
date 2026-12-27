@@ -252,9 +252,11 @@ function regi() {
     regier[slag] = slag === 'ensam' ? skapaEnsam(del) : skapaGruppstrid({ ...del, ledare: ledaren(), platser: skyddsplatser, undvik: oppningar(), fonster, hus: husen(), horn: hornen() }); }
   if (ensam && ensam !== regier[slag]) ensam.sluta(); return ensam = regier[slag];
 }
-// Kartläget: bara när man spelar själv (med eller utan medspelare). I duellen förstoras den lilla kartan som förut.
+// Kartläget: när man spelar själv, och i spelet för två med de egna soldaterna. De styrs på den egna telefonen, så inget nytt behöver skickas.
+const iDuellen = { egna: () => natspel.egna() || [], kartorder: (s, o) => natspel.grupp.mina.kartorder(s, o), minne: () => natspel.grupp && natspel.grupp.pa ? [...natspel.grupp.mina.G.minne.values()] : [], motsatt: () => { const st = varld.duell ? varld.duell.start : NATSTART; return NAT.vard ? st.gast : st.vard; }, lage: () => ({ fas: natspel.duell.fas === 'slut' ? 'slut' : 'spel', omgang: natspel.duell.match }) };
+const kartregi = () => ensamIgang() ? ensam : natspel ? iDuellen : null;
 function oppnaKartlage() {
-  if (!kartlage) { const k = varld.karta || {}; kartlage = skapaKartlage({ K: varld.K, hojd: markhojd, kart: { vagar: k.vagar || VAGAR, platser: k.platser || [], omraden: k.omraden, ytor: k.ytor, placering: k.placering }, spelare, blick, R, vapen, soldater, kamera, renderer, varld, hus: husen, oppnaFonster: id => { if (varld.vaning) varld.vaning.oppna(id, true); }, regi: () => ensamIgang() ? ensam : null, handling, storlek, knack, fakta: id => FAKTA[id],
+  if (!kartlage) { const k = varld.karta || {}; kartlage = skapaKartlage({ K: varld.K, hojd: markhojd, kart: { vagar: k.vagar || VAGAR, platser: k.platser || [], omraden: k.omraden, ytor: k.ytor, placering: k.placering }, spelare, blick, R, vapen, soldater, kamera, renderer, varld, hus: husen, oppnaFonster: id => { if (varld.vaning) varld.vaning.oppna(id, true); }, regi: kartregi, handling, storlek, knack, fakta: id => FAKTA[id],
     nollstallGyro: () => { if (!blick.B.gyro) return provaGyro(); blick.nolla(); if (hornlage) hornlage.nolla(); } }); }
   kartlage.oppna();
 }
@@ -334,7 +336,7 @@ function handling(vad, data) {
     case 'gor': if (handlingar.tryck()) hud.handling(handlingar.uppdatera(0, true)); break;
     case 'vapenval': oppnaMeny('vapen'); break;
     case 'karta-angra': if (kanAngra()) { const svar = kartlage.angra(); if (svar) hud.besked(svar, 2); knack(6); } break;
-    case 'karta': if (ensamIgang()) { ljud.S.karta(true); oppnaKartlage(); } else ljud.S.karta(oversikt.vaxla()); break;
+    case 'karta': if (kartregi() && P.omrade === 'a') { ljud.S.karta(true); oppnaKartlage(); } else ljud.S.karta(oversikt.vaxla()); break;
   }
 }
 // ---------- handgranat med telefonen ----------
