@@ -8,7 +8,7 @@
  "steg": [
   {
    "namn": "start",
-   "gor": "G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; window.klar = async () => { for (let i = 0; i < 40 && !G.vapen.T.kanSkjuta; i++) { await G.vapen.nya.vantaKlar(); G.stega(20); } }; G.stega(90); await klar(); return { vapen: G.vapen.id, lage: document.getElementById('meny').hidden ? 'spel' : 'meny', knapp: document.getElementById('vapenknapp').textContent, ladda: getComputedStyle(document.getElementById('ladda')).display, gyroav: !!document.getElementById('gyroav'), uppdrag: document.getElementById('uppdrag').textContent, hjarta: document.getElementById('hjarta').getAttribute('aria-label'), ork: document.getElementById('lageOrk').textContent, livruta: (r => [Math.round(r.width), Math.round(r.height)])(document.getElementById('lage').getBoundingClientRect()) };",
+   "gor": "G.I.ododlig = true; G.I.andningPa = false; G.spelare.P.utanSvaj = true; window.klar = async () => { for (let i = 0; i < 40 && !G.vapen.T.kanSkjuta; i++) { await G.vapen.nya.vantaKlar(); G.stega(20); } }; G.stega(90); await klar(); return { vapen: G.vapen.id, lage: document.getElementById('meny').hidden ? 'spel' : 'meny', knapp: document.getElementById('vapenknapp').textContent, ladda: getComputedStyle(document.getElementById('ladda')).display, gyroav: !!document.getElementById('gyroav'), uppdrag: document.getElementById('uppdrag').textContent + ' | ' + document.getElementById('poang').getAttribute('aria-label'), hjarta: document.getElementById('hjarta').getAttribute('aria-label'), ork: document.getElementById('lageOrk').textContent, livruta: (r => [Math.round(r.width), Math.round(r.height)])(document.getElementById('lage').getBoundingClientRect()) };",
    "kor": 2,
    "bild": "01_spelbild"
   },

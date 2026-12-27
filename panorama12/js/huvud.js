@@ -233,6 +233,8 @@ function oppnaNat() { if (natspel || !NAT.pa) return; P.bas = natStart(); const 
   natspel = skapaNatspel({ grupp, val: NAT, soldater, spelare, R, vapen, granater, K: varld.K, vidLage: natHandelse, vid: duellHandelse, bana: BANA, platser: varld.duell ? varld.duell.platser : undefined, start: varld.duell ? varld.duell.start : undefined }); natT0 = performance.now(); medVapen(); }
 // ---------- ensamspelet ----------
 const ensamIgang = () => !!(ENSAM && ensam && ensam.lage().fas !== 'vila');
+// Ställningen uppe till höger: fällda i spel för två, fiender som är kvar mot datorn (js/hud.js visar den).
+const poangNu = () => { if (natspel) { const p = natspel.duell.poang; return { jag: p.jag, mot: p.mot }; } if (!ensamIgang()) return null; const l = ensam.lage(); return { kvar: l.kvar, antal: l.antal }; };
 // Två regissörer: js/ensam.js för uppdragen där man är ensam, och js/gruppstrid.js för dem där man har medspelare. De har samma yta.
 const regier = {}; let gomkansla = null, hornlage = null, hornTips = 0, hornEld = 0, gangnat = null, FINNS_MEDSPELARE = false, skyddsplatser = null, fonster = [];
 RACKVIDD.k = BANINFO.rackvidd || 1;
@@ -274,7 +276,7 @@ function ensamHandelse(typ, d) {
 function visaEnsamSlut(d) {
   if (!ENSAM || !ensam || ensam.lage().fas !== 'slut') return; const el = $('duellslut'), m = Math.floor(d.tid / 60), s = String(Math.floor(d.tid % 60)).padStart(2, '0');
   el.hidden = false; el.classList.add('ensam'); $('duellrubrik').textContent = d.slut === 'vunnet' ? 'Uppdraget klart' : 'Du blev fälld';
-  $('duelltext').textContent = `${d.titel}, ${d.nivanamn.toLowerCase()}: ${d.fallna} av ${d.antal} fällda på ${m}:${s}`; $('nymatch').textContent = 'Ny omgång';
+  $('nymatch').hidden = false; $('duelltext').textContent = `${d.titel}, ${d.nivanamn.toLowerCase()}: ${d.fallna} av ${d.antal} fällda på ${m}:${s}`; $('nymatch').textContent = 'Ny omgång';
 }
 // En granat som kan skada spelaren visas i bilden, med en pil åt rätt håll (hud.granatnara). På kartan pekar pilen åt rätt håll på kartan.
 const GRANATNARA = { marginal: 1, egenEfter: 0.5 };      // m utanför den farliga radien, och s innan en egen kastad granat räknas
@@ -299,7 +301,7 @@ function startaSpel() {
   if (!lada) { lada = monteraGyrobox({ spel: 'panorama12', axlar: [{ id: 'sida', funktion: 'Sikta i sidled', axel: 'vridning' }, { id: 'hojd', funktion: 'Sikta i höjdled', axel: 'lutning' }], standard: { sida: { spann: 90 }, hojd: { spann: 60 } },
       funktion: id => blick.B.gyro ? (id === 'sida' ? 'Sikta i sidled' : 'Sikta i höjdled') : 'Gyro av', aktiv: () => aktivAxel, nollText: 'Nollställ gyro', kalibrera: () => { if (!blick.B.gyro) return provaGyro(); blick.nolla(); if (hornlage) hornlage.nolla(); hud.besked('Nollställt: så här håller du rakt fram.', 2); }, las: id => id === 'sida' ? blick.raSida() : blick.raHojd(), tillampa: () => {} }); blick.kopplaLada(lada); }
   if (ENSAM && !ensamIgang()) { harVisat = true; nyOmgang(); }
-  if (!harVisat) { harVisat = true; hud.besked(NAT.pa ? `Motspelaren börjar ${BANINFO.motsatt}. Först till ${DUELLVAL.malPoang} vinner.` : BY ? 'Tre uppdrag: kulsprutan, ammunitionen och gården. Gula rutor på kartan visar vägen.' : BANINFO.titel + ': gå runt och se dig om. Här finns inga fiender än.', 7);
+  if (!harVisat) { harVisat = true; hud.besked(NAT.pa ? `Motspelaren börjar ${BANINFO.motsatt}.` : BY ? 'Tre uppdrag: kulsprutan, ammunitionen och gården. Gula rutor på kartan visar vägen.' : BANINFO.titel + ': gå runt och se dig om. Här finns inga fiender än.', 7);
     if (vakt && vakt.steg) setTimeout(() => hud.besked('Banan visas med lättare ytor, eftersom sidan stängdes av förra gången.', 6), 7600); }
   gyroBesked(); hud.visaKanter(); ljud.paus(false);
 }
@@ -447,14 +449,15 @@ function menyval(g) {
   if (g === 'nat') { $('natsvar').textContent = ''; $('natrapporttext').hidden = true; natUtanfor(); return; }
   if (g === 'natigen') return natIgen();
   if (g === 'natrapport') return natRapport();                                                                          // anropas i själva trycket                                                               // anropas i själva trycket
-  if (g === 'startsidan') { location.reload(); return; }      // uppdraget står i adressen, så det som spelades är förvalt på startsidan
+  if (g === 'avsluta') { $('avslutaText').textContent = natspel ? (NAT.vard ? 'Motspelaren får veta att du har avslutat. Sedan väljer du bana, och samma länk fungerar igen.' : 'Motspelaren får veta att du har avslutat. Vill du spela igen öppnar du länken du fick.') : 'Omgången sparas inte. Sedan väljer du bana och uppdrag.'; return; }
+  if (g === 'avslutaja') return avslutaSpelet();
   if (g === 'om') { if (natspel) natspel.nyMatch(); else if (ENSAM) nyOmgang(); else borjaOm(); stangMeny(); return; }
   if (g === 'ovning') { hud.stangMeny(); lage = 'ovning'; ljud.meny(false); intro.oppna({ ovning: true }); intro.framsteg(1, true); }
 }
 // ---------- duell: två spelare ----------
 // Säger till i spelet bara när motspelaren kommer och går. Vad nätet håller på med däremellan står i nätraden och i menyn under Nätet.
 let natVar = false, natT0 = performance.now();
-function natHandelse(l) { const ar = l.lage === 'ansluten'; if (ar !== natVar && lage === 'spel') hud.besked(ar ? 'Motspelaren är här.' : 'Förbindelsen till motspelaren bröts. Spelet försöker hitta hen igen.', 4); natVar = ar; natUtanfor(); }
+function natHandelse(l) { const ar = l.lage === 'ansluten'; if (ar !== natVar && lage === 'spel' && !(natspel && natspel.avslutad)) hud.besked(ar ? 'Motspelaren är här.' : 'Förbindelsen till motspelaren bröts. Spelet försöker hitta hen igen.', 4); natVar = ar; natUtanfor(); }
 // Startsidan och menyns del Nätet: läget i en mening, ett råd om det krånglar, och knapparna Försök igen och Kopiera felrapport.
 function natUtanfor() {
   if (!natspel) return; const satt = (el, text) => { if (el.textContent !== text) el.textContent = text; };
@@ -481,6 +484,14 @@ function gaTillBana(namn) {
   if (!BANOR[namn] || namn === BANA) return; const till = banlank(namn), samma = till.split('#')[0] === location.href.split('#')[0];
   location.replace(till); if (samma) setTimeout(() => location.reload(), 60);
 }
+// Avslutar spelet och går till banvalet. Sidan laddas om, så att telefonen släpper banan helt innan nästa hämtas. Adressen står kvar, med nyckeln och valet ensam eller två.
+// Den som är inbjuden får inte välja bana i någon annans rum. Hen kommer i stället till sin egen startsida, och inbjudan går att öppna igen.
+let avslutar = false;
+function avslutaSpelet() {
+  if (avslutar) return; avslutar = true; const till = natspel && !NAT.vard ? natlank(NAT, location, false, BANA) : ''; $('avslutaText').textContent = 'Avslutar …'; $('avslutaJa').disabled = $('nyttuppdrag').disabled = true;
+  const vidare = () => { if (natspel) { natspel.stang(); natspel = null; } if (till) location.replace(till + (till.includes('#') ? '&' : '#') + 'ensam=nej'); setTimeout(() => location.reload(), till ? 60 : 0); };
+  if (natspel) { natspel.avsluta(); setTimeout(vidare, 400); } else vidare();
+}
 function duellHandelse(h) {
   if (h.typ === 'fonster') { if (varld.vaning) varld.vaning.oppna(h.id, h.oppet); return; }
   if (h.typ === 'motskott') return motSkott(h);
@@ -488,6 +499,7 @@ function duellHandelse(h) {
   if (h.typ === 'medspelare') return medVapen();                                   // slogs av eller på, här eller hos värden
   if (h.typ === 'fiende') { if (h.av === 'jag') natspel.grupp.snyggt(); if (h.av) hud.besked(h.av === 'jag' ? 'Du fällde en av motspelarens soldater.' : 'En kamrat fällde en av motspelarens soldater.', 2.2); return; }
   if (h.typ === 'bytbana') { const rad = `Värden har valt banan ${(BANOR[h.bana] || {}).titel || h.bana}.`; if (BANOR[h.bana] && farBytaBana()) { hud.besked(rad + ' Sidan byter bana.', 4); $('natinfo').textContent = rad + ' Sidan byter bana.'; setTimeout(() => gaTillBana(h.bana), 900); } else hud.besked(rad + ' Ladda om sidan med länken du fick.', 8); return; }
+  if (h.typ === 'avslutad') return visaSlut(h);
   const D = natspel.duell, p = D.poang, st = `${p.jag}–${p.mot}`;
   if (h.typ === 'traff') hud.besked(DELNAMN[h.del] || DELNAMN.kropp, 1.2);
   else if (h.typ === 'fallde') hud.besked((h.avMig ? 'Du fällde motspelaren.' : 'Motspelaren föll.') + ` Ställning ${st}.`, 3.5);
@@ -498,7 +510,8 @@ function duellHandelse(h) {
   } else if (h.typ === 'slut') visaSlut(h);
 }
 function visaSlut(h) {
-  const el = $('duellslut'); el.hidden = !h; el.classList.remove('ensam'); if (!h) return; if (h.vann === true) ljud.S.vinst(); $('nymatch').textContent = 'Ny match';
+  const el = $('duellslut'); el.hidden = !h; el.classList.remove('ensam'); if (!h) return; const av = h.typ === 'avslutad'; if (h.vann === true) ljud.S.vinst(); $('nymatch').textContent = 'Ny match'; $('nymatch').hidden = av; el.classList.toggle('avslutad', av);
+  if (av) { $('duellrubrik').textContent = 'Motspelaren avslutade'; $('duelltext').textContent = `Det stod ${h.jag} – ${h.mot}. ` + (NAT.vard ? 'Samma länk fungerar om ni vill spela igen.' : 'Vänta här, så följer du med när hen har valt bana.'); return; }
   $('duellrubrik').textContent = h.vann === true ? 'Du vann' : h.vann === false ? 'Du förlorade' : 'Oavgjort'; $('duelltext').textContent = `${h.jag} – ${h.mot}`;
 }
 // Motspelaren sköt: flamma och ljud vid hens soldat, nedslaget där kulan tog, och ett vinande om kulan gick nära mitt huvud.
@@ -536,7 +549,7 @@ if (NAT.pa) {
   for (const n in SVARIGHET) knapp('ensamniva', 'niva', n, SVARIGHET[n].namn).addEventListener('click', () => valjEnsam(ENSAM ? ENSAM.scenario : undefined, n));
   visaLage();
   $('natigen').addEventListener('click', natIgen); $('natrapport').addEventListener('click', natRapport);
-  $('nymatch').addEventListener('click', () => { if (natspel) natspel.nyMatch(); else if (ENSAM) nyOmgang(); }); $('nyttuppdrag').addEventListener('click', () => location.reload());      // startsidan igen: uppdraget står i adressen, så det som spelades är förvalt
+  $('nymatch').addEventListener('click', () => { if (natspel) natspel.nyMatch(); else if (ENSAM) nyOmgang(); }); $('nyttuppdrag').addEventListener('click', avslutaSpelet);
 }
 // Det valda bankortet mitt i raden, när korten inte får plats bredvid varandra.
 function visaKort() { for (const rad of document.querySelectorAll('.kortrad')) { const k = rad.querySelector('.vald'); if (k && rad.clientWidth) rad.scrollLeft = k.offsetLeft - rad.offsetLeft - (rad.clientWidth - k.offsetWidth) / 2; } }
@@ -548,7 +561,7 @@ function visaLage() {
   $('natinfo').classList.remove('rapport'); $('start').classList.toggle('ensam', e); $('natinfo').textContent = e ? `${SCENARIER[ENSAM.scenario].titel}. ${SCENARIER[ENSAM.scenario].rad}` : NAT.vard ? 'Duell för två spelare. Välj bana, tryck Bjud in och skicka länken till den du ska spela med. Tryck sedan Starta.' : `Du är inbjuden till en duell för två spelare på banan ${BANINFO.titel}. Tryck Starta.`;
   for (const k of $('ensamval').querySelectorAll('.valrad button')) { const pa = e && (k.dataset.scenario ? k.dataset.scenario === ENSAM.scenario : k.dataset.niva === ENSAM.niva); k.classList.toggle('vald', pa); k.setAttribute('aria-pressed', pa ? 'true' : 'false'); }
   if (e) { $('natstatus').textContent = ''; $('nathjalp').hidden = true; $('natknappar').hidden = true; }
-  document.querySelector('button[data-g="bjudin"]').hidden = e || !NAT.vard; $('menyStart').hidden = $('nyttuppdrag').hidden = !e; $('menyNatKnapp').hidden = e; document.querySelector('button[data-g="om"]').textContent = e ? 'Ny omgång' : 'Ny match (0–0 för båda)';
+  document.querySelector('button[data-g="bjudin"]').hidden = e || !NAT.vard; $('menyAvslutaKnapp').hidden = $('nyttuppdrag').hidden = false; $('menyNatKnapp').hidden = e; document.querySelector('button[data-g="om"]').textContent = e ? 'Ny omgång' : 'Ny match (0–0 för båda)';
   visaKort();
   safari.satt(e ? ensamlank(ENSAM) : natlank(NAT, location, !NAT.vard, BANA));                 // den som måste byta till Safari tar med sig rätt länk: gästen sin inbjudan, värden sidan utan rum
 }
@@ -693,7 +706,7 @@ function steg(dt) {
   const w = innerWidth, h = innerHeight; hud.ratt(vapen.rattPaSkarm(w, h)); { const l = vapen.linsPaSkarm(w, h); hud.helsikte(l.hel && l.syns, l, vapen.sikte.zoomId ? I[vapen.sikte.zoomId] : 1, vapen.T.skott <= 0); }
   granatNara(); hud.angra(kanAngra()); const T = vapen.T; if (P.hallerAndan && T.ads < 0.3) andasUt();                 // knappen finns bara när man siktar
   hud.uppdatera(dt, { ork: Math.ceil(P.ork * 20 - 1e-6) * 5, sprang: Math.ceil(P.ork * I.orkSprangTid - 1e-6), orkSlut: P.orkSlut, stallning: R.S.stallning, fartnamn: R.S.sida ? ((R.S.sidaSnabb ? 'Snabbt sidsteg ' : 'Sidsteg ') + (R.S.sida < 0 ? 'vänster' : 'höger')) : R.namn(), sida: R.S.sida, gyroAv: !blick.B.gyro, stod: P.stod && T.ads > 0.5, gomd: P.gom ? (P.gom.gomd ? 2 : P.gom.halv ? 1 : 0) : 0, horn: !!(P.horn && P.horn.aktiv), halsa: P.halsa, luft: P.luft, hallerAndan: P.hallerAndan, skott: T.skott, klamrar: T.klamrar, mag: VAPEN[vapen.id].magasin, granater: T.granater, ads: T.ads, sikta: T.sikta, kanSkjuta: T.kanSkjuta, varfor: T.varfor, lever: P.lever,
-    uppdrag: natspel ? natspel.duelltext() : ensamIgang() ? ensam.text() : P.omrade === 't' ? 'Testbana' : uppdrag.text(P.x, P.z), granatVald: vapen.granatVald(), zoomtext: vapen.zoomtext(), fpstext: fpsText, nattext: natspel ? natspel.kort : '' });
+    poang: poangNu(), uppdrag: natspel ? natspel.duelltext() : ensamIgang() ? ensam.lage().titel : P.omrade === 't' ? 'Testbana' : uppdrag.text(P.x, P.z), granatVald: vapen.granatVald(), zoomtext: vapen.zoomtext(), fpstext: fpsText, nattext: natspel ? natspel.kort : '' });
 }
 function bild(ms) {
   requestAnimationFrame(bild); const dtR = (ms - forraMs) / 1000; forraMs = ms; if (natspel && redo && dtR > 0 && lage !== 'spel') { natspel.uppdatera(Math.min(0.05, dtR), false); natUtanfor(); }       // i paus står man still för motspelaren

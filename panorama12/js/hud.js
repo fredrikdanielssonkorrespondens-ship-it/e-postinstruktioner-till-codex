@@ -69,6 +69,14 @@ export function skapaHud(o) {
   let skadaK = 0, blixtK = 0; const skadaEl = $('skada'), blixtEl = $('blixt');
   function skada(k) { skadaK = Math.max(skadaK, k); } function blixt(k) { blixtK = Math.max(blixtK, k); }
   const hjarta = skapaHjarta($('hjarta'));
+  // ---- ställningen: stora siffror uppe till höger. p = { jag, mot } i spel för två, { kvar, antal } mot datorn, eller null ----
+  const pEl = $('poang'), [pJagT, pJag, pMot, pMotT] = ['small.jag', 'b.jag', 'b.mot', 'small.mot'].map(v => pEl.querySelector(v)); let pTimer = 0;
+  function visaPoang(p) {
+    const tva = !!p && p.jag !== undefined; satt1('po', !p ? '' : tva ? `Du ${p.jag} – ${p.mot} Motspelaren` : `Fiender kvar ${p.kvar} av ${p.antal}`, v => {
+      const blinka = !pEl.hidden && !!v; pEl.hidden = !v; if (!v) return; pEl.setAttribute('aria-label', v); pEl.classList.toggle('ensam', !tva);
+      pJagT.textContent = tva ? 'Du' : 'Fiender kvar'; pJag.textContent = tva ? p.jag : p.kvar; pMot.textContent = tva ? p.mot : ''; pMotT.textContent = tva ? 'Motspelaren' : `av ${p.antal}`;
+      if (blinka) { pEl.classList.add('nytt'); clearTimeout(pTimer); pTimer = setTimeout(() => pEl.classList.remove('nytt'), 900); } });
+  }
   function uppdatera(dt, s) {
     hjarta.uppdatera(dt, s);
     if (beskedT > 0) { beskedT -= dt; if (beskedT <= 0) { bEl.classList.remove('syns'); document.body.classList.remove('harbesked'); } }
@@ -86,7 +94,7 @@ export function skapaHud(o) {
     satt1('si', s.sikta, v => { $('sikta').classList.toggle('pa', v); }); satt1('an', s.ads > 0.6 && I.andningPa, v => { $('andas').hidden = !v; }); satt1('anh', s.hallerAndan, v => { $('andas').classList.toggle('pa', v); });
     satt1('eld', s.kanSkjuta || s.varfor === 'väntar' || s.granatVald, v => { $('eld').classList.toggle('av', !v); });
     satt1('mi', s.ads > 0.4 || !s.lever, v => { $('mitt').classList.toggle('dold', v); });
-    satt1('up', s.uppdrag, v => { $('uppdrag').textContent = v; });
+    satt1('up', s.uppdrag, v => { $('uppdrag').textContent = v; }); visaPoang(s.poang);
     satt1('zo', s.ads > 0.85 ? s.zoomtext : '', v => { $('zoom').hidden = !v; $('zoom').textContent = v; });
     if (I.visaFps) { satt1('fpsv', true, () => { $('fps').hidden = false; }); satt1('fps', s.fpstext, v => { $('fps').textContent = v; }); } else satt1('fpsv', false, () => { $('fps').hidden = true; });
     satt1('nat', s.nattext || '', v => { const e = $('natrad'); e.hidden = !v; e.textContent = v; e.classList.toggle('liten', /^Nät \S+ ms|^Nät mäts/.test(v)); });                 // nätprov: fördröjning och tappade meddelanden
@@ -107,7 +115,7 @@ export function skapaHud(o) {
     marken.forEach((e, i) => { const p = l[i]; if (e.hidden !== !p) e.hidden = !p; if (p) e.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`; });
   }
   // ---- meny ----
-  const delar = { huvud: $('menyHuvud'), inst: $('menyInst'), hjalp: $('menyHjalp'), gyro: $('menyGyro'), vapen: $('menyVapen'), nat: $('menyNat') };
+  const delar = { huvud: $('menyHuvud'), inst: $('menyInst'), hjalp: $('menyHjalp'), gyro: $('menyGyro'), vapen: $('menyVapen'), nat: $('menyNat'), avsluta: $('menyAvsluta') };
   // Vapenmenyn (vapenmeny.js). Bilderna ligger i det låsta paketet, så menyn byggs först när laddaren finns: hud.bilder(laddare.adress).
   let vapenmeny = null, valt = I.vapen;
   // Knappen för allt speciellt (js/handling.js): h = { text, bild } eller null
@@ -131,7 +139,7 @@ export function skapaHud(o) {
   $('hjalplista').innerHTML = HJALP.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
   let menyTid = 0;                       // trycket som öppnade menyn får inte också träffa en knapp i den
   meny.addEventListener('click', e => { const b = e.target.closest('button[data-g]'); if (!b || performance.now() - menyTid < 350) return; const g = b.dataset.g;
-    if (g === 'installningar') { byggInst(); del('inst'); } else if (g === 'hjalp') del('hjalp'); else if (g === 'vapen') { if (vapenmeny) vapenmeny.oppna(); del('vapen'); if (vapenmeny) vapenmeny.visaVald(); } else if (g === 'gyro') { del('gyro'); vid('meny:gyro'); } else if (g === 'nat') { del('nat'); vid('meny:nat'); } else if (g === 'tillbaka') del('huvud'); else if (g === 'aterstall') { aterstall(); byggInst(); vid('installning', null); } else vid('meny:' + g); });
+    if (g === 'installningar') { byggInst(); del('inst'); } else if (g === 'hjalp') del('hjalp'); else if (g === 'vapen') { if (vapenmeny) vapenmeny.oppna(); del('vapen'); if (vapenmeny) vapenmeny.visaVald(); } else if (g === 'gyro') { del('gyro'); vid('meny:gyro'); } else if (g === 'nat') { del('nat'); vid('meny:nat'); } else if (g === 'avsluta') { del('avsluta'); vid('meny:avsluta'); } else if (g === 'tillbaka') del('huvud'); else if (g === 'aterstall') { aterstall(); byggInst(); vid('installning', null); } else vid('meny:' + g); });
   function oppnaMeny(info = {}) { menyTid = performance.now(); if (info.del === 'vapen' && vapenmeny) vapenmeny.oppna(); del(delar[info.del] ? info.del : 'huvud'); $('menyBana').textContent = info.omrade === 't' ? 'Till Normandie' : 'Till testbanan'; $('menyfot').textContent = info.fot || ''; meny.hidden = false; if (info.del === 'vapen' && vapenmeny) vapenmeny.visaVald(); }
   function stangMeny() { meny.hidden = true; }
   // ---- gyrokontroll: ett råd överst och en rad per steg, så att man ser var det tar stopp ----

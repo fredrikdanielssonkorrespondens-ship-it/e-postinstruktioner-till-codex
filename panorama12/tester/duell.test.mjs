@@ -90,6 +90,23 @@ for (const fordrojning of [0, 0.4]) {
   ok(W.a.d.poang.jag === 0 && W.a.d.poang.mot === 0 && W.b.d.poang.jag === 0 && W.b.lever && W.a.lever, 'poängen är 0–0 och båda lever' + namn, JSON.stringify([W.a.d.poang, W.b.d.poang]));
   ok(W.logg.a.includes('nymatch') && W.logg.b.includes('nymatch'), 'spelet får veta att båda ska ställas på sina startplatser' + namn);
 }
+// ---------- den ena avslutar i menyn, och kommer tillbaka i samma rum ----------
+{
+  const lada = () => { const d = {}; return { las: n => d[n] || '', spara: (n, v) => { d[n] = v; } }; };
+  for (const minns of [true, false]) {                                                     // false: telefonen har glömt matchen (hen har spelat i ett annat rum emellan)
+    const mA = lada(), mB = lada(), namn = minns ? '' : ' (utan minne)'; let W = varld({ minneA: mA, minneB: mB }); W.redo(); W.a.d.traff('huvud'); W.kor(1);
+    W.a.d.lamna(); W.b.d.avbruten(); W.kor(0.5);
+    ok(W.a.d.fas === 'slut' && W.b.d.fas === 'slut' && W.b.d.poang.mot === 1 && W.a.d.poang.jag === 1, 'när den ena avslutar står ställningen kvar hos båda' + namn, JSON.stringify([W.a.d.poang, W.b.d.poang]));
+    const om = W.b.omstarter; W.kor(DUELLVAL.omstartTid + 1); ok(W.b.omstarter === om && W.a.d.traff('huvud') === false, 'inget mer räknas, och ingen börjar om' + namn);
+    if (minns) { const s = JSON.parse(mA.las('panorama12:duell')); ok(s.match === 2 && s.dod === 0 && s.rum === 'rum1', 'nästa match är sparad som ny', JSON.stringify(s)); }
+    const b = W.b; W.a.d.ansluten(false); b.d.ansluten(false); const V = varld({ minneA: minns ? mA : lada() }); V.b = b; V.logg.b = W.logg.b; W = V; const kvar = W.logg.b.length;
+    // samma sak som natspel.js gör när hälsningen kommer
+    W.kor = (s, dt = 0.05) => { for (let i = 0; i < Math.round(s / dt); i++) { for (const [q, o] of [[W.a, W.b], [W.b, W.a]]) { q.d.minHalsa(q.halsa, q.lever); q.d.steg(dt); for (const h of q.d.hamtaHandelser()) { W.logg[q.namn].push(h.typ); if (h.typ === 'nymatch') { q.halsa = 100; q.lever = true; q.d.borjatOm(); } } for (const m of q.d.hamtaUt()) o.d.tagEmot(JSON.parse(JSON.stringify(m))); } } };
+    W.a.d.ansluten(true); W.b.d.ansluten(true); W.b.d.nyMatch(); W.a.d.spelarNu(true); W.b.d.spelarNu(true); W.kor(DUELLVAL.skyddTid + 1);
+    ok(W.a.d.match === 2 && W.b.d.match === 2 && W.a.d.fas === 'spel' && W.b.d.fas === 'spel' && W.a.d.poang.jag === 0 && W.a.d.poang.mot === 0 && W.b.d.poang.jag === 0 && W.b.d.poang.mot === 0, 'när hen kommer tillbaka börjar en ny match, 0–0 hos båda' + namn, JSON.stringify([W.a.d.match, W.b.d.match, W.a.d.poang, W.b.d.poang]));
+    ok(W.logg.b.slice(kvar).includes('nymatch') && W.a.d.traff('huvud') === true, 'och träffar räknas igen' + namn);
+  }
+}
 // ---------- båda trycker Ny match samtidigt ----------
 {
   const W = varld({ fordrojning: 0.3 }); W.redo(); W.a.d.nyMatch(); W.b.d.nyMatch(); W.kor(2);

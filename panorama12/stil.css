@@ -58,7 +58,7 @@ button { font: inherit; color: inherit; touch-action: none; cursor: pointer; }
 
 #lage { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 7px; align-items: baseline; padding: 5px 10px 7px; border-radius: 10px; background: var(--glas); font-size: 13px; }
 /* Farten i procent och orken ska gå att läsa i en blick: stora siffror, och en stapel som blir gul och sedan röd. */
-#lage #lageProcent, #lage #lageOrk { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; } #lageProcent:empty { display: none; }
+#lage #lageOrk { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
 #ork { flex-basis: 100%; display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 4px; color: #dfeab4; } #lage #lageOrk { min-width: 46px; text-align: right; }
 #orkNamn { font-size: 12px; color: var(--dov); } #orkSym { width: 17px; height: 17px; background: currentColor; -webkit-mask: var(--symSpringer) center / contain no-repeat; mask: var(--symSpringer) center / contain no-repeat; }
 #orkStapel { position: relative; width: 58px; height: 10px; border-radius: 5px; background: rgba(255, 255, 255, 0.18); overflow: hidden; } #orkStapel span { display: block; width: 100%; height: 100%; background: currentColor; transform-origin: 0 50%; }
@@ -110,7 +110,7 @@ button { font: inherit; color: inherit; touch-action: none; cursor: pointer; }
 /* Helskärmssikte: ett tryck på kikarsiktet. Allt utom siktbilden släcks. Kvar: eldknappen, ett litet vred och Ladda när magasinet är tomt. */
 #siktmask { position: absolute; inset: 0; display: none; pointer-events: none; background: radial-gradient(circle at 50% 50%, transparent calc(var(--sr, 190px) - 2px), #000 var(--sr, 190px)); }
 body.helsikte #siktmask { display: block; }
-body.helsikte :is(.kammarke, #kantV, #kantH, #topprad, #menyknapp, #ammo, #karta, #status, #mitt, #uppdrag, #knapparV, #vapenknapp, #granat, #sikta, #ladda) { visibility: hidden; }
+body.helsikte :is(.kammarke, #kantV, #kantH, #topprad, #menyknapp, #ammo, #karta, #status, #mitt, #uppdrag, #poang, #knapparV, #vapenknapp, #granat, #sikta, #ladda) { visibility: hidden; }
 body.helsikte.tomt #ladda { visibility: visible; } body.helsikte :is(#eld, #andas, #ladda) { opacity: 0.62; } body.helsikte #besked { z-index: 2; }
 body.helsikte .ratt { width: 38px; height: 62px; margin: -31px 0 0 -19px; border-radius: 9px; opacity: 0.9; background: repeating-linear-gradient(0deg, #1d1e20 0 3px, #5b5d60 3px 5px); box-shadow: inset 0 0 0 1px #000, inset 7px 0 8px rgba(0, 0, 0, 0.55), inset -7px 0 8px rgba(0, 0, 0, 0.55); }
 body.helsikte .ratt::after { content: attr(data-zoom); position: absolute; left: 50%; bottom: calc(100% + 5px); transform: translateX(-50%); font-size: 12px; font-weight: 650; color: var(--gul); white-space: nowrap; }
@@ -187,7 +187,7 @@ h2 { margin: 0; font-size: 21px; text-wrap: balance; } .ingress { margin: 0; col
 }
 @media (orientation: portrait) { #knapparH { grid-template-columns: var(--k) auto; grid-template-areas: "andas sikta" "ladda granat" "eld eld"; justify-items: center; } }
 @media (max-height: 420px) { .startruta { gap: 6px; padding-bottom: 0; } h1 { font-size: 30px; } #introscen { height: 34vh; } .introruta { gap: 5px; } #introtext { font-size: 19px; } .menyruta { gap: 6px; } .primar, .andra, .menyruta button { min-height: 42px; padding: 7px 14px; }
-  #start, #intro, #meny { place-items: start center; } .valrad button { min-height: 36px; } #banrad { display: none; } .menyruta > #menyHuvud { grid-template-columns: 1fr 1fr; } #menyHuvud h2, #menyHuvud .fot, #menyHuvud .primar { grid-column: 1 / -1; } }
+  #start, #intro, #meny { place-items: start center; } .valrad button { min-height: 36px; } #banrad { display: none; } .menyruta > #menyHuvud { grid-template-columns: 1fr 1fr; } #menyHuvud h2, #menyHuvud .fot, #menyHuvud .primar, #menyAvslutaKnapp { grid-column: 1 / -1; } }
 @media (prefers-reduced-motion: reduce) { .hand, .hand .finger, .hand .ring, #introtelefon i { animation-duration: 4s; } }
 
 #ammo { padding: 0 8px; margin-right: -8px; border-radius: 9px; border: 1px solid var(--kant); touch-action: none; }
@@ -324,6 +324,12 @@ body .gyrobox-rot { left: 50%; transform: translateX(-50%); } body .gyrobox-rot 
 @media (orientation: portrait) { #knapparH { right: calc(var(--sh) + 6px); } #eld { left: -58px; } } @media (orientation: landscape) { #knapparH { right: calc(var(--sh) + 34px); } #besked { top: calc(var(--st) + 45px); max-width: calc(100vw - var(--sv) - var(--sh) - 20px); } body.helsikte .gyrobox-rot { opacity: 0.45; } }
 /* Rutan uppe till höger: bara hjärtat och orken */
 #lage { gap: 7px; padding: 3px 8px 3px 6px; } #hjarta { width: 25px; height: 24px; } #lagetal > div, #lage #ork { grid-template-columns: auto 44px 34px; }
+/* Ställningen: stora siffror under menyknappen, i höjd med kartan. Hjärtat och orken står under den. */
+#poang { position: absolute; top: calc(var(--st) + var(--rutrad)); right: calc(var(--sh) + 8px); height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 11px; border-radius: 6px; border: 1px solid rgba(231, 223, 198, 0.3); background: rgba(12, 16, 13, 0.7); color: var(--kram); white-space: nowrap; pointer-events: none; } #poang[hidden] { display: none; }
+#poang b { font: 700 32px/1 "Stardos Stencil", Georgia, serif; font-variant-numeric: tabular-nums; } #poang b.jag { color: #dff0a6; } #poang b.mot { color: #ffab93; } #poang i { font: 700 22px/1 system-ui, sans-serif; opacity: 0.75; } #poang small { font-size: 12.5px; font-weight: 700; }
+#poang.ensam b.jag { color: #ffd98a; } #poang.ensam :is(i, b.mot) { display: none; } #poang.nytt { animation: poangnytt 0.9s ease-out; } #poang.nytt b { animation: poangtal 0.9s ease-out; } @keyframes poangnytt { 25% { background: rgba(92, 104, 38, 0.95); } } @keyframes poangtal { 25% { transform: scale(1.25); } }
+#poang:not([hidden]) ~ #status { margin-top: 42px; } @media (prefers-reduced-motion: reduce) { #poang.nytt, #poang.nytt b { animation: none; } }
+#duellslut.avslutad { width: min(316px, calc(100vw - 32px)); box-sizing: border-box; } #duellslut.avslutad p { font-size: 15px; font-weight: 600; letter-spacing: 0; }
 /* En granat nära: pilen pekar dit den ligger */
 #granatnara { --r: min(27vmin, 128px); position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform: rotate(var(--v, 0deg)); z-index: 5; pointer-events: none; } #granatnara[hidden] { display: none; }
 #granatnara::before { content: ""; position: absolute; left: -16px; top: calc(-1 * var(--r) - 58px); border: 16px solid transparent; border-top: 0; border-bottom: 20px solid #ff4a2a; filter: drop-shadow(0 0 1px #000) drop-shadow(0 1px 2px #000); }

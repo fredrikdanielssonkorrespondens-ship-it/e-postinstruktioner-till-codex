@@ -64,7 +64,7 @@ const vanta = ms => new Promise(r => setTimeout(r, ms)), SLO = FEL ? 700 : 350; 
     let forra = performance.now(), rest = 0; window.__takt = setInterval(() => { const nu = performance.now(); rest += (nu - forra) / 1000; forra = nu; let n = Math.floor(rest * 60); if (n > 6) { n = 6; rest = 0; } else rest -= n / 60; if (n > 0) G.stega(n, 1 / 60); }, 8); });
   await igang(A); await igang(B);
   const las = p => p.evaluate(() => { const G = window.__p12, N = G.natspel, D = N.duell, m = N.motspelare, s = N.soldat, P = G.spelare.P; return { vag: N.vag.lage, ansluten: N.ansluten, jag: { x: P.x, y: P.y, z: P.z, halsa: P.halsa, lever: P.lever, skyddad: !!P.skyddad }, mot: m && { x: m.x, z: m.z, lever: m.lever, skyddad: m.skyddad },
-    soldat: { lever: s.lever, skyddad: !!s.skyddad, syns: s.rot.visible, bas: s.bas }, d: { match: D.match, liv: D.liv, dod: D.dod, fas: D.fas, poang: D.poang, skyddad: D.skyddad, mot: { ...D.mot } }, text: N.duelltext(), hud: document.getElementById('uppdrag').textContent, slut: { syns: !document.getElementById('duellslut').hidden, rubrik: document.getElementById('duellrubrik').textContent, text: document.getElementById('duelltext').textContent }, rakna: window.__rakna, granater: G.granater.lista.length, skott: G.vapen.T.skott }; });
+    soldat: { lever: s.lever, skyddad: !!s.skyddad, syns: s.rot.visible, bas: s.bas }, d: { match: D.match, liv: D.liv, dod: D.dod, fas: D.fas, poang: D.poang, skyddad: D.skyddad, mot: { ...D.mot } }, text: N.duelltext(), hud: document.getElementById('uppdrag').textContent, poang: document.getElementById('poang').hidden ? '' : document.getElementById('poang').getAttribute('aria-label'), slut: { syns: !document.getElementById('duellslut').hidden, rubrik: document.getElementById('duellrubrik').textContent, text: document.getElementById('duelltext').textContent }, rakna: window.__rakna, granater: G.granater.lista.length, skott: G.vapen.T.skott }; });
   const bild = async (p, namn) => { await p.evaluate(() => window.__p12.kor(1, 1 / 60)); await p.screenshot({ path: `${ut}/${namn}.png` }); };
   const tills = async (p, vad, sek, steg = 100) => { const t0 = Date.now(); for (;;) { const l = await las(p); if (vad(l)) return l; if (Date.now() - t0 > sek * 1000) return null; await vanta(steg); } };
   // Ställ spelaren på en plats, vänd mot en punkt.
@@ -84,7 +84,7 @@ const vanta = ms => new Promise(r => setTimeout(r, ms)), SLO = FEL ? 700 : 350; 
   ok(a.jag.skyddad && bb.jag.skyddad && a.soldat.skyddad, 'i början är båda skyddade', a.text);
   await bild(A, '1_A_start'); await bild(B, '1_B_start');
   a = await tills(A, l => !l.jag.skyddad && !l.soldat.skyddad && l.d.mot.kand && !l.d.mot.skydd, 8); bb = await tills(B, l => !l.jag.skyddad && l.d.mot.kand && !l.d.mot.skydd, 8);
-  ok(a && bb && a.hud === 'Du 0 – 0 motspelaren' && bb.hud === 'Du 0 – 0 motspelaren', 'efter några sekunder upphör skyddet och ställningen 0–0 står på skärmen', a && a.hud);
+  ok(a && bb && a.poang === 'Du 0 – 0 Motspelaren' && bb.poang === 'Du 0 – 0 Motspelaren', 'efter några sekunder upphör skyddet och ställningen 0–0 står på skärmen', a && a.poang);
 
   // ---------- 2. A skjuter B i kroppen: skada, ljud och flamma hos B ----------
   await stall(A, -7, -24, 5, -24); await stall(B, 5, -24, -7, -24); await vanta(900);
@@ -97,7 +97,7 @@ const vanta = ms => new Promise(r => setTimeout(r, ms)), SLO = FEL ? 700 : 350; 
   s = await skjutPa(A, 'ben'); bb = await tills(B, l => !l.jag.lever, 3); a = await tills(A, l => !l.soldat.lever && l.d.poang.jag === 1, 3);
   ok(s === 'sköt' && bb && a, 'nästa träff fäller B, och A ser soldaten falla', s);
   bb = await las(B); a = await las(A);
-  ok(a.d.poang.jag === 1 && a.d.poang.mot === 0 && bb.d.poang.jag === 0 && bb.d.poang.mot === 1, 'ställningen är 1–0 hos A och 0–1 hos B', a.hud + ' / ' + bb.hud);
+  ok(a.d.poang.jag === 1 && a.d.poang.mot === 0 && bb.d.poang.jag === 0 && bb.d.poang.mot === 1, 'ställningen är 1–0 hos A och 0–1 hos B', a.poang + ' / ' + bb.poang);
   ok(a.rakna.besked.some(t => /^Du fällde motspelaren\. Ställning 1–0\.$/.test(t)) && bb.rakna.besked.some(t => /^Du blev fälld\. Ställning 0–1\./.test(t)), 'båda får besked om det', JSON.stringify([a.rakna.besked.slice(-1), bb.rakna.besked.slice(-1)]));
   await bild(A, '3_A_har_fallt_B'); await bild(B, '3_B_falld');
   // ---------- 4. B börjar om på en ny plats, skyddad ----------
@@ -137,7 +137,7 @@ const vanta = ms => new Promise(r => setTimeout(r, ms)), SLO = FEL ? 700 : 350; 
   ok(a && bb, 'matchen tar slut hos båda när A har fällt B fem gånger');
   a = await las(A); bb = await las(B);
   ok(a.slut.rubrik === 'Du vann' && bb.slut.rubrik === 'Du förlorade' && a.slut.text === bb.slut.text.split(' – ').reverse().join(' – '), 'A ser att hen vann och B att hen förlorade, med samma siffror', `A: ${a.slut.rubrik} ${a.slut.text} / B: ${bb.slut.rubrik} ${bb.slut.text}`);
-  ok(/^Matchen är slut: 5 – \d$/.test(a.hud), 'ställningen i hörnet säger att matchen är slut', a.hud);
+  ok(a.hud === 'Matchen är slut' && /^Du 5 – \d Motspelaren$/.test(a.poang), 'uppe till höger står att matchen är slut, och ställningen', a.hud + ' / ' + a.poang);
   await bild(A, '8_A_vann'); await bild(B, '8_B_forlorade');
   await vanta(5000); bb = await las(B); ok(!bb.jag.lever && bb.d.poang.mot === 5, 'ingen börjar om av sig själv efter matchens slut');
   // ---------- 9. ny match: B trycker på knappen ----------

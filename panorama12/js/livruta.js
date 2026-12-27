@@ -1,5 +1,5 @@
-// Panorama 12 – den lilla rutan uppe till höger: ett hjärta som slår med pulsen skriven i, farten i procent av
-// maxfarten och hur många sekunder till man orkar springa (de två siffrorna skrivs av hud.js).
+// Panorama 12 – den lilla rutan uppe till höger: ett hjärta som slår med pulsen skriven i, och orken i procent
+// (den skrivs av hud.js). Farten står i ställningsknapparna (stallknappar.js).
 // Hjärtat slår fortare när man är trött eller skadad, och det töms uppifrån när man blir träffad. Är man död står det still.
 export const pulstakt = (ork, halsa) => Math.round(68 + 72 * (1 - ork / 100) + 45 * (1 - halsa / 100));                       // slag per minut
 export const hjartfyllnad = halsa => Math.round(Math.max(0, Math.min(100, halsa)));                                          // hur mycket av hjärtat som är rött, i procent

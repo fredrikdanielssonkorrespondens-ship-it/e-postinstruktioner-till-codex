@@ -16,7 +16,7 @@ import { byggRapport } from './rapport.js';
 import { skapaGruppnat } from './gruppnat.js';
 import { HORNFIGUR } from '../hornfigur.js';
 
-export const NATVERSION = 'provversion 3w';
+export const NATVERSION = 'provversion 3x';
 // Platser runt byn där man börjar och börjar om. Alla ligger på fri mark, och ingen står i ett hinder (provat i webbläsare).
 // riktning: 0 = norrut (mot −z), π/2 = österut (mot +x). Alla är vända mot torget.
 const mot = (x, z) => Math.atan2(TORG.x - x, -(TORG.z - z));
@@ -81,7 +81,7 @@ export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu
   const P = spelare.P, N = skapaNatlage(), mot = soldater.skapaStyrd({ figur: 'tysk_e' }), L = {}, D = skapaDuell({ rum: val.rum, minne });
   const vag = val.vag === 'lokal' ? lokalVag({ rum: val.rum }) : peerVag({ rum: val.rum, vard: val.vard, server: val.server, kod: val.kod });
   if (val.fel) medFel(vag, val.fel);
-  let versionsfel = '', banfel = '', radT = 0, rad = nattext({}, vag.lage), kort = rad, mott = null, minTraff = -99, forraT = 0, ensamT = nu(), igang = true;
+  let versionsfel = '', banfel = '', radT = 0, rad = nattext({}, vag.lage), kort = rad, mott = null, minTraff = -99, forraT = 0, ensamT = nu(), igang = true, avslutad = false;
   const ansluten = () => vag.lage.lage === 'ansluten' && !versionsfel && !banfel, r3 = v => Math.round(v * 1000) / 1000, tal3 = v => [r3(v.x), r3(v.y), r3(v.z)];
   const punkt = p => Array.isArray(p) && p.length === 3 && p.every(v => Number.isFinite(v) && Math.abs(v) < 5000) ? p : null;
   P.duell = true; P.skyddad = true; let motHarGrupp = true; const minStart = val.vard ? start.vard : start.gast;
@@ -98,12 +98,14 @@ export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu
     if (m.t === 'hej') { versionsfel = m.v === PROTOKOLL ? '' : 'ni har olika versioner. Ladda om sidan på båda telefonerna.';
       const b = typeof m.b === 'string' && /^[a-z0-9_]{1,20}$/.test(m.b) ? m.b : 'by'; banfel = versionsfel || b === bana ? '' : b;
       motHarGrupp = m.g === 1; sattGrupp(motHarGrupp && (val.grupp || !val.vard));         // båda måste ha medspelare, och värden bestämmer
-      if (banfel && !val.vard) vid({ typ: 'bytbana', bana: b }); if (!versionsfel && !banfel && K.vaning) fonster(K.vaning.oppnaLista()); return; }
+      if (banfel && !val.vard) vid({ typ: 'bytbana', bana: b }); if (!versionsfel && !banfel && K.vaning) fonster(K.vaning.oppnaLista());
+      if (avslutad && !versionsfel && !banfel) { avslutad = false; D.nyMatch(); } return; }                // hen avslutade men är tillbaka på samma bana: en ny match, 0–0
     if (versionsfel || banfel) return;
     if (m.t === 'sk') { const r = punkt(m.r), e = punkt(m.e); if (r && e) vid({ typ: 'motskott', soldat: mot, riktning: r, slut: e, normal: punkt(m.n), material: typeof m.mat === 'string' ? m.mat.slice(0, 16) : '', vapen: IDN[m.v | 0] || IDN[0] }); if (e && G) G.motSkott(e); }
     else if (m.t === 'gr') { const p = punkt(m.p), v = punkt(m.v); if (p && v && Math.hypot(v[0], v[1], v[2]) < 60 && granater.lista.length < 12) granater.frammande(m.id | 0, p, v, +m.s || 0, m.h ? HORNFIGUR.granatEfter : 0); }
     else if (m.t === 'fo') { if (Array.isArray(m.l)) for (const q of m.l.slice(0, 40)) if (Array.isArray(q) && typeof q[0] === 'string' && q[0].length < 60) vid({ typ: 'fonster', id: q[0], oppet: q[1] === 1 }); }
     else if (m.t === 'va') { if (G) G.vapenTaget(m.d === 1, m.i | 0); }
+    else if (m.t === 'av') { if (!avslutad) { avslutad = true; const p = D.poang; D.avbruten(); vid({ typ: 'avslutad', ...p }); } }      // motspelaren avslutade spelet i menyn
     else if (m.t === 'gx') { const p = punkt(m.p); if (p) granater.small(m.id | 0, p); }
     else if (!G || !G.besked(m)) D.tagEmot(m);
   };
@@ -170,13 +172,15 @@ export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu
   function fonster(l) { if (l.length && ansluten()) vag.skickaSakert({ t: 'fo', l }); }              // l = [[id, 1 öppet eller 0 stängt], …]
   function granatKastad(g, stubin) { if (ansluten()) vag.skickaSakert({ t: 'gr', id: g.id, p: tal3(g.p), v: tal3(g.v), s: stubin, ...(g.horn ? { h: 1 } : {}) }); }
   function granatSmall(id, pos) { minTraff = nu(); if (ansluten()) vag.skickaSakert({ t: 'gx', id, p: tal3(pos) }); }
-  // Det som står i hörnet: ställningen, eller varför det inte räknas just nu.
+  // Raden ovanför ställningen: vad matchen går till, eller varför det inte räknas just nu.
   function duelltext() {
-    const p = D.poang; if (!ansluten()) return 'Väntar på motspelaren'; if (D.fas === 'slut') return `Matchen är slut: ${p.jag} – ${p.mot}`;
-    if (P.lever && D.skyddKvar > 0) return `Skyddad ${Math.ceil(D.skyddKvar)} s`; return `Du ${p.jag} – ${p.mot} motspelaren`;
+    if (!ansluten()) return 'Väntar på motspelaren'; if (D.fas === 'slut') return 'Matchen är slut';
+    if (P.lever && D.skyddKvar > 0) return `Skyddad ${Math.ceil(D.skyddKvar)} s`; return `Först till ${D.val.malPoang} vinner`;
   }
   // Värden slår av eller på medspelarna. Den andra telefonen gör likadant när hälsningen kommer fram.
   function medspelare(ja) { val.grupp = !!ja; minne.spara(MEDMINNE, ja ? '1' : '0'); sattGrupp(val.grupp && motHarGrupp); if (vag.lage.lage === 'ansluten') hej(); }
+  // Jag avslutar spelet: motspelaren får veta det, och matchen räknas inte vidare. Den som anropar väntar en kort stund innan förbindelsen stängs, så att beskedet hinner fram.
+  function avsluta() { if (ansluten()) vag.skickaSakert({ t: 'av' }); D.lamna(); }
   vag.starta();
-  return { medspelare, grupp: G, egna: () => G && G.pa ? G.egna : null, kamrater: () => G ? G.kamrater() : null, egetSkott(d) { if (G) G.egetSkott(d.s, d.m, d.r, d.langd, d.tr); }, granat(p, kvar) { if (G) G.granat(p, kvar); }, uppdatera, skott, fonster, tagitVapen, granatKastad, granatSmall, duelltext, hjalp, felrapport, forsokIgen, nyMatch: () => D.nyMatch(), duell: D, vag, soldat: mot, get rad() { return rad; }, get kort() { return kort; }, get ansluten() { return ansluten(); }, get motspelare() { return mott; }, matt: () => N.matt(nu()), lank: () => natlank(val, undefined, true, bana), bana, get banfel() { return banfel; }, stang() { if (G) G.satt(false); soldater.styr(mot, null); soldater.slappStyrd(mot); if (G) G.deras.forEach(soldater.slappStyrd); P.skyddad = P.duell = false; vag.stang(); } };
+  return { avsluta, get avslutad() { return avslutad; }, medspelare, grupp: G, egna: () => G && G.pa ? G.egna : null, kamrater: () => G ? G.kamrater() : null, egetSkott(d) { if (G) G.egetSkott(d.s, d.m, d.r, d.langd, d.tr); }, granat(p, kvar) { if (G) G.granat(p, kvar); }, uppdatera, skott, fonster, tagitVapen, granatKastad, granatSmall, duelltext, hjalp, felrapport, forsokIgen, nyMatch: () => D.nyMatch(), duell: D, vag, soldat: mot, get rad() { return rad; }, get kort() { return kort; }, get ansluten() { return ansluten(); }, get motspelare() { return mott; }, matt: () => N.matt(nu()), lank: () => natlank(val, undefined, true, bana), bana, get banfel() { return banfel; }, stang() { if (G) G.satt(false); soldater.styr(mot, null); soldater.slappStyrd(mot); if (G) G.deras.forEach(soldater.slappStyrd); P.skyddad = P.duell = false; vag.stang(); } };
 }

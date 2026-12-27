@@ -38,7 +38,7 @@ export function skapaDuell({ val = DUELLVAL, rum = '', minne = null, nu = () => 
   // Efter en omladdning fortsätter matchen: mina dödsfall och matchens nummer minns telefonen i 12 timmar. Livet får ett nytt nummer,
   // så att en träff som var på väg mot det gamla livet inte räknas.
   if (minne) { try { const s = JSON.parse(minne.las(MINNE) || 'null'); if (s && s.rum === rum && nu() - s.tid < 12 * 3600e3) { match = Math.max(1, s.match | 0); dod = Math.max(0, s.dod | 0); liv = Math.max(1, (s.liv | 0) + 1); } } catch (e) { /* trasigt minne: börja om */ } }
-  const spara = () => { if (minne) try { minne.spara(MINNE, JSON.stringify({ rum, match, dod, liv, tid: nu() })); } catch (e) { /* lagring avstängd */ } };
+  let lamnad = false; const spara = () => { if (minne && !lamnad) try { minne.spara(MINNE, JSON.stringify({ rum, match, dod, liv, tid: nu() })); } catch (e) { /* lagring avstängd */ } };
   const skyddad = () => skydd > 0 || !aktiv;
   const status = () => ({ t: 'st', m: match, l: liv, d: dod, h: Math.round(halsa), a: lever ? 1 : 0, s: skyddad() ? 1 : 0 });
   const poang = () => ({ jag: mot.match === match ? mot.dod : 0, mot: dod });
@@ -97,6 +97,10 @@ export function skapaDuell({ val = DUELLVAL, rum = '', minne = null, nu = () => 
     // Spelet har ställt mig på en ny plats, med full hälsa (svaret på 'omstart' och 'nymatch').
     borjatOm() { liv++; skydd = val.skyddTid; omstart = -1; brattom = true; spara(); },
     nyMatch() { bytMatch(Math.max(match, mot.match) + 1, true); },
+    // Jag avslutar: inget mer räknas, och nästa gång jag öppnar samma rum börjar en ny match.
+    lamna() { if (lamnad) return; const forr = [match, dod]; match = Math.max(match, mot.match) + 1; dod = 0; spara(); [match, dod] = forr; lamnad = true; fas = 'slut'; omstart = -1; },
+    // Motspelaren avslutade: matchen står stilla tills hen kommer tillbaka (då börjar en ny, se natspel.js).
+    avbruten() { fas = 'slut'; omstart = -1; },
     steg(dt) {
       if (skydd > 0 && aktiv) { skydd -= dt; if (skydd <= 0) { skydd = 0; brattom = true; } }
       if (omstart > 0 && fas === 'spel') { omstart -= dt; if (omstart <= 0) { omstart = -1; handelser.push({ typ: 'omstart' }); } }
