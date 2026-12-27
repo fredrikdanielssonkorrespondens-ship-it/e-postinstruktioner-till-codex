@@ -13,7 +13,7 @@
   },
   {
    "namn": "flagga och bekräfta",
-   "gor": "const P=G.spelare.P,r=el('klKarta').getBoundingClientRect();window.fran=[P.x,P.z];const x=r.left+r.width*0.5,y=r.top+r.height*0.5;let satt=false;for(const [dx,dy] of [[0,0],[40,-40],[-40,-40],[60,20],[-60,30],[0,-90]]){tryck(el('klKarta'),x+dx,y+dy);G.kor(2,1/60);if(!el('klJa').hidden){satt=true;break}}const text=el('klJa').textContent,tips=el('klTips').textContent;return {satt,text,tips}",
+   "gor": "const P=G.spelare.P,V=G.kartlage.prov,r=el('klKarta').getBoundingClientRect(),u=V.U[0];window.fran=[P.x,P.z];let satt=false;ut:for(const L of [40,30,22,16])for(let v=0;v<6.28;v+=0.5){const x=P.x+Math.sin(v)*L,z=P.z-Math.cos(v)*L,px=r.left+V.X(x),py=r.top+V.Y(z);if(px<r.left+20||px>r.right-20||py<r.top+20||py>r.bottom-20)continue;const o=document.elementFromPoint(px,py);if(!o||o.id!=='klKarta')continue;if(V.U.some(q=>Math.hypot(V.X(q.x)-V.X(x),V.Y(q.z)-V.Y(z))<34))continue;tryck(el('klKarta'),px,py);G.kor(2,1/60);if(u.plan){satt=true;break ut}}const text=el('klJa').textContent,tips=el('klTips').textContent;return {satt,vem:el('klVem').textContent,text,tips}",
    "kor": 2,
    "bild": "flagga"
   },
