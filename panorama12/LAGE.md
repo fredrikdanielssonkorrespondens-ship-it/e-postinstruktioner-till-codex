@@ -1,6 +1,6 @@
 # Läget i spelchatten – 27 december 2026
 
-Provversion 4b är ute sedan morgonen den 27 december: tydligare mynningsflammor, en list som gör den lilla kartan längre, större stoppknapp, och bilden följer med åt sidan med granaten uppe. 4a gav fienden på kartan, byte till en medspelare och kikarsiktet från kartan. 3z gav lägre murar att skjuta över. 3y gav träffar med blod och nya fall, fem träffar fäller och ett i huvudet direkt, sår som sänker fart och ork, kartan också i spel för två, en snabbare fart till på knä och liggande, man går dit man tittar igen, och ställningsknapparna syns i helskärmssiktet. Sedan 3x: kartan med hus och våningar, avsluta spelet från menyn, stor ställning uppe till höger, farten i ställningsknappen och tysta robotröster. Sedan 3w: ny styrning (farter i procent, knappar att dra i, håll andan i tio sekunder) och kartläget när man spelar själv. Murarna (3v) är pausade på Fredriks ord och ligger i grenen `halvklart-3v-murar`. Sedan 3u: alla siktar från höger axel, också vid ett hörn till vänster, och där kastas granaten med vänster hand (Fredriks besked). Motspelaren och datorns soldater har egna rörelser stående, på knä och liggande vid husens hörn, åt båda hållen. Sedan 3r tar ljuden en fjärdedel mindre minne, och hörnen på Fältet och Prickskyttebanan är friare. Sedan 3q står gårdssaker på banorna. Datorns soldater använder bara hörn till höger sedan 3u. Nu är det Fredriks telefonprov som avgör vad som görs härnäst. Här står vad som är klart, vad som är halvklart och vad som väntar.
+Provversion 4d är ute sedan förmiddagen den 27 december: en kulspruteskytt och en laddare som vaktar en väg, en bro eller ett torg, bara när man spelar ensam. 4c gav djur och tunnor som kan träffas, skottmärken i stolpar och nya bakgrunder. 4b gav tydligare mynningsflammor, en list som gör den lilla kartan längre, större stoppknapp, och bilden följer med åt sidan med granaten uppe. 4a gav fienden på kartan, byte till en medspelare och kikarsiktet från kartan. 3z gav lägre murar att skjuta över. 3y gav träffar med blod och nya fall, fem träffar fäller och ett i huvudet direkt, sår som sänker fart och ork, kartan också i spel för två, en snabbare fart till på knä och liggande, man går dit man tittar igen, och ställningsknapparna syns i helskärmssiktet. Sedan 3x: kartan med hus och våningar, avsluta spelet från menyn, stor ställning uppe till höger, farten i ställningsknappen och tysta robotröster. Sedan 3w: ny styrning (farter i procent, knappar att dra i, håll andan i tio sekunder) och kartläget när man spelar själv. Murarna (3v) är pausade på Fredriks ord och ligger i grenen `halvklart-3v-murar`. Sedan 3u: alla siktar från höger axel, också vid ett hörn till vänster, och där kastas granaten med vänster hand (Fredriks besked). Motspelaren och datorns soldater har egna rörelser stående, på knä och liggande vid husens hörn, åt båda hållen. Sedan 3r tar ljuden en fjärdedel mindre minne, och hörnen på Fältet och Prickskyttebanan är friare. Sedan 3q står gårdssaker på banorna. Datorns soldater använder bara hörn till höger sedan 3u. Nu är det Fredriks telefonprov som avgör vad som görs härnäst. Här står vad som är klart, vad som är halvklart och vad som väntar.
 Den som tar vid börjar här, och läser sedan `RAPPORT.md` (det översta avsnittet) och `INSTRUKTION.md`.
 
 ## Klart och utlagt
@@ -9,9 +9,9 @@ Den som tar vid börjar här, och läser sedan `RAPPORT.md` (det översta avsnit
 |---|---|---|
 | Normandie Panorama 12, version 7 | spelets vanliga länk | Orörd. Fredrik har inte provat allt på telefon. |
 | Duell 1 (två spelare) | mappen `duell/` | Orörd. Inte provad på två riktiga telefoner. |
-| **Provversion 4b** (som 3y, med nya murar, spaning och byte av soldat, tydligare flammor och längre karta) | mappen `prov/` | Utlagd på morgonen den 27 december (`gh-pages` 2d83173, från `main` c231f34). Provad på den låsta sidan i dator, inte på telefon. Förbindelsens version är 20: den som har 3z eller äldre måste ladda om sidan. |
+| **Provversion 4d** (som 4b, med djur, läckande tunnor, nya bakgrunder och kulsprutan) | mappen `prov/` | Utlagd på förmiddagen den 27 december (`gh-pages` 9216bfe, från `main` 9091463). Provad på den låsta sidan i dator, inte på telefon. Förbindelsens version är 20: den som har 3z eller äldre måste ladda om sidan. |
 
-- Koden till 4b ligger i `main`. Sidan ligger i grenen `gh-pages`, som delas med flygspelet i mappen `flyg/`: hämta alltid grenen precis före en ändring, och ändra bara `panorama12/prov/`.
+- Koden till 4d ligger i `main`. Sidan ligger i grenen `gh-pages`, som delas med flygspelet i mappen `flyg/`: hämta alltid grenen precis före en ändring, och ändra bara `panorama12/prov/`.
 - Länkarna med nyckel har Fredrik fått i spelchatten. Nyckeln ska aldrig ligga i arkivet.
 
 ## Halvklart
@@ -175,3 +175,10 @@ Det här går inte att spara i ett öppet arkiv. Försvinner containern behöver
 89. Tryck på den lilla kartan tas emot av `#kartyta`, inte `#karta`. Prov ska trycka på `#kartyta`.
 90. Provets servrar har en tidsgräns på två timmar. Låt varje provrunda starta och stänga sina egna, annars faller resten av rundan.
 91. `hornnat.js` mäter i verklig tid och kan bli rött när två webbläsare körs samtidigt. Kör om det innan något ändras i spelet.
+92. En låst fil måste stå i `.gitignore` innan något läggs till i git. Nya filer får egna rader, också när mappen är tillåten.
+93. `verktyg/bygg_lank.mjs` tar bara med de ljud och bilder den känner till. Kontrollera att en ny fil finns i paketet, inte bara att bygget går igenom.
+94. Bakgrundsbilden till en bana ligger i banans eget paket.
+95. Vete och häckar stoppar blicken men inte kulor. Ett prov av vad en soldat ser ska använda strålen `sikt`.
+96. Låtsasgyrot i proven måste skicka sin vinkel hela tiden. Efter tre sekunder räknar spelet gyrot som tyst. Räta upp det mellan två liv, annars lär sig spelet en sned telefon.
+97. Kör aldrig tre webbläsare samtidigt med prov som mäter i verklig tid.
+98. Ett prov som är rött på samma rad i flera versioner ska felsökas i provet också, innan någon får veta att spelet är trasigt.

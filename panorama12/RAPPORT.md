@@ -1,7 +1,97 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4b)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4d)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 4d – kulsprutan som vaktar något
+
+Byggt och utlagt på förmiddagen den 27 december 2026, bara i mappen `panorama12/prov/`. Kod `main` 9091463, sidan `gh-pages` 9216bfe. Samma provlänk och samma nyckel. På sidan ändrades `index.html`, `paket.bin` och `spel.js`. Version 7, Duell 1 och flygspelets mapp är orörda.
+Fredriks besked samma morgon, i samordningschatten: "Kulspruteskytten kan inte bara ligga var som helst vi måste hitta nånting som den vaktar och bevakar".
+Förbindelsens version är 20, samma som i 4a, 4b och 4c.
+
+### Nytt för spelaren
+
+- **En kulspruteskytt och en laddare** ligger bakom sin MG 42 när man spelar gruppstriden ensam. De vaktar alltid något, och pipan pekar längs vägen dit.
+- **Två platser per bana, en av dem väljs varje omgång.** Fältet: stenbron eller infarten till norra byn. Byn: vägspärren, eller torget och kyrkan. Prickskyttebanan: infarten till norra byn, eller vägskälet.
+- **De går att slå ut.** Ett skott i huvudet fäller skytten. Då tar laddaren sitt gevär och går. Kommer man in på dem från sidan reser de sig.
+- De vrider sig långsamt. Man hinner springa ur vägen.
+
+### FUNGERAR (provat här, i dator, på den låsta sidan om inget annat sägs)
+
+- **Provrundan: 30 av 30 delar gröna.** Rundan är kortare än för 4c (61 delar), eftersom bara kulsprutan är ny. Strid, spel för två, byte av soldat, kartan, granaten, djuren och hörnen är med.
+- **Paret på alla tre banorna:** det syns, skytten ser spelaren på 45 meter och skjuter inom ungefär nio sekunder, laddaren skjuter inte så länge skytten lever, ett skott i huvudet fäller skytten, laddaren går därifrån, och en ny omgång ställer tillbaka paret.
+- **Den riktiga sidan** är jämförd fil för fil med den provade: 21 av 21 lika. Den startar utan fel, och paret är provat där också, i Byn.
+- **Den som bjuds in** till spel för två läser inte in paret i minnet.
+- **Hela sidan** är 110,3 MB (109,5 i 4c).
+
+### FUNGERAR INTE eller är svagt
+
+- **Bara när man spelar ensam.** I spel för två finns paret inte.
+- **Vid stenbron på Fältet ser skytten bara 45–60 meter.** Häcken och bron skymmer resten.
+- **Bildminnet ökar med 19 MB**, också på en telefon som redan ligger över riktmärket 200 MB: Fältet 237,7, Byn 240,4 och Prickskyttebanan 227,2 MB. I 4c var det 218, 221 och 208. Gör det spelet segt är paret det första som kan tas bort.
+- Resten av listan för 4c, 4b och 4a gäller fortfarande.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon.** Bildflytet där är inte mätt.
+- **En hel lång match** mot paret, från start till slut.
+
+### Rättat i proven, inte i spelet
+
+Hörnprovet för två var rött på en rad i 4a, 4b och 4c: skottet längs väggen från ett hörn till höger. Jag skrev först att det var ett fel i spelet. **Det stämde inte.** Provet slutade skicka telefonens vinkel medan det tog en bild, och efter tre sekunder räknar spelet gyrot som tyst. En riktig telefon skickar hela tiden. Med det rättat är alla 115 kontroller gröna, och spelets kod är oförändrad.
+
+### Inställningar som är nya
+
+| Inställning | Värde nu | Var |
+|---|---|---|
+| Platserna och vad de vaktar | två per bana | `js/ksppost.js`, `KSPPLATSER` |
+| Hur långt åt sidan paret kan vrida sig | 0,75 radianer (43 grader) | `KSPVAL.sektor` |
+| Hur fort de vrider sig | 0,9 radianer i sekunden | `KSPVAL.vrid` |
+| Skjuter högst så långt | 170 m | `KSPVAL.langst` |
+| Reser sig om någon är nära från sidan | 9 m | `KSPVAL.nara` |
+| Skott per gång, vila mellan gångerna | 10–26 skott, 1,6–3,6 s | `KSPVAL.skott`, `KSPVAL.vila` |
+| Skott innan de laddar om | 120 | `KSPVAL.magasin` |
+| Minsta avstånd till spelarens start | 45 m | `valjKspplats` |
+
+### Väntar på Fredriks ja, med i provversionen
+
+- Hur paret ser ut, och de sex platserna.
+
+## Provversion 4c – djur och tunnor som kan träffas, och nya bakgrunder
+
+Byggt och utlagt på morgonen den 27 december 2026, bara i mappen `panorama12/prov/`. Kod `main` 1f8ef8f, sidan `gh-pages` e1ed6a0.
+Fredriks besked samma morgon, i samordningschatten: "Både hönsen och katten ska kunna skjutas också När man skjuter på en tunna som är stängd så ska det bli hål och rinna ut vatten och det ska bli märken i stolparna när man skjuter på dem". Och: "Kan du kolla på sista mejlet från ChatGPT så vi kan ha som bakgrund kulisser". Om filerna: "Rättigheterna är okej så använd det som jag gjort".
+Förbindelsens version är 20, samma som i 4a och 4b.
+
+### Nytt för spelaren
+
+- **Höns och en gårdskatt** kan träffas. En träff fäller djuret, och de andra hönsen springer undan.
+- **Stängda tunnor** får hål och läcker vatten, som samlas i en pöl.
+- **Skottmärken** i stolpar, pumpar, kärror och mjölkkannor.
+- **Nya bakgrunder**: varje bana har en egen horisont med fasta riktmärken. Riktmärkena syns som runda tecken i kartans kant.
+
+### FUNGERAR (provat här, i dator, på den låsta sidan om inget annat sägs)
+
+- **Provrundan: 60 av 61 delar gröna.** Den röda var hörnprovet för två. Felet låg i provet och är rättat i 4d.
+- **Djur, tunnor och märken** på alla tre banorna: 10 av 10 tunnor läcker, katten faller för ett skott, och en ny omgång ställer tillbaka allt.
+- **Den riktiga sidan** är jämförd fil för fil med den provade: 21 av 21 lika. Den startar utan fel, och djuren och tunnorna är provade där också, i Byn.
+- **Hela sidan** är 109,5 MB (108,5 i 4b). **Bildminnet** är 218,4 MB på Fältet, 221,1 i Byn och 207,9 på Prickskyttebanan (211,6, 215,8 och 202,6 i 4b).
+
+### FUNGERAR INTE eller är svagt
+
+- **Höns och kråkor finns bara på Fältet.** Katten finns på alla tre banorna.
+- **Djuren och läckorna räknas i varje telefon för sig.** I spel för två kan de se olika ut.
+- **Havet på Fältet** är svårt att se från startplatsen. Bergen på Prickskyttebanan ser ut som Alperna, precis som i leveransen.
+- **Stenarna** från leveransen är inte utlagda. Fredrik har sagt: "Lägg aldrig stenar mitt på vägen".
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon.**
+- En granat bland djuren, och hur bakgrunderna ser ut genom ett fönster.
+
+### Väntar på Fredriks ja, med i provversionen
+
+- Hur katten, fallen, läckorna, pölarna, märkena, bakgrunderna och tecknen i kartans kant ser ut.
 
 ## Provversion 4b – tydligare mynningsflammor, längre karta och granaten i sidled
 
