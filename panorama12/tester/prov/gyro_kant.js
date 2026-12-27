@@ -122,7 +122,7 @@ const LAGEN = {
     const v0 = await spel(); await dra(330, 200, 543, 204); await vanta(400); const v1 = await spel(); await dra(543, 200, 330, 204); await vanta(400); const v2 = await spel(); console.log('drag åt höger över en fjärdedel av skärmen vrider', (v1.yaw - v0.yaw).toFixed(1) + '°, tillbaka', (v2.yaw - v0.yaw).toFixed(1) + '°', '| sidsteg', v1.sida, 'växel', v1.vaxel);
     // två tryck vid kanten = snabbare sidsteg
     T('touchStart', [[800, 190]]); await vanta(40); T('touchEnd', []); await vanta(60); await T('touchStart', [[800, 190]]); await vanta(1500); const sn = await spel(); console.log('två tryck vid kanten:', JSON.stringify({ sida: sn.sida, vs: sn.vs, lage: sn.lage })); await T('touchEnd', []); await vanta(600);
-    await p.tap('#karta'); await vanta(500); await bild('5b_karta_allt'); await p.tap('#karta');
+    await p.tap('#kartyta'); await vanta(500); await bild('5b_karta_allt'); await p.tap('#kartyta');
     // knapparna får inte ligga i vägen för varandra
     console.log('knappar:', await p.evaluate(() => Object.fromEntries(['sta', 'kna', 'ligg', 'stopp', 'eld', 'sikta', 'granat', 'ladda', 'menyknapp', 'kantV', 'kantH'].map(i => { const r = document.getElementById(i).getBoundingClientRect(); return [i, [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]]; }))));
     await bild('6_spel');
