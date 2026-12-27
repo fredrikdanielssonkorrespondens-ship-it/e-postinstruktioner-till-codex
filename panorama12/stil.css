@@ -370,7 +370,7 @@ body.kartlage .gyrobox-rot { display: none; }
 #bytruta[hidden] { display: none; } #bytruta p { margin: 0 0 8px; font-size: 12.5px; line-height: 1.25; } #bytnamn { display: block; font-size: 15px; font-weight: 700; } #bytruta div { display: flex; gap: 7px; }
 #bytruta button { flex: 1; min-height: 40px; border: 0; border-radius: 5px; font: 700 14px/1 "Saira Semi Condensed", "Arial Narrow", system-ui, sans-serif; background: #39422f; color: #f3efdf; touch-action: manipulation; } #bytruta #bytja { background: #1c6fe0; color: #fff; }
 #byttid { position: absolute; left: 0; right: 0; bottom: 0; height: 2.5px; background: #d6b76e; transform-origin: left; } @keyframes byttid { to { transform: scaleX(0); } }
-body.kartlage #bytruta { top: auto; bottom: calc(172px + var(--sb, 0px)); } body.helsikte #bytruta { visibility: hidden; } @media (orientation: landscape) { #bytruta { top: calc(var(--st) + 52px); } body.kartlage #bytruta { bottom: 84px; } }
+body.kartlage #bytruta { left: var(--bytx, 180px); width: var(--bytb, 214px); top: calc(var(--st) + 48px); transform: none; } body.helsikte #bytruta, body.kartlage:has(#klKort:not([hidden]), #klFraga:not([hidden])) #bytruta { visibility: hidden; } @media (orientation: landscape) { #bytruta { top: calc(var(--st) + 52px); } }
 #bytsvep { position: absolute; inset: 0; z-index: 27; background: #000; opacity: 0; pointer-events: none; } @keyframes bytsvep { 0% { opacity: 0.95; } 25% { opacity: 0.85; } 100% { opacity: 0; } }
 
 /* Listen under den lilla kartan (js/kartlist.js): dra ner den för en längre karta, och upp igen. --kx = så många bildpunkter längre kartan är.

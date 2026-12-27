@@ -4,6 +4,7 @@ import { laddaBana, skapaVarld, skapaGruppstrid, fro, hyp } from './stridsim.mjs
 import { skapaSmartvag } from '../js/smartvag.js';
 import { skapaStallning } from '../js/stallning.js';
 import { SCENARIER } from '../js/ensam.js';
+import { bytplats } from '../js/kartlage.js';
 let fel = 0, n = 0; const ok = (v, namn, mer = '') => { n++; if (!v) { fel++; console.log('FEL: ' + namn + ' ' + mer); } };
 const UPPDRAG = { falt: 'gruppstrid', byn: 'bystrid', prick: 'prickstrid' }, valda = process.argv[2] ? [process.argv[2]] : ['falt', 'byn', 'prick'];
 for (const namn of valda) {
@@ -21,4 +22,7 @@ for (const namn of valda) {
   const s0 = egna.reduce((a, s) => a + s.skott, 0); steg(150); const skott = egna.reduce((a, s) => a + s.skott, 0) - s0, bort = egna.filter(s => s.lever && s.kart && hyp(s.x - s.kart.x, s.z - s.kart.z) > 6).length; ok(skott > 0 || !kvar.some(Boolean), namn + ': de skjuter från platsen', String(skott)); ok(!bort, namn + ': ingen lämnar sin plats', String(bort));
   const k = egna.find(s => s.lever); if (k) { E.kartorder(k, null); ok(!k.kart, namn + ': ordern går att ta bort'); steg(25); ok(!k.lever || !k.kart, namn + ': han är med i gruppen igen'); } const L = E.lage(); console.log(namn, `skott från platserna ${skott}, fällda tyskar ${L.fallna} av ${L.antal}, kamrater som föll på vägen ${kvar.filter(q => !q).length}`);
 }
+// Frågerutan om byte: aldrig ovanpå spelbilden, inom skärmen, och ingen fråga när det är för trångt
+for (const [W, x, bb, vad] of [[402, 10, 161, 'stående'], [375, 10, 150, 'smal'], [402, 237, 161, 'spelbilden till höger'], [844, 10, 190, 'liggande']]) { const r = bytplats(W, x, bb); ok(r && r.b >= 150 && r.x >= 8 && r.x + r.b <= W - 8 && (r.x >= x + bb + 8 || r.x + r.b <= x - 8), 'frågerutan har egen plats: ' + vad, JSON.stringify(r)); }
+ok(bytplats(402, 10, 241) === null, 'ingen fråga när spelbilden är stor');
 console.log(fel ? `KARTLÄGE: ${fel} FEL av ${n}` : `KARTLÄGE: alla ${n} prov godkända`); process.exit(fel ? 1 : 0);

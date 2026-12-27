@@ -295,16 +295,16 @@ const klartByte = ({ namn, langt }) => hud.besked(`Du är ${namn}.` + (langt ? '
 // Ny match: alla är sig själva igen, med det vapen spelaren hade valt.
 function egnaKroppen() { if (spanaren) spanaren.nollstall(); bytfraga.nollstall(); if (egetVapen && egetVapen !== vapen.id) bytTill(egetVapen); egetVapen = null; kamratvapenT = t + 8; }
 // Rutan "Miller ser en fiende": frågar om man vill byta till honom. Den visas inte mitt i spelarens egen strid, och aldrig två gånger för samma fiende.
-const BYTFRAGA = { visas: 7, paus: 6, nejPaus: 20, lugn: 3 };
+const BYTFRAGA = { visas: 7, paus: 6, nejPaus: 20, lugn: 3, sparr: 0.45 };   // sparr: så länge svarar knapparna inte, om rutan dyker upp just där fingret är på väg ner
 const bytfraga = (() => {
   let nu = null, tid = 0, paus = 4; const nej = new Map(), el = () => $('bytruta');
   function stang() { if (!nu) return; nu = null; el().hidden = true; paus = BYTFRAGA.paus; }
   function visa(q) { nu = q; q.e.fragad = true; tid = BYTFRAGA.visas; const m = Math.round(Math.hypot(q.s.x - q.e.x, q.s.z - q.e.z)); $('bytnamn').textContent = q.s.namn + ' ser en fiende'; $('bytrad').textContent = `${Math.max(1, m)} m från sig. Byta till ${q.s.namn}?`; el().hidden = false; const i = $('byttid'); i.style.animation = 'none'; void i.offsetWidth; i.style.animation = `byttid ${BYTFRAGA.visas}s linear forwards`; knack(8); }
-  const klick = (id, f) => $(id).addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (nu) f(nu); });
+  const klick = (id, f) => $(id).addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (nu && tid < BYTFRAGA.visas - BYTFRAGA.sparr) f(nu); });
   klick('bytnej', q => { nej.set(q.s, t + BYTFRAGA.nejPaus); stang(); }); klick('bytja', q => { const m = q.e.mal; stang(); kartan().bytTill(q.s, m && m.lever ? { x: m.x, y: m.y + m.oga * 0.7, z: m.z } : { x: q.e.x, y: markhojd(q.e.x, q.e.z) + 1, z: q.e.z }); });
   return { get nu() { return nu; }, nollstall() { stang(); nej.clear(); paus = 4; }, uppdatera(dt) {
     if (nu) { tid -= dt; if (tid <= 0 || !P.lever || !kanByta(nu.s) || !nu.e.mal.lever || nu.e.t > 3 || nu.e.jag) stang(); return; }
-    if ((paus -= dt) > 0 || !P.lever || lage !== 'spel' || P.helsikte || vapen.T.sedanSkott < BYTFRAGA.lugn || P.tid - P.senastTraff < BYTFRAGA.lugn || !minaNu() || (natspel && natspel.duell.fas !== 'spel')) return; const q = spaning().tips(s => kanByta(s) && !((nej.get(s) || 0) > t)); if (q) visa(q); } };
+    if ((paus -= dt) > 0 || !P.lever || lage !== 'spel' || P.helsikte || vapen.T.sedanSkott < BYTFRAGA.lugn || P.tid - P.senastTraff < BYTFRAGA.lugn || !minaNu() || (natspel && natspel.duell.fas !== 'spel') || (kartlage && kartlage.upptagen)) return; const q = spaning().tips(s => kanByta(s) && !((nej.get(s) || 0) > t)); if (q) visa(q); } };
 })();
 function kartan() {
   if (!kartlage) { const k = varld.karta || {}; kartlage = skapaKartlage({ K: varld.K, hojd: markhojd, kart: { vagar: k.vagar || VAGAR, platser: k.platser || [], omraden: k.omraden, ytor: k.ytor, placering: k.placering }, spelare, blick, R, vapen, soldater, kamera, renderer, varld, hus: husen, oppnaFonster: id => { if (varld.vaning) varld.vaning.oppna(id, true); }, regi: kartregi, spaning, byt: bytSoldat, klartByte, handling, storlek, knack, fakta: id => FAKTA[id],
