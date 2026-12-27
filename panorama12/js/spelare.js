@@ -40,6 +40,11 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
   function tillOmrade(namn) {
     P.omrade = namn; const s = namn === 't' ? TESTBANA : P.bas || HEM; P.x = s.x; P.z = s.z; P.y = s.y ?? hojd(P.x, P.z); P.vy = 0; R.stanna(); R.sattStallning('sta'); R.S.v = 0; R.S.vs = 0; blick.sattRiktning(s.riktning || 0, 0); P.oga = OGA.sta; P.halsa = 100; P.lever = true; P.luft = 1; P.trott = 0; P.ork = 1; P.orkSlut = false; R.S.utanOrk = false; vid('omrade', namn);
   }
+  // Spelaren tar över en kamrats kropp (js/kroppsbyte.js): platsen, hållet, ställningen, hälsan och orken är hans.
+  function tagKropp(q) {
+    P.x = q.x; P.z = q.z; P.y = q.y; P.vy = 0; R.stanna(); R.sida(0); R.sattStallning(q.stallning); R.S.v = R.S.vs = 0; blick.sattRiktning(q.riktning, q.lut || 0); P.oga = OGA[q.stallning]; P.brada = P.kant = null; P.horn = null; P.stod = false; P.stodT = 9;
+    P.halsa = q.halsa; P.sar = sartak(P.halsa); P.senastTraff = P.tid; P.ork = q.ork; P.orkSlut = false; R.S.utanOrk = false; P.trott = 0; P.andfadd = 0; P.luft = 1; P.hallerAndan = false; P.andK = 0; P.skak = 0; P.fartNu = 0; rk.p = rk.y = rk.vp = rk.vy = 0;
+  }
   // Byt ställning. Uppåt bara om det finns plats.
   function stallning(ny) {
     const nu = R.S.stallning; if (ny === nu || !P.lever) return true; if (ny === 'ligg' && vattendjup(P.x, P.z) > LIGGDJUP) { vid('for-djupt'); return false; }
@@ -136,5 +141,5 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
     P.huvud = hn && P.lever && hn.k > 0.3 ? Object.assign(P.huvud || {}, { x: kx, y: ky, z: kz }) : null;
     return P;
   }
-  return { P, uppdatera, stallning, ner, upp, hallAndan, rekyl, skaka, skada, tillOmrade, get fovBas() { return fovBas; } };
+  return { P, uppdatera, stallning, ner, upp, hallAndan, rekyl, skaka, skada, tillOmrade, tagKropp, get fovBas() { return fovBas; } };
 }

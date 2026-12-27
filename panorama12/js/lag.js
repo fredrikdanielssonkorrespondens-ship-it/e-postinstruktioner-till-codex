@@ -40,13 +40,13 @@ const stAv = oga => oga > 1.3 ? 'sta' : oga > 0.7 ? 'kna' : 'ligg';
 
 // Ett mål som alltid visar hur det är just nu. Spelaren: P från js/spelare.js.
 export function malAvSpelare(P, { id = 'spelare', sida = 0, skada = () => {} } = {}) {
-  return { id, sida, arSpelare: true, soldat: null, skada, get x() { return P.x; }, get y() { return P.y; }, get z() { return P.z; }, get oga() { return P.oga; }, get stallning() { return stAv(P.oga); }, get fart() { return Math.abs(P.fartNu || 0); }, get lever() { return !!P.lever; }, get skyddad() { return !!P.skyddad; }, get huvud() { return P.huvud || null; } };
+  return { id, sida, arSpelare: true, soldat: null, skada, get x() { return P.x; }, get y() { return P.y; }, get z() { return P.z; }, get oga() { return P.oga; }, get stallning() { return stAv(P.oga); }, get fart() { return Math.abs(P.fartNu || 0); }, get lever() { return !!P.lever; }, get dod() { return !P.lever; }, get skyddad() { return !!P.skyddad; }, get huvud() { return P.huvud || null; } };
 }
 // Huvudet på den som lutar sig ut runt ett hörn (js/horn.js) räknas för sig: ett klot kring ögat (m). Kroppen är kvar bakom hörnet.
 export const HUVUDRADIE = 0.17;
 // En soldat, egen eller styrd över nätet.
 export function malAvSoldat(s, { id = null, skada = () => {} } = {}) {
-  return { id: id || 's' + s.i, arSpelare: false, soldat: s, skada, get sida() { return s.sida; }, get x() { return s.x; }, get y() { return s.y; }, get z() { return s.z; }, get oga() { return s.dold ? LAGVAL.oga.dold : LAGVAL.oga[s.stallning] || 1.6; }, get stallning() { return s.stallning; }, get fart() { return s.rorSig || s.styrd ? s.fart || 0 : 0; }, get lever() { return s.lever && s.synlig !== false; }, get skyddad() { return !!s.skyddad; }, get huvud() { return s.huvud || null; } };
+  return { id: id || 's' + s.i, arSpelare: false, soldat: s, skada, get sida() { return s.sida; }, get x() { return s.x; }, get y() { return s.y; }, get z() { return s.z; }, get oga() { return s.dold ? LAGVAL.oga.dold : LAGVAL.oga[s.stallning] || 1.6; }, get stallning() { return s.stallning; }, get fart() { return s.rorSig || s.styrd ? s.fart || 0 : 0; }, get lever() { return s.lever && s.synlig !== false; }, get dod() { return !s.lever && s.synlig !== false; }, get skyddad() { return !!s.skyddad; }, get huvud() { return s.huvud || null; } };
 }
 
 export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
@@ -56,6 +56,9 @@ export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
   function lagg(m) { if (!lista.includes(m)) lista.push(m); return m; }
   function taBort(m) { const i = lista.indexOf(m); if (i >= 0) lista.splice(i, 1); tur.delete(m.id); }
   const fiender = sida => lista.filter(m => m.sida !== sida), egna = sida => lista.filter(m => m.sida === sida);
+  // Två mål har bytt plats: spelaren tog över en kamrats kropp (js/kroppsbyte.js). De som såg eller siktade på någon av dem håller kvar blicken på platsen,
+  // inte på namnet. Den som siktade får börja om att rikta in sig (rikta märker att målet är ett annat).
+  function bytMal(a, c) { for (const m of lista) { const s = m.soldat; if (!s) continue; if (s.syn) { const x = s.syn.get(a.id), y = s.syn.get(c.id); s.syn.delete(a.id); s.syn.delete(c.id); if (x) s.syn.set(c.id, { ...x, m: c }); if (y) s.syn.set(a.id, { ...y, m: a }); } if (s.synliga) s.synliga = s.synliga.map(q => q === a ? c : q === c ? a : q); if (s.mal === a) s.mal = c; else if (s.mal === c) s.mal = a; } }
   // Lika för alla igen: ensamspelets svårighet gäller inte i en duell.
   function nollstall() { for (const q of [0, 1]) { L.traff[q] = L.takt[q] = L.inrikt[q] = L.motSoldat[q] = 1; L.lugn[q] = 0; } tur.clear(); }
   function uppdatera(dt) { L.tid += dt; L.stralar = 0; for (const q of [0, 1]) if (L.lugn[q] > 0) L.lugn[q] -= dt; for (const [id, t] of tur) if (t > 0) tur.set(id, t - dt); }
@@ -145,5 +148,5 @@ export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
   }
   // Spelarens egen kula: vilka soldater går den nära? (De egna bryr sig inte.)
   function forbi(sida, o, r, tmax) { for (const m of lista) { const s = m.soldat; if (!s || !m.lever || s.styrd || m.sida === sida) continue; const cx = m.x - o.x, cy = m.y + m.oga * 0.55 - o.y, cz = m.z - o.z, tm = cx * r.x + cy * r.y + cz * r.z; if (tm < 2 || tm > tmax + 1.2) continue; if (cx * cx + cy * cy + cz * cz - tm * tm < val.forbi * val.forbi) s.beskjuten = (s.beskjuten || 0) + 1; } }
-  return { lista, lagg, taBort, fiender, egna, uppdatera, nollstall, se, serNu, rikta, far, skott, forbi, hordes, friFranEgna, tur, L, val };
+  return { lista, lagg, taBort, fiender, egna, uppdatera, nollstall, bytMal, se, serNu, rikta, far, skott, forbi, hordes, friFranEgna, tur, L, val };
 }

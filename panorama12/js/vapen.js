@@ -73,6 +73,11 @@ export function skapaVapen(THREE, o) {
     if (mjukt) { nya.forbered(ny); T.ner = Math.max(T.ner, mjuk(T.byter), 0.001); } else visaVapen();       // det gamla geväret sänks ur bild medan det nya packas upp
     T.tom = T.skott <= 0; T.laddar = -1; T.laddKlick = T.laddBult = false; T.cykel = -1; T.laddaSnart = T.tom ? 0.6 : -1; T.sikta = false; T.ads = 0; T.bultT = 9; T.vantarGrepp = 0.5; T.byter = mjukt ? 0 : 1; if (I.vapen !== ny) satt('vapen', ny); ljud.S.vapenbyte(); return true;
   }
+  // Spelaren tog över en kamrats kropp (js/kroppsbyte.js): vapnet i händerna är hans, med hans ammunition ([skott, klamrar, granater], null = fullt).
+  function tagVapen(ny, ammo = null) {
+    if (T.kast >= 0) avbrytKast(); T.kast = -1; T.hallerIn = T.haller = T.eldNere = T.helVill = false; T.kastSank = 0; T.sikta = false; T.ads = 0; T.hel = P.helsikte = false; if (ny !== id) valj(ny); else { T.laddar = -1; T.cykel = -1; T.laddKlick = T.laddBult = false; }
+    [T.skott, T.klamrar, T.granater] = ammo || [VAPEN[id].magasin, VAPEN[id].klamrar, 4]; T.tom = T.skott <= 0; T.laddaSnart = T.tom ? 0.6 : -1; return true;
+  }
   const lagg = (k, vikt) => { const p = POSE[k]; for (let i = 0; i < 6; i++) mal[i] += p[i] * vikt; };
   // Vapnet och händerna ritas alltid framför världen: de får den närmaste biten av djupet för sig själva. Annars skär en murkant eller en jordvall av vapnet
   // mitt på när man sitter tätt intill, fast pipan går fri. Spärren längre ner sköter att den lyfts eller sänks.
@@ -295,5 +300,5 @@ export function skapaVapen(THREE, o) {
   function rattPaSkarm(bredd, hojd) { if (!sikte.rattZoom) return { x: 0, y: 0, syns: false }; sikte.rattZoom.getWorldPosition(rp).project(kamera); return { x: Math.min(bredd - 40, (rp.x * 0.5 + 0.5) * bredd), y: (-rp.y * 0.5 + 0.5) * hojd, syns: rp.z < 1 && T.ads > 0.85 }; }
   function mynningVarld(ut) { return tillVarld(D.mynning, ut); }
   function nollstall() { T.kastSank = 0; for (const k in lager) delete lager[k]; T.cykel = -1; T.skott = D.magasin; T.klamrar = D.klamrar; T.granater = 4; T.tom = false; T.laddar = -1; T.kast = -1; T.hallerIn = false; T.haller = false; T.sikta = false; T.ads = 0; T.laddaSnart = -1; }
-  return { T, vm, rigg, valj, get id() { return id; }, get D() { return D; }, get sikte() { return sikte; }, zooma, zoomtext, vaxlaHel, linsPaSkarm, ritaSiktbild, skjut, ladda, borjaKast, slappKast, avbrytKast, granatVald, vantarPaSmall, siktaPa, uppdatera, rattPaSkarm, mynningVarld, nollstall, handH, handV, nya };
+  return { T, vm, rigg, valj, tagVapen, get id() { return id; }, get D() { return D; }, get sikte() { return sikte; }, zooma, zoomtext, vaxlaHel, linsPaSkarm, ritaSiktbild, skjut, ladda, borjaKast, slappKast, avbrytKast, granatVald, vantarPaSmall, siktaPa, uppdatera, rattPaSkarm, mynningVarld, nollstall, handH, handV, nya };
 }

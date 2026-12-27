@@ -10,6 +10,8 @@ import { SVARIGHET, SCENARIER } from './ensam.js';
 import { valjFonster, valjGluggar, skapaFonstergrupp, STILLA } from './fonster.js';
 
 export const MEDSPELARE = [{ roll: 'skytt', vapen: 'garand', figur: 'usa_a' }, { roll: 'skytt', vapen: 'garand', figur: 'usa_c' }, { roll: 'ksp', vapen: 'bar', figur: 'usa_b' }];
+// Namnen följer kroppen: byter spelaren till Miller heter hen Miller, och soldaten som blir kvar är Walker (js/kroppsbyte.js).
+export const NAMN = { du: 'Walker', kamrater: ['Harris', 'Miller', 'Novak'] };
 // Medspelarna är tre mot tio. Därför siktar de lite bättre, och fienden träffar dem lite sämre än spelaren. Bara i ensamspelet: mellan två spelare är lagen lika starka.
 export const EGNA = { traff: 1.5, inrikt: 2, takt: 0.9, motDem: 0.65 };
 // Den första i en tysk grupp är gruppchefen, i fältmössa och med kikare (figur e). Han ger handtecken.
@@ -41,7 +43,7 @@ export function skapaGruppstrid({ soldater, spelare, ledare, nat, K, hojd, start
     for (const { g, gi, n: alla, vantar, w } of plan) { if (vantar) { L.reserv.push({ g, gi, n: alla, sedan: 0 }); continue; } const n = alla - w.length, pl = uppstallning(g.x, g.z, n, upptaget); delar.push({ g, gi, fran: defs.length, n: pl.length }); pl.forEach((p, i) => defs.push({ ...TYSK_GRUPP[n === 2 ? i + 1 : i % 4], x: p[0], z: p[1], riktning: Math.atan2(st.x - p[0], -(st.z - p[1])), stallning: 'kna', sida: 1, grupp: gi })); }
     const iHus = plan.flatMap(q => q.w), forst = defs.length; for (const w of iHus) defs.push({ ...(w.glugg ? TYSK_GRUPP[2] : FONSTERSKYTT), x: w.eld.x, z: w.eld.z, golv: w.y, riktning: w.riktning, stallning: 'sta', sida: 1, grupp: 'fonster' });
     lag.L.traff[0] = EGNA.traff; lag.L.inrikt[0] = EGNA.inrikt; lag.L.takt[0] = EGNA.takt; lag.L.motSoldat[1] = EGNA.motDem; lag.L.traff[1] = N.traff * ((sc.skarpa || {})[niva] || 1); lag.L.inrikt[1] = N.inrikt; lag.L.takt[1] = N.takt; lag.L.lugn[0] = 0; lag.L.lugn[1] = 25;      // 25 lugna sekunder i början, om spelaren inte skjuter eller går nära
-    L.alla = soldater.stallUpp(defs); L.egna = L.alla.slice(0, 3); L.egna.forEach((s, i) => { s.nr = i; }); for (const s of L.alla) { s.levde = true; s.bort = 0; }
+    L.alla = soldater.stallUpp(defs); L.egna = L.alla.slice(0, 3); P.namn = NAMN.du; L.egna.forEach((s, i) => { s.nr = i; s.namn = NAMN.kamrater[i]; s.ammo = s.bar = null; s.ork = 1; }); for (const s of L.alla) { s.levde = true; s.bort = 0; }
     L.mina = skapaGrupp({ hus, horn, sida: 0, ledare, nat, K, hojd, platser, undvik, tyst: true, slump, pott, vid }); L.mina.satt(L.egna);
     for (const d of delar) nyGrupp(d.g, d.gi, L.alla.slice(d.fran, d.fran + d.n)); if (iHus.length) { const l = L.alla.slice(forst), G = skapaFonstergrupp({ alla: fonster, slump, vid, husvag: hus && hus.husvag }); G.satt(l.map((s, i) => [s, iHus[i]])); L.grupper.push({ G, A: STILLA, g: sc.grupper[0], gi: -1, l }); } L.antal = L.alla.length - 3 + L.reserv.reduce((n, q) => n + q.n, 0); vid('borjar', lage()); return true;
   }
@@ -96,5 +98,5 @@ export function skapaGruppstrid({ soldater, spelare, ledare, nat, K, hojd, start
   const lage = () => ({ fas: L.fas, slut: L.slut, scenario: L.scenario && L.scenario.namn, titel: L.scenario && L.scenario.titel, mal: L.scenario && L.scenario.mal, niva: L.niva, nivanamn: L.N && L.N.namn, antal: L.antal, kvar: L.scenario ? kvarNu() : 0, fallna: L.fallna, tid: L.tid, skott: L.skott, omgang: L.omgang, kamrater: L.scenario ? kamrater() : [] });
   const text = () => L.scenario ? `${L.scenario.titel}: ${kvarNu()} kvar av ${L.antal}` : '';
   const startplats = namn => { const sc = uppdrag[namn], st = sc && (start[sc.start] || start.A); return st ? { x: st.x, z: st.z, riktning: st.riktning || 0 } : null; };
-  return { starta, uppdatera, hordSkott, granat, lage, text, startplats, egna: () => L.egna, kartorder: (s, o) => !!L.mina && L.mina.kartorder(s, o), minne: () => L.mina ? [...L.mina.G.minne.values()] : [], motsatt: () => L.scenario ? start[L.scenario.start === 'B' ? 'A' : 'B'] : null, sista, snyggt() { if (L.mina) L.mina.snyggt(); }, get L() { return L; }, sluta() { L.fas = 'vila'; L.grupper = []; L.reserv = []; lag.nollstall(); soldater.stallUpp([]); } };
+  return { starta, uppdatera, hordSkott, granat, lage, text, startplats, egna: () => L.egna, kartorder: (s, o) => !!L.mina && L.mina.kartorder(s, o), get hjarna() { return L.mina; }, minne: () => L.mina ? [...L.mina.G.minne.values()] : [], motsatt: () => L.scenario ? start[L.scenario.start === 'B' ? 'A' : 'B'] : null, sista, snyggt() { if (L.mina) L.mina.snyggt(); }, get L() { return L; }, sluta() { L.fas = 'vila'; L.grupper = []; L.reserv = []; lag.nollstall(); soldater.stallUpp([]); } };
 }

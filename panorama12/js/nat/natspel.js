@@ -16,7 +16,7 @@ import { byggRapport } from './rapport.js';
 import { skapaGruppnat } from './gruppnat.js';
 import { HORNFIGUR } from '../hornfigur.js';
 
-export const NATVERSION = 'provversion 3z';
+export const NATVERSION = 'provversion 4a';
 // Platser runt byn där man börjar och börjar om. Alla ligger på fri mark, och ingen står i ett hinder (provat i webbläsare).
 // riktning: 0 = norrut (mot −z), π/2 = österut (mot +x). Alla är vända mot torget.
 const mot = (x, z) => Math.atan2(TORG.x - x, -(TORG.z - z));
@@ -98,7 +98,7 @@ export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu
     if (m.t === 'hej') { versionsfel = m.v === PROTOKOLL ? '' : 'ni har olika versioner. Ladda om sidan på båda telefonerna.';
       const b = typeof m.b === 'string' && /^[a-z0-9_]{1,20}$/.test(m.b) ? m.b : 'by'; banfel = versionsfel || b === bana ? '' : b;
       motHarGrupp = m.g === 1; sattGrupp(motHarGrupp && (val.grupp || !val.vard));         // båda måste ha medspelare, och värden bestämmer
-      if (banfel && !val.vard) vid({ typ: 'bytbana', bana: b }); if (!versionsfel && !banfel && K.vaning) fonster(K.vaning.oppnaLista());
+      if (banfel && !val.vard) vid({ typ: 'bytbana', bana: b }); if (!versionsfel && !banfel) { if (K.vaning) fonster(K.vaning.oppnaLista()); if (G) G.sagVapen(); }
       if (avslutad && !versionsfel && !banfel) { avslutad = false; D.nyMatch(); } return; }                // hen avslutade men är tillbaka på samma bana: en ny match, 0–0
     if (versionsfel || banfel) return;
     if (m.t === 'sk') { const r = punkt(m.r), e = punkt(m.e); if (r && e) vid({ typ: 'motskott', soldat: mot, riktning: r, slut: e, normal: punkt(m.n), material: typeof m.mat === 'string' ? m.mat.slice(0, 16) : '', vapen: IDN[m.v | 0] || IDN[0] }); if (e && G) G.motSkott(e); }

@@ -16,10 +16,13 @@
 //   i följd, så att det syns och hörs också när ett meddelande försvinner. Mottagaren spelar upp skotten i takt med rörelsen.
 //   säkra kanalen: { t: 'gt', m: match, i: vem som träffades (0 = spelaren, 1–3 = hens soldater), l: livets nummer, h: skada,
 //                    d: del, v: vem som sköt (0 = spelaren, 1–3), p: varifrån }
+//                  { t: 'gk', v: vapnen mina tre bär, b: 1–3 om jag nyss bytte kropp med den soldaten, annars 0 }  (js/kroppsbyte.js)
 import { NATVAL, STALLNINGAR, skapaMottagare } from './lage.js';
 import { skapaGrupp, skapaPott } from '../grupp.js';
 import { malAvSoldat, LAGVAL } from '../lag.js';
 import { mynningAv } from '../gangnat.js';
+import { SOLDATVAPEN } from '../soldatvapen.js';
+import { NAMN } from '../gruppstrid.js';
 
 export const GRUPPNAT = {
   typ: 4,                  // meddelandets första byte. 1–3 används av lage.js
@@ -89,7 +92,7 @@ export function skapaGruppnat({ D, soldater, P, mot, ledare, nat, K, hojd, plats
   const motMal = { id: 'mot', sida: 1, arSpelare: true, soldat: null, get x() { return mot.x; }, get y() { return mot.y; }, get z() { return mot.z; }, get stallning() { return mot.stallning; }, get oga() { return mot.ogaIn > 0 ? mot.ogaIn : LAGVAL.oga[mot.stallning] || 1.6; }, get fart() { return mot.fart || 0; },
     // vid ett hushörn: huvudet som sticker ut (js/lag.js). Samma punkt som figurens huvud har på skärmen
     get huvud() { return mot.lever && mot.tp && (mot.hnK > 0.3 || mot.hnF > 0.3) ? mot.tp.hk : null; },
-    get lever() { return pa && mot.lever && mot.synlig !== false && (mot.omrade || 'a') === 'a'; }, get skyddad() { return !!mot.skyddad; }, skada: (m, o) => traffade(0, m, o) };
+    get lever() { return pa && mot.lever && mot.synlig !== false && (mot.omrade || 'a') === 'a'; }, get dod() { return pa && !mot.lever && mot.synlig !== false; }, get skyddad() { return !!mot.skyddad; }, skada: (m, o) => traffade(0, m, o) };
   function gorDeras() {
     if (deras.length) return; deras = DERAS.slice(0, val.antal).map((d, i) => { const s = soldater.skapaStyrd({ ...d, sida: 1 }); Object.assign(s, { sida: 1, roll: d.roll, vapennamn: d.vapen, nr: i, livnr: -1, medspelare: true, omrade: 'a' }); s.malet = malAvSoldat(s, { id: 'deras' + i, skada: (m, o) => traffade(i + 1, m, o) }); return s; });
   }
@@ -105,6 +108,7 @@ export function skapaGruppnat({ D, soldater, P, mot, ledare, nat, K, hojd, plats
   }
   // En träff från motspelarens telefon. Ger true om meddelandet hörde hit.
   function besked(m) {
+    if (m && m.t === 'gk') { derasVapen(m.v); const s = pa && deras[(m.b | 0) - 1]; if (s) lag.bytMal(motMal, s.malet); return true; }
     if (!m || m.t !== 'gt') return false; const i = m.i | 0, h = kl(+m.h || 0, 0, 250), l = m.l | 0, fran = punkt(m.p); if (!pa || (m.m | 0) !== D.match || D.fas !== 'spel' || !(h > 0) || i < 0 || i > egna.length) return true;
     if (!i) { if (l === D.liv && D.lever && !D.skyddad) vid({ typ: 'skadad', mangd: h, fran, av: m.v | 0 }); return true; }
     const s = egna[i - 1]; if (!s.lever || s.skyddad || l !== liv[i - 1]) return true;
@@ -116,8 +120,13 @@ export function skapaGruppnat({ D, soldater, P, mot, ledare, nat, K, hojd, plats
   function stallUpp(plats) {
     start = plats; if (!pa || !plats) return; const r = plats.riktning || 0;
     const defs = EGNA.slice(0, val.antal).map((d, i) => { const [h, f] = PLATS[i], p = nat.narmast(plats.x + Math.cos(r) * h + Math.sin(r) * f, plats.z + Math.sin(r) * h - Math.cos(r) * f, 5) || [plats.x, plats.z]; return { ...d, x: p[0], z: p[1], riktning: r, stallning: 'sta', sida: 0, grupp: 'egna' }; });
-    egna = soldater.stallUpp(defs); egna.forEach((s, i) => { s.nr = i; liv[i] = (liv[i] + 1) & 255; bort[i] = 0; levde[i] = true; }); mina.satt(egna); mina.G.eldFri = false; mina.G.strid = false; mina.G.minne.clear(); skydd = val.skydd; ko = [];
+    egna = soldater.stallUpp(defs); P.namn = NAMN.du; egna.forEach((s, i) => { s.nr = i; s.namn = NAMN.kamrater[i]; s.ammo = s.bar = null; s.ork = 1; liv[i] = (liv[i] + 1) & 255; bort[i] = 0; levde[i] = true; }); mina.satt(egna); mina.G.eldFri = false; mina.G.strid = false; mina.G.minne.clear(); skydd = val.skydd; ko = []; sagVapen();
   }
+  // Vilka vapen mina tre bär. Skickas när en match börjar, när telefonerna får kontakt och när jag byter kropp (byt = 1–3).
+  const sagVapen = (byt = 0) => { if (pa && egna.length) skickaSakert({ t: 'gk', v: egna.map((s, i) => s.vapen === EGNA[i].vapen ? '' : s.vapen), b: byt }); };
+  function derasVapen(l) { if (!Array.isArray(l)) return; deras.forEach((s, i) => { const v = typeof l[i] === 'string' && Object.hasOwn(SOLDATVAPEN, l[i]) ? l[i] : DERAS[i].vapen; s.vapennamn = v; s.roll = SOLDATVAPEN[v].ksp ? 'ksp' : 'skytt'; }); }
+  // Jag tog över soldaten s: han och jag har bytt plats. Nya nummer på båda liven, så att en träff som var på väg mot den ena inte räknas på den andra.
+  function bytt(s) { const i = egna.indexOf(s); if (i < 0) return; liv[i] = (liv[i] + 1) & 255; D.bytKropp(); sagVapen(i + 1); }
   // En av mina soldater sköt. tr = det kulan tog i, eller null. js/soldat.js säger till här, i samma ögonblick.
   function egetSkott(s, m, r, langd, tr) {
     if (!pa || s.nr === undefined || egna[s.nr] !== s) return; const till = tr ? [tr.x, tr.y, tr.z] : [m.x + r[0] * langd, m.y + r[1] * langd, m.z + r[2] * langd];
@@ -172,7 +181,7 @@ export function skapaGruppnat({ D, soldater, P, mot, ledare, nat, K, hojd, plats
   }
 
   return {
-    besked, ut, arMitt, tagEmot, stallUpp, egetSkott, tom,
+    besked, ut, arMitt, tagEmot, stallUpp, egetSkott, tom, bytt, sagVapen: () => sagVapen(),
     // Medspelarna av eller på. Båda telefonerna måste ha samma (js/nat/natspel.js ser till det).
     satt(ja) { ja = !!ja; if (ja === pa) return; pa = ja; if (pa) { gorDeras(); lag.nollstall(); for (const s of deras) lag.lagg(s.malet); lag.lagg(motMal); const st = start, langtFram = st && P.lever && D.fas === 'spel' && hyp(P.x - st.x, P.z - st.z) > 12; stallUpp(langtFram ? { x: P.x, z: P.z, riktning: ledare.riktning || 0 } : st); start = st; } else { tom(); for (const s of deras) lag.taBort(s.malet); lag.taBort(motMal); soldater.stallUpp([]); egna = []; ko = []; } },
     // En gång per bildruta, före soldaternas egen uppdatering. t = klockan, spelar = spelet är igång hos mig (inte startsidan eller menyn).

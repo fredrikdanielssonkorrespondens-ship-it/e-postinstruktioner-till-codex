@@ -10,14 +10,28 @@ import { skapaStallning } from './stallning.js';
 import { farter, fartProcent, knappdrag } from './styrning.js';
 import { skapaKarthus, RACKER } from './karthus.js';
 import { I } from './installningar.js';
+import { styrka } from './spaning.js';
+import { kanByta } from './kroppsbyte.js';
+import { NAMN } from './gruppstrid.js';
+import { SPELARVAPEN } from './soldatvapen.js';
 
 export const KARTLAGE = {
   forvald: { sta: 2, kna: 2, ligg: 3 },
   synfalt: 70, sikte: { kikare: 12, vanligt: 30 },
   langst: 230, ring: 50,          // skottvinkelns längd och avstånd mellan ringarna (m)
-  tappat: 30                      // så många sekunder står en fiende kvar på kartan efter att någon såg honom
+  haller: 20                      // byter spelaren till en kamrat längre bort än så (m) stannar de andra där de är. Annars följer de med som förut
 };
-const NAMN = [['Harris', 'M1 Garand'], ['Miller', 'M1 Garand'], ['Novak', 'BAR']], OGA = { sta: 1.66, kna: 1.06, ligg: 0.33 }, G1 = Math.PI / 180;
+// Det egna laget är blått och fienden röd, på båda kartorna. Spelaren själv är ljusare blå än kamraterna (Fredrik 27 december).
+export const LAGFARG = { jag: '#1c6fe0', kamrat: '#27548a', fiende: '#c4221a' };
+const OGA = { sta: 1.66, kna: 1.06, ligg: 0.33 }, G1 = Math.PI / 180;
+// Märket för en sedd fiende: en röd prick med ljus kant. vag = hållet han försvann åt (radianer): då pekar en pil dit. ring = radien på ett ungefärligt område.
+export function ritaFiende(g, x, y, k, vag = null, ring = 0) {
+  g.save(); g.translate(x, y); if (ring) { g.beginPath(); g.arc(0, 0, ring, 0, 7); g.fillStyle = 'rgba(200,36,16,.15)'; g.fill(); g.lineWidth = 2 * k; g.strokeStyle = LAGFARG.fiende; g.stroke(); g.restore(); return; }
+  if (vag !== null && vag !== undefined) { g.save(); g.rotate(vag); g.lineJoin = g.lineCap = 'round'; for (const [f, b] of [['#fff', 6], [LAGFARG.fiende, 3]]) { g.strokeStyle = f; g.lineWidth = b * k; g.beginPath(); g.moveTo(0, -5 * k); g.lineTo(0, -19 * k); g.moveTo(-5 * k, -14 * k); g.lineTo(0, -20 * k); g.lineTo(5 * k, -14 * k); g.stroke(); } g.restore(); }
+  g.beginPath(); g.arc(0, 0, 5.5 * k, 0, 7); g.fillStyle = LAGFARG.fiende; g.fill(); g.lineWidth = 1.6 * k; g.strokeStyle = '#fff'; g.stroke(); g.restore();
+}
+// Ett litet kors där någon har fallit, i lagets färg.
+export function ritaKors(g, x, y, k, farg) { g.save(); g.translate(x, y); g.lineCap = 'round'; for (const [f, b] of [['rgba(251,243,218,.92)', 5], [farg, 2.4]]) { g.strokeStyle = f; g.lineWidth = b * k; g.beginPath(); g.moveTo(0, -7 * k); g.lineTo(0, 7 * k); g.moveTo(-4.4 * k, -2.6 * k); g.lineTo(4.4 * k, -2.6 * k); g.stroke(); } g.restore(); }
 const klam = (v, a, b) => Math.max(a, Math.min(b, v)), vinkel = a => Math.atan2(Math.sin(a), Math.cos(a)), hyp = Math.hypot;
 const proc = v => String(v).replace('.', ',') + ' %';
 const FONT = '"Saira Semi Condensed","Arial Narrow",system-ui,sans-serif';
@@ -40,10 +54,10 @@ export function skapaKartlage(d) {
   const rot = document.createElement('div'); rot.id = 'kartlage'; rot.innerHTML = HTML; rot.hidden = true; document.body.append(rot); const $ = i => document.getElementById(i);
   const duk = $('klKarta'), g = duk.getContext('2d'), smart = skapaSmartvag({ K, hojd: H, O }), stl = skapaStallning({ K, hojd: H, O });
   let hh; const HU = () => { if (hh === undefined) { const h = d.hus && d.hus(); hh = h ? skapaKarthus(h) : null; } return hh; };
-  let oppen = false, U = [], val = null, aktiv = true, flaggVal = false, gang = false, fraga = null, drar = null, hist = [], bas = null, omgang = -1, ute = null;
+  let oppen = false, kik = false, U = [], val = null, aktiv = true, flaggVal = false, gang = false, fraga = null, drar = null, hist = [], bas = null, omgang = -1, ute = null;
 
   // ---------- soldaterna: spelaren först, sedan kamraterna ----------
-  const nyU = (s, i) => ({ s, i, namn: s ? (NAMN[s.nr ?? i - 1] || ['Kamrat'])[0] : 'Du', x: 0, z: 0, r: 0, st: 'sta', f: 0, plan: null, order: null, pst: 'sta', pf: 2, vrid: 0, hojd: 0, sikte: false, lever: true, halsa: 100 });
+  const nyU = (s, i) => ({ s, i, namn: s ? s.namn || NAMN.kamrater[s.nr ?? i - 1] || 'Kamrat' : 'Du', x: 0, z: 0, r: 0, st: 'sta', f: 0, plan: null, order: null, pst: 'sta', pf: 2, vrid: 0, hojd: 0, sikte: false, lever: true, halsa: 100 });
   function hamtaU() {
     const E = d.regi(), eg = E && E.egna ? E.egna() : [], om = E && E.lage ? E.lage().omgang : 0; if (U.length === eg.length + 1 && om === omgang && eg.every((s, i) => U[i + 1].s === s)) return;
     omgang = om; U = [nyU(null, 0), ...eg.map((s, i) => nyU(s, i + 1))]; val = U[0]; hist = []; aktiv = true; flaggVal = gang = false; fraga = drar = null; R.led = null; ritaLag();
@@ -92,7 +106,7 @@ export function skapaKartlage(d) {
     if (!L) { if (R.led) slappLed(); if (u.vandTill !== undefined) { if (Math.abs(vinkel(u.vandTill - blick.B.yaw)) < 0.02) delete u.vandTill; else blick.vandKropp(u.vandTill - (blick.B.yaw - blick.B.kropp), dt); } return; }
     delete u.vandTill; let q = L.p[L.j]; while (q && hyp(q[0] - P.x, q[1] - P.z) < Math.max(L.j < L.p.length - 1 ? (L.j <= L.nUt || L.j >= L.nIn ? 0.15 : 0.3) : 0.12, P.fartNu * dt)) q = L.p[++L.j]; if (!q) return framme(u);
     // I hus går spelaren upprätt och springer inte i trappan.
-    const inne = L.fas !== 'skydd' && (L.j <= L.nUt || L.j >= L.nIn), st = inne ? 'sta' : L.gst || L.st, f = inne ? (L.st === 'sta' ? Math.min(L.f, 3) : 2) : Math.min(L.gf || L.f, FART[st].length - 1); if (R.S.stallning !== st && !spelare.stallning(st)) { /* för lågt i tak: han fortsätter som han är */ } const vill = f === 4 && P.orkSlut ? 3 : f; if (R.S.vaxel !== vill) R.valjVaxel(vill);
+    const inne = L.fas !== 'skydd' && (L.j <= L.nUt || L.j >= L.nIn), st = inne ? 'sta' : L.gst || L.st, f = inne ? (L.st === 'sta' ? Math.min(L.f, 3) : 2) : Math.min(L.gf || L.f, FART[st].length - 1); if (R.S.stallning !== st && !spelare.stallning(st)) { /* för lågt i tak: han fortsätter som han är */ } const vill = f === 4 && (P.orkSlut || kik) ? 3 : f; if (R.S.vaxel !== vill) R.valjVaxel(vill);
     const dx = q[0] - P.x, dz = q[1] - P.z; R.led = { yaw: Math.atan2(dx, -dz) };
     // kommer han ingen vart räknas vägen om därifrån han står, och hjälper inte det stannar han
     if ((L.fastT += dt) > Math.max(1.5, 0.5 / Math.max(0.03, msFart({ st, f })))) { if (hyp(P.x - L.fx, P.z - L.fz) < 0.15) { const m = L.p.at(-1), F = L.flag; L.linje = [[P.x, P.z], m]; if (L.prov++ < 3 && valjVag(u, L)) { L.flag = F; L.j = 1; } else { taBort(u); tips('Du kommer inte längre den vägen'); return; } } L.fastT = 0; L.fx = P.x; L.fz = P.z; }
@@ -115,7 +129,7 @@ export function skapaKartlage(d) {
   function angra() { const h = hist.pop(); if (!h) return; if (h.alla) { U.forEach((u, i) => angraEn(u, h.d[i])); slapp(); tips('Flaggorna är tillbaka'); return; } const u = U[h.v]; angraEn(u, h.d[h.v]); val = u; aktiv = true; flaggVal = false; fraga = null; tips('Ångrat'); }
 
   let tT; const tips = (t, ms = 2800) => { const e = $('klTips'); e.textContent = t; e.style.opacity = 1; clearTimeout(tT); tT = setTimeout(() => { e.style.opacity = 0; }, ms); };
-  const valj = u => { if (!u.lever) return tips(u.namn + ' är nere. Han kommer tillbaka strax.'); val = u; aktiv = true; gang = flaggVal = false; fraga = null; $('klKort').hidden = true; tips(u.namn + (u.order ? ': tryck på kartan för ny flagga, eller på flaggan för att vrida.' : u.plan ? ': tryck för att flytta flaggan, eller bekräfta.' : ': tryck dit han ska gå, eller dra en väg.'.replace('han ska', jag(u) ? 'du ska' : 'han ska')), 3800); };
+  const valj = u => { if (!u.lever) return tips(u.namn + ' är nere. Han kommer tillbaka strax.'); val = u; aktiv = true; gang = flaggVal = false; fraga = null; $('klKort').hidden = true; tips(u.namn + (!jag(u) && !u.order && !u.plan ? ': tryck dit han ska gå, eller tryck i rutan för att spela som ' + u.namn + '.' : u.order ? ': tryck på kartan för ny flagga, eller på flaggan för att vrida.' : u.plan ? ': tryck för att flytta flaggan, eller bekräfta.' : ': tryck dit han ska gå, eller dra en väg.'.replace('han ska', jag(u) ? 'du ska' : 'han ska')), 3800); };
   const slapp = () => { gang = aktiv = flaggVal = false; fraga = null; if (val && !jag(val)) val.sikte = false; $('klKort').hidden = true; };
   const valjFlagga = u => { val = u; aktiv = true; fraga = null; $('klKort').hidden = true; flaggVal = !u.plan; tips('Dra här uppe eller i skottvinkeln för att vrida ' + (jag(u) ? 'dig' : u.namn) + ' vid flaggan', 3800); };
   const ingen = () => tips('Välj en soldat först');
@@ -138,7 +152,7 @@ export function skapaKartlage(d) {
   function titta(u, dr) { if (!jag(u)) { if (paVag(u)) u.vrid = klam((u.vrid || 0) + dr, -VRID, VRID); else sattBlick(u, blickR(u) + dr); return; } delete u.vandTill; blick.titta(dr); }
 
   // ---------- fienden: där någon såg honom sist ----------
-  function fiender() { const E = d.regi(), ut = []; if (E && E.minne) for (const m of E.minne()) if (m.t < KARTLAGE.tappat && !m.osaker) ut.push({ x: m.x, z: m.z, t: m.t }); const s = E && E.sista ? E.sista() : []; for (const q of s) ut.push({ x: q.x, z: q.z, ring: q.r, t: 0 }); return ut; }
+  function fiender() { const E = d.regi(), ut = d.spaning().sedda().map(e => ({ x: e.x, z: e.z, t: e.t, nu: e.nu, vag: e.vag, k: styrka(e) })); const s = E && E.sista ? E.sista() : []; for (const q of s) ut.push({ x: q.x, z: q.z, ring: q.r, t: 0, k: 1 }); return ut; }
   function motFi(x, z) { const l = fiender().sort((a, b) => hyp(a.x - x, a.z - z) - hyp(b.x - x, b.z - z)), E = d.regi(), m = l[0] || (E && E.motsatt && E.motsatt()) || { x: 0, z: 0 }; return hyp(m.x - x, m.z - z) < 6 ? blick.B.yaw : Math.atan2(m.x - x, -(m.z - z)); }
 
   // ---------- kartan ----------
@@ -147,7 +161,7 @@ export function skapaKartlage(d) {
   function grund() { if (bas) return; const px = Math.min(Math.max(12, kartSkala(O)), Math.sqrt(5.5e6 / (BR * DJ))); bas = document.createElement('canvas'); bas.width = Math.ceil(BR * px); bas.height = Math.ceil(DJ * px); const c = bas.getContext('2d'); c.scale(px, px); c.translate(-O.x0, -O.z0); ritaKartbild(c, { omrade: O, pxm: px, hojd: H, vagar: kart.vagar, former: K.former, ytor: kart.ytor || {}, placering: kart.placering || [], bokstaver: false, rutnat: false }); }
   function lagg() { S = S0 * zm; const b = BR * S, q = DJ * S, kl = (v, w, s) => s <= w ? (w - s) / 2 : klam(v, w - s, 0); ox = kl(panX, W, b); oz = kl(panZ, HH, q); panX = ox; panZ = oz; }
   function matt() {
-    if (!oppen) return; W = innerWidth; topY = $('klTopp').getBoundingClientRect().bottom; const rad = $('klRad').getBoundingClientRect(), n = innerHeight - rad.top; HH = Math.max(80, rad.top - topY - 36); dpr = Math.min(2, devicePixelRatio || 1); Object.assign($('klRam').style, { top: topY + 'px', height: HH + 'px' });
+    if (!oppen || kik) return; W = innerWidth; topY = $('klTopp').getBoundingClientRect().bottom; const rad = $('klRad').getBoundingClientRect(), n = innerHeight - rad.top; HH = Math.max(80, rad.top - topY - 36); dpr = Math.min(2, devicePixelRatio || 1); Object.assign($('klRam').style, { top: topY + 'px', height: HH + 'px' });
     duk.width = W * dpr; duk.height = HH * dpr; duk.style.width = W + 'px'; duk.style.height = HH + 'px'; S0 = Math.min(W / BR, HH / DJ); lagg(); $('klLag').style.bottom = n + 3 + 'px'; $('klVal').style.bottom = n - 2 + 'px'; laggRuta(true);
   }
   function flagga(x, y, klar, vald, gul) { g.save(); g.translate(x, y); if (vald) { g.fillStyle = '#fff6d8'; g.strokeStyle = '#1c150e'; g.lineWidth = 1.2; g.beginPath(); g.arc(6, -14, 18, 0, 7); g.fill(); g.stroke(); } g.strokeStyle = '#1c150e'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -24); g.stroke(); g.fillStyle = gul ? '#ffd01f' : klar ? '#2f6b3a' : '#c8321f'; g.beginPath(); g.moveTo(1, -24); g.lineTo(18, -18); g.lineTo(1, -11); g.fill(); g.strokeStyle = gul ? '#1c150e' : '#fff'; g.lineWidth = gul ? 1.4 : 1; g.stroke(); g.fillStyle = '#1c150e'; g.beginPath(); g.arc(0, 0, 3, 0, 7); g.fill(); g.restore(); }
@@ -178,13 +192,14 @@ export function skapaKartlage(d) {
   }
   function ritaKarta() {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#cdbf98'; g.fillRect(0, 0, W, HH); g.imageSmoothingQuality = 'high'; g.drawImage(bas, ox, oz, BR * S, DJ * S); const nat = ritaRutnat(); for (const p of kart.platser || []) if (p.omrade === 'a' || !p.omrade) skrivKartnamn(g, p.namn, X(p.x), Y(p.z), 14);
-    const text = []; for (const f of fiender()) { const a = X(f.x), b = Y(f.z); g.globalAlpha = 1 - f.t / KARTLAGE.tappat * 0.7; g.strokeStyle = '#b3201a'; g.lineWidth = 2; g.beginPath(); g.arc(a, b, f.ring ? Math.max(8, f.ring * S) : 5, 0, 7); g.fillStyle = f.ring ? 'rgba(200,36,16,.15)' : '#d2331f'; g.fill(); g.stroke(); if (!text.some(q => Math.abs(q[0] - a) < 42 && Math.abs(q[1] - b) < 26)) { text.push([a, b]); kantad('Fiende', a, b + 14, '#b3201a', '700 11px ' + FONT); } g.globalAlpha = 1; }
+    for (const k of d.spaning().kors) ritaKors(g, X(k.x), Y(k.z), 1, k.sida ? LAGFARG.fiende : LAGFARG.kamrat);
     for (const u of U) { if (!u.lever) continue; const min = aktiv && u === val, l0 = slutLage(u); if (u.order) linje(kvar(u), '#2f6b3a', true); if (u.plan) { prickar(u.plan.linje); linje(u.plan.p, '#c8321f'); }
       if (!paVag(u)) { const l = nuLage(u); ritaStrut(strut(l, kon(u)), l.x, l.z, min ? 1 : 0, min && !vid(u)); } if (l0) { ritaStrut(strut(l0, kon(u)), l0.x, l0.z, 2, min && vid(u)); if (!min) { const q = (u.order || u.plan).flag || (u.order || u.plan).p.at(-1); flagga(X(q[0]), Y(q[1]), !!u.order, false, false); } } }
     if (aktiv && val.lever && (val.plan || val.order)) { const L = val.plan || val.order, q = L.flag || L.p.at(-1), a = X(q[0]), b = Y(q[1]); linje(val.plan ? L.p : kvar(val), '#ffd01f', !val.plan, true); if (val.plan && !L.hus) { g.strokeStyle = '#1c150e99'; g.lineWidth = 1.3; g.setLineDash([3, 4]); g.beginPath(); g.arc(a, b, 5 * S, 0, 7); g.stroke(); g.setLineDash([]); } flagga(a, b, !val.plan, flaggVal, true); if (val.plan) kantad(L.hus ? L.hus.h.vaningar[L.hus.v].namn : ref(...q), klam(a, 56, W - 56), b + 13, '#2a211a', '700 11px ' + FONT); }
     for (const u of U) { if (!u.lever) continue; const min = aktiv && u === val, s = slutLage(u); if (!paVag(u)) siktlinje(u, nuLage(u), min && !vid(u)); if (s) siktlinje(u, s, min && vid(u)); }
     if (drar && drar.length > 1) prickar(drar); if (fraga) { const e = fraga.at(-1); g.save(); g.globalAlpha = 0.75; if (fraga.length > 2) prickar(fraga); flagga(X(e[0]), Y(e[1]), false); g.restore(); }
-    for (const u of U) { const px = X(u.x), py = Y(u.z); g.save(); g.translate(px, py); if (!u.lever) { g.strokeStyle = '#1c150e'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-5, -5); g.lineTo(5, 5); g.moveTo(5, -5); g.lineTo(-5, 5); g.stroke(); g.restore(); continue; } if (aktiv && u === val) { g.strokeStyle = '#ffd34a'; g.lineWidth = 5; g.beginPath(); g.arc(0, 0, 14, 0, 7); g.stroke(); g.strokeStyle = '#1c150e'; g.lineWidth = 1; g.beginPath(); g.arc(0, 0, 17, 0, 7); g.stroke(); } g.rotate(jag(u) ? u.r : u.s.riktning); g.fillStyle = jag(u) ? '#d2331f' : '#27548a'; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -10); g.lineTo(7, 8); g.lineTo(0, 4); g.lineTo(-7, 8); g.closePath(); g.fill(); g.stroke(); g.restore(); }
+    const text = []; for (const f of fiender()) { const a = X(f.x), b = Y(f.z); g.globalAlpha = f.k; ritaFiende(g, a, b, 1, f.nu ? null : f.vag, f.ring ? Math.max(8, f.ring * S) : 0); if (!text.some(q => Math.abs(q[0] - a) < 42 && Math.abs(q[1] - b) < 26)) { text.push([a, b]); kantad('Fiende', a, b + (!f.nu && f.vag !== null && Math.cos(f.vag) < 0 ? -14 : 16), LAGFARG.fiende, '700 11px ' + FONT); } g.globalAlpha = 1; }
+    for (const u of U) { if (!u.lever) continue; const px = X(u.x), py = Y(u.z); g.save(); g.translate(px, py); if (aktiv && u === val) { g.strokeStyle = '#ffd34a'; g.lineWidth = 5; g.beginPath(); g.arc(0, 0, 14, 0, 7); g.stroke(); g.strokeStyle = '#1c150e'; g.lineWidth = 1; g.beginPath(); g.arc(0, 0, 17, 0, 7); g.stroke(); } g.rotate(jag(u) ? u.r : u.s.riktning); g.fillStyle = jag(u) ? LAGFARG.jag : LAGFARG.kamrat; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -10); g.lineTo(7, 8); g.lineTo(0, 4); g.lineTo(-7, 8); g.closePath(); g.fill(); g.stroke(); g.restore(); }
     ritaKant(nat);
   }
   // det som är kvar av vägen, från där soldaten står
@@ -218,7 +233,8 @@ export function skapaKartlage(d) {
   const upp = e => {
     pek.delete(e.pointerId); if (nyp) { if (!pek.size) nyp = null; return; } if (!kf || kf.id !== e.pointerId) return; const q = kf, [a, b] = pt(e); kf = null; let rort = q.rort; const p = drar; drar = null;
     if (rort && e.type === 'pointerup' && e.timeStamp - tid < 300 && hyp(a - q.a, b - q.b) < 24) { rort = false; if (q.typ === 'vrid') { hist.pop(); vridTill(q, q.fore); } } if (e.type !== 'pointerup') return;      // ett snabbt tryck räknas som tryck även om fingret gled lite
-    if (!rort) { if ((q.fran || q.typ) === 'flagga') { if (flaggVal && val === q.u) slapp(); else valjFlagga(q.u); } else if (q.typ === 'linje') { if (!val.plan && !val.order && val.fon && val.fon.h.vaningar.length > 1) tryckKarta([[val.x, val.z], [val.x, val.z]]); else slapp(); } else if (q.typ === 'soldat') valj(q.u);      // står han redan i ett hus med flera våningar väljer ett tryck på honom våning
+    if (!rort) { if ((q.fran || q.typ) === 'flagga') { if (flaggVal && val === q.u) slapp(); else valjFlagga(q.u); } else if (q.typ === 'linje') { const pa = HU() && hyp(X(val.x) - a, Y(val.z) - b) > 10 && HU().vid(iX(a), iZ(b)); if (pa && !(val.fon && val.fon.h === pa)) tryckKarta([[val.x, val.z], [iX(a), iZ(b)]]);       // står han intill ett hus och trycket hamnar på huset menas huset
+      else if (!val.plan && !val.order && val.fon && val.fon.h.vaningar.length > 1) tryckKarta([[val.x, val.z], [val.x, val.z]]); else slapp(); } else if (q.typ === 'soldat') valj(q.u);      // står han redan i ett hus med flera våningar väljer ett tryck på honom våning
     else tryckKarta([[val.x, val.z], [iX(a), iZ(b)]]); return; }
     if (q.typ === 'linje') { let L = 0; for (let i = 1; i < p.length; i++) L += hyp(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (L * S > 24) { if (val.order) tryckKarta(p); else nyFlagga(p); } }
   };
@@ -239,7 +255,7 @@ export function skapaKartlage(d) {
   { const f = $('klRuta'), gr = $('klGrepp'); let dr = null, drog = false, s = null;
     f.addEventListener('pointerdown', e => { e.preventDefault(); if (gr.contains(e.target)) { const q = f.getBoundingClientRect(); s = [e.clientX - q.left, e.clientY - q.top]; try { f.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } return; } if (dr && !e.isPrimary) return; drog = false; dr = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: e.timeStamp }; try { f.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } });
     f.addEventListener('pointermove', e => { if (s) { plats = [e.clientX - s[0], e.clientY - s[1]]; laggRuta(); return; } if (!dr || dr.id !== e.pointerId) return; if (!drog) { if (hyp(e.clientX - dr.x0, e.clientY - dr.y0) < 7) return; drog = true; aktiv = true; fraga = null; minns(); dr.x = e.clientX; dr.y = e.clientY; } vridIRutan(e.clientX - dr.x, e.clientY - dr.y); dr.x = e.clientX; dr.y = e.clientY; });
-    for (const n of ['pointerup', 'pointercancel']) f.addEventListener(n, e => { if (s) { s = null; return; } if (!dr || dr.id !== e.pointerId) return; const tryck = !drog && n === 'pointerup' && e.timeStamp - dr.t < 350; dr = null; if (tryck) stang(true); }); }
+    for (const n of ['pointerup', 'pointercancel']) f.addEventListener(n, e => { if (s) { s = null; return; } if (!dr || dr.id !== e.pointerId) return; const tryck = !drog && n === 'pointerup' && e.timeStamp - dr.t < 350; dr = null; if (tryck) { if (jag(val)) stang(true); else if (!bytTill(val.s)) tips(val.namn + ' är nere. Välj någon annan.'); } }); }
   function vridIRutan(dx, dy) { const [b, h] = rutM, fov = kamera.fov * G1, v = dx / b * 2 * Math.atan(Math.tan(fov / 2) * b / h) * 1.5, u = val, up = -dy / h * fov * 1.5; if (vid(u)) { const L = u.plan || u.order; L.r += v; L.vriden = true; L.hojd = klam((L.hojd || 0) + up, -1, 0.7); if (L.hus) husVriden(u, L); if (u.s && u.order && u.s.kart) u.s.kart.r = L.r; return; } titta(u, v); if (jag(u)) blick.vrid(0, up); else u.hojd = klam(u.hojd + up, -1, 0.7); }
 
   // ---------- knapparna ----------
@@ -256,16 +272,17 @@ export function skapaKartlage(d) {
     k.style.left = b[0] + 'px'; k.style.top = b[1] + 'px'; k.style.right = 'auto';
   }
   tryck('klInfo', () => { const u = val, k = $('klKort'), h = Math.round(u.halsa), [t, a, b, c] = [k.querySelector('h2'), ...k.querySelectorAll('p')]; { const f = k.querySelector('figure'), n = u.s && u.s.def ? u.s.def.figur : ''; f.hidden = !/^usa_[abc]$/.test(n || ''); f.style.backgroundImage = f.hidden ? '' : `var(--portratt_${n})`; } t.textContent = u.namn; a.textContent = vapennamn(u); b.textContent = jag(u) ? `Skott: ${vapen.T.skott} + ${vapen.T.klamrar * vapen.D.magasin}` : { sta: 'Står', kna: 'På knä', ligg: 'Ligger' }[u.st]; c.textContent = h > 90 ? 'Oskadd' : (h > 45 ? 'Lätt sårad, ' : 'Svårt sårad, ') + h + ' %'; k.querySelector('i').style.cssText = `width:${h}%;background:${h > 90 ? '#4f7a35' : h > 45 ? '#c98a1c' : '#b3301c'}`; k.hidden = false; laggKort(k); }); tryck('klKortBort', () => { $('klKort').hidden = true; });
-  const vapennamn = u => jag(u) ? (d.fakta(vapen.id) || {}).kort || 'Gevär' : (NAMN[u.s.nr ?? u.i - 1] || ['', ''])[1];
+  const vapennamn = u => (d.fakta(jag(u) ? vapen.id : u.s.bar || SPELARVAPEN[u.s.vapen] || u.s.vapen) || {}).kort || 'Gevär';
   function ritaLag() { $('klLag').innerHTML = U.map((u, i) => `<button type="button" data-i="${i}"><b>${u.namn}</b><em></em><span></span><i></i></button>`).join(''); $('klLag').style.setProperty('--n', U.length); }
   $('klLag').addEventListener('click', e => { const b = e.target.closest('button'), u = b && U[+b.dataset.i]; if (!u) return; if (aktiv && u === val && !flaggVal) slapp(); else valj(u); });
   $('klVan').addEventListener('click', e => { const b = e.target.closest('button'), L = val.plan; if (!b || !L || !L.hus) return; const v = +b.dataset.v; if (v === L.hus.v) return; const fore = { ...L.hus }; L.hus.v = v; L.hus.w = null; passaFonster(val, L); L.linje = [[val.x, val.z], [L.hus.w.eld.x, L.hus.w.eld.z]]; if (!valjVag(val, L)) { L.hus = fore; valjVag(val, L); tips('Dit går det inte att ta sig'); } else tips(L.hus.h.vaningar[v].namn + '. Vrid siktet för att byta fönster.'); });
   const omVag = () => { if (valjVag(val, val.plan)) visaVag(val.plan); };
-  function sattSt(st) { const u = val; u.pst = st; const n = FART[st].length - 1; if (u.plan) { const L = u.plan; if (L.st === st) return; L.st = st; L.f = u.pf = st === 'ligg' ? 3 : Math.min(L.f, n); omVag(); } else if (u.order) { const L = u.order; L.st = st; L.f = u.pf = Math.min(L.f, n); L.gst = L.gf = undefined; andraGang(u); } else { u.pf = KARTLAGE.forvald[st]; if (jag(u)) spelare.stallning(st); else if (u.s.kart) u.s.kart.st = st; else hall(u, u.s.riktning, st); } }
+  const sattSt = st => sattFor(val, st);
+  function sattFor(u, st) { u.pst = st; const n = FART[st].length - 1; if (u.plan) { const L = u.plan; if (L.st === st) return; L.st = st; L.f = u.pf = st === 'ligg' ? 3 : Math.min(L.f, n); omVag(); } else if (u.order) { const L = u.order; L.st = st; L.f = u.pf = Math.min(L.f, n); L.gst = L.gf = undefined; andraGang(u); } else { u.pf = KARTLAGE.forvald[st]; if (jag(u)) spelare.stallning(st); else if (u.s.kart) u.s.kart.st = st; else hall(u, u.s.riktning, st); } }
   function andraGang(u) { const L = u.order; if (u.s && u.s.kart) { Object.assign(u.s.kart, { satt: satt(L), fart: msFart(L), st: L.st }); if (u.s.order) Object.assign(u.s.order, { satt: satt(L), fart: msFart(L) }); } }
-  $('klRad').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.id === 'klEld') return; if (!aktiv) return ingen(); const u = val; if (b.dataset.s) { const nu = (u.plan || u.order || u).st; if (b.dataset.s === nu) gang = !gang; else { sattSt(b.dataset.s); gang = true; } }
+  $('klRad').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.id === 'klEld') return; if (!aktiv && b.id === 'klSikta') { if (kikare(U[0])) tillKikare(); else d.handling('sikta'); return; } if (!aktiv) return ingen(); const u = val; if (b.dataset.s) { const nu = (u.plan || u.order || u).st; if (b.dataset.s === nu) gang = !gang; else { sattSt(b.dataset.s); gang = true; } }
     else if (b.id === 'klStopp') { const hade = u.plan || u.order; if (hade) minns(); taBort(u); if (!jag(u)) hall(u, u.s.riktning); gang = flaggVal = false; fraga = null; tips((jag(u) ? 'Du stannar' : u.namn + ' stannar') + (hade ? ', flaggan är borttagen' : '')); }
-    else if (b.id === 'klSikta') { if (jag(u)) d.handling('sikta'); else u.sikte = !u.sikte; } });
+    else if (b.id === 'klSikta') { if (!jag(u)) u.sikte = !u.sikte; else if (kikare(u)) tillKikare(); else d.handling('sikta'); } });
   // Håll in en ställningsknapp och dra: spelaren går dit fingret pekar, som i den vanliga vyn. Då tar man över, och flaggan försvinner.
   { let f = null, drog = false; const rad = $('klRad');
     rad.addEventListener('pointerdown', e => { const b = e.target.closest('[data-s]'); drog = false; if (!b || f || !aktiv || !jag(val)) return; f = { id: e.pointerId, x: e.clientX, y: e.clientY, st: b.dataset.s }; try { b.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } });
@@ -292,23 +309,42 @@ export function skapaKartlage(d) {
     satt1('fr', fraga ? (jag(u) ? 'Vill du byta din flagga?' : `Vill du byta flagga för ${u.namn}?`) : '', v => { $('klFraga').hidden = !v; if (v) { $('klFraga').firstElementChild.textContent = v; const h = $('klFraga').offsetHeight, y = Y(fraga.at(-1)[1]); $('klFraga').style.top = topY + (y > HH / 2 ? HH * 0.32 - h / 2 : HH * 0.7 - h / 2) + 'px'; } });
   }
 
+  // ---------- byta soldat ----------
+  // Spelaren tar över kamraten s, och datorn den soldat spelaren lämnar (js/kroppsbyte.js). Den som var på väg mot en flagga fortsätter dit, också utan spelaren.
+  // Är det långt mellan dem stannar de andra där de står, annars skulle alla springa efter. mot = { x, y, z } att titta mot, eller null.
+  function bytTill(s, mot = null) {
+    hamtaU(); lasU(); const u = U.find(q => q.s === s), a = U[0]; if (!u || !kanByta(s) || !P.lever) return false; const langt = hyp(a.x - u.x, a.z - u.z) > KARTLAGE.haller, L = a.order, stod = a.fon && !L ? a.fon : HU() ? HU().star(plats3(a)) : null, st0 = R.S.stallning, r0 = blick.B.yaw;
+    slappLed(); if (!d.byt(s, mot)) return false; const n = s.namn; for (const q of U) { q.plan = null; q.sikte = false; q.vrid = q.hojd = 0; } a.order = a.fon = u.order = u.fon = null; delete a.vandTill; u.namn = n || u.namn; lasU(); a.pst = R.S.stallning; a.pf = KARTLAGE.forvald[a.pst]; u.pst = st0; u.pf = L ? L.f : KARTLAGE.forvald[st0];
+    if (L) { L.gst = L.gf = undefined; L.linje = [[u.x, u.z], L.flag || L.p.at(-1)]; L.plats = null; if (valjVag(u, L)) { u.order = L; borja(u); } }
+    if (!u.order && (langt || stod)) { if (stod) u.fon = { ...stod }; else hall(u, r0, st0); }
+    if (langt) for (const q of U) if (q.s && q !== u && q.lever && !q.s.kart && !q.order) hall(q, q.s.riktning);
+    hist = []; stang(true); d.klartByte({ namn: P.namn, langt: langt && U.some(q => q !== a && q !== u && q.lever) }); return true;
+  }
+
+  // ---------- kikarsiktet från kartan ----------
+  // Sikta med ett kikarsikte: hela skärmen blir siktet, och kartan ligger kvar under. Han går vidare mot flaggan, fast aldrig i språng. När siktet tas ner är kartan tillbaka.
+  function tillKikare() { if (kik || !P.lever) return; kik = true; rot.hidden = true; document.body.classList.remove('kartlage'); d.storlek(); if (!vapen.T.sikta) d.handling('sikta'); vapen.T.helVill = true; }
+  function franKikare() { if (!kik) return; kik = false; if (vapen.T.sikta) d.handling('sikta'); vapen.T.helVill = false; d.handling('eld-avbrot'); if (!oppen) return; rot.hidden = false; document.body.classList.add('kartlage'); for (const k in minne) delete minne[k]; rutStl = ''; val = U[0]; aktiv = true; gang = flaggVal = false; matt(); }
+  // Knapparna i siktet gäller soldaten som är på väg: stopp tar bort flaggan, och en ny ställning eller fart gäller resten av vägen.
+  function iKikare(vad, data) { if (!kik) return false; const u = U[0]; if (vad === 'stopp') { taBort(u); return true; } if (!u.order) return false; if (vad === 'stallning') { sattFor(u, data); return true; } if (vad === 'fart') { u.pf = u.order.f = Math.min(data, FART[u.order.gst || u.order.st].length - 1); u.order.gf = undefined; return true; } return false; }
+
   // ---------- öppna, stänga och varje bildruta ----------
   function oppna() { if (oppen || !P.lever || !d.regi() || d.regi().lage().fas === 'slut') return false; hamtaU(); if (vapen.T.sikta) d.handling('sikta'); grund(); oppen = true; const u = U[0]; if (R.S.vaxel || R.S.back || R.S.drag) R.stanna(); R.sida(0); lasU(); hist = []; u.fon = HU() ? HU().star(plats3(u)) : null; val = u; aktiv = true; gang = flaggVal = false; fraga = null; rot.hidden = false; document.body.classList.add('kartlage'); for (const k in minne) delete minne[k]; rutStl = ''; zm = 1; panX = panZ = 0; matt(); if (S0 * BR < W * 0.7) { zm = W / (S0 * BR); S = S0 * zm; panX = 0; panZ = HH * 0.62 - (P.z - O.z0) * S; lagg(); } tips('Tryck dit du ska gå, eller välj en kamrat först. Nyp för att zooma.', 5000); return true; }
   // sjalv: spelaren öppnade den vanliga vyn. Då upphör hans egen order, och kroppen vänds dit han tittar. Kamraterna fortsätter.
-  function stang(sjalv = false) { if (!oppen) return; const u = U[0]; if (u.order) taBort(u); slappLed(); u.plan = null; delete u.vandTill; for (const q of U) { q.plan = null; if (q.s) q.sikte = false; } oppen = false; rot.hidden = true; document.body.classList.remove('kartlage'); kf = nyp = drar = null; pek.clear(); d.handling('eld-avbrot'); d.storlek(); if (sjalv) d.knack(6); }
+  function stang(sjalv = false) { if (!oppen) return; kik = false; const u = U[0]; if (u.order) taBort(u); slappLed(); u.plan = null; delete u.vandTill; for (const q of U) { q.plan = null; if (q.s) q.sikte = false; } oppen = false; rot.hidden = true; document.body.classList.remove('kartlage'); kf = nyp = drar = null; pek.clear(); d.handling('eld-avbrot'); d.storlek(); if (sjalv) d.knack(6); }
   function steg(dt) {      // före js/spelare.js
-    if (!d.regi()) return stang(); hamtaU(); lasU(); for (const u of U) if (u.s) stegaKamrat(u); if (!oppen) return; if (!P.lever) return stang(); if (d.regi().lage().fas === 'slut') return stang(); stegaMig(U[0], dt); minFon(U[0], dt);
+    if (!d.regi()) return stang(); hamtaU(); lasU(); for (const u of U) if (u.s) stegaKamrat(u); if (!oppen) return; if (!P.lever) return stang(); if (d.regi().lage().fas === 'slut') return stang(); if (kik) { if (!vapen.T.sikta || !kikare(U[0])) franKikare(); else { vapen.T.helVill = true; if (R.S.drag && U[0].order) taBort(U[0]); } } stegaMig(U[0], dt); if (!kik) minFon(U[0], dt);
   }
   // Du står vid ett fönster: vrids siktet för långt åt sidan, och hålls där en liten stund, går du till ett annat fönster på samma våning.
   function minFon(u, dt) { if (!u.fon || u.order || u.plan) return; const w = u.fon.w; if (R.S.vaxel || R.S.drag || Math.hypot(P.x - w.eld.x, P.z - w.eld.z) > 1.2 || Math.abs(P.y - w.y) > 0.6) { u.fon = null; return; } if (u.vandTill !== undefined || kf || Math.abs(vinkel(blick.B.yaw - w.riktning)) <= RACKER) { u.fonT = 0; return; } if ((u.fonT = (u.fonT || 0) + dt) > 0.4) { u.fonT = -1; bytFonster(u, blick.B.yaw); } }
   let bildnr = 0; const sparP = { p: null, q: null };
   // Ritar kartan, och den vanliga vyn varannan bild. Är en kamrat eller en flagga vald flyttas kameran dit medan bilden ritas.
   function rita(vanlig) {
-    lasU(); ui(); laggRuta(); ritaKarta(); if ((bildnr ^= 1)) return; const u = val, fl = vid(u); if (jag(u) && !fl) return vanlig();
+    if (kik) return vanlig(); lasU(); ui(); laggRuta(); ritaKarta(); if ((bildnr ^= 1)) return; const u = val, fl = vid(u); if (jag(u) && !fl) return vanlig();
     const l = fl ? slutLage(u) : nuLage(u), fov = kamera.fov, rigg = vapen.rigg, syns = rigg.visible, dold = !fl && u.s ? [u.s.rot, u.s.gevar].filter(Boolean) : []; sparP.p = kamera.position.clone(); sparP.q = kamera.quaternion.clone();
     kamera.position.set(l.x + Math.sin(l.r) * 0.15, (l.y ?? H(l.x, l.z)) + OGA[l.st], l.z - Math.cos(l.r) * 0.15); kamera.rotation.set((fl ? l.L.hojd || 0 : u.hojd) - 0.02, -l.r, 0, 'YXZ'); kamera.fov = u.sikte ? 26 : 58; kamera.updateProjectionMatrix(); kamera.updateMatrixWorld(true); rigg.visible = false; const niva = !!d.varld.forSikte;
     try { if (niva) d.varld.forSikte(kamera, 1, 1); d.soldater.valjNivaer(kamera.position.x, kamera.position.y, kamera.position.z, 1, 0); for (const o of dold) { o.sparad = o.visible; o.visible = false; } d.renderer.render(d.varld.scen, kamera); } finally { rigg.visible = syns; for (const o of dold) if (o.sparad !== undefined) { o.visible = o.sparad; delete o.sparad; } kamera.position.copy(sparP.p); kamera.quaternion.copy(sparP.q); kamera.fov = fov; kamera.updateProjectionMatrix(); kamera.updateMatrixWorld(true); if (niva) d.varld.efterSikte(kamera); }
   }
   addEventListener('resize', matt); document.fonts?.ready.then(matt);
-  return { oppna, stang, steg, rita, matt, get oppen() { return oppen; }, ruta: () => oppen ? rutM : null, angra: angraUte, get kanAngra() { return kanAngra(); }, prov: { get hus() { return HU(); }, fSikt, passaFonster, bytFonster, smart, stl, get U() { return U; }, get val() { return val; }, X, Y, get topY() { return topY; }, get hist() { return hist; }, get fraga() { return fraga; }, fiender } };
+  return { oppna, stang, steg, rita, matt, bytTill, iKikare, get oppen() { return oppen && !kik; }, get kikare() { return kik; }, ruta: () => oppen && !kik ? rutM : null, angra: angraUte, get kanAngra() { return kanAngra(); }, prov: { get hus() { return HU(); }, fSikt, passaFonster, bytFonster, smart, stl, get U() { return U; }, get val() { return val; }, X, Y, get topY() { return topY; }, get hist() { return hist; }, get fraga() { return fraga; }, fiender } };
 }

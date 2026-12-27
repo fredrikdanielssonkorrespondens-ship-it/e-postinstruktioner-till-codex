@@ -680,6 +680,8 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   function urLaget(s) { s.ilag = false; if (s.malet) lag.taBort(s.malet); }
   // Samma kropp börjar om på en ny plats: en kamrat som kommer tillbaka, eller förstärkning. Regin ser till att ingen ser det.
   function nyttLiv(s, p) { s.def = { ...s.def, golv: p.golv, x: p.x, z: p.z, riktning: p.riktning || 0, stallning: p.stallning || 'sta' }; aterstall(s); nollaLag(s); lag.lagg(s.malet); }
+  // Spelaren lämnar sin kropp och datorn tar över den (js/kroppsbyte.js): samma soldat ställs där spelaren stod, med spelarens vapen, ställning och hälsa.
+  function nyKropp(s, q) { const v = VM[q.vapen] ? q.vapen : s.vapen, ksp = !!(VM[v] || {}).ksp; s.def = { ...s.def, x: q.x, z: q.z, golv: q.golv, riktning: q.riktning, stallning: q.stallning, vapen: v, roll: ksp ? 'ksp' : 'skytt' }; bytVapen(s, vapenAv(s.def)); aterstall(s); iLaget(s, s.def); s.halsa = q.halsa; s.synliga = []; }
   // av = vem som sköt, del = var kulan tog, fran = varifrån, sedd = träffen syns redan (spelarens egen kula)
   function skadaLag(s, mangd, { av, del = 'kropp', fran = null, sedd = false }) {
     if (!s.lever) return; if (!sedd) traffbild(s, del, fran); if (!traffRaknas(s, mangd, tid)) return; s.halsa -= mangd; if (s.halsa <= 0) { s.falldAv = av; s.order = null; s.mal = s.eldMot = null; fall(s, fran, del); return; }
@@ -942,5 +944,5 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   if (fiender) FIENDER.forEach((def, i) => lista.push(skapa(def, i, 'a', false)));
   DOCKOR.forEach((def, i) => lista.push(skapa({ ...def, riktning: Math.PI, uppgift: 'vakt' }, FIENDER.length + i, 't', true)));
   uppdatera(0.001, 0);
-  return { sattFonster(l) { fonsterlista = l || []; }, sattHornplatser(h) { hornplatser = h; }, sattGranatform(f) { granatform = f; }, vapenVid, lugna, lista, uppdatera, valjNivaer, flackar, provgrepp: { G98: GEVAR98, POL, KIND, om() { byggGrepp(); for (const s of lista) knytHander(s.F, s.B); } }, strale, traffad, explosion, hordSkott, kvar, nollstall, larma, fall, blod, skapaStyrd, slappStyrd, styr, styrdSkott, styrdTraff, stallUpp, sattSvarighet, forbi, lag, jag, nyttLiv, FAM, VM };
+  return { sattFonster(l) { fonsterlista = l || []; }, sattHornplatser(h) { hornplatser = h; }, sattGranatform(f) { granatform = f; }, vapenVid, lugna, lista, uppdatera, valjNivaer, flackar, provgrepp: { G98: GEVAR98, POL, KIND, om() { byggGrepp(); for (const s of lista) knytHander(s.F, s.B); } }, strale, traffad, explosion, hordSkott, kvar, nollstall, larma, fall, blod, skapaStyrd, slappStyrd, styr, styrdSkott, styrdTraff, stallUpp, sattSvarighet, forbi, lag, jag, nyttLiv, nyKropp, FAM, VM };
 }

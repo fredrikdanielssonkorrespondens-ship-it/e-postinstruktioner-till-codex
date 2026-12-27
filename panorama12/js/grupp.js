@@ -395,6 +395,8 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
   // Soldaten börjar om på en ny plats (efter att ha fallit, eller för att han var långt borta).
   function ater(s, plats) { if (HF) HF.nollstall(s); if (plats) { s.x = plats.x; s.z = plats.z; s.y = hojd(s.x, s.z); } const i = s.grp ? s.grp.plats0 : G.alla.indexOf(s); s.grp = nyttLage(i); s.grp.sett = s.beskjuten || 0; s.grp.skottSedan = s.skott || 0; Object.assign(s, { order: null, framme: false, fast: false, eldForbud: true, mal: null, eldMot: null, titta: null, laddar: false, duckar: 0, kart: null, synliga: s.synliga || [], horn: null, hornUt: false }); if (G.strid) s.grp.reagera = 0.2; }
   // En bra plats för den som kommer tillbaka: bakom ledaren, minst så långt från alla fiender och utom synhåll för dem.
+  // Datorn tar över en kropp som spelaren nyss lämnade (js/kroppsbyte.js). hus = { w, vag, r }: han står inne i ett hus och går till fönstret w. Annars står han där han är.
+  function nyKropp(s, hus = null) { const golv = s.golv; ater(s, null); s.beskjuten = 0; s.grp.sett = 0; s.golv = golv; if (hus && HF) { HF.gaIn(s, hus.w, hus.vag); s.kart = { hus: { w: hus.w }, r: hus.r, st: s.stallning, lage: 'gar', hem: true, ny: false, x: hus.w.eld.x, z: hus.w.eld.z }; } }
   function omstartsplats(fiender, minst = 35) {
     const r = G.hot ? mot(G.hot.x, G.hot.z, L.x, L.z) : led.kurs + Math.PI; let reserv = null;
     for (let k = 0; k < 40; k++) { const v = r + (slump() - 0.5) * (k < 20 ? 1.8 : TVA), d = 9 + slump() * (k < 20 ? 14 : 26), p = nat.narmast(L.x + Math.sin(v) * d, L.z - Math.cos(v) * d, 3); if (!p) continue; const n = fiender.reduce((m, f) => f.lever ? Math.min(m, hyp(f.x - p[0], f.z - p[1])) : m, 1e9); if (n < minst) continue; const y = hojd(p[0], p[1]);
@@ -430,7 +432,7 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
     for (const s of l) { isar(s, dt); if (!s.kart) hjalpEfter(s, fiender); }
     if (horn) { horn.forbered(L.x, L.z); for (const s of G.alla) vidHorn(s); }
   }
-  return { satt, uppdatera, larm, granat, ater, kartorder, vinka, omstartsplats, snyggt() { rop(levande().sort((a, b) => avst(a, L) - avst(b, L))[0], 'snyggt', 14); }, fallen(s) { rop(levande().sort((a, b) => avst(a, s) - avst(b, s))[0], 'fallen', 5); }, get G() { return G; }, get led() { return led; }, lage: () => ({ strid: G.strid, levande: levande().length, hot: G.hot && { x: G.hot.x, z: G.hot.z, t: G.hot.t } }) };
+  return { satt, uppdatera, larm, granat, ater, nyKropp, kartorder, vinka, omstartsplats, snyggt() { rop(levande().sort((a, b) => avst(a, L) - avst(b, L))[0], 'snyggt', 14); }, fallen(s) { rop(levande().sort((a, b) => avst(a, s) - avst(b, s))[0], 'fallen', 5); }, get G() { return G; }, get led() { return led; }, lage: () => ({ strid: G.strid, levande: levande().length, hot: G.hot && { x: G.hot.x, z: G.hot.z, t: G.hot.t } }) };
 }
 
 // Spelaren som ledare. P från js/spelare.js.  siktar och laddar: funktioner som svarar ja eller nej just nu (js/vapen.js: T.ads > 0.5 och T.laddar >= 0).

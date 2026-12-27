@@ -2,6 +2,8 @@
 // Kartbilden är en papperskarta i 1944-stil (js/kartbild.js). Den ritas av samma osynliga former, vägar och höjder som resten av spelet
 // använder, så att kartan alltid stämmer med banan. Tryck på kartan för att göra den stor och se allt.
 import { ritaKartbild, kartSkala, skrivKartnamn } from './kartbild.js';
+import { LAGFARG, ritaFiende, ritaKors } from './kartlage.js';
+import { styrka } from './spaning.js';
 const nyDuk = (b, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, b); c.height = Math.max(1, h); return c; };
 
 export function skapaOversikt(duk, { former, vagar, omraden, platser = [], mal = () => [], hojd, ytor = {}, placering = [] }) {
@@ -17,10 +19,11 @@ export function skapaOversikt(duk, { former, vagar, omraden, platser = [], mal =
   }
   // x, z = var man är. riktning = kroppens riktning, dit man går (0 = norr, medurs): pilen. blick = dit man tittar: ljuskäglan.
   // egna = medspelarna [{ x, z }].  sokta = de sista fienderna, ungefär var de finns [{ x, z, r }]: en röd ring med radien r meter.
-  function uppdatera(x, z, riktning, namn, egna = [], sokta = [], blick = riktning) {
+  // sedda = fienderna laget ser eller nyss såg, kors = där någon har fallit (js/spaning.js).
+  function uppdatera(x, z, riktning, namn, egna = [], sokta = [], blick = riktning, sedda = [], kors = []) {
     if (namn !== senast) { senast = namn; const o = omraden[namn]; if (o && duk.style) duk.style.setProperty('--kartform', ((o.z1 - o.z0) / (o.x1 - o.x0)).toFixed(3)); }      // den stora kartan får banans form
     const dpr = Math.min(2, globalThis.devicePixelRatio || 1), W = Math.round(duk.clientWidth * dpr), H = Math.round(duk.clientHeight * dpr); if (!W || !H) return;
-    const ny = [Math.round(x * 5), Math.round(z * 5), Math.round(riktning * 60), Math.round(blick * 60), namn, allt, W, H, mal().length, ...egna.map(e => Math.round(e.x * 3) + '/' + Math.round(e.z * 3)), ...sokta.map(e => e.x + '/' + e.z)].join(); if (ny === forra) return; forra = ny;
+    const ny = [Math.round(x * 5), Math.round(z * 5), Math.round(riktning * 60), Math.round(blick * 60), namn, allt, W, H, mal().length, ...egna.map(e => Math.round(e.x * 3) + '/' + Math.round(e.z * 3)), ...sokta.map(e => e.x + '/' + e.z), ...sedda.map(e => Math.round(e.x * 3) + '/' + Math.round(e.z * 3) + '/' + Math.round(styrka(e) * 12) + (e.nu || e.vag === null ? '' : 'v')), kors.length, kors.length ? kors.at(-1).x : ''].join(); if (ny === forra) return; forra = ny;
     if (duk.width !== W || duk.height !== H) { duk.width = W; duk.height = H; }
     const o = omraden[namn], bredd = o.x1 - o.x0, djup = o.z1 - o.z0, s = allt ? Math.min(W / bredd, H / djup) : W / 90;       // s = bildpunkter per meter. Nära visar kartan 90 m på bredden.
     const klam = (v, a, b, halv) => b - a <= halv * 2 ? (a + b) / 2 : Math.max(a + halv, Math.min(b - halv, v)), cx = klam(x, o.x0, o.x1, W / 2 / s), cz = klam(z, o.z0, o.z1, H / 2 / s), X = v => W / 2 + (v - cx) * s, Y = v => H / 2 + (v - cz) * s;
@@ -30,11 +33,13 @@ export function skapaOversikt(duk, { former, vagar, omraden, platser = [], mal =
       const px = X(p.x), py = Y(p.z), halv = p.namn.length * px0 * 0.27 + 3 * dpr; if (px > 0 && px < W && py > px0 * 0.6 && py < H - px0 * 0.6) skrivKartnamn(g, p.namn, Math.max(halv, Math.min(W - halv, px)), py, px0); }
     // uppdragen: gula rutor. Ligger målet utanför bilden visas rutan vid kanten.
     if (namn === 'a') for (const p of mal()) { const m = 9 * dpr, px = Math.max(m, Math.min(W - m, X(p.x))), py = Math.max(m, Math.min(H - m, Y(p.z))), r = 5.5 * dpr; g.beginPath(); g.moveTo(px, py - r); g.lineTo(px + r, py); g.lineTo(px, py + r); g.lineTo(px - r, py); g.closePath(); g.lineWidth = 2 * dpr; g.strokeStyle = '#1a120c'; g.stroke(); g.fillStyle = '#ffd23f'; g.fill(); }
-    for (const e of egna) { g.beginPath(); g.arc(X(e.x), Y(e.z), 3.6 * dpr, 0, 7); g.lineWidth = 4 * dpr; g.strokeStyle = 'rgba(250,240,210,0.8)'; g.stroke(); g.lineWidth = 2 * dpr; g.strokeStyle = '#1a120c'; g.stroke(); g.fillStyle = '#a4d94a'; g.fill(); }
+    for (const e of kors) ritaKors(g, X(e.x), Y(e.z), 0.72 * dpr, e.sida ? LAGFARG.fiende : LAGFARG.kamrat);
+    for (const e of egna) { g.beginPath(); g.arc(X(e.x), Y(e.z), 3.6 * dpr, 0, 7); g.lineWidth = 4 * dpr; g.strokeStyle = 'rgba(250,240,210,0.8)'; g.stroke(); g.lineWidth = 2 * dpr; g.strokeStyle = '#1a120c'; g.stroke(); g.fillStyle = LAGFARG.kamrat; g.fill(); }
+    for (const e of sedda) { g.globalAlpha = styrka(e); ritaFiende(g, X(e.x), Y(e.z), 0.72 * dpr, e.nu ? null : e.vag); g.globalAlpha = 1; }
     for (const e of sokta) { g.beginPath(); g.arc(X(e.x), Y(e.z), Math.max(7 * dpr, e.r * s), 0, 7); g.fillStyle = 'rgba(200,36,16,0.18)'; g.fill(); g.lineWidth = 2 * dpr; g.strokeStyle = '#b3200f'; g.stroke(); }
     // man själv: ljuskägla dit man tittar, och en pil åt det håll kroppen pekar
-    g.save(); g.translate(X(x), Y(z)); g.rotate(blick); const L = 34 * dpr, kg = g.createRadialGradient(0, 0, 0, 0, 0, L); kg.addColorStop(0, 'rgba(178,40,18,0.55)'); kg.addColorStop(1, 'rgba(178,40,18,0)'); g.fillStyle = kg; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, L, -Math.PI / 2 - 0.42, -Math.PI / 2 + 0.42); g.fill(); g.rotate(riktning - blick);
-    g.beginPath(); g.moveTo(0, -8 * dpr); g.lineTo(5.5 * dpr, 6 * dpr); g.lineTo(0, 3 * dpr); g.lineTo(-5.5 * dpr, 6 * dpr); g.closePath(); g.lineWidth = 5 * dpr; g.strokeStyle = 'rgba(250,240,210,0.9)'; g.stroke(); g.lineWidth = 2 * dpr; g.strokeStyle = '#1a120c'; g.stroke(); g.fillStyle = '#e2371c'; g.fill(); g.restore();
+    g.save(); g.translate(X(x), Y(z)); g.rotate(blick); const L = 34 * dpr, kg = g.createRadialGradient(0, 0, 0, 0, 0, L); kg.addColorStop(0, 'rgba(28,111,224,0.6)'); kg.addColorStop(1, 'rgba(28,111,224,0)'); g.fillStyle = kg; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, L, -Math.PI / 2 - 0.42, -Math.PI / 2 + 0.42); g.fill(); g.rotate(riktning - blick);
+    g.beginPath(); g.moveTo(0, -8 * dpr); g.lineTo(5.5 * dpr, 6 * dpr); g.lineTo(0, 3 * dpr); g.lineTo(-5.5 * dpr, 6 * dpr); g.closePath(); g.lineWidth = 5 * dpr; g.strokeStyle = 'rgba(250,240,210,0.9)'; g.stroke(); g.lineWidth = 2 * dpr; g.strokeStyle = '#1a120c'; g.stroke(); g.fillStyle = LAGFARG.jag; g.fill(); g.restore();
     skrivKartnamn(g, 'N', W - 11 * dpr, 11 * dpr, 12 * dpr);
   }
   if (omraden.a) rita('a');      // ritas medan banan laddas: det tar en tiondels sekund

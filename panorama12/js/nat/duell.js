@@ -94,6 +94,8 @@ export function skapaDuell({ val = DUELLVAL, rum = '', minne = null, nu = () => 
       if (!fallen || fas !== 'spel') return;                                                // efter matchens slut räknas inget
       dod++; spara(); handelser.push({ typ: 'dod', ...poang() }); kollaSlut(); if (fas === 'spel') omstart = val.omstartTid;
     },
+    // Jag bytte kropp med en av mina soldater: ett nytt nummer på livet, men inget skydd och ingen omstart.
+    bytKropp() { liv++; brattom = true; spara(); },
     // Spelet har ställt mig på en ny plats, med full hälsa (svaret på 'omstart' och 'nymatch').
     borjatOm() { liv++; skydd = val.skyddTid; omstart = -1; brattom = true; spara(); },
     nyMatch() { bytMatch(Math.max(match, mot.match) + 1, true); },
