@@ -21,6 +21,8 @@ const LUGN = 0.5;                                                 // allt svaj o
 const RUSAT = { svaj: 4.6, skak: 3.6 };                          // så mycket mer strax efter en rusning, när pulsen är hög (P.trott 1). Går över på nio sekunder
 const SVAJ_KRYPER = 0.42;                                         // svaj medan man kryper (ligger man still är det noll)
 const BRADA = { over: 0.2, hogst: 0.6 };                         // ögat över fönsterbrädan när geväret ligger på den, och hur högt man får resa sig och ändå ha stöd
+// Håller man andan: så stor del av svajet och skakningen är kvar. Stående och på knä hälften av vad det var i provversion 3u. Liggande och med stöd står siktet helt stilla. (Fredriks önskemål 27 december.)
+const ANDAN = { svaj: 0.11, skak: 0.25, tid: 0.18 };                // tid: så mjukt går det över (sekunder)
 const SKAK_STOD = 0.35;                                           // andel av skakningen som är kvar när vapnet vilar mot ett stöd
 
 // plats (frivilligt): { start: { x, z, riktning }, grans: { x0, x1, z0, z1 } } för en annan bana än byn (se banvarld.js).
@@ -97,12 +99,13 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
     // vapnet landar på kanten: ett litet ljud och en liten sättning i vapnet (js/vapen.js)
     P.stodT = P.stod ? (hadeStod ? P.stodT + dt : 0) : 9; if (P.stod && !hadeStod && st !== 'ligg') vid('stod-landar', P.kant ? P.kant.material : 'tra');
     P.fingerT = Math.max(0, (P.fingerT || 0) - dt);
+    P.andK = (P.andK || 0) + ((P.hallerAndan ? 1 : 0) - (P.andK || 0)) * (1 - Math.exp(-dt / ANDAN.tid)); if (P.andK < 0.002) P.andK = 0; else if (P.hallerAndan && P.andK > 0.995) P.andK = 1; const still = P.stod || st === 'ligg' ? 0 : 1, kvar = del => 1 + (del * still - 1) * P.andK;
     const svaj0 = (P.ksp ? KSP_SVAJ : SVAJ)[st] + (st === 'ligg' && !P.ksp && P.fartNu > 0.02 ? SVAJ_KRYPER : 0);
-    const rorelse = 1 + Math.min(6, P.fartNu * (st === 'ligg' ? 14 : 2.6)), bas = svaj0 * (P.stod && st !== 'ligg' ? (P.ksp ? STOD.kspSvaj : 0.3) : 1) * rorelse * (1 + P.trott * RUSAT.svaj + P.andfadd * 1.4) * (P.hallerAndan ? 0.22 : 1) * LUGN;
-    const a1 = t * 1.15, a2 = t * 0.83 + 1.7, andning = I.andningPa && !P.hallerAndan ? Math.sin(t * (1.45 + P.trott * 2.2 + P.andfadd * 1.5)) * (st === 'ligg' ? (P.ksp ? 0.2 : 0) : P.stod ? 0.45 : 1.25) * (1 + P.trott) * LUGN : 0;
+    const rorelse = 1 + Math.min(6, P.fartNu * (st === 'ligg' ? 14 : 2.6)), bas = svaj0 * (P.stod && st !== 'ligg' ? (P.ksp ? STOD.kspSvaj : 0.3) : 1) * rorelse * (1 + P.trott * RUSAT.svaj + P.andfadd * 1.4) * kvar(ANDAN.svaj) * LUGN;
+    const a1 = t * 1.15, a2 = t * 0.83 + 1.7, andning = I.andningPa ? (1 - P.andK) * Math.sin(t * (1.45 + P.trott * 2.2 + P.andfadd * 1.5)) * (st === 'ligg' ? (P.ksp ? 0.2 : 0) : P.stod ? 0.45 : 1.25) * (1 + P.trott) * LUGN : 0;
     // skakningen blir mindre i ett kikarsikte (delas med roten ur förstoringen), annars vore det omöjligt att sikta stående med stark förstoring
-    const skak = LUGN * ((P.ksp ? KSP_SKAK : SKAK)[st] * (P.stod && st !== 'ligg' ? (P.ksp ? STOD.kspSkak : SKAK_STOD) : 1) * (1 + P.trott * RUSAT.skak + P.andfadd) * (P.hallerAndan ? 0.5 : 1) / Math.sqrt(P.zoomNu || 1) * (0.85 + 0.3 * Math.sin(t * 0.7 + 1))
-      + I.fingerSkak * Math.min(1, P.fingerT / 0.3) / Math.sqrt(P.zoomNu || 1));       // fingret är mindre stadigt än att vrida telefonen: lite skak medan man drar och en kort stund efter
+    const skak = LUGN * ((P.ksp ? KSP_SKAK : SKAK)[st] * (P.stod && st !== 'ligg' ? (P.ksp ? STOD.kspSkak : SKAK_STOD) : 1) * (1 + P.trott * RUSAT.skak + P.andfadd) * kvar(ANDAN.skak) / Math.sqrt(P.zoomNu || 1) * (0.85 + 0.3 * Math.sin(t * 0.7 + 1))
+      + I.fingerSkak * Math.min(1, P.fingerT / 0.3) / Math.sqrt(P.zoomNu || 1) * kvar(1));       // fingret är mindre stadigt än att vrida telefonen: lite skak medan man drar och en kort stund efter
     P.svajFaktor = bas / SVAJ.sta;
     P.svajX = ((Math.sin(a1 + 0.6 * Math.sin(a2 * 0.37)) * 0.7 + Math.sin(a1 * 2.3 + 1) * 0.3) * bas + (Math.sin(t * 17.3 + Math.sin(t * 3.1) * 1.2) * 0.6 + Math.sin(t * 26.9 + 1.3) * 0.4) * skak) * 0.001;
     P.svajY = ((Math.sin(a2) * 0.6 + Math.sin(a2 * 2.1 + 2) * 0.25) * bas + andning + (Math.sin(t * 19.7 + 0.7 + Math.sin(t * 2.3) * 1.1) * 0.6 + Math.sin(t * 31.3 + 2.1) * 0.4) * skak) * 0.001;

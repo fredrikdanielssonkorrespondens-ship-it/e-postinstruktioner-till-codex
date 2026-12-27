@@ -1,0 +1,31 @@
+{
+ "forklaring": "Håll andan i tio sekunder: skakningen, ringen i knappen",
+ "fraga": "&nat=1&vag=lokal&bana=falt&ensam=uppvarmning",
+ "w": 393,
+ "h": 852,
+ "touch": true,
+ "steg": [
+  {
+   "namn": "skakning",
+   "gor": "const P=G.spelare.P,ut={};G.I.ododlig=true;const m=n=>{let a=0,b=0;for(let i=0;i<n;i++){P.halsa=100;G.stega(1,1/60);a=Math.max(a,Math.abs(P.svajX));b=Math.max(b,Math.abs(P.svajY))}return +(Math.hypot(a,b)*1000).toFixed(2)};for(const st of ['sta','kna','ligg']){G.handling(st);G.vapen.siktaPa(true);G.stega(120,1/60);P.luft=1;const fri=m(240);G.handling('andas',true);G.handling('andas',false);G.stega(90,1/60);const h=m(240);const hall=P.hallerAndan;G.handling('andas',true);const slut=P.hallerAndan;G.handling('andas',false);G.stega(200,1/60);ut[st]={fri,hallen:h,procent:Math.round(h/fri*100),hall,slut}}return ut",
+   "kor": 1
+  },
+  {
+   "namn": "tio sekunder",
+   "gor": "const P=G.spelare.P;G.handling('sta');G.stega(60,1/60);P.luft=1;const k=document.getElementById('andas'),t=document.getElementById('andasText');const fore=t.textContent;G.handling('andas',true);G.handling('andas',false);let n=0;const text=[];while(P.hallerAndan&&n<900){P.halsa=100;G.stega(1,1/60);n++;if(n%120===0)text.push(t.textContent)}G.stega(2,1/60);return {fore,sek:+(n/60).toFixed(2),text,efter:t.textContent,syns:!k.hidden}",
+   "kor": 1,
+   "bild": "slut"
+  },
+  {
+   "namn": "halvvägs",
+   "gor": "const P=G.spelare.P;P.luft=1;G.stega(200,1/60);P.luft=1;G.handling('andas',true);G.handling('andas',false);G.stega(260,1/60);return document.getElementById('andasText').textContent",
+   "kor": 1,
+   "bild": "halv"
+  },
+  {
+   "namn": "slutar sikta",
+   "gor": "G.vapen.siktaPa(false);G.stega(60,1/60);return {haller:G.spelare.P.hallerAndan}",
+   "kor": 1
+  }
+ ]
+}

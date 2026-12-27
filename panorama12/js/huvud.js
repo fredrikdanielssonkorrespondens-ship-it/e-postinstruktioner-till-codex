@@ -307,7 +307,8 @@ function handling(vad, data) {
     case 'granat': if (vapen.granatVald()) { granatAngra(); break; } if (!valjGranat()) break; if (iHornet()) { if (hornKastTips[iHornet().sida < 0 ? 'v' : 'h']++ < 3) hud.besked(hornKastText(), 5); break; } if (kastTips++ < 3) hud.besked(blick.B.gyro ? 'Håll in. Sving telefonen bakåt och framåt, och släpp.' : 'Håll in granaten och sikta. Släpp för att kasta.', 4.5); break;
     case 'granat-ner': if (valjGranat()) granatHall(); break;                 // tangenten G: välj och håll i ett
     case 'granat-upp': if (vapen.T.hallerIn) granatSlapp(false); break;
-    case 'andas': { const holl = P.hallerAndan; spelare.hallAndan(!!data); if (data) ljud.S.andas(true); else if (holl) ljud.S.andas(false); break; }
+    // Ett tryck: håll andan tills luften är slut. Ett tryck till: andas ut. Håller man kvar fingret andas man ut när man släpper.
+    case 'andas': { if (data) { if (P.hallerAndan) { andasUt(); break; } spelare.hallAndan(true); andasT = nuS(); if (P.hallerAndan) ljud.S.andas(true); else hud.besked('Hämta andan först.', 1.4); } else if (P.hallerAndan && nuS() - andasT > 0.6) andasUt(); break; }
     case 'zoom': { let n = 0; for (let i = 0; i < Math.abs(data); i++) if (vapen.zooma(Math.sign(data))) n++; if (n) { ljud.S.rattklick(); knack(5); } break; }
     case 'gor': if (handlingar.tryck()) hud.handling(handlingar.uppdatera(0, true)); break;
     case 'vapenval': oppnaMeny('vapen'); break;
@@ -343,6 +344,7 @@ function granatSteg(dt) {        // håll bilden still medan granaten är vald o
   svingStor = vald ? T.hallerIn && (svingStor || hornSving || Math.abs(sving.ut) > 18) : svingStor && kastLas > 0;            // under en stor sving står bilden still även i sidled
   if (vald) kastLas = 0.7; else if (kastLas > 0) kastLas -= dt; blick.las(kastLas > 0, svingStor);
 }
+let andasT = 0; function andasUt() { if (!P.hallerAndan) return; spelare.hallAndan(false); ljud.S.andas(false); }
 function rorelseHandelse(typ, S) {
   if (lage !== 'spel') return; if (typ === 'utan-ork') { hud.besked('Du orkar inte springa än.', 1.6); knack(6); return; } if (typ === 'framat' && S.vaxel === 4) ljud.S.sprint(); if (typ === 'stanna' || typ === 'backa' || typ === 'framat' || typ === 'sakta' || typ === 'sidled' || typ === 'fart' || typ === 'drag') knack(6);
   if (typ === 'vrid-start') vridTot = 0;
@@ -667,7 +669,7 @@ function steg(dt) {
   // vilken gyroaxel som rör sig mest just nu (visas i gyrolådan)
   const rs = blick.raSida(), rh = blick.raHojd(), ds = Math.abs(rs - forraRa[0]), dh = Math.abs(rh - forraRa[1]); forraRa = [rs, rh]; axelT -= dt; if (axelT <= 0 && (ds > 0.05 || dh > 0.05)) { const ny = ds > dh * 1.3 ? 'sida' : dh > ds * 1.3 ? 'hojd' : aktivAxel; if (ny !== aktivAxel) { aktivAxel = ny; axelT = 0.5; } }
   const w = innerWidth, h = innerHeight; hud.ratt(vapen.rattPaSkarm(w, h)); { const l = vapen.linsPaSkarm(w, h); hud.helsikte(l.hel && l.syns, l, vapen.sikte.zoomId ? I[vapen.sikte.zoomId] : 1, vapen.T.skott <= 0); }
-  const T = vapen.T;
+  const T = vapen.T; if (P.hallerAndan && T.ads < 0.3) andasUt();                 // knappen finns bara när man siktar
   hud.uppdatera(dt, { fart: Math.round(P.fartNu / Math.max(0.1, I.maxFart) * 100), ork: Math.ceil(P.ork * 20 - 1e-6) * 5, sprang: Math.ceil(P.ork * I.orkSprangTid - 1e-6), orkSlut: P.orkSlut, stallning: R.S.stallning, fartnamn: R.S.sida ? ((R.S.sidaSnabb ? 'Snabbt sidsteg ' : 'Sidsteg ') + (R.S.sida < 0 ? 'vänster' : 'höger')) : R.namn(), sida: R.S.sida, gyroAv: !blick.B.gyro, stod: P.stod && T.ads > 0.5, gomd: P.gom ? (P.gom.gomd ? 2 : P.gom.halv ? 1 : 0) : 0, horn: !!(P.horn && P.horn.aktiv), halsa: P.halsa, luft: P.luft, hallerAndan: P.hallerAndan, skott: T.skott, klamrar: T.klamrar, mag: vapen.D.magasin, granater: T.granater, ads: T.ads, sikta: T.sikta, kanSkjuta: T.kanSkjuta, varfor: T.varfor, lever: P.lever,
     uppdrag: natspel ? natspel.duelltext() : ensamIgang() ? ensam.text() : P.omrade === 't' ? 'Testbana' : uppdrag.text(P.x, P.z), granatVald: vapen.granatVald(), zoomtext: vapen.zoomtext(), fpstext: fpsText, nattext: natspel ? natspel.kort : '' });
 }
