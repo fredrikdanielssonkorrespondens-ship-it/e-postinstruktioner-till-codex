@@ -28,7 +28,7 @@ const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index
   const klar = p => p.waitForFunction('window.__p12 && document.getElementById("laddtext").textContent === "Klart"', null, { timeout: 240000 });
   const spel = p => p.evaluate(() => { const G = window.__p12; return { ENSAM: G.ENSAM, natspel: !!G.natspel, bana: G.BANA, lank: G.natspel ? G.natspel.lank() : '' }; });
   const urklipp = p => p.evaluate(() => navigator.clipboard.readText().catch(() => ''));
-  const starta = async p => { await p.tap('#starta'); await p.waitForTimeout(900); if (await p.evaluate(() => !document.getElementById('intro').hidden)) { await p.tap('#hoppa').catch(() => {}); await p.waitForTimeout(400); } await p.waitForTimeout(900); return p.evaluate(() => ({ start: document.getElementById('start').hidden, text: document.getElementById('uppdrag').textContent, natspel: !!window.__p12.natspel, fas: window.__p12.ensam ? window.__p12.ensam.lage().fas : '' })); };
+  const starta = async p => { await p.tap('#starta'); await p.waitForTimeout(900); if (await p.evaluate(() => !document.getElementById('intro').hidden)) { await p.tap('#hoppa').catch(() => {}); await p.waitForTimeout(400); } await p.waitForTimeout(900); return p.evaluate(() => ({ start: document.getElementById('start').hidden, text: document.getElementById('uppdrag').textContent, poang: document.getElementById('poang').hidden ? '' : document.getElementById('poang').getAttribute('aria-label'), natspel: !!window.__p12.natspel, fas: window.__p12.ensam ? window.__p12.ensam.lage().fas : '' })); };
 
   // ---------- 1. "Spela mot en annan" medan sidan laddar ----------
   let T = await telefon(), p = T.p; await p.goto(oppna, { waitUntil: 'commit' }); let a = await tidigt(p), d0 = await dom(p);
@@ -67,7 +67,7 @@ const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index
   await klar(p); s = await spel(p); d = await dom(p);
   ok(s.ENSAM && s.ENSAM.scenario === 'uppvarmning' && s.ENSAM.niva === 'normal' && !s.natspel && s.bana === 'falt', 'när banan är klar: Uppvärmning på normal, och ingen förbindelse är öppen', JSON.stringify(s.ENSAM));
   ok(d.panel && !d.banval && d.ladd === 'Klart', 'startsidan stämmer med det'); g = await starta(p);
-  ok(g.start && !g.natspel && g.fas === 'spel' && /Uppvärmning: 3 kvar av 3/.test(g.text), 'Starta: uppvärmningen börjar', g.text);
+  ok(g.start && !g.natspel && g.fas === 'spel' && g.text === 'Uppvärmning' && g.poang === 'Fiender kvar 3 av 3', 'Starta: uppvärmningen börjar', g.text + ': ' + g.poang);
   ok(T.logg.length === 0, 'inga fel i konsolen', T.logg.slice(0, 4).join(' | ')); await p.screenshot({ path: ut + '/3_ensam_igang.png' });
   console.log(fel ? `TIDIGT TRYCK: ${fel} FEL av ${antal}` : `TIDIGT TRYCK: alla ${antal} prov godkända`); await b.close(); process.exit(fel ? 1 : 0);
 })();
