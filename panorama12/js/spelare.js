@@ -57,8 +57,8 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
   function uppdatera(dt, t) {
     P.tid = t; const st = R.S.stallning; R.tick(klocka()); P.sar = P.lever ? sartak(P.halsa) : 1; R.S.sarTak = P.sar < 1 ? Math.max(...farter('sta').filter(v => v <= P.sar * I.maxFart + 1e-6)) : Infinity; const S = R.uppdatera(dt);       // fingrarnas tider mäts med webbläsarens klocka, inte med speltiden
     // i ett gömställe tar löven emot uppåt och neråt (js/gomkansla.js)
-    blick.begransa(...(P.gom ? P.gom.lutning : LUTNING[st])); if (R.led && P.lever) blick.vandKropp(R.led.yaw, dt); blick.B.gar = P.lever && Math.hypot(S.v, S.vs) > 0.02; const b = blick.uppdatera(dt), sy = Math.sin(b.yaw), cy = Math.cos(b.yaw);
-    // Man går dit kroppen är vänd, och kroppen styrs med fingret. Vrids telefonen flyttas bara blicken och vapnet. Går kartläget åt spelaren (R.led) följs dess riktning exakt.
+    blick.begransa(...(P.gom ? P.gom.lutning : LUTNING[st])); blick.B.fri = !!(R.led && P.lever); if (blick.B.fri) blick.vandKropp(R.led.yaw, dt); blick.B.gar = P.lever && Math.hypot(S.v, S.vs) > 0.02; const b = blick.uppdatera(dt), sy = Math.sin(b.yaw), cy = Math.cos(b.yaw);
+    // Man går alltid dit man tittar: både fingret och telefonen styr. Går kartläget åt spelaren (R.led) följs dess riktning exakt, och då är blicken fri.
     const gr = R.led ? R.led.yaw : b.kropp, sg = Math.sin(gr), cg = Math.cos(gr);
     // --- flytta med kollision (framåt/bakåt och sidled) ---
     let dx = 0, dz = 0; const djup = P.djup = vattendjup(P.x, P.z), vad = vadfart(djup) * (P.iLov ? LOVFART : 1) * dt, fordjupt = (x, z) => { const d = vattendjup(x, z); return d > MAXDJUP && d > djup; };

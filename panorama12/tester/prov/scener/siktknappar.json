@@ -1,0 +1,63 @@
+{
+ "forklaring": "Stå, knä, ligg och stopp syns i helskärmssiktet och går att trycka på med riktiga tryck. Siktet stängs inte, och knapparna täcker varken vredet eller eldknappen.",
+ "fraga": "&nat=1&ensam=nej&vag=lokal&grupp=0&bana=falt",
+ "w": 393,
+ "h": 852,
+ "touch": true,
+ "steg": [
+  {
+   "ur": [
+    "kikartryck_staende_falt.json",
+    0
+   ],
+   "kor": 1
+  },
+  {
+   "gor": "await v('enfield');G.vapen.siktaPa(true);G.stega(70,1/60)"
+  },
+  {
+   "namn": "tryck mitt på linsen",
+   "tryck": "html",
+   "gor": "G.stega(60,1/60);const l=lage();if(!l.hel)l.FEL='inte helskärm';return l",
+   "kor": 2,
+   "bild": "1_hel_sta"
+  },
+  {
+   "namn": "alla fyra syns, och ligger inte över något annat",
+   "gor": "const syns=e=>{const c=getComputedStyle(e),r=e.getBoundingClientRect();return c.visibility!=='hidden'&&c.display!=='none'&&r.width>0};const rk=q=>document.getElementById(q).getBoundingClientRect(),K=['sta','kna','ligg','stopp'],over=(a,b)=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom,E=['rattZoom','eld','andas'].filter(q=>syns(document.getElementById(q))),kr=[];for(const k of K)for(const e of E)if(over(rk(k),rk(e)))kr.push(k+'/'+e);const r={synliga:K.filter(k=>syns(document.getElementById(k))),krockar:kr,styrka:getComputedStyle(document.getElementById('knapparV')).opacity,dolda:['karta','granat','vapenknapp','poang','menyknapp'].filter(q=>syns(document.getElementById(q)))};if(r.synliga.length!==4||kr.length||r.dolda.length)r.FEL='knapparna är inte rätt';return r"
+  },
+  {
+   "namn": "knä",
+   "tryck": "#kna",
+   "gor": "G.stega(70,1/60);const S=G.R.S,r={hel:!!G.vapen.T.hel,st:S.stallning,vaxel:S.vaxel,zoom:G.vapen.zoomtext()};if(!(r.hel&&r.st==='kna'))r.FEL='fel svar på trycket';return r;",
+   "kor": 2,
+   "bild": "2_hel_kna"
+  },
+  {
+   "namn": "knä igen: börjar gå",
+   "tryck": "#kna",
+   "gor": "G.stega(70,1/60);const S=G.R.S,r={hel:!!G.vapen.T.hel,st:S.stallning,vaxel:S.vaxel,zoom:G.vapen.zoomtext()};if(!(r.hel&&r.st==='kna'&&r.vaxel>0))r.FEL='fel svar på trycket';return r;"
+  },
+  {
+   "namn": "stopp",
+   "tryck": "#stopp",
+   "gor": "G.stega(70,1/60);const S=G.R.S,r={hel:!!G.vapen.T.hel,st:S.stallning,vaxel:S.vaxel,zoom:G.vapen.zoomtext()};if(!(r.hel&&r.vaxel===0))r.FEL='fel svar på trycket';return r;"
+  },
+  {
+   "namn": "ligg",
+   "tryck": "#ligg",
+   "gor": "G.stega(70,1/60);const S=G.R.S,r={hel:!!G.vapen.T.hel,st:S.stallning,vaxel:S.vaxel,zoom:G.vapen.zoomtext()};if(!(r.hel&&r.st==='ligg'))r.FEL='fel svar på trycket';return r;",
+   "kor": 2,
+   "bild": "3_hel_ligg"
+  },
+  {
+   "namn": "stå",
+   "tryck": "#sta",
+   "gor": "G.stega(70,1/60);const S=G.R.S,r={hel:!!G.vapen.T.hel,st:S.stallning,vaxel:S.vaxel,zoom:G.vapen.zoomtext()};if(!(r.hel&&r.st==='sta'))r.FEL='fel svar på trycket';return r;"
+  },
+  {
+   "namn": "tillbaka till vapnet",
+   "gor": "G.vapen.siktaPa(false);G.stega(60,1/60);const l=lage();if(l.hel)l.FEL='siktet är kvar';return l"
+  }
+ ]
+}

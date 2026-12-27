@@ -11,7 +11,7 @@ export const SCHEMA = [
   { id: 'fartGa', grupp: 'Rörelse', namn: 'Gå, bara stående: andel av maxfart', varde: 44, min: 20, max: 80, steg: 1, enhet: '%' },
   { id: 'knappSida', grupp: 'Rörelse', namn: 'Dra i ställningsknappen: högsta fart åt sidan, andel av maxfart', varde: 44, min: 10, max: 60, steg: 1, enhet: '%' },
   { id: 'knappFram', grupp: 'Rörelse', namn: 'Dra i ställningsknappen: fart framåt och bakåt, andel av maxfart', varde: 14, min: 4, max: 30, steg: 1, enhet: '%' },
-  { id: 'blickMest', grupp: 'Rörelse', namn: 'Så långt åt sidan går det att titta utan att kroppen följer med', varde: 80, min: 30, max: 120, steg: 5, enhet: '°' },
+  { id: 'blickMest', grupp: 'Rörelse', namn: 'Så långt åt sidan går det att titta medan man går till en flagga', varde: 80, min: 30, max: 120, steg: 5, enhet: '°' },
   { id: 'knaFaktor', grupp: 'Rörelse', namn: 'På knä: andel av farten bakåt och i sidsteg vid kanten', varde: 0.55, min: 0.2, max: 1, steg: 0.05, enhet: '×' },
   { id: 'backFart', grupp: 'Rörelse', namn: 'Backa', varde: 0.6, min: 0.1, max: 1.5, steg: 0.05, enhet: 'm/s' },
   { id: 'sidledProcent', grupp: 'Rörelse', namn: 'Sidsteg, andel av maxfart', varde: 5, min: 1, max: 40, steg: 0.5, enhet: '%' },

@@ -1,5 +1,5 @@
 {
- "forklaring": "Ställningsknapparna: kort tryck på den man har ger nästa fart, farten syns i knappen, ett drag går dit fingret pekar, och telefonen flyttar bara blicken",
+ "forklaring": "Ställningsknapparna: kort tryck på den man har ger nästa fart, farten syns i knappen, ett drag går dit fingret pekar, och man går dit telefonen pekar",
  "fraga": "&nat=1&vag=lokal&bana=falt&ensam=uppvarmning",
  "w": 393,
  "h": 852,
@@ -53,8 +53,8 @@
    "bild": "drag"
   },
   {
-   "namn": "gyrot flyttar bara blicken medan man går",
-   "gor": "const P=G.spelare.P,B=G.blick.B;B.harFragat=true;for(let i=0;i<8;i++){G.gyroprov(0,0,0);G.stega(1,1/60)};G.blick.nolla();G.R.valjVaxel(2);G.stega(30,1/60);const k0=B.kropp;const x0=P.x,z0=P.z;for(let v=0;v<=60;v+=2){G.gyroprov(v,0,0);G.stega(1,1/60)}const r=Math.atan2(P.x-x0,-(P.z-z0));const res={gyro:B.gyro,skillnadGang:+((r-k0)*180/Math.PI).toFixed(2),blick:+((B.yaw-B.kropp)*180/Math.PI).toFixed(1),kroppAndrad:+((B.kropp-k0)*180/Math.PI).toFixed(2)};window.res=res;return res",
+   "namn": "man går dit man tittar när telefonen vrids",
+   "gor": "const P=G.spelare.P,B=G.blick.B,K=G.varld.K,D=180/Math.PI,vk=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));G.I.ododlig=true;B.harFragat=true;\nconst fri=(x,z)=>{for(let a=0;a<6.28;a+=0.5)for(const l of [2,5,8,11]){const q=x+Math.sin(a)*l,w=z-Math.cos(a)*l,y=G.markhojd(q,w);if(K.blockerad(q,w,0.7,y+0.1,y+1.8))return false}return true};let pl=null;const x9=P.x,z9=P.z;for(let i=0;i<4000&&!pl;i++){const a=i*2.4,r=Math.sqrt(i)*1.6,x=x9+Math.cos(a)*r,z=z9+Math.sin(a)*r;if(fri(x,z))pl=[x,z]}if(!pl)return {FEL:'ingen fri plats'};\nconst ut=[];for(const [st,vx] of [['sta',2],['sta',3],['kna',3],['ligg',4]]){G.stall(pl[0],pl[1],0,0);if(G.R.S.stallning!==st)G.R.sattStallning(st);for(let i=0;i<60;i++){G.gyroprov(0,0,0);G.stega(1,1/60)}G.blick.nolla();G.R.valjVaxel(vx);for(let i=0;i<30;i++){G.gyroprov(0,0,0);G.stega(1,1/60)}for(let v=0;v<=60;v+=2){G.gyroprov(v,0,0);G.stega(1,1/60)}for(let i=0;i<40;i++){G.gyroprov(60,0,0);G.stega(1,1/60)}const x0=P.x,z0=P.z;for(let i=0;i<60;i++){G.gyroprov(60,0,0);G.stega(1,1/60)}const r=Math.atan2(P.x-x0,-(P.z-z0));ut.push([st,vx,'mot blicken '+(vk(r,B.yaw)*D).toFixed(1),'gick '+Math.hypot(P.x-x0,P.z-z0).toFixed(2),'kropp-blick '+(vk(B.kropp,B.yaw)*D).toFixed(2)]);G.R.stanna()}return ut.every(u=>Math.abs(parseFloat(u[2].slice(12)))<2)?ut:{FEL:'man går inte dit man tittar',ut}",
    "kor": 3,
    "bild": "gyro"
   }

@@ -107,11 +107,11 @@ button { font: inherit; color: inherit; touch-action: none; cursor: pointer; }
 #kikare { position: absolute; top: calc(var(--st) + 52px); right: calc(var(--sh) + 206px); width: 132px; height: 132px; border-radius: 12px; border: 1px solid var(--kant); background: rgba(10, 14, 12, 0.6); }
 
 .ratt { position: absolute; left: 0; top: 0; width: 56px; height: 88px; margin: -44px 0 0 -22px; touch-action: none; }
-/* Helskärmssikte: ett tryck på kikarsiktet. Allt utom siktbilden släcks. Kvar: eldknappen, ett litet vred och Ladda när magasinet är tomt. */
+/* Helskärmssikte: ett tryck på kikarsiktet. Allt utom siktbilden släcks. Kvar: eldknappen, stå, knä, ligg och stopp, ett litet vred och Ladda när magasinet är tomt. */
 #siktmask { position: absolute; inset: 0; display: none; pointer-events: none; background: radial-gradient(circle at 50% 50%, transparent calc(var(--sr, 190px) - 2px), #000 var(--sr, 190px)); }
 body.helsikte #siktmask { display: block; }
-body.helsikte :is(.kammarke, #kantV, #kantH, #topprad, #menyknapp, #ammo, #karta, #status, #mitt, #uppdrag, #poang, #knapparV, #vapenknapp, #granat, #sikta, #ladda) { visibility: hidden; }
-body.helsikte.tomt #ladda { visibility: visible; } body.helsikte :is(#eld, #andas, #ladda) { opacity: 0.62; } body.helsikte #besked { z-index: 2; }
+body.helsikte :is(.kammarke, #kantV, #kantH, #topprad, #menyknapp, #ammo, #karta, #status, #mitt, #uppdrag, #poang, #vapenknapp, #granat, #sikta, #ladda) { visibility: hidden; }
+body.helsikte.tomt #ladda { visibility: visible; } body.helsikte :is(#eld, #andas, #ladda) { opacity: 0.62; } body.helsikte #knapparV { opacity: 0.85; } body.helsikte #besked { z-index: 2; }
 body.helsikte .ratt { width: 38px; height: 62px; margin: -31px 0 0 -19px; border-radius: 9px; opacity: 0.9; background: repeating-linear-gradient(0deg, #1d1e20 0 3px, #5b5d60 3px 5px); box-shadow: inset 0 0 0 1px #000, inset 7px 0 8px rgba(0, 0, 0, 0.55), inset -7px 0 8px rgba(0, 0, 0, 0.55); }
 body.helsikte .ratt::after { content: attr(data-zoom); position: absolute; left: 50%; bottom: calc(100% + 5px); transform: translateX(-50%); font-size: 12px; font-weight: 650; color: var(--gul); white-space: nowrap; }
 #eld .granatbild { display: none; width: 62%; height: 76%; stroke-linejoin: round; } #eld.granatlage svg { display: none; } #eld.granatlage .granatbild { display: block; } #eld.granatlage { background: rgba(224, 241, 164, 0.3); border-color: var(--gul); }
