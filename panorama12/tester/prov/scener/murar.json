@@ -1,0 +1,54 @@
+{
+ "forklaring": "Murarna på banan. Provet läser själv ur banan var murarna står, ställer spelaren bakom en plats per mur och lägger upp vapnet: stående vid höga murar, på knä vid låga. Välj bana med P12_BANA=falt|byn|prick.",
+ "fraga": "&nat=1&ensam=nej&vag=lokal&grupp=0",
+ "w": 393,
+ "h": 852,
+ "touch": true,
+ "steg": [
+  {
+   "gor": "G.I.ododlig = true; G.I.fiendeTraff = 0; window.murar = () => { const K = G.varld.K, L = G.skyddsplatser.platser.filter(p => /^mur_/.test(p.vad || '') && p.typ === 'mur'), sedda = new Set(), ut = [];  for (const p of L) { if (sedda.has(p.vad)) continue; const e = p.eld || p; let bast = null;   for (let v = -0.6; v <= 0.61; v += 0.1) { const yaw = p.riktning + v, sx = Math.sin(yaw), sz = -Math.cos(yaw), y = G.markhojd(e.x, e.z), t = K.strale(e.x, y + 0.5, e.z, sx, 0, sz, 3, 'ga', { mark: false }); if (!t || !t.form || t.form.namn !== p.vad) continue; if (!bast || t.t < bast.t) bast = { t: t.t, yaw, sx, sz, form: t.form }; }   if (!bast) continue; const f = bast.t - 0.6, x = e.x + bast.sx * f, z = e.z + bast.sz * f, y = G.markhojd(x, z); if (K.blockerad(x, z, 0.3, y + 0.35, y + 1.85)) continue;   sedda.add(p.vad); ut.push({ mur: p.vad, id: p.id, x: +x.toFixed(2), z: +z.toFixed(2), yaw: +bast.yaw.toFixed(3), topp: +(bast.form.y1 - y).toFixed(2) }); }  return ut; }; window.klar = async () => { for (let i = 0; i < 40 && !G.vapen.T.kanSkjuta; i++) { await G.vapen.nya.vantaKlar(); G.stega(20); } }; window.v = async id => { if (G.vapen.T.sikta) { G.vapen.siktaPa(false); G.stega(40); } if (G.hamtaOchValj) await G.hamtaOchValj(id); else G.valjVapen(id); G.stega(20); await klar(); G.stega(60); }; window.las = () => { const P = G.spelare.P, T = G.vapen.T, e = document.getElementById('stod'); return { st: G.R.S.stallning, stod: !!P.stod, namn: P.stodNamn, oga: +P.oga.toFixed(2), vill: P.brada === null ? null : +P.brada.toFixed(2), kant: P.kant ? { topp: +(P.kant.topp - P.y).toFixed(2), avstand: +P.kant.avstand.toFixed(2), material: P.kant.material } : null, over: P.kant ? +(P.oga - (P.kant.topp - P.y)).toFixed(3) : null, ads: +T.ads.toFixed(2), benstod: +T.stodK.toFixed(2), skylt: !!e && !e.hidden }; }; window.prov = async (id, st) => { await v(id); G.handling(st); G.stega(60); const fore = +G.spelare.P.oga.toFixed(2); G.vapen.siktaPa(true); G.stega(90, 1 / 60); return { vapen: G.vapen.id, ogaFore: fore, ...las() }; }; window.vid = async (m, id = 'kar98k') => { G.vapen.siktaPa(false); G.stega(20); G.stall(m.x, m.z, m.yaw, 0); const st = m.topp < 1.02 ? 'kna' : 'sta', s = await prov(id, st); return { mur: m.mur, topp: m.topp, st, stod: s.stod, oga: s.oga, over: s.over }; };"
+  },
+  {
+   "namn": "varje mur på banan: vapnet på muren",
+   "gor": "const L = murar(), ut = []; for (const m of L) ut.push(await vid(m)); window.UT = ut; window.ML = L; const med = ut.filter(u => u.stod).length; if (med < ut.length * 0.75) throw new Error('för få murar bär vapnet: ' + med + ' av ' + ut.length + ' ' + JSON.stringify(ut)); return { murar: ut.length, medStod: med, utan: ut.filter(u => !u.stod), staende: ut.filter(u => u.st === 'sta').length, paKna: ut.filter(u => u.st === 'kna').length };"
+  },
+  {
+   "namn": "står bakom en skjutmur, vapnet nere",
+   "gor": "const i = UT.findIndex(u => u.stod && u.st === 'sta'), m = ML[i < 0 ? 0 : i]; await vid(m); G.vapen.siktaPa(false); G.stega(60); return m.mur;",
+   "kor": 2,
+   "bild": "mur_sta_nere"
+  },
+  {
+   "namn": "siktar över skjutmuren",
+   "gor": "const i = UT.findIndex(u => u.stod && u.st === 'sta'), m = ML[i < 0 ? 0 : i]; return await vid(m);",
+   "kor": 2,
+   "bild": "mur_sta_siktar"
+  },
+  {
+   "namn": "på knä bakom samma mur: dold",
+   "gor": "const i = UT.findIndex(u => u.stod && u.st === 'sta'), m = ML[i < 0 ? 0 : i]; G.vapen.siktaPa(false); G.stega(40); G.stall(m.x, m.z, m.yaw, 0); G.handling('kna'); G.stega(60); return m.mur;",
+   "kor": 2,
+   "bild": "mur_kna_dold"
+  },
+  {
+   "namn": "på knä bakom en låg mur, siktar",
+   "gor": "const i = UT.findIndex(u => u.stod && u.st === 'kna'); return i < 0 ? 'ingen låg mur med plats' : await vid(ML[i]);",
+   "kor": 2,
+   "bild": "mur_lag_siktar"
+  },
+  {
+   "namn": "kulsprutan på muren",
+   "gor": "const i = UT.findIndex(u => u.stod && u.st === 'kna'); return await vid(ML[i < 0 ? 0 : i], 'mg42');",
+   "kor": 2,
+   "bild": "mur_mg42"
+  },
+  {
+   "namn": "skott över muren",
+   "gor": "const i = UT.findIndex(u => u.stod && u.st === 'sta'), a = await vid(ML[i < 0 ? 0 : i]), n = G.vapen.T.skott; G.handling('eld'); G.stega(30, 1 / 60); if (G.vapen.T.skott !== n - 1 && G.vapen.T.skott === n) throw new Error('inget skott gick'); return { stod: a.stod, fore: n, efter: G.vapen.T.skott, stodEfter: !!G.spelare.P.stod };"
+  },
+  {
+   "namn": "går inte igenom någon mur",
+   "gor": "G.vapen.siktaPa(false); G.stega(40); const P = G.spelare.P, K = G.varld.K, ut = []; for (const m of ML) for (const st of ['sta', 'ligg']) for (const v of [0, 0.7, -0.7]) { G.stall(m.x, m.z, m.yaw + v, 0); if (G.R.S.stallning !== st) G.R.sattStallning(st); G.stega(st === 'ligg' ? 60 : 10); const x0 = P.x, z0 = P.z; G.R.valjVaxel(st === 'ligg' ? 4 : 3); let inne = 0; for (let i = 0; i < (st === 'ligg' ? 420 : 150); i++) { G.stega(1, 1 / 60); if (K.blockerad(P.x, P.z, 0.04, P.y + 0.36, P.y + (st === 'ligg' ? 0.5 : 1.6))) inne++; } G.R.stanna(); ut.push({ mur: m.mur, st, v, inne, rakt: +((P.x - x0) * Math.sin(m.yaw) - (P.z - z0) * Math.cos(m.yaw)).toFixed(2), langs: +Math.hypot(P.x - x0, P.z - z0).toFixed(2) }); } G.R.sattStallning('sta'); const fel = ut.filter(u => u.inne), rorde = ut.filter(u => u.langs > 0.1).length; if (fel.length) throw new Error('inne i en mur: ' + JSON.stringify(fel.slice(0, 5))); if (rorde < ut.length * 0.8) throw new Error('spelaren gick knappt: ' + rorde + ' av ' + ut.length); return { forsok: ut.length, gick: rorde, inneIMur: 0, rundadeAnden: ut.filter(u => u.rakt > 0.6).length };"
+  }
+ ]
+}

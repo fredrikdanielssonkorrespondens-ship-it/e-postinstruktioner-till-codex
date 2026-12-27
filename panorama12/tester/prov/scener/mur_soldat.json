@@ -1,0 +1,36 @@
+{
+ "forklaring": "Datorns soldater bakom en mur: står och siktar över, duckar, och på knä bakom en låg mur. Mäter hur mycket av huvudet som syns från andra sidan. Välj bana med P12_BANA.",
+ "fraga": "&nat=1&vag=lokal&ensam=uppvarmning",
+ "w": 393,
+ "h": 852,
+ "touch": true,
+ "steg": [
+  {
+   "gor": "G.starta(); G.stega(20, 1 / 30); G.I.ododlig = true; window.murar = () => { const K = G.varld.K, L = G.skyddsplatser.platser.filter(p => /^mur_/.test(p.vad || '') && p.typ === 'mur'), sedda = new Set(), ut = [];  for (const p of L) { if (sedda.has(p.vad)) continue; const e = p.eld || p; let bast = null;   for (let v = -0.6; v <= 0.61; v += 0.1) { const yaw = p.riktning + v, sx = Math.sin(yaw), sz = -Math.cos(yaw), y = G.markhojd(e.x, e.z), t = K.strale(e.x, y + 0.5, e.z, sx, 0, sz, 3, 'ga', { mark: false }); if (!t || !t.form || t.form.namn !== p.vad) continue; if (!bast || t.t < bast.t) bast = { t: t.t, yaw, sx, sz, form: t.form }; }   if (!bast) continue; const f = bast.t - 0.6, x = e.x + bast.sx * f, z = e.z + bast.sz * f, y = G.markhojd(x, z); if (K.blockerad(x, z, 0.3, y + 0.35, y + 1.85)) continue;   sedda.add(p.vad); ut.push({ mur: p.vad, id: p.id, x: +x.toFixed(2), z: +z.toFixed(2), yaw: +bast.yaw.toFixed(3), topp: +(bast.form.y1 - y).toFixed(2) }); }  return ut; };  const L = murar(); window.HO = L.find(m => m.topp > 1.15 && m.topp < 1.35) || L[0]; window.LA = L.find(m => m.topp < 1.02);  window.sold = G.soldater.lista.filter(s => s.synlig !== false && s.lever && s.rot.visible && s.omrade === G.spelare.P.omrade)[0]; if (G.ensam && G.ensam.L) G.ensam.L.fas = 'prov';  window.uppst = (m, st, avst = 5.5) => { G.soldater.lista.forEach(q => { if (q !== sold && q.lever) { q.passiv = true; q.eldForbud = true; if (Math.hypot(q.x - m.x, q.z - m.z) < 25) { q.x += 80; } } }); const s = sold, sx = Math.sin(m.yaw), sz = -Math.cos(m.yaw), px = m.x + sx * avst + sz * 1.2, pz = m.z + sz * avst - sx * 1.2; const yaw = Math.atan2(m.x - px, -(m.z - pz)); if (G.R.S.stallning !== 'sta') G.R.sattStallning('sta'); G.stall(px, pz, yaw, -0.04);   for (let i = 0; i < 90; i++) { s.x = m.x; s.z = m.z; s.y = G.markhojd(s.x, s.z); s.order = null; s.riktning = m.yaw; s.stallning = st; s.larm = true; s.hallLarm = true; s.eldForbud = st === 'dold'; s.passiv = true; if (st === 'dold') { s.stallning = 'kna'; s.eldForbud = true; } G.stega(1, 1 / 60); }   const V = G.THREE.Vector3, P = G.spelare.P, h = s.tp.hk.clone ? s.tp.hk.clone() : new V(), o = new V(P.x, P.y + P.oga, P.z), dx = h.x - o.x, dy = h.y - o.y, dz = h.z - o.z, l = Math.hypot(dx, dy, dz); return { mur: m.mur, topp: m.topp, st, hjassa: +(h.y - s.y).toFixed(2), huvudetSyns: !G.varld.K.strale(o.x, o.y, o.z, dx / l, dy / l, dz / l, l - 0.2, 'kula') }; };  return { hog: HO, lag: LA || null };"
+  },
+  {
+   "namn": "står och siktar över skjutmuren",
+   "gor": "const r = uppst(HO, 'sta'); if (!r.huvudetSyns) throw new Error('huvudet syns inte: ' + JSON.stringify(r)); return r;",
+   "kor": 1,
+   "bild": "sold_sta"
+  },
+  {
+   "namn": "duckar bakom skjutmuren",
+   "gor": "const r = uppst(HO, 'dold'); if (r.huvudetSyns) throw new Error('huvudet syns fast soldaten duckar: ' + JSON.stringify(r)); return r;",
+   "kor": 1,
+   "bild": "sold_dold"
+  },
+  {
+   "namn": "på knä bakom en låg mur",
+   "gor": "return LA ? uppst(LA, 'kna') : 'ingen låg mur';",
+   "kor": 1,
+   "bild": "sold_kna"
+  },
+  {
+   "namn": "ligger bakom en låg mur",
+   "gor": "return LA ? uppst(LA, 'ligg') : 'ingen låg mur';",
+   "kor": 1,
+   "bild": "sold_ligg"
+  }
+ ]
+}
