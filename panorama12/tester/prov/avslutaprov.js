@@ -1,6 +1,7 @@
-// Prov av "Avsluta spelet och välj ny bana" och av ställningen uppe till höger: node avslutaprov.js <utmapp> [ensam|tva]
+// Prov av "Avsluta spelet och välj ny bana" och av ställningen uppe till höger: node avslutaprov.js <utmapp> [ensam|tva|nybana]
 //   ensam = ett fönster: frågan, Fortsätt spela, Avsluta, och startsidan med samma val
 //   tva   = två fönster genom en mötesplats på den egna datorn (P12_MOTESPLATS=127.0.0.1:9123): den ena avslutar, den andra får veta det, och länken fungerar igen
+//   nybana = som tva, men värden väljer en annan bana efteråt (P12_NYBANA=byn), och gästen ska följa med dit
 // Den byggda sidan provas med P12_ADRESS och P12_NYCKEL, som i duellprov.js. Nyckeln skrivs aldrig ut. P12_LIGGANDE=1 tar bilderna liggande.
 // Riktiga telefoner provas inte här.
 const { chromium } = require('playwright'); const fs = require('fs');
@@ -36,6 +37,12 @@ const vanta = ms => new Promise(r => setTimeout(r, ms)), SKARM = process.env.P12
     const hop = async namn => { const a = await tills(A, l => l.ansluten && l.fas === 'spel' && !l.ruta && l.poang, 60), bb = await tills(B, l => l.ansluten && l.fas === 'spel' && !l.ruta && l.poang, 60); return ok(a && bb && a.match === bb.match && a.poang === 'Du 0 – 0 Motspelaren' && bb.poang === a.poang, namn, a && bb ? `match ${a.match} | ${a.poang} | ${a.rad}` : 'inte ihop'); };
     if (!await hop('fönstren är ihopkopplade och ställningen är 0–0')) { console.log(logg.join('\n')); await b.close(); process.exit(1); }
     await tills(B, l => /^Först till/.test(l.rad), 30); await B.evaluate(() => window.__p12.spelare.skada(500)); let a = await tills(A, l => l.poang === 'Du 1 – 0 Motspelaren', 20), g = await las(B); ok(a && g.poang === 'Du 0 – 1 Motspelaren', 'ställningen stämmer hos båda när B faller', (a && a.poang) + ' / ' + g.poang); await bild(A, '1_A_stallning'); await bild(B, '1_B_stallning');
+    if (del === 'nybana') {
+      const NY = process.env.P12_NYBANA || (BANA === 'byn' ? 'falt' : 'byn'); await meny(A); await A.tap('#menyAvslutaKnapp'); await vanta(300); await A.tap('#avslutaJa'); await omladdad(A); a = await las(A); ok(a.start && a.banval, 'värden är på startsidan med banvalet framme', a.vald);
+      await A.evaluate(n => { window.__fore = 1; [...document.querySelectorAll('#bankort button')].find(k => k.dataset.bana === n).click(); }, NY); await A.waitForFunction('!window.__fore', null, { timeout: 60000 }); await redo(A); await vanta(400); a = await las(A); ok(a.bana === NY && a.start, 'värden har bytt bana', a.bana + ' | ' + a.vald); await bild(A, '6_A_ny_bana'); await spela(A);
+      g = await tills(B, l => l.bana === NY, 90); ok(!!g, 'gästens sida byter till samma bana av sig själv', g && g.bana); if (g) { await redo(B); await vanta(500); g = await las(B); console.log('     gästen står på startsidan och behöver trycka på Starta: ' + (g.start ? 'ja' : 'nej')); await bild(B, '7_B_ny_bana'); if (g.start) await spela(B); else await B.evaluate(() => { if (!window.__takt) window.__takt = setInterval(() => window.__p12.stega(2, 1 / 60), 30); }); await hop('de möts på den nya banan, 0–0'); }
+      console.log(logg.length ? 'LOGG:\n' + [...new Set(logg)].slice(0, 20).join('\n') : 'inga fel i konsolen'); console.log(fel ? fel + ' fel' : 'ALLT GICK BRA'); await b.close(); process.exit(fel ? 1 : 0);
+    }
     // ---------- värden avslutar ----------
     const rum = a.rum; await meny(A); await A.tap('#menyAvslutaKnapp'); await vanta(300); a = await las(A); ok(a.fraga, 'värden får frågan', a.fragetext); await bild(A, '2_A_fraga'); await A.tap('#avslutaJa');
     g = await tills(B, l => /^Motspelaren avslutade/.test(l.ruta), 15); ok(!!g && /följer du med/.test(g.ruta) && /\| false \| true$/.test(g.ruta), 'gästen får veta att matchen är avslutad', g && g.ruta); if (g) await bild(B, '3_B_avslutad');
