@@ -1,5 +1,5 @@
 {
- "forklaring": "Datorns soldater bakom en mur: står och siktar över, duckar, och på knä bakom en låg mur. Mäter hur mycket av huvudet som syns från andra sidan. Välj bana med P12_BANA.",
+ "forklaring": "Datorns soldater bakom en mur: står och siktar över, duckar, och på knä bakom en låg mur. Mäter hur mycket av huvudet som syns från andra sidan. Kör med P12_BANA=falt. På de andra banorna måste ensam= i \"fraga\" bytas till ett uppdrag som finns där: bystrid för byn och prickstrid för prick.",
  "fraga": "&nat=1&vag=lokal&ensam=uppvarmning",
  "w": 393,
  "h": 852,
