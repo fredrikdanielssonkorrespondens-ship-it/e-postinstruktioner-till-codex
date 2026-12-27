@@ -1,0 +1,52 @@
+{
+ "forklaring": "Kartan: en kamrat och sedan spelaren går in i ett hus med flera våningar, och Ångra i den vanliga vyn. Huset tas ur banan, så att inga mått står här. P12_BANA=prick",
+ "fraga": "&nat=1&vag=lokal&bana=prick&ensam=prickstrid",
+ "w": 402,
+ "h": 721,
+ "touch": true,
+ "steg": [
+  {
+   "namn": "en kamrat får flaggan i huset, övervåningen",
+   "bild": "1_valj_vaning",
+   "kor": 2,
+   "gor": "const P=G.spelare.P;G.I.ododlig=true;window.el=i=>document.getElementById(i);window.peka=(e,typ,x,y)=>e.dispatchEvent(new PointerEvent(typ,{pointerId:1,isPrimary:true,clientX:x,clientY:y,bubbles:true,cancelable:true,pointerType:'touch'}));window.tryck=(e,x,y)=>{if(x===undefined){const r=e.getBoundingClientRect();x=r.left+r.width/2;y=r.top+r.height/2}peka(e,'pointerdown',x,y);peka(e,'pointerup',x,y);e.dispatchEvent(new MouseEvent('click',{clientX:x,clientY:y,bubbles:true}))};G.stega(30,1/60);G.handling('karta');G.kor(3,1/60);const V=G.kartlage.prov;if(!V.hus)return 'banan har inga hus att gå in i';const q=V.hus.hus.find(h=>h.vaningar.length>1&&!/klock/i.test(h.vaningar.at(-1).namn))||V.hus.hus[0];window.huset=q;G.handling('karta');tryck(el('klRuta'));G.kor(2,1/60);const d=G.husvag().dorrar(q.id)[0],dx=d.x-q.h.x,dz=d.z-q.h.z,l=Math.hypot(dx,dz)||1;let plats=null;for(let m=8;m<30&&!plats;m+=1)for(const s of [0,0.4,-0.4,0.8,-0.8]){const a=Math.atan2(dx,dz)+s,x=q.h.x+Math.sin(a)*(l+m),z=q.h.z+Math.cos(a)*(l+m);if(!G.varld.K.blockerad(x,z,0.6,G.markhojd(x,z)+0.3,G.markhojd(x,z)+1.8)){plats=[x,z];break}}G.stall(plats[0],plats[1],Math.atan2(q.h.x-plats[0],plats[1]-q.h.z),0);const e=G.ensam.egna()[0];e.x=plats[0]+1.5;e.z=plats[1]+1.5;e.y=G.markhojd(e.x,e.z);G.stega(20,1/60);G.handling('karta');G.kor(3,1/60);if(!G.kartlage.oppen)return 'kartan öppnades inte';const u=V.U.find(k=>k.s===e);tryck(el('klLag').children[V.U.indexOf(u)]);G.kor(2,1/60);const r=el('klKarta').getBoundingClientRect();tryck(el('klKarta'),r.left+V.X(q.h.x),r.top+V.Y(q.h.z));G.kor(2,1/60);const rad=[...el('klVan').children].map(b=>b.textContent+(b.getAttribute('aria-pressed')==='true'?'*':''));return{hus:q.vaningar.map(v=>v.namn),plan:!!u.plan,valjare:!el('klVan').hidden,rad,tips:el('klTips').textContent}"
+  },
+  {
+   "namn": "hen går in genom dörren och upp",
+   "bild": "2_vid_fonstret",
+   "kor": 2,
+   "gor": "const V=G.kartlage.prov,e=G.ensam.egna()[0],u=V.U.find(k=>k.s===e);window.mark=G.markhojd(e.x,e.z);tryck(el('klJa'));let n=0,faser=[];while(n<60*90&&!(u.fon)){G.spelare.P.halsa=100;e.halsa=100;const f=e.hus?e.hus.fas:'ute';if(faser.at(-1)!==f)faser.push(f);G.stega(1,1/60);n++}return{sek:Math.round(n/60),faser,vidFonster:!!u.fon,hojd:+(e.y-G.markhojd(huset.h.x,huset.h.z)).toFixed(1),golv:huset.vaningar.map(v=>+(v.y-G.markhojd(huset.h.x,huset.h.z)).toFixed(1)),tips:el('klTips').textContent}"
+  },
+  {
+   "namn": "infokortet med porträtt",
+   "bild": "3_kort",
+   "kor": 2,
+   "vanta": 0,
+   "gor": "tryck(el('klInfo'));G.kor(2,1/60);const f=document.querySelector('#klKort figure');return{syns:!el('klKort').hidden,portratt:!f.hidden&&/url/.test(getComputedStyle(f).backgroundImage)}"
+  },
+  {
+   "namn": "den vanliga vyn har Ångra",
+   "bild": "4_angra_ute",
+   "kor": 2,
+   "gor": "if(!el('klKort').hidden)tryck(el('klKortBort'));tryck(el('klRuta'));G.stega(3,1/60);const b=el('angra').getBoundingClientRect(),nr=document.querySelector('.gyrobox-noll').getBoundingClientRect();return{oppen:G.kartlage.oppen,angra:!el('angra').hidden&&b.width>0,ruta:[b.left,b.top,b.right,b.bottom].map(Math.round),krockarMedGyro:b.right>nr.left}"
+  },
+  {
+   "namn": "ett tryck på Ångra tar bort ordern",
+   "bild": "5_angrat",
+   "kor": 2,
+   "gor": "const e=G.ensam.egna()[0],hade=!!e.kart;tryck(el('angra'));G.stega(3,1/60);const rad=el('besked').textContent;let n=0;while(n<60*40&&e.hus){e.halsa=100;G.spelare.P.halsa=100;G.stega(1,1/60);n++}return{hade,ordern:!!e.kart,svar:rad,knappenKvar:!el('angra').hidden,uteEfter:e.hus?null:Math.round(n/60)}"
+  },
+  {
+   "namn": "spelaren går själv in till övervåningen",
+   "bild": "6_jag_uppe",
+   "kor": 2,
+   "gor": "const P=G.spelare.P;G.handling('karta');G.kor(3,1/60);const V=G.kartlage.prov,u=V.U[0];if(V.val!==u)tryck(el('klLag').children[0]);G.kor(1,1/60);const r=el('klKarta').getBoundingClientRect();tryck(el('klKarta'),r.left+V.X(huset.h.x),r.top+V.Y(huset.h.z));G.kor(2,1/60);const plan=!!u.plan;tryck(el('klJa'));let n=0;while(n<60*120&&!u.fon&&(u.order||n<5)){P.halsa=100;G.stega(1,1/60);n++}G.stega(20,1/60);return{plan,sek:Math.round(n/60),vidFonster:!!u.fon,hojd:+(P.y-G.markhojd(huset.h.x,huset.h.z)).toFixed(1),st:G.R.S.stallning,tips:el('klTips').textContent}"
+  },
+  {
+   "namn": "stänger kartan, står kvar uppe",
+   "bild": "7_vyn_uppifran",
+   "kor": 2,
+   "gor": "tryck(el('klRuta'));G.stega(20,1/60);const P=G.spelare.P;return{oppen:G.kartlage.oppen,hojd:+(P.y-G.markhojd(huset.h.x,huset.h.z)).toFixed(1),poang:el('poang').getAttribute('aria-label')}"
+  }
+ ]
+}
