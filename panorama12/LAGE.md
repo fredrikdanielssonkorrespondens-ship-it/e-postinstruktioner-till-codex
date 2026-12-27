@@ -1,6 +1,6 @@
 # Läget i spelchatten – eftermiddagen 26 december 2026
 
-Provversion 3u är ute sedan kvällen 26 december (3g till 3u kom samma dygn). Alla siktar från höger axel, också vid ett hörn till vänster, och där kastas granaten med vänster hand (Fredriks besked). Motspelaren och datorns soldater har egna rörelser stående, på knä och liggande vid husens hörn, åt båda hållen. Sedan 3r tar ljuden en fjärdedel mindre minne, och hörnen på Fältet och Prickskyttebanan är friare. Sedan 3q står gårdssaker på banorna. Datorns soldater använder bara hörn till höger sedan 3u. Nu är det Fredriks telefonprov som avgör vad som görs härnäst. Här står vad som är klart, vad som är halvklart och vad som väntar.
+Provversion 3w är ute sedan natten till den 27 december: ny styrning (farter i procent, knappar att dra i, fingret styr kroppen och telefonen bara blicken, håll andan i tio sekunder) och kartläget när man spelar själv. Murarna (3v) är pausade på Fredriks ord och ligger i grenen `halvklart-3v-murar`. Sedan 3u: alla siktar från höger axel, också vid ett hörn till vänster, och där kastas granaten med vänster hand (Fredriks besked). Motspelaren och datorns soldater har egna rörelser stående, på knä och liggande vid husens hörn, åt båda hållen. Sedan 3r tar ljuden en fjärdedel mindre minne, och hörnen på Fältet och Prickskyttebanan är friare. Sedan 3q står gårdssaker på banorna. Datorns soldater använder bara hörn till höger sedan 3u. Nu är det Fredriks telefonprov som avgör vad som görs härnäst. Här står vad som är klart, vad som är halvklart och vad som väntar.
 Den som tar vid börjar här, och läser sedan `RAPPORT.md` (det översta avsnittet) och `INSTRUKTION.md`.
 
 ## Klart och utlagt
@@ -9,9 +9,9 @@ Den som tar vid börjar här, och läser sedan `RAPPORT.md` (det översta avsnit
 |---|---|---|
 | Normandie Panorama 12, version 7 | spelets vanliga länk | Orörd. Fredrik har inte provat allt på telefon. |
 | Duell 1 (två spelare) | mappen `duell/` | Orörd. Inte provad på två riktiga telefoner. |
-| **Provversion 3u** (som 3t, men alla siktar från höger axel, granaten kastas med vänster hand vid hörn till vänster, och datorns soldater använder bara hörn till höger) | mappen `prov/` | Utlagd på kvällen 26 december (`gh-pages` afd2767, från `main` 01805e8). Provad på den låsta sidan i dator, inte på telefon. Förbindelsens version är 15: den som har 3t eller äldre måste ladda om sidan. |
+| **Provversion 3w** (som 3u, med ny styrning, hörnstopp upp till 44 procent, håll andan i tio sekunder och kartläget när man spelar själv) | mappen `prov/` | Utlagd natten till den 27 december (`gh-pages` 477edc4, från `main` 7519cec). Provad på den låsta sidan i dator, inte på telefon. Förbindelsens version är 16: den som har 3u eller äldre måste ladda om sidan. |
 
-- Koden till 3u ligger i `main`. Sidan ligger i grenen `gh-pages`, som delas med flygspelet i mappen `flyg/`: hämta alltid grenen precis före en ändring, och ändra bara `panorama12/prov/`.
+- Koden till 3w ligger i `main`. Sidan ligger i grenen `gh-pages`, som delas med flygspelet i mappen `flyg/`: hämta alltid grenen precis före en ändring, och ändra bara `panorama12/prov/`.
 - Länkarna med nyckel har Fredrik fått i spelchatten. Nyckeln ska aldrig ligga i arkivet.
 
 ## Halvklart
@@ -49,6 +49,7 @@ Sedan tidigare finns grenen `vilande-nya-ljud` (kulsprutans ljuddel, lagd åt si
 - Knappen för allt speciellt (utseende och plats): med i provversionen, inte godkänd.
 - Rörelserna liggande vid hörn, att datorns soldater lägger sig där, och att gräset trycks ner (3t): med i provversionen, inte sedda på telefon eller godkända.
 - Rörelserna på knä vid hörn, och att datorns soldater går ner på knä där (3s): med i provversionen, inte sedda på telefon eller godkända.
+- Hörnstoppet ända upp till 44 procent, gränsen 80 grader för blicken, och utseendet på fartknapparna och kartläget (3w). Farterna, dragen i knapparna, att fingret styr kroppen och kartans regler är Fredriks egna beslut, utseendet är inte godkänt.
 - Hur det ser ut när figuren siktar från höger axel vid ett hörn till vänster (3u). Regeln är Fredriks egen, utseendet är inte sett.
 - Gårdssakernas utseende (3q): med i provversionen, inte sedda på telefon eller godkända.
 - Datorsoldaterna vid husens hörn, vänster hand vid hörn till vänster, figurens rörelser version 2 och de flyttade buskarna (3p): med i provversionen, inte sedda på telefon eller godkända.
@@ -145,3 +146,7 @@ Det här går inte att spara i ett öppet arkiv. Försvinner containern behöver
 63. När en rörelse inte får användas: ta kroppen och benen från den rörelse som står rätt, och räkna fram bara armarna och geväret.
 64. Ett prov på träffar ska jämföra det som syns med det som går att träffa. "Benen ska gå att träffa" var fel krav när benen ligger bakom hörnet.
 65. Räkna aldrig två saker i samma mellanlager. En hjälpfunktion skrev över den punkt som anroparen just hade räknat ut, och ögat hamnade 35 cm fel.
+66. Kroppens riktning och blickens riktning är två olika saker sedan 3w: `blick.B.kropp` och `blick.B.yaw`. Den som flyttar soldaten ska använda kroppens, den som siktar eller ritar blickens.
+67. Den som vill leda soldaten sätter `R.led = { yaw }`. Då gäller steg, ork, ljud och hinder som vanligt, och ledningen släpper av sig själv när spelaren tar över.
+68. Ett prov som trycker på en karta ska räkna ut trycket från platsen på banan. Fasta punkter på skärmen träffade ibland en annan soldat, och då provades fel sak.
+69. Slå inte ut alla fiender i ett prov för att få lugn: då tar matchen slut och soldaterna flyttas. Gör spelaren odödlig i stället.

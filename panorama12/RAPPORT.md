@@ -1,7 +1,78 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3u)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3w)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 3w – ny styrning och kartläget
+
+Byggt och utlagt natten till den 27 december 2026, bara i mappen `panorama12/prov/`. Kod `main` 7519cec, sidan `gh-pages` 477edc4. Samma provlänk och samma nyckel. På sidan ändrades tre filer (startsidan, spelkoden och det låsta startpaketet). Version 7, Duell 1 och flygspelets mapp är orörda.
+Fredriks besked samma natt: "Ok på 2. Kan du ta med det om kartan och bygga testlänk så snabbt som möjligt?" Murarna (3v) är inte med. De ligger kvar i grenen `halvklart-3v-murar`.
+**Förbindelsens version är 16 (var 15).** Den som har 3u eller äldre öppen måste ladda om sidan för att kunna spela mot någon.
+
+### Nytt för spelaren
+
+- **Farterna är 14, 24, 44 och 100 procent stående, 14 och 24 på knä, och 1,5, 3 och 5 liggande.** Alla går att välja direkt från stillastående.
+- **Knapparna för stå, knä och ligg:** ett kort tryck fäller ut farterna som små figurer som rör sig i rätt takt. Håller man in och drar går soldaten dit fingret pekar: åt sidan fortare ju längre man drar, uppåt långsamt framåt, nedåt långsamt bakåt. Släpper man stannar soldaten.
+- **Fingret styr kroppen, telefonen bara blicken och vapnet.** Man kan gå rakt fram och titta åt sidan. Pilen på kartan visar kroppen, ljuset visar blicken.
+- **Hörnstoppet gäller i 14, 24 och 44 procent**, inte i språng. Soldaten bromsar in mjukt.
+- **Håll andan i tio sekunder:** ett tryck, och sekunderna räknas ner i knappen. Liggande och med stöd står siktet stilla. Stående och på knä skakar det hälften så mycket som när man höll andan i 3u.
+- **Kartläget, när man spelar själv:** tryck på den lilla kartan. Välj dig själv eller en kamrat, tryck dit soldaten ska gå (eller dra en väg), välj ställning och fart och bekräfta. Soldaten går en väg som håller sig skymd när omvägen är liten, och tar skydd framme. Den vanliga bilden ligger i en liten ruta. Ett tryck på den öppnar den igen.
+- **Två fel i vapenmenyn är rättade:** krysset bytte vapen i stället för att stänga, och hyllorna var nästan svarta.
+
+### FUNGERAR (provat här, i dator, på den låsta sidan om inget annat sägs)
+
+- **Farterna:** 14, 24, 44 och 100 procent stående och 14 och 24 på knä går att välja direkt från stillastående, och figurerna fälls ut och in med ett kort tryck, stående och liggande skärm.
+- **Dra i en knapp:** 0,57, 1,13 och 1,58 meter i sekunden åt sidan beroende på hur långt man drar, snett ger lite framåt samtidigt, och soldaten stannar när man släpper. (Mätt på källsidan.)
+- **Gång åt ett håll, blick åt ett annat:** med telefonen vriden 60 grader ändras gångriktningen 0 grader. (Mätt på källsidan.)
+- **Hörnstoppet:** 30 av 30 provade hörn i Byn stoppar i 14, 24 och 44 procent stående och 14 och 24 på knä, och 0 av 30 i språng. Samma siffror på Fältet och Prickskyttebanan, mätta på källsidan.
+- **Håll andan:** tio sekunder, nedräkningen syns och slutar med "Hämta andan". Skakningen är 17 procent av den fria stående och 13 på knä. Liggande står siktet helt stilla.
+- **Kartläget på alla tre banorna:** egen flagga (40 till 84 meters gång på 25 till 66 sekunder), byta fart utan att ordern försvinner, ta skydd liggande framme, order till en kamrat (3,6 till 4,3 meter från flaggan), ta bort flaggor, och tillbaka till den vanliga bilden.
+- **Motspelarens ben** följer gångriktningen när hen går åt ett annat håll än hen tittar, i sex riktningar.
+- **Vapenmenyn:** krysset stänger, också när man har bläddrat, och hyllorna är ljusa igen.
+- **Hela rundan:** 54 delar, 53 gröna. Rundan bröts en gång när datorns provserver stängdes av, och de avbrutna delarna kördes om från början. Den del som var röd (datorns soldater vid hörn på Prickskyttebanan) klagade på att ingen soldat råkade använda ett hörn. Två nya körningar med fler strider var gröna.
+- **Kodproven:** 44 filer gröna. Banprovet klagar som väntat på de fyra banor som inte ligger i spelet. De åtta långa proven och kartans egna prov på alla tre banorna är gröna.
+- **Den riktiga sidan på nätet:** alla 21 filer är identiska med de provade, och spelet startar utan fel.
+- **Nedladdning före start:** Fältet 47,4 MB, Byn 43,4 och Prickskyttebanan 45,7 (47,3, 43,3 och 45,5 i 3u). Bildminnet är som i 3u.
+
+### FUNGERAR INTE eller är svagt
+
+- **Kartläget kan inte** skicka in någon i ett hus eller välja våning, det finns inte i spelet för två, och informationskortet saknar porträtt.
+- **Ett tryck på kartan nära en annan soldat väljer den soldaten** i stället för att sätta en flagga. Nyp för att zooma in först.
+- **Med stopp vid 44 procent stannar soldaten vid varje hushörn i vanlig gång.** Det kan bli irriterande. Gränsen är samordnarens val för provet, inte Fredriks beslut.
+- **Övningen före spelet** berättar inte om de nya knapparna och kartläget än. Texterna under "Så styr du" gör det för knapparna.
+- **Inte gjort av det Fredrik har bett om:** människoröster i stället för robotröster, murarnas höjder, avtryckaren längre åt vänster, Nollställ gyro i mitten högst upp och Ångra högst upp till vänster i den vanliga bilden.
+- Resten av listan för 3u gäller fortfarande.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon**, varken gyrot, dragen i knapparna eller nypet på kartan.
+- **Två riktiga telefoner mot varandra.**
+- **Bildflytet på telefon med kartan öppen.** Den vanliga bilden ritas varannan gång då.
+
+### Väntar på Fredriks ja, med i provversionen
+
+- Att hörnstoppet gäller ända upp till 44 procent.
+- Att blicken stannar 80 grader åt sidan medan man går, och att kroppen följer med förbi det när man står still.
+- Hur de rörliga figurerna, ringen i Håll andan och kartläget ser ut.
+- Hur motspelarens ben vrids när hen går åt ett annat håll än hen tittar.
+- Allt som stod under samma rubrik för 3u och äldre.
+
+### Inställningar som är nya eller ändrade
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Farter stående | 14, 24, 44 och 100 % (var 12,5, 25, 44 och 100) | `fartSmyg`, `fartSakta`, `fartGa` i `js/installningar.js` |
+| Åt sidan när man drar i en knapp, som mest | 44 % stående, 24 på knä, 5 liggande | `knappSida` i `js/installningar.js` |
+| Framåt och bakåt när man drar i en knapp | 14 % | `knappFram` i `js/installningar.js` |
+| Så långt drar man för full fart åt sidan | 84 punkter, börjar vid 10 | `KNAPPDRAG` i `js/styrning.js` |
+| Hörnstoppet gäller upp till | 45 % (var 15) | `hornFart` i `js/installningar.js` |
+| Så långt åt sidan når telefonens blick | 80 grader | `blickMest` i `js/installningar.js` |
+| Så länge kan man hålla andan | 10 s (var 4) | `hallAndanTid` i `js/installningar.js` |
+| Skakningen när man håller andan | svaj 11 %, skak 25 % (var 22 och 50), noll liggande och med stöd | `ANDAN` i `js/spelare.js` |
+| Kartans förvalda fart | 24 % stående och på knä, 5 liggande | `KARTLAGE.forvald` i `js/kartlage.js` |
+| Så gärna håller sig vägen skymd | 12 | `SMART.skydd` i `js/smartvag.js` |
+| Så långt från flaggan får soldaten ta skydd | 5 m | `PLATS.radie` i `js/stallning.js` |
+| Förbindelsens version | 16 | `PROTOKOLL` i `js/nat/lage.js` |
 
 ## Provversion 3u – alltid från höger axel
 
