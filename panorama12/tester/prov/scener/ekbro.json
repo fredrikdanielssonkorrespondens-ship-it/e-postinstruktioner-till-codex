@@ -1,0 +1,62 @@
+{
+ "w": 390,
+ "h": 844,
+ "dpr": 2,
+ "fraga": "&nat=1&vag=lokal&bana=falt&ensam=uppvarmning",
+ "steg": [
+  {
+   "namn": "bron finns",
+   "gor": "G.I.ododlig = true; let o = null, r = G.varld.scen; if (r) r.traverse(x => { if (x.name === 'Ekbro') o = x; }); if (!o) return { OK: false, scen: !!r }; const h = o.rotation.y, s = Math.sin(h), k = Math.cos(h); window.bro = { x: o.position.x, z: o.position.z, y: o.position.y, xy: (a, b) => [o.position.x + a * k + b * s, o.position.z - a * s + b * k] }; let aa = null; r.traverse(x => { if (x.name === 'Ån') aa = x; }); window.kurs = (a, b) => Math.atan2(b[0] - a[0], -(b[1] - a[1])); return { aa: !!aa, OK: !!aa };",
+   "kor": 1
+  },
+  {
+   "namn": "gå över bron åt båda hållen, stående, på knä och liggande",
+   "gor": "const ga = (fran, till, st, vx, n) => { const r = kurs(fran, till); G.stall(fran[0], fran[1], r, 0); G.R.sattStallning(st); G.stega(20); G.R.valjVaxel(vx); let hogst = -9, lagst = 9, m = 0; for (let i = 0; i < n; i++) { G.stega(6); hogst = Math.max(hogst, P.y); lagst = Math.min(lagst, P.y); const s = Math.abs((P.x - bro.x) * Math.cos(-Math.atan2(1, 0)) ); if (Math.hypot(P.x - fran[0], P.z - fran[1]) >= Math.hypot(till[0] - fran[0], till[1] - fran[1])) break; } G.R.stanna(); G.stega(20); return { kvar: +Math.hypot(P.x - till[0], P.z - till[1]).toFixed(2), lagst: +(lagst - bro.y).toFixed(2), hogst: +(hogst - bro.y).toFixed(2) }; }; const P = G.spelare.P; const A = bro.xy(0, -4.6), B = bro.xy(0, 4.6), ut = {}; let ok = true; for (const [st, vx, n] of [['sta', 2, 200], ['kna', 2, 300], ['ligg', 2, 900]]) for (const [f, t, h] of [[A, B, 'dit'], [B, A, 'ater']]) { const q = ga(f, t, st, vx, n); ut[st + '_' + h] = q; if (q.kvar > 0.8) ok = false; } return { ...ut, OK: ok };",
+   "kor": 1
+  },
+  {
+   "namn": "räcket stoppar den som går åt sidan, och man kommer inte in under bron",
+   "gor": "const ga = (fran, till, st, vx, n) => { const r = kurs(fran, till); G.stall(fran[0], fran[1], r, 0); G.R.sattStallning(st); G.stega(20); G.R.valjVaxel(vx); let hogst = -9, lagst = 9, m = 0; for (let i = 0; i < n; i++) { G.stega(6); hogst = Math.max(hogst, P.y); lagst = Math.min(lagst, P.y); const s = Math.abs((P.x - bro.x) * Math.cos(-Math.atan2(1, 0)) ); if (Math.hypot(P.x - fran[0], P.z - fran[1]) >= Math.hypot(till[0] - fran[0], till[1] - fran[1])) break; } G.R.stanna(); G.stega(20); return { kvar: +Math.hypot(P.x - till[0], P.z - till[1]).toFixed(2), lagst: +(lagst - bro.y).toFixed(2), hogst: +(hogst - bro.y).toFixed(2) }; }; const P = G.spelare.P; const mitt = bro.xy(0, 0), sida = bro.xy(5, 0), q = ga(mitt, sida, 'sta', 2, 80), ut = Math.hypot(P.x - mitt[0], P.z - mitt[1]); const i = ga(bro.xy(4.5, 0), mitt, 'sta', 2, 200), kvar = Math.hypot(P.x - mitt[0], P.z - mitt[1]); return { utAtSidan: +ut.toFixed(2), kvarTillMitten: +kvar.toFixed(2), OK: ut < 1.2 && kvar > 0.8 };",
+   "kor": 1
+  },
+  {
+   "namn": "i vattnet: långsammare, och liggande reser sig på knä",
+   "gor": "const ga = (fran, till, st, vx, n) => { const r = kurs(fran, till); G.stall(fran[0], fran[1], r, 0); G.R.sattStallning(st); G.stega(20); G.R.valjVaxel(vx); let hogst = -9, lagst = 9, m = 0; for (let i = 0; i < n; i++) { G.stega(6); hogst = Math.max(hogst, P.y); lagst = Math.min(lagst, P.y); const s = Math.abs((P.x - bro.x) * Math.cos(-Math.atan2(1, 0)) ); if (Math.hypot(P.x - fran[0], P.z - fran[1]) >= Math.hypot(till[0] - fran[0], till[1] - fran[1])) break; } G.R.stanna(); G.stega(20); return { kvar: +Math.hypot(P.x - till[0], P.z - till[1]).toFixed(2), lagst: +(lagst - bro.y).toFixed(2), hogst: +(hogst - bro.y).toFixed(2) }; }; const P = G.spelare.P; const v = bro.xy(6, 0), K = G.varld.K; const fart = (p, n) => { G.stall(p[0], p[1], kurs(p, bro.xy(16, 0)), 0); G.R.sattStallning('sta'); G.stega(20); G.R.valjVaxel(2); G.stega(60); const x = P.x, z = P.z; G.stega(30); const f = Math.hypot(P.x - x, P.z - z) / 0.5; G.R.stanna(); G.stega(30); return +f.toFixed(2); }; const vat = fart(v), djup = +(P.djup || 0).toFixed(2), torr = fart(bro.xy(6, -9)); G.stall(v[0], v[1], 0, 0); G.stega(5); G.R.sattStallning('ligg'); G.stega(30); return { vat, torr, djup, stallning: G.R.S.stallning, OK: vat < torr * 0.95 && djup > 0.1 && G.R.S.stallning !== 'ligg' };",
+   "kor": 1
+  },
+  {
+   "namn": "kulor: vatten, plank och ledstång",
+   "gor": "const K = G.varld.K, ner = p => { const q = K.strale(p[0], bro.y + 3, p[1], 0, -1, 0, 9, 'kula'); return q ? q.material : 'inget'; }, rakna = (as, bs) => { const u = {}; for (const a of as) for (const b of bs) { const m = ner(bro.xy(a, b)); u[m] = (u[m] || 0) + 1; } return u; }; const bs = []; for (let b = -2.63; b < 2.65; b += 0.137) bs.push(b); const plank = rakna([-0.55, -0.31, 0.07, 0.33, 0.57], bs), an = rakna([4, 6, 8], [-0.4, 0, 0.4]); let stopp = 0, fria = 0; for (const b of [-2.1, -1.2, -0.31, 0.7, 1.6, 2.2]) for (const [h, ska] of [[0.95, 1], [0.7, 0]]) { const p = bro.xy(2.4, b), m = bro.xy(0, b), d = Math.hypot(m[0] - p[0], m[1] - p[1]), y = G.markhojd(m[0], m[1]) + h, q = K.strale(p[0], y, p[1], (m[0] - p[0]) / d, 0, (m[1] - p[1]) / d, 2.2, 'kula'); if (ska && q && q.material === 'tra') stopp++; if (!ska && !q) fria++; } return { plank, an, ledstangStoppar: stopp + ' av 6', mellanrummetFritt: fria + ' av 6', OK: Object.keys(plank).join() === 'tra' && Object.keys(an).join() === 'vatten' && stopp === 6 && fria === 6 };",
+   "kor": 1
+  },
+  {
+   "namn": "en granat i ån plaskar vid ytan och smäller i vattnet",
+   "gor": "G.granater.rensa(); const p = bro.xy(6.5, -5), m = bro.xy(6.5, 0); G.stall(p[0], p[1], kurs(p, m), -0.5); G.stega(5); const s0 = G.fx.traff, g0 = G.fx.granat, plask = [], small = []; G.fx.traff = (mat, q, n) => { if (mat === 'vatten') plask.push(+(q.y - G.markhojd(q.x, q.z)).toFixed(2)); return s0(mat, q, n); }; G.fx.granat = (q, u) => { small.push(u); return g0(q, u); }; const g = G.granater.kasta(); g.vanta = 0; g.p.set(m[0], bro.y + 1.5, m[1]); g.v.set(0, 0, 0); G.stega(420); G.fx.traff = s0; G.fx.granat = g0; G.spelare.P.halsa = 100; return { plask, small, OK: plask.length === 1 && plask[0] > 0.2 && small[0] === 'vatten' };",
+   "kor": 1
+  },
+  {
+   "namn": "bild: på väg mot bron",
+   "gor": "const p = bro.xy(1.5, -8), r = kurs(p, bro.xy(0, 0)); G.R.sattStallning('sta'); G.stall(p[0], p[1], r, -0.12); G.stega(20);",
+   "kor": 1,
+   "bild": "1_mot_bron"
+  },
+  {
+   "namn": "bild: på bron, ner i ån",
+   "gor": "const p = bro.xy(0.3, 0), r = kurs(p, bro.xy(9, 0)); G.stall(p[0], p[1], r, -0.35); G.stega(20);",
+   "kor": 1,
+   "bild": "2_an_fran_bron"
+  },
+  {
+   "namn": "bild: från vattnet",
+   "gor": "const p = bro.xy(6, 0), r = kurs(p, bro.xy(0, 0)); G.stall(p[0], p[1], r, -0.05); G.stega(20);",
+   "kor": 1,
+   "bild": "3_fran_vattnet"
+  },
+  {
+   "namn": "bild: på håll",
+   "gor": "const p = bro.xy(9, -17), r = kurs(p, bro.xy(0, 0)); G.stall(p[0], p[1], r, -0.03); G.stega(20);",
+   "kor": 1,
+   "bild": "4_hall"
+  }
+ ]
+}

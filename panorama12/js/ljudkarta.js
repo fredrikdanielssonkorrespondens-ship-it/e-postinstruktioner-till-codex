@@ -133,6 +133,17 @@ export const SLINGOR = {
 // En bana kan ha egna ljud. De ligger i banans mapp (banor/<namn>/ljud/) och hämtas bara när den spelas. slingor ersätter bakgrunden
 // här ovanför, grupper läggs till eller ersätter. kvist: en gren knäcks under stöveln, sällan för spelaren men hörbart när en fiende kommer nära.
 export const BANLJUD = {
+  // Fältet: ån i norra diket porlar när man är nära (js/aa.js), och man plaskar i den. Ekbron låter som en träbro. Samma filer som på Bron.
+  falt: {
+    slingor: { ...SLINGOR, a_nara: { fil: 'an_nara_a', volym: 0.7, fran: 0.25, till: 26.25, vidVatten: 5 } },
+    grupper: {
+      steg_trabro: { filer: serie('steg_trabro_a', 6), volym: 0.08, ton: 0.05, db: 2, ref: 9 },
+      steg_vatten: { filer: serie('steg_vatten_a', 5), volym: 0.16, ton: 0.06, db: 2, ref: 8 },
+      traff_vatten: { filer: serie('traff_vatten_a', 3), volym: 0.9, ton: 0.1, db: 3, ref: 36 },
+      plums: { filer: serie('granat_plums_a', 2), volym: 1.0, ton: 0.05, db: 1, ref: 14 },
+      explosion_vatten: { filer: serie('explosion_vatten_a', 2), volym: 1.8, ton: 0.04, db: 1, ref: 45 }
+    }
+  },
   skog: {
     slingor: {
       vind: { fil: 'skog_vind_a', volym: 1.0, fran: 0.25, till: 30.25 },

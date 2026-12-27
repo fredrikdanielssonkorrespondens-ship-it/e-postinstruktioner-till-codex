@@ -59,6 +59,9 @@ panorama12/banor/prick/
 # Bakgrundskulisserna vid horisonten: med i provversionen, ligger bara i de låsta paketen
 panorama12/texturer/horisont/
 
+# Ån och ekbron på Fältet (js/aa.js, js/bro.js): Fredriks leverans. Licensen är inte visad, så bilderna ligger bara i banans låsta paket.
+panorama12/texturer/aa/
+
 # Bankorten på startsidan: väntar på ja, ligger bara i det låsta paketet
 panorama12/bilder/bankort/
 # Kulsprutepaketet (Fredriks leverans från ChatGPT): bara i det låsta paketet

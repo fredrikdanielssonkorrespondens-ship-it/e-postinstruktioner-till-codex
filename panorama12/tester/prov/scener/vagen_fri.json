@@ -1,0 +1,7 @@
+{
+ "w": 390, "h": 844, "dpr": 1,
+ "fraga": "&nat=1&vag=lokal&bana=falt&ensam=nej",
+ "steg": [
+  { "namn": "inga stenar på vägen", "gor": "const K = G.varld.K, m = G.varld.mark, ar = f => /sten|ras|rubble|block/i.test(f.namn || '') && !/mur|trapp|bro|hus|vagg|vägg|grind|stolpe|kyrk|trottoar|kors/i.test(f.namn || ''), sten = K.former.filter(ar), sorter = {}, vag = (x, z) => /grus|gata|gatsten|vag|väg|asfalt|makadam|torg/.test(m.yta(x, z) || ''), pa = sten.filter(f => vag(f.x, f.z)); for (let x = -60; x <= 60; x += 4) for (let z = -150; z <= 150; z += 4) { const y = m.yta(x, z) || 'annat'; sorter[y] = (sorter[y] || 0) + 1; } return { underlag: sorter, stenar: sten.length, paVagen: pa.length, namn: [...new Set(pa.map(f => f.namn))].slice(0, 12), platser: pa.slice(0, 8).map(f => [f.x, f.z]), OK: pa.length === 0 };", "kor": 1 }
+ ]
+}

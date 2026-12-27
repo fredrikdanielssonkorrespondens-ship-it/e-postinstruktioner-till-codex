@@ -47,7 +47,8 @@ export function skapaGranater(THREE, o) {
     if (g.vila) return true;
     g.v.y -= 9.81 * dt; g.v.multiplyScalar(1 - 0.02 * dt); d.copy(g.v).multiplyScalar(dt); const L = d.length(); if (L < 1e-6) return false; d.multiplyScalar(1 / L);
     const tr = K.strale(g.p.x, g.p.y, g.p.z, d.x, d.y, d.z, L + 0.03, 'kula', { vatten: false });
-    if (K.vatten !== null && K.vatten !== undefined && g.p.y < K.vatten && vattendjup(g.p.x, g.p.z) > 0.03) { if (!g.vat) { g.vat = true; if (!g.prov) g.plums = { x: g.p.x, y: K.vatten, z: g.p.z }; } g.v.multiplyScalar(Math.max(0, 1 - 5 * dt)); }      // den plumsar i och sjunker
+    const djup = vattendjup(g.p.x, g.p.z), vyta = djup > 0.03 ? K.vatten ?? hojd(g.p.x, g.p.z) + djup : null;      // en flod har samma höjd överallt (K.vatten), ån på Fältet lutar
+    if (vyta !== null && g.p.y < vyta) { if (!g.vat) { g.vat = true; if (!g.prov) g.plums = { x: g.p.x, y: vyta, z: g.p.z }; } g.v.multiplyScalar(Math.max(0, 1 - 5 * dt)); }      // den plumsar i och sjunker
     if (!tr) { g.p.addScaledVector(d, L); return false; }
     g.p.set(tr.x + tr.nx * 0.035, tr.y + tr.ny * 0.035, tr.z + tr.nz * 0.035); n.set(tr.nx, tr.ny, tr.nz); const vn = g.v.dot(n), e = STUDS[tr.material] ?? 0.35;
     g.v.addScaledVector(n, -(1 + e) * vn); const vn2 = g.v.dot(n); d.copy(g.v).addScaledVector(n, -vn2).multiplyScalar(0.62); g.v.copy(d).addScaledVector(n, vn2); g.studs = { styrka: Math.min(1, Math.abs(vn) / 6), material: tr.material };

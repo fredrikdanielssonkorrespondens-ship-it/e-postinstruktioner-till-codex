@@ -209,6 +209,9 @@ Från provversion 4c finns också gårdskatten: `katt_a.glb` och `katt_mjau.mp3`
 ## Kulsprutepaketet (`modeller/ksp_duo.glb`)
 MG 42 med skytt och laddare: Fredriks leverans "MG42 Duo", gjord med ChatGPT, 26 december 2026. Fredrik skrev 27 december: "Rättigheterna är okej så använd det som jag gjort". Jag har inte sett något licensbevis, så filen ligger bara i det låsta paketet och inte i arkivet. **Utseendet är inte godkänt: med i provversionen.**
 
+## Ån och ekbron på Fältet (`texturer/aa/`, `modeller/sten/`, `js/aa.js`, `js/bro.js`)
+Fredriks leverans "Ekbron V2 med rinnande å", gjord med ChatGPT, mejl 27 december 2026, anpassad av samordningschatten. Fredrik skrev samma morgon om sina leveranser: "Rättigheterna är okej så använd det som jag gjort". Jag har inte sett något licensbevis, så bilderna och stenarna ligger bara i Fältets låsta paket och inte i arkivet. Ljuden (porlande, steg på träbro och i vatten, plask) är samma filer som på Bron: se ljudlistan. **Utseendet är inte godkänt: med i provversionen.**
+
 ## Bakgrundskulisserna (`texturer/horisont/`)
 `kust.webp` (Fältet), `stad.webp` (Byn) och `berg.webp` (Prickskyttebanan), och ritkoden `js/landskap.js`: Fredriks leverans Horisont v4, gjord med ChatGPT, mejl 27 december 2026. Samma besked om rättigheterna som ovan, och inget licensbevis sett. Bilderna ligger bara i banornas låsta paket. **Utseendet är inte godkänt: med i provversionen.** Riktmärkena (`js/riktmarken.js`) är samordningschattens eget arbete.
 
