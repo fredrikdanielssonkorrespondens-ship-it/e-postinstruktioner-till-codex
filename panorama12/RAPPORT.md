@@ -1,7 +1,84 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3x)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 3y)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 3y – träffar med blod och fall, gå dit man tittar, kartan för två, snabbare huka och krypa
+
+Byggt och utlagt på morgonen den 27 december 2026, bara i mappen `panorama12/prov/`. Kod `main` 3078e13, sidan `gh-pages` bc7e1c0. Samma provlänk och samma nyckel. På sidan ändrades `index.html` och `spel.js`. Version 7, Duell 1 och flygspelets mapp är orörda.
+Fredriks besked samma natt: "Mer verklig animation då någon träffas med blod och att figuren bara faller helt ner vid headshot då blod i huvudet och faller ner dirket. Vid träff anan stans så tål man 5 skott men efter andra skottet nås bars max 50% och tredje max 25%".
+Senare samma natt: "Kartan från andra chatten vill jag ha med samt styrningen av trupper / Möjliggör en till nivå snabbare kryp och hukande framåt". Och: "Gör om så man styr vart man rör sig med gyro också som det var förut. Dvs man rör sig alltid åt det håll man tittar / Lägg in så man ser knapparna för stå knä ligga och stop även när man använder kikarsiktet".
+Reglerna, blodet, fallen, kartan för två och de nya farterna är byggda av samordnaren. Spelchatten har slagit ihop, rättat och provat. Murarna (3v) är inte med.
+**Förbindelsens version är 18 (var 17).** Den som har 3x eller äldre öppen måste ladda om sidan för att kunna spela mot någon.
+
+### Nytt för spelaren
+
+- **Fem träffar fäller**, var kulan än tar utom i huvudet. Man klarar alltså fyra, och den femte fäller. Det gäller spelaren, motspelaren, kamraterna och datorns soldater, och alla vapen slår lika hårt.
+- **Ett skott i huvudet fäller direkt.** Figuren är slapp med en gång och rasar ihop där den står.
+- **Efter andra träffen** når man högst 50 procent av farten och orken, **efter tredje** högst 25. Ställningsknappen visar farten man faktiskt klarar (44 och 24 procent), och orken stannar vid taket. Hälsan kommer tillbaka som förut, och då lyfts taket.
+- **Blod:** ett litet moln där kulan går in och ut, fläckar på uniformen som växer och sitter kvar, stänk på marken eller väggen bakom, och en pöl under den som ligger. Den som börjar om är ren igen.
+- **Kroppen knuffas åt kulans håll** vid varje träff.
+- **Blodet går att stänga av** i Inställningar, "6. Blod vid träffar".
+- **Sårade datorsoldater** springer inte lika fort, och tar skydd och vilar efter tredje träffen.
+- **Man går alltid dit man tittar**, både med telefonen och med fingret, som före 3w. Undantaget är när kartan leder en till en flagga: då kan man se sig om på vägen utan att vägen ändras.
+- **Stå, knä, ligg och stopp syns i helskärmssiktet**, och går att trycka på utan att siktet stängs.
+- **Kartan öppnas också i spel för två**, och därifrån styr man sina egna tre soldater precis som när man spelar själv: gå, huka, krypa, sikta, och in i hus på Prickskyttebanan. Motspelaren ser dem på samma plats och samma våning. Motspelarens soldater styr man förstås inte.
+- **En snabbare fart till på knä: 44 procent** av maxfarten (förut högst 24). **Och liggande: 10 procent** (förut högst 5). Man når den med ett svep uppåt till, eller med ett tryck till på ställningsknappen. Farterna finns också på kartan.
+
+### FUNGERAR (provat här, i dator, på den låsta sidan om inget annat sägs)
+
+- **Hela provrundan: 67 av 67 delar gröna.** 24 av dem var klara när sidan lades ut, resten blev klara 17 minuter senare. Den riktiga sidan är jämförd fil för fil med den provade: 21 av 21 lika, och den startar utan fel.
+- **Träffarna:** fyra träffar i kroppen överlevs och den femte fäller, på alla tre banorna och i spel för två. Alla vapen tar lika mycket. Efter ett huvudskott är huvudet nere vid marken inom en halv sekund.
+- **Såren:** 50 procents tak efter andra träffen och 25 efter tredje, för både fart och ork.
+- **Blodet:** fläckarna syns hos båda i spel för två, och är borta när man börjar om. Avstängt ger det inga fläckar och inget stänk. (Avstängningen är mätt på källsidan och på den låsta.)
+- **Gå dit man tittar:** med telefonen vriden 60 grader är skillnaden mellan gång och blick 0,0 grader, stående, på knä och liggande. Vridningen är låtsad.
+- **Knapparna i helskärmssiktet:** alla fyra med riktiga tryck, telefonen stående och liggande. Siktet stängs inte, och knapparna täcker varken vredet eller skjutknappen.
+- **Kartan för två**, två fönster genom en mötesplats: på Fältet, i Byn och på Prickskyttebanan. En soldat skickades till övervåningen i ett hus, och motspelaren såg hen på samma plats och samma våning (2 cm skillnad i höjd).
+- **De nya farterna** är mätta till 44 och 10 procent, och motspelaren ser samma fart och ställning.
+- **Hel match för två**, skott, granater, omstart och ny match. Hörn och granatkast runt hörn, också för två.
+- **Bildminnet** är 1,3 till 1,4 MB större än i 3x: Fältet 211,6 MB, Byn 215,8 och Prickskyttebanan 202,6. Nedladdningen före start är oförändrad, för bara koden har ändrats (17 kB).
+
+### FUNGERAR INTE eller är svagt
+
+- **Matcherna blir längre**, för soldaterna tål mer. När datorn spelade gruppstriden på Prickskyttebanan själv, tre gånger på normal, tog den 20 och 21 minuter att vinna och förlorades en gång. I 3x tog den 9 till 12 minuter och vanns alla tre gångerna. Inget är ändrat för att väga upp det. Fredrik får avgöra.
+- **Datorns soldater räknas aldrig som att de träffar spelaren i huvudet**, så man faller inte plötsligt av ett enda skott från dem. En annan spelare kan däremot fälla med ett huvudskott.
+- **En kulspruta** kan ge högst fem träffar i sekunden, för kulor inom 0,2 sekunder räknas som en. Annars skulle en enda kort skur fälla direkt.
+- **Tio procent liggande går över den gamla regeln** om högst fem procent. Den regeln var Fredriks egen från början, och det nya beskedet ändrar den. De tre gamla krypfarterna är kvar som de var.
+- **Man kan inte längre gå rakt fram och titta åt sidan** (utom på väg till en flagga). Det följer av den nya regeln, och det stod annorlunda i 3w och 3x.
+- **Bara Prickskyttebanan har hus att gå in i.** På Fältet och i Byn styr kartan soldaterna utomhus.
+- **Granater och fall från höjd** följer inte regeln om fem träffar. De räknas som förut.
+- Resten av listan för 3x gäller fortfarande.
+
+### INTE TESTAT
+
+- **Gyrot med en riktig telefon.** Vridningen är låtsad här i datorn.
+- **Ingenting är provat på telefon.** Inte heller hur blodet och fallen upplevs i rörelse.
+- **Två riktiga telefoner mot varandra.**
+- **Bildflytet på telefon** med många sårade soldater i bild.
+
+### Väntar på Fredriks ja, med i provversionen
+
+- **"Tål man 5 skott" är läst som att den femte träffen fäller.** Det kan också betyda att man klarar fem och faller av den sjätte.
+- Hur snabba de två nya farterna är: 44 och 10 procent är samordnarens val, Fredrik sa bara "en till nivå snabbare".
+- Att alla vapen slår lika hårt, också pistolen.
+- Att datorns soldater inte kan fälla spelaren med ett huvudskott.
+- Hur blodet, stänket, pölarna, knuffen och fallen ser ut, och hur mycket blod det är.
+- Allt som stod under samma rubrik för 3x och äldre.
+
+### Inställningar som är nya eller ändrade
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Så mycket en träff tar, spelare och soldater var för sig | 20 av 100, i huvudet 200 | `TRAFFREGLER` i `js/traffregler.js` |
+| Kulor som räknas som samma träff | inom 0,2 s | `samma` i `js/traffregler.js` |
+| Taket för fart och ork | 50 % från 60 i hälsa, 25 % från 40 | `tak` i `js/traffregler.js` |
+| Blod vid träffar | på | `blod` i `js/installningar.js` |
+| Fläckar per soldat, stänk och pölar i världen | 4, 32 och 16 | `BLOD` i `js/blod.js` |
+| Hur fort kroppen rasar vid huvudskott | 1,3 till 1,7 gånger så fort | `RAS` i `js/klippkarta.js` |
+| När en sårad datorsoldat vilar | under 45 i hälsa (var 35) | `sarad` i `js/grupp.js` |
+| Snabbaste farten på knä | 44 % av maxfarten | `fartGa` i `js/installningar.js` (samma som gångfarten) |
+| Snabbaste krypningen | 10 %, går att ställa mellan 5 och 15 | `krypProcent4` i `js/installningar.js` |
+| Förbindelsens version | 18 | `PROTOKOLL` i `js/nat/lage.js` |
 
 ## Provversion 3x – kartan med hus, avsluta spelet och tydligare ställning
 
