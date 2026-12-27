@@ -14,6 +14,8 @@ panorama12/provscen/ut*/
 panorama12/modeller/*
 # Undantag: fåglarna är CC0 och källorna är lästa (se Fåglarna i panorama12/KALLOR.md), så de får sparas här.
 !panorama12/modeller/faglar/
+# Gårdskatten och hennes ljud: utseendet är inte godkänt och källan inte läst. Ligger bara i det låsta paketet.
+panorama12/modeller/faglar/katt_*
 panorama12/texturer/natur/
 panorama12/texturer/mark/
 panorama12/texturer/fx/
@@ -53,6 +55,9 @@ panorama12/banor/bron/
 
 # Prickskyttebanan: med i provversionen, ligger bara i det låsta paketet
 panorama12/banor/prick/
+
+# Bakgrundskulisserna vid horisonten: med i provversionen, ligger bara i de låsta paketen
+panorama12/texturer/horisont/
 
 # Bankorten på startsidan: väntar på ja, ligger bara i det låsta paketet
 panorama12/bilder/bankort/

@@ -14,7 +14,11 @@ const STEN = { grupp: 'sten', fx: 'sten' }, KALK = { grupp: 'sten', ton: 0xfff0d
 const INGET = { grupp: null, fx: null }, HALM = { grupp: null, fx: 'sack' }, TRA = adring => ({ grupp: 'tra', adring, fx: 'tra' });
 // Ytor som inte räknas alls: kulan syns gå rakt igenom löv och gräs, och marken har sin egen träff.
 export const RAKNAS_INTE = /lov|blad|gras|vete|tuva|skugga|mark_/;
+// Miljöchattens samlingsbilder för småsaker och gårdssaker (tunnor, pumpar, kärror, lådor): en bild med många sorters yta. Där avgör kollisionens material
+// (trä, metall eller sten) märket. Utan den här regeln fick tunnorna, pumparna och skottkärrorna inga märken alls.
+export const EFTER_KOLLISION = { tra: TRA('upp'), metall: PLAT, sten: STEN, tak: TEGEL };
 export const MARKREGLER = [
+  [/^N44_(smasaker|gard)/, 'kollision'],
   [/halm|_ho$/, HALM],
   [/glas|mork|kol|svart|sack|tyg/, INGET],
   [/byggdelar/, 'band'],                                              // en bild med flera sorters yta: platsen i bilden avgör (BYGGDELAR nedan)
@@ -46,10 +50,11 @@ export const BYGGDELAR = [
 ];
 const brak = t => t - Math.floor(t);
 // Ger ytans märke: { grupp, ton, adring, fx }. undefined = ytan räknas inte (okänd, eller löv och gräs).
-export function markeFor(material, u = 0, v = 0) {
+export function markeFor(material, u = 0, v = 0, kollision = 'tra') {
   if (RAKNAS_INTE.test(material)) return undefined;
   for (const [monster, marke] of MARKREGLER) {
     if (!monster.test(material)) continue;
+    if (marke === 'kollision') return EFTER_KOLLISION[kollision] || EFTER_KOLLISION.tra;
     if (marke !== 'band') return marke;
     const bu = brak(u), bv = brak(v); for (const b of BYGGDELAR) if (bv >= b.v[0] && bv < b.v[1] && (!b.u || (bu >= b.u[0] && bu < b.u[1]))) return b.marke;
     return INGET;
@@ -149,7 +154,7 @@ export function skapaSkottmarken(THREE, { scen, bild, data, max = 96, storlek = 
     // Smala och lutande stammar står inte mitt i kollisionens raka cylinder: sök rakt in mot mitten, och sedan lite åt sidorna.
     if (!r && material === 'tra') for (const o of [0, 0.12, -0.12, 0.24, -0.24, 0.36, -0.36]) { r = Y.sok(pos.x + normal.x * 0.3 - dz * o, pos.y, pos.z + normal.z * 0.3 + dx * o, dx, dy, dz, 1.2); if (r) break; }
     if (!r) { senaste = null; return null; }
-    const m = markeFor(r.material, r.u, r.v); svarPos.set(r.x, r.y, r.z); svarN.set(r.nx, r.ny, r.nz); svar.fx = m ? m.fx : null; svar.marke = -1; svar.yta = r.material;
+    const m = markeFor(r.material, r.u, r.v, material); svarPos.set(r.x, r.y, r.z); svarN.set(r.nx, r.ny, r.nz); svar.fx = m ? m.fx : null; svar.marke = -1; svar.yta = r.material;
     if (m && m.grupp) {
       let upp = null;
       if (m.adring === 'upp') upp = up.set(0, 1, 0); else if (m.adring && (r.tx || r.ty || r.tz)) { up.set(r.tx, r.ty, r.tz); if (m.adring === 'v') up.crossVectors(svarN, up); upp = up; } else if (m.adring) upp = up.set(0, 1, 0);

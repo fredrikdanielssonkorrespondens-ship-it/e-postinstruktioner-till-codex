@@ -22,6 +22,7 @@ import { packa, oppna, nyNyckel, nyckelUrLank } from '../js/paket.js';
 import { vapenpaket } from '../js/vapenhander.js';
 import { BARA_OVNINGSBYN } from '../js/bana.js';
 import { LJUDFILER } from '../js/ljud.js';
+import { HORISONT } from '../js/riktmarken.js';
 
 const flaggor = process.argv.slice(2).filter(a => a.startsWith('--')), [ut, adress = ''] = process.argv.slice(2).filter(a => !a.startsWith('--')), NAT = flaggor.includes('--nat');
 const rot = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -45,8 +46,10 @@ if (adress && !NAT) writeFileSync(adressfil, JSON.stringify({ lank: new URL(adre
 // ---- paketen ----
 // Övningsbyn går inte att öppna på duellsidan. Dess egna filer tas inte med där, så att ingen hämtar dem i onödan.
 // Ljud som spelet inte använder (till exempel de tysta rösterna, ROP i js/ljudkarta.js) ligger kvar i ljud/ men följer inte med.
-const ANVANDA = new Set(LJUDFILER.map(n => 'ljud/' + n + '.mp3')), oanvant = n => { const s = n.split(sep).join('/'); return s.startsWith('ljud/') && !ANVANDA.has(s); };
-const allaFiler = ['modeller', 'texturer', 'ljud'].flatMap(alla).filter(n => TYPER[extname(n)] && !n.endsWith('.glb.json') && !oanvant(n) && !(NAT && BARA_OVNINGSBYN.test(n.split(sep).join('/')))).sort().map(las);
+const ANVANDA = new Set(LJUDFILER.map(n => 'ljud/' + n + '.mp3')), oanvant = n => { const s = n.split(sep).join('/'); return s.startsWith('ljud/') && !s.startsWith('ljud/extra/') && !ANVANDA.has(s); };      // ljud/extra: lösa ljud som en modul läser själv (ljud.extra i js/ljud.js)
+// Bakgrundskulissen vid horisonten ligger i sin egen banas paket, så att ingen hämtar de andra banornas. Motiv som ingen bana har följer inte med.
+const kuliss = n => n.split(sep).join('/').startsWith('texturer/horisont/');
+const allaFiler = ['modeller', 'texturer', 'ljud'].flatMap(alla).filter(n => TYPER[extname(n)] && !n.endsWith('.glb.json') && !oanvant(n) && !kuliss(n) && !(NAT && BARA_OVNINGSBYN.test(n.split(sep).join('/')))).sort().map(las);
 // Vapnens paket. Ett vapen som saknar alla sina filer får inget paket (då används den gamla modellen). Saknas bara några är något fel, och bygget stoppas.
 const VP = vapenpaket(), iDel = new Map(), delar = {}; for (const [n, l] of Object.entries(VP)) for (const s of l) iDel.set(s, n);
 for (const [n, l] of Object.entries(VP)) {
@@ -64,7 +67,8 @@ const start = await packa([las('bilder/titel.webp'), ...KORT, ...SYMBOLER.map(n 
 if ((await oppna(paket, nyckel)).size !== filer.length) throw new Error('Paketet gick inte att öppna igen.');
 const banor = {}, licenser = [];
 for (const d of existsSync(join(rot, 'banor')) ? readdirSync(join(rot, 'banor'), { withFileTypes: true }).filter(d => d.isDirectory()) : []) {
-  const f = alla(join('banor', d.name)).filter(n => BANTYPER[extname(n)] && !n.endsWith('packat.json')).sort().map(las), p = await packa(f, nyckel, klam);
+  const H = HORISONT[d.name], bild = H && join('texturer', 'horisont', H.typ + '.webp'); if (bild && !existsSync(join(rot, bild))) throw new Error('Banan ' + d.name + ' saknar sin bakgrundskuliss: ' + bild);
+  const f = [...alla(join('banor', d.name)).filter(n => BANTYPER[extname(n)] && !n.endsWith('packat.json')), ...(bild ? [bild] : [])].sort().map(las), p = await packa(f, nyckel, klam);
   if ((await oppna(p, nyckel)).size !== f.length) throw new Error('Banans paket gick inte att öppna igen: ' + d.name);
   const lic = join(rot, 'banor', d.name, 'LICENSER.txt'); if (!existsSync(lic)) throw new Error('Banan ' + d.name + ' saknar LICENSER.txt. Kör verktyg/packa_bana.py.');
   licenser.push('BANAN ' + d.name.toUpperCase() + '\n\n' + readFileSync(lic, 'utf8').trim()); banor[d.name] = { data: p, antal: f.length };

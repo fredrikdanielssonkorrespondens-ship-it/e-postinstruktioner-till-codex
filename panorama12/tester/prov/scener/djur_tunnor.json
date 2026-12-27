@@ -1,0 +1,52 @@
+{
+ "w": 844,
+ "h": 390,
+ "dpr": 2,
+ "fraga": "&nat=1&vag=lokal&ensam=uppvarmning",
+ "steg": [
+  {
+   "namn": "start",
+   "gor": "G.I.ododlig = true; G.I.andningPa = false; window.V = G.THREE.Vector3; const K = G.varld.K; window.K0 = () => K.former;\nwindow.fram = (x, y, z, a, eget = null, h = 1.6) => { for (const v of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2.2, -2.2, 3.1]) { const px = x - Math.sin(v) * a, pz = z + Math.cos(v) * a, my = G.markhojd(px, pz); if (K.blockerad(px, pz, 0.45, my + 0.1, my + 1.7)) continue; const oy = my + h, d = Math.hypot(x - px, y - oy, z - pz), s = K.strale(px, oy, pz, (x - px) / d, (y - oy) / d, (z - pz) / d, d + 0.6, 'kula'); if (eget ? !(s && s.form && (eget.test ? eget.test(s.form.namn || '') : Math.hypot(s.form.x - eget.x, s.form.z - eget.z) < 0.2)) : s && s.t < d - 0.4) continue; return { px, pz, yaw: v, pitch: Math.atan2(y - oy, a) }; } return null; };\nwindow.skjut = (p, bilder = 4) => { G.stall(p.px, p.pz, p.yaw, p.pitch); G.stega(80); G.stall(p.px, p.pz, p.yaw, p.pitch); G.stega(2); const T = G.vapen.T; for (let i = 0; i < 40 && (T.laddar >= 0 || T.tom || T.skott < 2 || !T.kanSkjuta); i++) { if (T.skott < 2 && T.laddar < 0) G.vapen.ladda(); G.stega(15); } T.sikta = true; G.stega(40); G.stall(p.px, p.pz, p.yaw, p.pitch); G.stega(1); const s0 = T.skott; G.vapen.skjut(); G.stega(bilder); return s0 - T.skott; }; return { tunnor: G.lackage.tunnor.length, katt: !!G.katt.djur, faglar: G.faglar && G.faglar.antal, saknas: G.laddare.fel };",
+   "kor": 1
+  },
+  {
+   "namn": "katten faller av ett skott",
+   "gor": "const k = G.katt.djur, p = fram(k.x, k.y + 0.2, k.z, 6); if (!p) return { OK: false, varfor: 'ingen fri plats' }; const skott = skjut(p); return { skott, lage: G.katt.tillstand().lage, OK: skott === 1 && k.lage === 'dod' };",
+   "kor": 1,
+   "bild": "1_katt"
+  },
+  {
+   "namn": "en höna faller, resten springer",
+   "gor": "const L = G.faglar ? G.faglar.lista.filter(f => f.art !== 'kraka') : []; if (!L.length) return { hoppas: 'inga höns på banan', OK: true }; for (const f of L) { const p = fram(f.x, f.y + 0.18, f.z, 5); if (!p) continue; G.stall(p.px, p.pz, p.yaw, p.pitch); G.stega(40); const q = fram(f.x, f.y + 0.18, f.z, 5); if (!q) continue; G.stall(q.px, q.pz, q.yaw, q.pitch); G.stega(1); const d = new V(); G.kamera.getWorldDirection(d); d.set(f.x, f.y + 0.18, f.z).sub(G.kamera.getWorldPosition(new V())).normalize(); if (!G.faglar.strale(G.kamera.getWorldPosition(new V()), d, 9)) continue; G.stall(q.px, q.pz, q.yaw, q.pitch); G.vapen.skjut(); G.stega(6); if (f.lage === 'dod') return { art: f.art, springer: L.filter(o => o.lage === 'springer').length, OK: true }; } return { OK: false, lagen: L.map(f => f.lage) };",
+   "kor": 1,
+   "bild": "2_hona"
+  },
+  {
+   "namn": "tunnorna läcker",
+   "gor": "G.stega(40); let provade = 0, lackte = 0, utanPlats = 0; const miss = []; window.sista = null; for (const t of G.lackage.tunnor) { if (provade >= 10) break; const y = t.topp - t.h * 0.55, p = fram(t.x, y, t.z, 4, t); if (!p) { utanPlats++; continue; } provade++; const s = skjut(p, 6); if (t.hal > 0) { lackte++; if (!t.omkull) window.sista = p; } else miss.push([+t.x.toFixed(1), +t.z.toFixed(1), t.omkull, s, G.vapen.T.varfor, G.marken.senaste && G.marken.senaste.yta, G.marken.senaste && G.marken.senaste.plats.map(v => +v.toFixed(2)), +t.botten.toFixed(2)]); } return { provade, lackte, utanPlats, miss, OK: provade > 3 && lackte === provade };",
+   "kor": 1
+  },
+  {
+   "namn": "vattnet rinner",
+   "gor": "if (!sista) return { OK: false }; G.stall(sista.px + Math.sin(sista.yaw) * 1.6, sista.pz - Math.cos(sista.yaw) * 1.6, sista.yaw, -0.45); G.stega(150); const L = G.lackage; return { stralar: L.stralar.length, fart: L.stralar.map(s => +s.fart.toFixed(1)), polar: L.polar.filter(Boolean).length, OK: L.stralar.length > 0 && L.polar.length > 0 };",
+   "kor": 1,
+   "bild": "3_tunna"
+  },
+  {
+   "namn": "märken i stolpar, pumpar och kärror",
+   "gor": "const ut = {}; let alla = true; for (const [n, r] of [['stolpe', /stolpe/], ['pump', /handpump/], ['kärra', /(kärra|skottkarra)/], ['mjölkkanna', /mjolkkanna/]]) { const F = K0().filter(f => r.test(f.namn || '') && f.y1 - f.y0 > 0.2).slice(0, 8); let prov = 0, marke = 0; for (const f of F) { const mj = G.markhojd(f.x, f.z), y = Math.min(f.y1 - 0.15, Math.max(mj + 0.4, (Math.max(f.y0, mj) + f.y1) / 2)), p = fram(f.x, y, f.z, 4, r); if (!p) continue; prov++; const fore = G.marken.senaste; skjut(p, 2); if (G.marken.senaste && G.marken.senaste !== fore) marke++; if (n === 'stolpe') window.stolpe = p; if (prov === 3) break; } ut[n] = [marke, prov]; if (prov && !marke) alla = false; } return { ut, OK: alla };",
+   "kor": 1
+  },
+  {
+   "namn": "stolpen på nära håll",
+   "gor": "if (!window.stolpe) return 'ingen stolpe'; G.stall(stolpe.px + Math.sin(stolpe.yaw) * 2, stolpe.pz - Math.cos(stolpe.yaw) * 2, stolpe.yaw, stolpe.pitch * 0.6); G.stega(30);",
+   "kor": 1,
+   "bild": "4_stolpe"
+  },
+  {
+   "namn": "ny omgång återställer allt",
+   "gor": "G.nyOmgang(); G.stega(20); const r = { katt: G.katt.tillstand().lage, doda: G.faglar && G.faglar.lista ? G.faglar.lista.filter(f => f.lage === 'dod').length : 0, hal: G.lackage.tunnor.reduce((a, t) => a + t.hal, 0), stralar: G.lackage.stralar.length }; return { ...r, OK: r.katt !== 'dod' && !r.doda && !r.hal && !r.stralar };",
+   "kor": 1
+  }
+ ]
+}

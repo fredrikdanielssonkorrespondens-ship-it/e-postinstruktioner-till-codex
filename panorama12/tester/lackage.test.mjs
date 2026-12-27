@@ -1,0 +1,15 @@
+// Tunnorna som läcker, märkena i gårdssakerna och djuren som kan träffas: reglerna utan bild.
+import { LACKAGE, tunnorUr, tunnaVid, stralfart, falltid, tunnradie } from '../js/lackage.js';
+import { DJURTRAFF, kulaMotDjur, fallgrad, KATT, KATTPLATSER } from '../js/djurregler.js';
+import { markeFor, EFTER_KOLLISION } from '../js/skottmarken.js';
+let n = 0, fel = 0; const ok = (v, t) => { n++; if (!v) { fel++; console.log('FEL:', t); } }, nara = (a, b, e = 1e-6) => Math.abs(a - b) < e;
+const F = [{ namn: 'tunna_a', material: 'tra', x: 0, z: 0, y0: -0.6, y1: 0.95 }, { namn: 'tunna_omkull', material: 'tra', x: 5, z: 0, y0: 0, y1: 0.8 }, { namn: 'cidern_a:cidertunna_a', material: 'tra', x: 9, z: 0, y0: 0, y1: 0.95 }, { namn: 'mur', material: 'sten', x: 2, z: 0, y0: 0, y1: 1 }], T = tunnorUr(F);
+ok(T.length === 3 && !T.some(t => t.namn === 'mur'), 'tre tunnor av fyra former'); ok(nara(T[0].botten, 0), 'höjden räknas uppifrån: kollisionen går ner i marken'); ok(T[1].omkull && nara(T[1].h, 0.8), 'den omkullvälta är lägre');
+ok(tunnaVid(T, 0.36, 0.5, 0) === T[0] && tunnaVid(T, 2, 0.5, 0) === null && tunnaVid(T, 0.36, 1.6, 0) === null, 'träffen hör till rätt tunna, eller ingen');
+const hog = stralfart(T[0].niva, 0.8), lag = stralfart(T[0].niva, 0.2); ok(lag > hog && hog > 0 && lag < 4, 'ett hål längre ner sprutar mer: ' + hog.toFixed(2) + ' och ' + lag.toFixed(2)); ok(stralfart(T[0].niva, 0.94) === 0, 'ovanför vattnet rinner inget');
+{ let niva = T[0].niva, t = 0; while (stralfart(niva, 0.45) > 0 && t < 900) { niva -= stralfart(niva, 0.45) * LACKAGE.tomning * 0.1; t += 0.1; } ok(t > 45 && t < 240, 'ett hål mitt på rinner en till fyra minuter: ' + t.toFixed(0) + ' s'); ok(niva >= 0.45, 'vattnet stannar vid hålet'); }
+ok(nara(falltid(0.45), Math.sqrt(0.9 / 9.81), 1e-6), 'falltiden'); ok(tunnradie(T[0], 0.475) > tunnradie(T[0], 0.02), 'tunnan är bredast på mitten');
+for (const m of ['N44_smasaker', 'N44_gard']) { ok(markeFor(m, 0, 0, 'tra').grupp === 'tra', m + ': trä'); ok(markeFor(m, 0, 0, 'metall').grupp === 'plat', m + ': plåt'); ok(markeFor(m, 0, 0, 'sten').grupp === 'sten', m + ': sten'); } ok(markeFor('N44_smasaker', 0, 0, 'okänt') === EFTER_KOLLISION.tra, 'okänt blir trä');
+for (const a of ['kraka', 'hona', 'tupp', 'katt']) { const [f, u] = DJURTRAFF[a][0], t = kulaMotDjur(DJURTRAFF[a], 0, 0, 0, 0, 0, u, 10, 0, 0, -1, 30); ok(t !== null && t > 9 && t < 10.5, a + ': träff rakt på: ' + t); ok(kulaMotDjur(DJURTRAFF[a], 0, 0, 0, 0, 0.5, u, 10, 0, 0, -1, 30) === null, a + ': en halv meter bredvid är en miss'); ok(kulaMotDjur(DJURTRAFF[a], 0, 0, 0, 0, 0, u, 10, 0, 0, -1, 5) === null, a + ': kulan stannade före'); ok(kulaMotDjur(DJURTRAFF[a], 0, 0, 0, 0, 0, u, -10, 0, 0, -1, 30) === null, a + ': bakom skytten'); }
+ok(fallgrad(0) === 0 && fallgrad(9) === 1 && fallgrad(DJURTRAFF.fall / 2) < 0.5, 'fallet börjar långsamt'); ok(Object.keys(KATTPLATSER).join() === 'falt,byn,prick' && KATT.gafart < KATT.flyktfart, 'en katt per bana');
+console.log(`LÄCKAGE OCH DJUR: ${n - fel} av ${n} rätt`); process.exit(fel ? 1 : 0);

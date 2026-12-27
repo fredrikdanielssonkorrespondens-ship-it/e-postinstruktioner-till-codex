@@ -204,6 +204,14 @@ Tre modeller ur studions bibliotek (`modeller/faglar`), med rörelser. Samordnin
 
 Vingslagen när en flock lyfter: se raden om fåglar i ljudlistan (ljudchatten, CC0).
 
+Från provversion 4c finns också gårdskatten: `katt_a.glb` och `katt_mjau.mp3`. Modellen (Minou) och jamandet är Fredriks leverans, gjord med ChatGPT, mejl 26 december 2026. Fredrik skrev 27 december: "Rättigheterna är okej så använd det som jag gjort". Jag har inte sett något licensbevis, så filerna ligger bara i det låsta paketet och inte i arkivet. **Utseendet är inte godkänt: med i provversionen.**
+
+## Bakgrundskulisserna (`texturer/horisont/`)
+`kust.webp` (Fältet), `stad.webp` (Byn) och `berg.webp` (Prickskyttebanan), och ritkoden `js/landskap.js`: Fredriks leverans Horisont v4, gjord med ChatGPT, mejl 27 december 2026. Samma besked om rättigheterna som ovan, och inget licensbevis sett. Bilderna ligger bara i banornas låsta paket. **Utseendet är inte godkänt: med i provversionen.** Riktmärkena (`js/riktmarken.js`) är samordningschattens eget arbete.
+
+## Vattnet ur tunnorna
+`ljud/extra/vatten_rinner.mp3` är gjort i kod av samordningschatten, utan inspelat material. Eget arbete.
+
 ## Vad som inte kom med
 - **Frontlinje-soldaten (Elias)** och de detaljerade soldaterna: filerna var för stora för mig att hämta. Fienden är därför den enklare tyska soldaten.
 - **Detaljerade gevär och bypaket** ur biblioteket: gick inte att nå härifrån.

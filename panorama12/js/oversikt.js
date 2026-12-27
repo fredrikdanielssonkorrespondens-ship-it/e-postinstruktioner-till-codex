@@ -2,11 +2,12 @@
 // Kartbilden är en papperskarta i 1944-stil (js/kartbild.js). Den ritas av samma osynliga former, vägar och höjder som resten av spelet
 // använder, så att kartan alltid stämmer med banan. Tryck på kartan för att göra den stor och se allt.
 import { ritaKartbild, kartSkala, skrivKartnamn } from './kartbild.js';
+import { kantplats, ritaRiktmarke } from './riktmarken.js';
 import { LAGFARG, ritaFiende, ritaKors } from './kartlage.js';
 import { styrka } from './spaning.js';
 const nyDuk = (b, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, b); c.height = Math.max(1, h); return c; };
 
-export function skapaOversikt(duk, { former, vagar, omraden, platser = [], mal = () => [], hojd, ytor = {}, placering = [] }) {
+export function skapaOversikt(duk, { former, vagar, omraden, platser = [], mal = () => [], hojd, ytor = {}, placering = [], riktmarken = [] }) {
   const g = duk.getContext('2d'), lager = {}, skalor = new Map(); let allt = false, forra = '', senast = '';
   function rita(namn) {                      // hela området en gång, som en färdig bild
     const o = omraden[namn], pxm = kartSkala(o), c = nyDuk(Math.floor((o.x1 - o.x0) * pxm), Math.floor((o.z1 - o.z0) * pxm)), k = c.getContext('2d'); k.scale(pxm, pxm); k.translate(-o.x0, -o.z0);
@@ -40,6 +41,8 @@ export function skapaOversikt(duk, { former, vagar, omraden, platser = [], mal =
     // man själv: ljuskägla dit man tittar, och en pil åt det håll kroppen pekar
     g.save(); g.translate(X(x), Y(z)); g.rotate(blick); const L = 34 * dpr, kg = g.createRadialGradient(0, 0, 0, 0, 0, L); kg.addColorStop(0, 'rgba(28,111,224,0.6)'); kg.addColorStop(1, 'rgba(28,111,224,0)'); g.fillStyle = kg; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, L, -Math.PI / 2 - 0.42, -Math.PI / 2 + 0.42); g.fill(); g.rotate(riktning - blick);
     g.beginPath(); g.moveTo(0, -8 * dpr); g.lineTo(5.5 * dpr, 6 * dpr); g.lineTo(0, 3 * dpr); g.lineTo(-5.5 * dpr, 6 * dpr); g.closePath(); g.lineWidth = 5 * dpr; g.strokeStyle = 'rgba(250,240,210,0.9)'; g.stroke(); g.lineWidth = 2 * dpr; g.strokeStyle = '#1a120c'; g.stroke(); g.fillStyle = LAGFARG.jag; g.fill(); g.restore();
+    // riktmärkena i horisonten: en liten symbol i kartans kant, åt det håll man ser dem (js/riktmarken.js)
+    if (namn === 'a') for (const m of riktmarken) { const r = (allt ? 10 : 7.5) * dpr, k = kantplats(X(x), Y(z), m.x - x, m.z - z, W, H, r + 2 * dpr), hx = W - 11 * dpr, hy = 11 * dpr; if (Math.hypot(k.x - hx, k.y - hy) < r + 9 * dpr) { if (hx - k.x < k.y - hy) k.y = hy + r + 9 * dpr; else k.x = hx - r - 9 * dpr; } ritaRiktmarke(g, m.sort, k.x, k.y, r); }
     skrivKartnamn(g, 'N', W - 11 * dpr, 11 * dpr, 12 * dpr);
   }
   if (omraden.a) rita('a');      // ritas medan banan laddas: det tar en tiondels sekund

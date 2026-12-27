@@ -38,7 +38,7 @@ ok(markeFor('tak:halm').fx === 'sack' && markeFor('glas').fx === null, 'halm ger
 // ---- dammet stämmer med märket ----
 ok(markeFor('N44_stenmur').fx === 'sten' && markeFor('vagg:tegel').fx === 'tak' && markeFor('dorr').fx === 'tra' && markeFor('jarn').fx === 'metall' && markeFor('vagg:vit-puts').fx === 'sten', 'sten och puts ger stendamm, tegel rött damm, trä flisor, plåt gnistor');
 ok(markeFor('tunna').grupp === 'plat' && markeFor('vrak').grupp === 'jarn' && markeFor('vrak').fx === 'metall', 'tunn plåt får hål, tjockt gods får en buckla, båda ger gnistor');
-ok(MARKREGLER.every(([m, v]) => m instanceof RegExp && (v === 'band' || (v && 'grupp' in v && 'fx' in v))), 'varje regel har ett mönster och ett svar');
+ok(MARKREGLER.every(([m, v]) => m instanceof RegExp && (v === 'band' || v === 'kollision' || (v && 'grupp' in v && 'fx' in v))), 'varje regel har ett mönster och ett svar');
 ok(['sten', 'tra', 'metall', 'tak'].every(m => MARKBARA.has(m)) && !MARKBARA.has('jord') && !MARKBARA.has('lov') && !MARKBARA.has('kropp') && !MARKBARA.has('sack'), 'jord, löv, sandsäckar och kroppar får inga märken');
 ok(SOKNING.bakom > 0.3 && SOKNING.fram >= 3 && SOKNING.fram <= 6, 'sökningen når förbi takfoten och in till taket, men inte genom hela huset');
 ok(RAKNAS_INTE.test('N44_lov2') && !RAKNAS_INTE.test('N44_stenmur'), 'löv räknas inte, sten gör det');

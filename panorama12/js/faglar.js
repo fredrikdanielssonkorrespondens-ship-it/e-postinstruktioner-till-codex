@@ -4,21 +4,33 @@
 // Fåglarna finns bara hos den som ser dem: de skickas inte mellan telefonerna i en duell.
 import { hojd, normal as marknormal, stegunderlag } from './mark.js';
 import { skapaBlobbskuggor } from './bana/ljus.js';
+import { FX_V2 } from './delat/effekter_v2d_defs.js';
+import { DJURTRAFF, kulaMotDjur, fallgrad } from './djurregler.js';
 import { FAGLAR, FAGELPLATSER, skramsAv, flyktvag, flygfart, vingtakt, arBorta, inflygning, valjSynliga, vridMot, riktningTillVinkel, slumpare, slumpMellan } from './fagelregler.js';
 
 // En egen kopia av en modell med skelett. (Three.js egen clone låter kopiorna dela skelett, och då rör sig alla likadant.)
-function klona(kalla) {
+export function klona(kalla) {
   const kopia = kalla.clone(true), a = [], b = [], till = new Map(); kalla.traverse(o => a.push(o)); kopia.traverse(o => b.push(o));
   for (let i = 0; i < a.length; i++) till.set(a[i], b[i]);
   for (let i = 0; i < a.length; i++) { const o = a[i], k = b[i]; if (!o.isSkinnedMesh) continue; k.skeleton = o.skeleton.clone(); k.skeleton.bones = o.skeleton.bones.map(ben => till.get(ben)); k.bindMatrix.copy(o.bindMatrix); k.bind(k.skeleton, k.bindMatrix); }
   return kopia;
 }
-const TOM = { antal: 0, lista: [], grupp: null, flackar: null, uppdatera() {}, small() {}, satt() {}, nollstall() {}, tillstand: () => [] };
+// Fjädrar som yr när en fågel blir träffad: några ljusa dun som bromsas i luften och singlar ner.
+const DUN = { kraka: [0.09, 0.09, 0.1], hona: [0.72, 0.5, 0.32], tupp: [0.62, 0.3, 0.14] };
+FX_V2.effekter.p12_fjadrar = {
+  id: 'p12.fjadrar', handelse: () => 'traff.kula', budget: { max_partiklar: 22, draw_calls: 1 }, skala: () => 1, parametrar: ['art', 'pos', 'riktning'],
+  valj: d => {
+    const c = DUN[d.art] || DUN.hona, L = [
+      { grupp: 'klump', add: 0, antal: 11, liv: 1.9, fart: 2.1, kon: 62, gravity: 1.1, drag: 3.2, snurr: 5, vind: true, storlek: [0.05, 0.045], farg0: [...c, 1], farg1: [...c, 0.5] },
+      { grupp: 'rok', add: 0, antal: 2, liv: 0.45, fart: 0.8, kon: 50, drag: 3.5, vind: true, in: 0.02, storlek: [0.1, 0.32], farg0: [...c, 0.45], farg1: [...c, 0] }];
+    const sk = 1 / (FX_V2.storlek_skala || 1); for (const e of L) e.storlek = e.storlek.map(v => v * sk); return L;
+  } };
+const TOM = { antal: 0, lista: [], grupp: null, flackar: null, uppdatera() {}, small() {}, strale: () => null, traffad() {}, sprang: () => 0, satt() {}, nollstall() {}, tillstand: () => [] };
 const MATT = { kraka: [0.36, 0.24], hona: [0.3, 0.24], tupp: [0.36, 0.26] };   // skuggfläckens bredd och längd i meter
 
 // modeller = { kraka, hona, tupp } som GLTFLoader ger dem (scene och animations). bana = banans namn i FAGELPLATSER. K = banans kollision.
 // vid(typ, d) anropas när något hörs: 'lyfter' (en flock kråkor, d = { x, y, z, antal }) och 'kackel' (skrämda höns, d = { x, y, z }).
-export function skapaFaglar(THREE, { scen, K, modeller, bana, fro = 1944, pa = true, vid = () => {} }) {
+export function skapaFaglar(THREE, { scen, K, modeller, bana, fro = 1944, pa = true, vid = () => {}, fx = null }) {
   const platser = FAGELPLATSER[bana] || []; if (!platser.length || !modeller || !modeller.kraka || !modeller.hona || !modeller.tupp) return TOM;
   const slump = slumpare(fro), grupp = new THREE.Group(), lista = [], flockar = [], nrm = { x: 0, y: 1, z: 0 }; grupp.name = 'faglar'; scen.add(grupp);
   let tid = 0, valT = 0, naraT = 0, igang = !!pa, ovriga = null;
@@ -63,6 +75,31 @@ export function skapaFaglar(THREE, { scen, K, modeller, bana, fro = 1944, pa = t
   // Avståndet från (x, z) till den närmaste som går på banan: spelaren (px, pz) eller en soldat
   const gar = s => s && s.lever !== false && s.synlig !== false;
   const narmastGaende = (x, z, px, pz) => { let d = Math.hypot(px - x, pz - z); if (ovriga) for (const s of ovriga) if (gar(s)) d = Math.min(d, Math.hypot(s.x - x, s.z - z)); return d; };
+
+  // ---------- träffade fåglar ----------
+  // En träffad fågel ramlar på sidan, sprattlar till och ligger kvar tills omgången börjar om. En kråka i luften störtar först.
+  function dod(f, dt) {
+    f.t += dt; const mark = hojd(f.x, f.z);
+    if (f.luften) {
+      f.fallfart += DJURTRAFF.tyngd * dt; f.x += f.vx * dt; f.z += f.vz * dt; f.y -= f.fallfart * dt; f.lutning += 5 * dt; f.rull += 7 * dt; f.klipp.flyg.timeScale = Math.max(0, f.klipp.flyg.timeScale - dt * 6);
+      if (f.y <= hojd(f.x, f.z) + 0.05) { f.luften = false; f.t = DJURTRAFF.fall * 0.7; f.lutning = 0; f.lyft = 0; f.mixer.timeScale = 0; vid('faller', { x: f.x, y: f.y, z: f.z, art: f.art }); } return;
+    }
+    const k = fallgrad(f.t); f.rull = f.sida * 1.5 * k; f.lutning = 0; f.lyft = DJURTRAFF.liggHojd[f.art] * k; f.y = mark + f.lyft; f.mixer.timeScale = f.t > DJURTRAFF.fall + DJURTRAFF.sprattel ? 0 : 1;
+  }
+  function traffad(f, dx = 0, dz = 0) {
+    if (f.lage === 'dod' || f.lage === 'borta') return false; const flog = f.lage === 'flyger' || f.lage === 'landar', hx = Math.cos(f.vinkel), hz = -Math.sin(f.vinkel);
+    f.lage = 'dod'; f.t = 0; f.ror = null; f.luften = flog; f.fallfart = 0; f.vx = -Math.sin(f.vinkel) * (flog ? 4 : 0) + dx; f.vz = -Math.cos(f.vinkel) * (flog ? 4 : 0) + dz; f.sida = dx * hx + dz * hz > 0 ? -1 : 1;      // faller bort från den som sköt
+    if (!flog) { if (f.klipp.gar) spela(f, 'gar', 6); else spela(f, 'sta'); }
+    if (fx) fx.fx.spela('p12_fjadrar', { art: f.art, pos: nyPos.set(f.x, f.y + 0.16, f.z), riktning: nyRikt.set(dx * 0.6, 0.7, dz * 0.6).normalize() }); vid('traffad', { x: f.x, y: f.y, z: f.z, art: f.art }); return true;
+  }
+  const nyPos = new THREE.Vector3(), nyRikt = new THREE.Vector3();
+  // Första fågeln längs en kulbana: { djur, t } eller null. o = där kulan börjar, d = riktningen (enhetsvektor).
+  function strale(o, d, langd) {
+    if (!igang) return null; let b = null;
+    for (let i = 0; i < lista.length; i++) { const f = lista[i]; if (!syns[i] || f.lage === 'dod' || f.lage === 'borta') continue; const t = kulaMotDjur(DJURTRAFF[f.lage === 'flyger' || f.lage === 'landar' ? 'kraka_flyger' : f.art], f.x, f.y, f.z, f.vinkel, o.x, o.y, o.z, d.x, d.y, d.z, b ? b.t : langd); if (t !== null) b = { djur: f, t }; }
+    return b;
+  }
+  function sprang(x, z) { if (!igang) return 0; let n = 0; for (const f of lista) if (f.lage !== 'flyger' && f.lage !== 'landar') { const ax = f.x - x, az = f.z - z, l = Math.hypot(ax, az); if (l < DJURTRAFF.granat && traffad(f, ax / (l || 1), az / (l || 1))) n++; } return n; }
 
   // ---------- kråkor ----------
   function lyft(f) {
@@ -149,18 +186,18 @@ export function skapaFaglar(THREE, { scen, K, modeller, bana, fro = 1944, pa = t
       f.x += fx * steg; f.z += fz * steg; f.y = hojd(f.x, f.z);
     }
   }
-  function skramHons(flock, x, z) { let n = 0; for (const f of flock.faglar) { if (f.lage !== 'springer') n++; springUndan(f, x, z, 'springer'); } if (n) vid('kackel', { x: flock.x, y: hojd(flock.x, flock.z), z: flock.z }); }
+  function skramHons(flock, x, z) { let n = 0; for (const f of flock.faglar) { if (f.lage === 'dod') continue; if (f.lage !== 'springer') n++; springUndan(f, x, z, 'springer'); } if (n) vid('kackel', { x: flock.x, y: hojd(flock.x, flock.z), z: flock.z }); }
 
   // ---------- gemensamt ----------
   function skram(flock, x, z) { flock.senast = tid; if (flock.sort === 'krakor') skramKrakor(flock, x, z); else skramHons(flock, x, z); }
   // Något smäller: sort = 'skott' (någon skjuter), 'traff' (en kula slår ner) eller 'granat'. Hela flocken blir skrämd om den närmaste fågeln är nära nog.
   function small(x, z, sort = 'skott') {
     if (!igang) return;
-    for (const flock of flockar) { let narmast = Infinity, art = 'kraka'; for (const f of flock.faglar) { if (f.lage === 'borta') continue; const d = Math.hypot(f.x - x, f.z - z); if (d < narmast) { narmast = d; art = f.art; } } if (skramsAv(narmast, sort, art)) skram(flock, x, z); }
+    for (const flock of flockar) { let narmast = Infinity, art = 'kraka'; for (const f of flock.faglar) { if (f.lage === 'borta' || f.lage === 'dod') continue; const d = Math.hypot(f.x - x, f.z - z); if (d < narmast) { narmast = d; art = f.art; } } if (skramsAv(narmast, sort, art)) skram(flock, x, z); }
   }
   function placera(f, i) {
     f.rot.position.set(f.x, f.y, f.z); f.rot.rotation.set(f.lutning, f.vinkel, f.rull);
-    if (f.lage === 'flyger' || f.lage === 'landar' || f.lage === 'borta') flackar.dolj(i); else { const m = MATT[f.art]; flackar.satt(i, f.x, f.y - f.lyft, f.z, m[0], m[1], f.vinkel, marknormal(f.x, f.z, nrm)); }
+    if (f.lage === 'flyger' || f.lage === 'landar' || f.lage === 'borta' || f.luften) flackar.dolj(i); else { const m = MATT[f.art]; flackar.satt(i, f.x, f.y - f.lyft, f.z, m[0], m[1], f.vinkel, marknormal(f.x, f.z, nrm)); }
   }
   // Någon som går kommer nära (x, z): kråkorna lyfter, hönsen går undan.
   function nara(x, z) {
@@ -178,14 +215,14 @@ export function skapaFaglar(THREE, { scen, K, modeller, bana, fro = 1944, pa = t
       const v = valjSynliga(avst, syns, luft); for (let i = 0; i < lista.length; i++) if (v[i] !== syns[i]) { lista[i].rot.visible = v[i]; if (!v[i]) flackar.dolj(i); } syns = v;
     }
     if ((naraT -= dt) <= 0) { naraT = 0.25; nara(px, pz); if (andra) for (const s of andra) if (gar(s)) nara(s.x, s.z); }
-    for (let i = 0; i < lista.length; i++) { const f = lista[i]; if (f.art === 'kraka') kraka(f, dt, px, pz); else hons(f, dt); if (syns[i]) { f.mixer.update(dt); placera(f, i); } }
+    for (let i = 0; i < lista.length; i++) { const f = lista[i]; if (f.lage === 'dod') dod(f, dt); else if (f.art === 'kraka') kraka(f, dt, px, pz); else hons(f, dt); if (syns[i]) { f.mixer.update(dt); placera(f, i); } }
   }
   function nollstall() {
-    for (let i = 0; i < lista.length; i++) { const f = lista[i]; f.x = f.hx; f.z = f.hz; f.y = hojd(f.x, f.z); f.lutning = 0; f.rull = 0; f.lyft = 0; f.ror = null; f.vinkel = f.v0; f.nu = ''; f.mixer.stopAllAction(); f.lage = f.art === 'kraka' ? 'sitter' : 'sta'; f.t = 1 + slump() * 5; spela(f, 'sta'); }
+    for (let i = 0; i < lista.length; i++) { const f = lista[i]; f.x = f.hx; f.z = f.hz; f.y = hojd(f.x, f.z); f.lutning = 0; f.rull = 0; f.lyft = 0; f.ror = null; f.vinkel = f.v0; f.nu = ''; f.luften = false; f.mixer.timeScale = 1; f.mixer.stopAllAction(); f.lage = f.art === 'kraka' ? 'sitter' : 'sta'; f.t = 1 + slump() * 5; spela(f, 'sta'); }
     for (const flock of flockar) flock.senast = -99; valT = 0;
   }
   function satt(nu) { igang = !!nu; grupp.visible = igang; }
   satt(igang);
-  return { antal: lista.length, lista, flockar, grupp, flackar, uppdatera, small, satt, nollstall,
+  return { antal: lista.length, lista, flockar, grupp, flackar, uppdatera, small, strale, traffad, sprang, satt, nollstall,
     tillstand: () => lista.map((f, i) => ({ art: f.art, lage: f.lage, x: +f.x.toFixed(2), y: +f.y.toFixed(2), z: +f.z.toFixed(2), syns: !!syns[i], rorelse: f.nu })) };
 }
