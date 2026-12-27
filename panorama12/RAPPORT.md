@@ -1,7 +1,50 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4d)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4e)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 4e – ekbron och ån på Fältet, och inga stenras på vägen
+
+Byggt och utlagt på förmiddagen den 27 december 2026, bara i mappen `panorama12/prov/`. Kod `main` ede567f, sidan `gh-pages` 807984c. Samma provlänk och samma nyckel. På sidan ändrades `index.html`, `spel.js` och `bana_falt.bin`. Version 7, Duell 1 och flygspelets mapp är orörda.
+Bron och ån är Fredriks leverans "Ekbron V2 med rinnande å" (mejl samma morgon), anpassad av samordningschatten. Vägen följer Fredriks regel: "Lägg aldrig stenar mitt på vägen".
+**Förbindelsens version är 21** (20 i 4d). Bron är ett nytt hinder, så båda spelarna måste ladda om sidan.
+
+### Nytt för spelaren
+
+- **En å med rinnande vatten** i diket på Fältet, med stenar som vattnet delar sig runt. Den porlar när man är nära.
+- **Man kan vada i ån.** Det går långsammare, och man kan inte ligga där det är djupt.
+- **En gångbro av ek** med räcken. Planken och ledstången stoppar kulor. Mellan räckets delar går det att skjuta.
+- **Ån och bron syns på kartan.**
+- **Granater plaskar** när de når vattnet, och smäller i vattnet.
+- **Stenrasen på Fältet ligger på vägkanten.** I vägens ändar står i stället en vält kärra och sandsäckar.
+
+### FUNGERAR (provat här, i dator, på den låsta sidan om inget annat sägs)
+
+- **Provrundan: 26 av 27 delar gröna direkt.** Den röda var provet för att byta soldat. Frågerutan om byte låg ovanpå kartan just där provet tryckte. Det gick igenom fem gånger av fem när det kördes om, och provet stänger nu rutan först.
+- **Bron:** man går över åt båda hållen, stående, på knä och liggande. Räcket stoppar den som går åt sidan. 195 av 195 punkter på planken ger träflisor, ledstången stoppar 6 av 6 kulor, och mellanrummet släpper igenom 6 av 6.
+- **Ån:** farten sjunker från 0,86 till 0,50 meter i sekunden på den växel som provades, och den som försöker ligga hamnar på knä. En granat plaskar en gång vid ytan och smäller i vattnet.
+- **Vägen:** ingen lös sten ligger på vägen på någon av de tre banorna. Det finns nu ett prov som letar efter det (`vagen_fri.json`). Stenkorset vid vägen på Prickskyttebanan räknas inte som en lös sten.
+- **Kulspruteparet, striden, spel för två, djuren, kartan och hörnen** är provade igen, utan fel.
+- **Den riktiga sidan** är jämförd fil för fil med den provade: 21 av 21 lika. Den startar utan fel, och bron och ån är provade där också.
+- **Hela sidan** är 111,5 MB (110,3 i 4d). **Bildminnet** på Fältet är 245,2 MB (237,7 i 4d och 211,6 i 4b). Riktmärket är 200. Byn och Prickskyttebanan är oförändrade.
+
+### FUNGERAR INTE eller är svagt
+
+- **Man kan inte ta sig in under bron.** Det är för trångt där, och det är stängt med flit.
+- **Ån finns bara på Fältet.**
+- **Bildminnet på Fältet** har ökat med 34 MB sedan 4b. Det är det första att titta på om spelet hackar på telefonen.
+- **Frågerutan om byte av soldat** kan ligga ovanpå den stora kartan och träffas av misstag.
+- **Ån gör vyerna där tyngre**: 37 000–70 000 fler trianglar när den syns (samordningschattens mätning).
+- Resten av listan för 4d och 4c gäller fortfarande.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon.** Bildflytet vid ån är inte mätt där.
+- **Hur ån och bron låter** när man spelar. Ljuden laddas och startar, men ingen har lyssnat.
+
+### Väntar på Fredriks ja, med i provversionen
+
+- Hur ån, bron och de nya vägspärrarna ser ut, och var bron ligger.
 
 ## Provversion 4d – kulsprutan som vaktar något
 
