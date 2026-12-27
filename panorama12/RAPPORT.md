@@ -1,7 +1,44 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4e)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4f)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 4f – frågan om byte stör inte kartan, och lättare bilder
+
+Byggt och utlagt på förmiddagen den 27 december 2026, bara i mappen `panorama12/prov/`. Kod `main` aeddf1f, sidan `gh-pages` 34e3863. Samma provlänk och samma nyckel. På sidan ändrades `index.html`, `spel.js`, `paket.bin` och `bana_falt.bin`. Version 7, Duell 1 och flygspelets mapp är orörda.
+Rättningen och de lättare bilderna är gjorda av samordningschatten. Förbindelsens version är fortfarande 21.
+
+### Nytt för spelaren
+
+- **Frågan "Miller ser en fiende"** ligger bredvid spelbilden när den stora kartan är öppen, inte mitt på kartan.
+- **Knapparna i frågan svarar inte den första knappa halvsekunden**, så att man inte råkar trycka när den dyker upp under fingret.
+- **Mindre bildminne:** kulspruteparets reliefbild och pumpens färgbild på Fältet är hälften så stora.
+
+### FUNGERAR (provat här, i dator, på den låsta sidan om inget annat sägs)
+
+- **Provrundan: 22 av 23 delar gröna direkt.** Den röda var det nya provet för frågan på Prickskyttebanan. Provet väntade för kort tid. Med längre väntetid gick det igenom.
+- **Frågan** kommer av sig själv i striden på alla tre banorna, stående och liggande skärm. Den ligger inom skärmen, aldrig på spelbilden, och täcker 10–13 % av kartan. "Ja, byt" och "Ignorera" fungerar med riktiga tryck, och för tidiga tryck räknas inte. Nytt prov: `tester/prov/bytruta.js`.
+- **Bildminnet:** Fältet 237,2 MB (245,2 i 4e), Byn 236,4 (240,4), Prickskyttebanan 223,2 (227,2). Riktmärket är 200.
+- **Den riktiga sidan** är jämförd fil för fil med den provade: 21 av 21 lika. Den startar utan fel, och frågan är provad där också. Hela sidan är 111,2 MB (111,5 i 4e).
+
+### FUNGERAR INTE eller är svagt
+
+- **Bildminnet är fortfarande över riktmärket** på alla tre banorna.
+- **Frågan kommer inte** när spelbilden på kartan är stor, alltså när en kamrat siktar. Det finns ingen plats för den då.
+- Resten av listan för 4e gäller fortfarande, utom punkten om frågerutan.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon.**
+
+### Inställningar
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Hur länge frågan syns | 7 sekunder | `BYTFRAGA.visas` i `js/huvud.js` |
+| Hur länge knapparna inte svarar | 0,45 sekunder | `BYTFRAGA.sparr` i `js/huvud.js` |
+| Paus mellan två frågor | 6 sekunder | `BYTFRAGA.paus` i `js/huvud.js` |
+| Paus efter Ignorera, för samma kamrat | 20 sekunder | `BYTFRAGA.nejPaus` i `js/huvud.js` |
 
 ## Provversion 4e – ekbron och ån på Fältet, och inga stenras på vägen
 
