@@ -1,6 +1,6 @@
-# Läget i spelchatten – 27 december 2026
+# Läget i spelchatten – 29 december 2026
 
-Provversion 4f är ute sedan förmiddagen den 27 december: frågan om att byta soldat stör inte kartan, och bilderna är lättare. 4e gav en å med gångbro på Fältet, och inga stenras på vägen. 4d gav en kulspruteskytt och en laddare som vaktar en väg, en bro eller ett torg, bara när man spelar ensam. 4c gav djur och tunnor som kan träffas, skottmärken i stolpar och nya bakgrunder. 4b gav tydligare mynningsflammor, en list som gör den lilla kartan längre, större stoppknapp, och bilden följer med åt sidan med granaten uppe. 4a gav fienden på kartan, byte till en medspelare och kikarsiktet från kartan. 3z gav lägre murar att skjuta över. 3y gav träffar med blod och nya fall, fem träffar fäller och ett i huvudet direkt, sår som sänker fart och ork, kartan också i spel för två, en snabbare fart till på knä och liggande, man går dit man tittar igen, och ställningsknapparna syns i helskärmssiktet. Sedan 3x: kartan med hus och våningar, avsluta spelet från menyn, stor ställning uppe till höger, farten i ställningsknappen och tysta robotröster. Sedan 3w: ny styrning (farter i procent, knappar att dra i, håll andan i tio sekunder) och kartläget när man spelar själv. Murarna (3v) är pausade på Fredriks ord och ligger i grenen `halvklart-3v-murar`. Sedan 3u: alla siktar från höger axel, också vid ett hörn till vänster, och där kastas granaten med vänster hand (Fredriks besked). Motspelaren och datorns soldater har egna rörelser stående, på knä och liggande vid husens hörn, åt båda hållen. Sedan 3r tar ljuden en fjärdedel mindre minne, och hörnen på Fältet och Prickskyttebanan är friare. Sedan 3q står gårdssaker på banorna. Datorns soldater använder bara hörn till höger sedan 3u. Nu är det Fredriks telefonprov som avgör vad som görs härnäst. Här står vad som är klart, vad som är halvklart och vad som väntar.
+Provversion 4g är ute sedan sent den 29 december: nya byar med kyrka på Prickskyttebanan, grammofon, vibration, omladdning med hela kroppen och nya knappar. Inget av det är godkänt som färdigt. I 4f stör frågan om att byta soldat inte kartan, och bilderna är lättare. 4e gav en å med gångbro på Fältet, och inga stenras på vägen. 4d gav en kulspruteskytt och en laddare som vaktar en väg, en bro eller ett torg, bara när man spelar ensam. 4c gav djur och tunnor som kan träffas, skottmärken i stolpar och nya bakgrunder. 4b gav tydligare mynningsflammor, en list som gör den lilla kartan längre, större stoppknapp, och bilden följer med åt sidan med granaten uppe. 4a gav fienden på kartan, byte till en medspelare och kikarsiktet från kartan. 3z gav lägre murar att skjuta över. 3y gav träffar med blod och nya fall, fem träffar fäller och ett i huvudet direkt, sår som sänker fart och ork, kartan också i spel för två, en snabbare fart till på knä och liggande, man går dit man tittar igen, och ställningsknapparna syns i helskärmssiktet. Sedan 3x: kartan med hus och våningar, avsluta spelet från menyn, stor ställning uppe till höger, farten i ställningsknappen och tysta robotröster. Sedan 3w: ny styrning (farter i procent, knappar att dra i, håll andan i tio sekunder) och kartläget när man spelar själv. Murarna (3v) är pausade på Fredriks ord och ligger i grenen `halvklart-3v-murar`. Sedan 3u: alla siktar från höger axel, också vid ett hörn till vänster, och där kastas granaten med vänster hand (Fredriks besked). Motspelaren och datorns soldater har egna rörelser stående, på knä och liggande vid husens hörn, åt båda hållen. Sedan 3r tar ljuden en fjärdedel mindre minne, och hörnen på Fältet och Prickskyttebanan är friare. Sedan 3q står gårdssaker på banorna. Datorns soldater använder bara hörn till höger sedan 3u. Nu är det Fredriks telefonprov som avgör vad som görs härnäst. Här står vad som är klart, vad som är halvklart och vad som väntar.
 Den som tar vid börjar här, och läser sedan `RAPPORT.md` (det översta avsnittet) och `INSTRUKTION.md`.
 
 ## Klart och utlagt
@@ -9,9 +9,9 @@ Den som tar vid börjar här, och läser sedan `RAPPORT.md` (det översta avsnit
 |---|---|---|
 | Normandie Panorama 12, version 7 | spelets vanliga länk | Orörd. Fredrik har inte provat allt på telefon. |
 | Duell 1 (två spelare) | mappen `duell/` | Orörd. Inte provad på två riktiga telefoner. |
-| **Provversion 4f** (som 4e, med rättad fråga om byte och lättare bilder) | mappen `prov/` | Utlagd på förmiddagen den 27 december (`gh-pages` 34e3863, från `main` aeddf1f). Provad på den låsta sidan i dator, inte på telefon. Förbindelsens version är 21: den som har 4d eller äldre måste ladda om sidan. |
+| **Provversion 4g** (nya byar med kyrka, grammofon, vibration, omladdning, nya knappar) | mappen `prov/` | Utlagd sent den 29 december (`gh-pages` 1156aef, från `main` 1b2d30b). Provad på den låsta sidan i dator, inte på telefon. Förbindelsens version är 22: båda spelarna måste ladda om sidan. |
 
-- Koden till 4f ligger i `main`. Sidan ligger i grenen `gh-pages`, som delas med flygspelet i mappen `flyg/`: hämta alltid grenen precis före en ändring, och ändra bara `panorama12/prov/`.
+- Koden till 4g ligger i `main`. Sidan ligger i grenen `gh-pages`, som delas med flygspelet i mappen `flyg/`: hämta alltid grenen precis före en ändring, och ändra bara `panorama12/prov/`.
 - Länkarna med nyckel har Fredrik fått i spelchatten. Nyckeln ska aldrig ligga i arkivet.
 
 ## Halvklart
@@ -43,6 +43,8 @@ Sedan tidigare finns grenen `vilande-nya-ljud` (kulsprutans ljuddel, lagd åt si
 
 ## Väntar på Fredrik
 
+- **Allt i 4g:** kyrkan, innergårdarna, husens nya platser, himlen och rökpelarna, knapparnas utseende och ordning, styrspaken, hårkorsen, förstoringen, omladdningen, vibrationen och grammofonen. Med i provversionen, inte sett på telefon eller godkänt.
+- Om högt gräs ska skymma så mycket på långt håll på Fältet (se rapporten för 4g).
 - Om arkivet ska göras privat. Tills dess hålls filer utan licensbevis utanför (se `KALLOR.md`).
 - Hur vapenhyllorna ser ut (version 3 med mässingsskylt är ute sedan 3g). Jag har inte sett något godkännande.
 - Prickskyttebanan, spelbildens nya utseende och den korta armen på de tio vapen som inte hade den i 3g: med i provversionen, inte godkända.
@@ -186,3 +188,7 @@ Det här går inte att spara i ett öppet arkiv. Försvinner containern behöver
 100. Ett prov som mäter i en enda punkt kan träffa en skarv mellan två plankor. Mät över hela ytan.
 101. Jämför en levererad fils utgåva innan den byts in. Tre av fem lättare filer byggde på en äldre utgåva, och en av dem hade tagit mer minne än den som fanns.
 102. Första bilden efter att duken bytt storlek är tom. Ett prov som fotograferar kartans spelbild måste rita två gånger.
+103. En ny funktion är inte provad förrän någon har tryckt på den i det byggda spelet. Grammofonen klarade alla kodprov men stoppade spelet vid första trycket.
+104. Det som skapas när filen läses in får inte ta emot soldaten direkt: soldaten finns först när banan är laddad. Skicka en funktion i stället.
+105. När styrningen ändras måste proven som härmar telefonen ändras samtidigt.
+106. Kontrollera att alla modeller som en levererad bana nämner också följer med.

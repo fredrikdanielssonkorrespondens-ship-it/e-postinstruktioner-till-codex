@@ -1,7 +1,77 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4f)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4g)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 4g – nya byar med kyrka, vibration, grammofon, omladdning och nya knappar
+
+Byggt och utlagt sent på kvällen den 29 december 2026, bara i mappen `panorama12/prov/`. Kod `main` 1b2d30b, sidan `gh-pages` 1156aef. Samma provlänk och samma nyckel. Version 7, Duell 1 och flygspelets mapp är orörda.
+Banan, koden och rörelserna kommer från samordningschatten. Fredrik sa ja till att lägga ut dem på testsidan den 29 december. **Inget av detta är godkänt som färdigt.**
+**Förbindelsens version är 22** (21 i 4f). Husen står på nya platser, så båda spelarna måste ladda om sidan.
+
+### Nytt för spelaren
+
+- **Prickskyttebanan:** husen står tätare runt torgen. En kyrka går att gå in i, och tornet går att klättra upp i. Kyrkogård, tio olika innergårdar och nya låga murar.
+- **Grammofonen:** en på varje bana. Gå fram, tryck på knappen och välj egna låtar ur telefonen. Låtarna stannar i telefonen. Musik går också att välja i menyn.
+- **Vibration:** olika för skott, träff, omladdning och smällar.
+- **Omladdning med hela kroppen** hos soldaterna med Garand.
+- **Knapparna:** gråare, ny ordning överst, stöd för liggande telefon. Två val i menyn: styrspak till vänster, och att flytta knapparna dit man vill.
+- **Hörn:** vänd telefonen 20 grader för att titta, luta den 20 grader för att skjuta.
+- **Murar och hörn drar en mjukt intill**, och bakom en mur kan man dra uppåt för att titta över.
+- **Siktet:** dubbelt så stor förstoring, nya hårkors att välja mellan, och ett tryck på geväret tar upp siktet.
+- **Fienden:** hjälmen kan flyga av, solen kan glimta i ett kikarsikte, och soldaterna tvekar och ger varandra eldunderstöd.
+- **Naturen:** fotograferad himmel, rökpelare långt bort, spår i gräs och vete. Högt gräs döljer på alla avstånd.
+
+### FUNGERAR (provat här, i dator, på den låsta sidan om inget annat sägs)
+
+- **Första provrundan: 64 av 69 delar gröna direkt.** Av de fem röda var ett ett fel i spelet (listen under kartan, rättat). Tre prov kände inte till den nya styrningen eller det höga gräset och är omskrivna. Ett blev för långsamt och gick igenom när det kördes om.
+- **Andra rundan, efter rättningarna:** alla 23 delar är gröna på det bygge som ligger ute eller på det närmast före, där bara en rad om att flytta knappar skiljer. Två delar var röda först. Den ena visade ett riktigt fel (trycket på Klar, rättat). Den andra gick igenom när den kördes ensam med en ny mätlinje: hel match för två, fem träffar, omstart och ett skott på 118 meter.
+- **Kyrkan:** in genom porten, fram till altaret, upp i tornet till 8,8 meter och ner igen. Väggarna stoppar.
+- **Två spelare på nya Prickskyttebanan:** tre soldater var, kartan och hörnen. Hel match och byte av soldat är provade på Fältet.
+- **Grammofonen** på alla tre banorna: lägg till en låt, spela, pausa, ta bort. Den hörs starkt intill och svagt på 25 meter. Inget skickas ut från telefonen.
+- **Flyttade knappar** sparas till nästa gång. Styrspaken går och stannar.
+- **Hela sidan är 114,4 MB** (111,2 i 4f).
+- **Efter utläggningen:** alla 21 filer på sidan är identiska med de provade. Start, grammofonen och de nya knapparna är provade på den riktiga adressen.
+
+### Rättat av spelchatten innan det lades ut
+
+- **Grammofonen stoppade spelet.** Ett tryck på en låt gav ett fel i varje bild. Musiken kopplades in innan soldaten fanns.
+- **Knappen Musik i menyn** gjorde ingenting.
+- **Listen under den lilla kartan** hamnade under vapenknappen på en liggande telefon och gick inte att dra upp.
+- **Knappen Klar** när man flyttar knappar: ett tryck direkt efter en dragning räknades inte.
+- **En rad i `js/hjalm.js`** låg i en kommentar och kördes aldrig.
+- **Cidertunnan** på en innergård saknades i leveransen. Den är hämtad från Byn, där samma modell redan ligger.
+
+### FUNGERAR INTE eller är svagt
+
+- **Högt gräs skymmer mycket på långt håll på Fältet.** Av 140 slumpade siktlinjer på 120–170 meter var 9 helt fria, 80 visade bara huvud eller axlar, och 51 dolde en stående soldat helt. På 40–80 meter var 1 av 22 helt dold. Kulor går genom gräset.
+- **Datorns soldater ser genom de höga grästuvorna**, men spelaren gör det inte. Vete och buskar skymmer för båda. (Uppgiften står i `REGLER_VEGETATION.md`. Den är inte mätt här.)
+- **Bildminnet har ökat** med 23–30 MB, troligen mest av den nya himlen (delarna är inte mätta var för sig): Fältet 260,1 MB (237,2 i 4f), Byn 259,3 (236,4), Prickskyttebanan 253,3 (223,2). Riktmärket är 200.
+- **Norra byn har två torn och södra ett.** Det kan gynna norra sidan. Inte mätt.
+- **Vibrationen på iPhone** är ett enda kort knäpp, alltid lika starkt, och kommer bara nära ett tryck på skärmen. Det kräver iOS 17.4 eller senare.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon:** bildflyt, minne, laddtid, vibration, egna låtar från telefonen, och två riktiga telefoner mot varandra.
+- Glimten i fiendens kikarsikte är inkopplad, men har inte setts tändas i ett prov här.
+
+### Inställningar som är nya eller ändrade
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Styrspak till vänster | av | `spakPa` |
+| Vibration | på | `vibrationPa` |
+| Dras in mot en låg mur och stannar | på | `murPa` |
+| Titta runt hörnet, telefonen vänds | 20 grader | `hornTittar` |
+| Skjuta runt hörnet, telefonen lutas | 20 grader | `hornSiktar` |
+| Förstoring rödpunkt / utan kikarsikte | 3 / 2 gånger | `siktZoom`, `jarnZoom` |
+| Förstoring Kar 98k / Springfield / Enfield / Gewehr 43 / Garand med kikare | 8 / 12 / 16 / 8 / 4,4 gånger | `kikarZoom`, `springfieldZoom`, `enfieldZoom`, `g43Zoom`, `m84Zoom` |
+| Hårkors | vapnets eget | `harkors` |
+| Glimt i fiendens kikarsikte | på | `glimtPa` |
+| Spår i gräs och mark | på | `sparPa` |
+| Musikens styrka vid grammofonen / som bakgrund | 0,55 / 0,30 | `MUSIK` i `js/musik.js` |
+
+Alla utom den sista ligger i `js/installningar.js`.
 
 ## Provversion 4f – frågan om byte stör inte kartan, och lättare bilder
 
