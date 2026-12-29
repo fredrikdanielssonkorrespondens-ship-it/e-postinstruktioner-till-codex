@@ -1,0 +1,8 @@
+// Strider långt borta (js/fjarrok.js): blixtarna kommer lagom ofta, mullret dröjer efter ljuset, och röken ligger inte framför banans stora riktmärke
+import { FJARROK, BLIXT, skapaFjarrok } from '../js/fjarrok.js'; import { HORISONT } from '../js/riktmarken.js'; import * as THREE from '../js/vendor/three.module.js';
+let n = 0, fel = 0; const ok = (v, t) => { n++; if (!v) { fel++; console.log('FEL: ' + t); } };
+for (const [bana, rad] of Object.entries(FJARROK)) { const H = HORISONT[bana]; ok(rad.length > 1 && rad.length <= 5, bana + ': lagom många pelare'); for (const r of rad) { const d = Math.abs(((r[0] - H.grader + 540) % 360) - 180); ok(H.typ === 'stad' || d > 14, bana + ': pelaren vid ' + r[0] + ' grader skymmer inte riktmärket'); if (H.typ === 'kust') ok(d > H.sektor / 2 - 2, bana + ': ingen rök ute till havs'); } }
+const scen = new THREE.Scene(), blixtar = []; let s = 5; const f = skapaFjarrok(THREE, scen, 'falt', null, { bild: new THREE.Texture(), slump: () => (s = (s * 16807) % 2147483647) / 2147483647, vidBlixt: q => blixtar.push({ ...q, t: nu }) }); let nu = 0, lyste = 0;
+for (; nu < 600; nu += 1 / 30) { f.steg(nu); if (f.blixtrar) lyste++; }
+ok(blixtar.length >= 12 && blixtar.length <= 36, 'blixtar på tio minuter: ' + blixtar.length); ok(blixtar.every(b => b.om > 3 && b.om < 9), 'mullret kommer 3 till 9 sekunder efter ljuset'); ok(lyste / 30 < blixtar.length * 1.2, 'skenet slocknar'); ok(blixtar.every((b, i) => !i || b.t - blixtar[i - 1].t >= BLIXT.paus[0] - 0.1), 'pauser mellan salvorna');
+f.taBort(); ok(scen.children.length === 0, 'allt städas bort'); console.log(fel ? `FJÄRRÖK: ${fel} FEL av ${n}` : `FJÄRRÖK: alla ${n} prov godkända`); process.exit(fel ? 1 : 0);

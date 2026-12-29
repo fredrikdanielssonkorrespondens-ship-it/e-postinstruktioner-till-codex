@@ -42,6 +42,8 @@ const PLATT = [`
 `, `
  transformed = pVisa * ( pR * position + ( transformed - position ) );          // det som vinden har flyttat följer med
 `];
+export const GOMVAXT = /tuvor|vete|gras|vass|ormbunke|nassla|bjornbar|buske|(^|\/)hack_/;
+const GRAS_KORT = typeof location !== 'undefined' && new URLSearchParams(location.search).get('gras') === 'kort';
 export function mattaLov(m) {
   const forr = m.onBeforeCompile, lov = /N44_lov(2|trad)/.test(m.name) && !/platt/.test(m.name), platt = /platt/.test(m.name);
   m.onBeforeCompile = function (s, r) {
@@ -79,13 +81,16 @@ export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45
 
   // ---------- rutor: delar med samma namn i flera nivåer
   const lodar = [];
+  // Växter som kan dölja en soldat ritas på alla avstånd, för ögat och i kikarsiktet, och lika hos båda spelarna (REGLER_VEGETATION.md). Annars syns den som gömt sig i gräset långt bort.
+  // ?gras=kort i adressen ger det gamla sättet, för jämförelse.
+  const doljer = namn => !GRAS_KORT && GOMVAXT.test(namn);
   async function rutor(namn, nivaer, roll, { tathet = 1, kastar: murskugga = false, slut = 0, skuggmodell = false } = {}) {
     const scener = await Promise.all(nivaer.map((_, i) => fil(`${N}/${N}_${namn}${nivaer.length > 1 ? '_lod' + i : ''}.glb`, roll === 'mark'))), delar = new Map();
     scener.forEach((s, i) => { for (const o of [...s.children]) { if (!delar.has(o.name)) delar.set(o.name, []); delar.get(o.name)[i] = o; } });
     for (const [n, l] of delar) {
       const c = new THREE.Box3().setFromObject(l.find(Boolean)).getCenter(new THREE.Vector3()), lod = new THREE.LOD(); lod.autoUpdate = false; lodar.push(lod); lod.position.copy(c); lod.name = n; lod.userData.roll = roll;
       l.forEach((o, i) => { o.traverse(m => { if (m.isMesh) { m.receiveShadow = true; m.castShadow = murskugga && i < 2 && /stenmur/.test(m.material.name); m.userData.himmelTathet = tathet; if (skuggmodell) { m.castShadow = true; m.receiveShadow = false; m.material = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); m.renderOrder = -1; m.userData.roll = 'effekt'; } } }); o.position.sub(c); lod.addLevel(o, l.length === 1 || i === l.findIndex(Boolean) ? 0 : nivaer[i]); });
-      if (slut) lod.addLevel(new THREE.Object3D(), slut); grupp.add(lod);
+      if (slut && !doljer(namn)) lod.addLevel(new THREE.Object3D(), slut); grupp.add(lod);
     }
   }
   const b = bana.bytAvstand;
@@ -102,7 +107,7 @@ export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45
   const lagg = (p, avstand, min, nara = skugga) => {
     H.position.set(p.x, p.y, p.z); H.rotation.set(0, p.vridGrader * G, 0); const s = p.skala || 1, br = s * (p.bredd || 1); H.scale.set(br * (p.skalaX || 1), s, br * (p.skalaZ || 1)); H.updateMatrix(); const M = H.matrix.clone();
     if (p.lutning || p.lutningZ) M.multiply(skjuv.set(1, 0, 0, 0, p.lutning || 0, 1, p.lutningZ || 0, 0, 0, 0, 1, 0, 0, 0, 0, 1));      // lutar längs modellens x, och för säden också längs z
-    saker.push({ sort: p.modell, M, x: p.x, y: p.y, z: p.z, s: p.skala || 1, ton: /vetegras/.test(p.modell) ? p.ton || [1, 1, 1] : /^(trad|skog|hack)\//.test(p.modell) ? egenTon(p.x, p.z, p.modell).map((t, i) => t * (p.ton ? p.ton[i] : 1)) : null, avstand, min, dolj: p.dolj || Infinity, nara: kastar(p.modell) ? nara : 0 }); const q = sorter.get(p.modell) || { antal: 0, nivaer: new Set() }; q.antal++; for (let i = min; i < avstand.length; i++) q.nivaer.add(i); sorter.set(p.modell, q);
+    saker.push({ sort: p.modell, M, x: p.x, y: p.y, z: p.z, s: p.skala || 1, ton: /vetegras/.test(p.modell) ? p.ton || [1, 1, 1] : /^(trad|skog|hack)\//.test(p.modell) ? egenTon(p.x, p.z, p.modell).map((t, i) => t * (p.ton ? p.ton[i] : 1)) : null, avstand, min, dolj: (!doljer(p.modell) && p.dolj) || Infinity, nara: kastar(p.modell) ? nara : 0 }); const q = sorter.get(p.modell) || { antal: 0, nivaer: new Set() }; q.antal++; for (let i = min; i < avstand.length; i++) q.nivaer.add(i); sorter.set(p.modell, q);
   };
   for (const p of bana.placering) lagg(p, p.avstand, 0);
   for (const p of bana.hackInre || []) lagg(p, [0, 5, 16, 44], 0, 18);

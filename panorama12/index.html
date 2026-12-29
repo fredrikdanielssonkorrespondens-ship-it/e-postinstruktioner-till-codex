@@ -19,19 +19,18 @@
   <div id="kantH" class="kant hoger" aria-hidden="true"><i>›</i></div>
   <div id="topprad" aria-hidden="true"></div>
   <div id="uppdrag"></div>
-  <div id="poang" role="img" hidden><small class="jag"></small><b class="jag"></b><i>–</i><b class="mot"></b><small class="mot"></small></div>
   <button id="angra" type="button" hidden>Ångra</button>
   <button id="menyknapp" class="rund liten" type="button" aria-label="Meny"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <div id="fps" hidden></div>
-  <div id="mitt" aria-hidden="true"></div>
+  <div id="mitt" aria-hidden="true"></div><div id="traffmark" aria-hidden="true" hidden><i></i><i></i><i></i><i></i></div>
   <div id="ammo" role="button" aria-label="Ammunition. Tryck för att ladda om."><b id="ammoSkott">8</b><span id="ammoKlamrar">11</span></div>
   <canvas id="karta" role="img" aria-label="Karta. Tryck för att göra den stor, tryck igen för att fälla ner den."></canvas><div id="kartyta" aria-hidden="true"></div>
   <div id="kartlist" role="slider" aria-label="Kartans längd. Dra neråt för en längre karta, uppåt för en kortare." aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
   <div id="status">
     <div id="lage">
+      <div id="poang" role="img" hidden><svg viewBox="0 0 24 18" aria-hidden="true"><path d="M12 1C6.4 1 3.6 4.6 3.4 9.4L1 12.6V15h5.2c1.6-1 3.4-1.4 5.8-1.4s4.2.4 5.8 1.4H23v-2.4l-2.4-3.2C20.4 4.6 17.6 1 12 1z"/></svg><small class="jag"></small><b class="jag"></b><i>–</i><b class="mot"></b><small class="mot"></small></div>
       <span id="hjarta" role="img" aria-label="Hälsa 100 procent"><svg viewBox="2 3 20 19"><path class="skal" d="M12 5.4C13.3 4.7 14.9 4.4 16.4 4.5 19.2 4.7 21 6.7 21 9.6 21 14.2 17.6 17.7 13.6 19.9 12.6 20.4 11.4 20.4 10.4 19.9 6.4 17.7 3 14.2 3 9.6 3 6.7 4.8 4.7 7.6 4.5 9.1 4.4 10.7 4.7 12 5.4z"/><path class="blod" d="M12 5.4C13.3 4.7 14.9 4.4 16.4 4.5 19.2 4.7 21 6.7 21 9.6 21 14.2 17.6 17.7 13.6 19.9 12.6 20.4 11.4 20.4 10.4 19.9 6.4 17.7 3 14.2 3 9.6 3 6.7 4.8 4.7 7.6 4.5 9.1 4.4 10.7 4.7 12 5.4z"/></svg><b aria-hidden="true">68</b></span>
-      <div id="lagetal"><div id="ork" role="img" aria-label="Du orkar springa"><small aria-hidden="true">Ork</small><span class="matare"><i id="orkBalk"></i></span><b id="lageOrk" aria-hidden="true">100 %</b></div></div></div>
-    <i id="stod" hidden>Stöd</i><i id="gomd" hidden>Gömd</i><i id="horn" hidden>Hörnläge</i>
+      <div id="lagetal"><div id="ork" role="img" aria-label="Du orkar springa"><small aria-hidden="true">Ork</small><span class="matare"><i id="orkBalk"></i></span><b id="lageOrk" aria-hidden="true">100 %</b></div></div><i id="horn" hidden>Hörn</i><i id="gomd" hidden>Gömd</i><i id="stod" hidden>Stöd</i></div>
     <div id="luft" hidden><i></i></div>
     <div id="zoom" hidden></div>
     <div id="natrad" hidden></div>
@@ -40,6 +39,7 @@
   <canvas id="kikare" width="264" height="264" hidden></canvas>
   <div id="siktmask" aria-hidden="true"></div>
   <div id="rattZoom" class="ratt" aria-label="Zoomvred: dra uppåt eller neråt" hidden></div>
+  <div id="spak" role="application" aria-label="Styrspak: dra dit du vill gå" hidden><i></i></div>
   <div id="knapparV">
     <!-- Figurerna på knapparna är egna bilder av spelets soldat (bilder/symboler). De läggs på som mask i stil.css, så att figuren får knappens färg. Se KALLOR.md. -->
     <button id="sta" class="rund figur" type="button" aria-label="Stå upp"><span class="sym" aria-hidden="true"></span></button>
@@ -70,6 +70,7 @@
     <h1>Normandie <span>Panorama 12</span></h1>
     <p class="ingress">Luta telefonen för att sikta. Dra med fingret för att gå.</p>
     <div class="laddrad"><div class="laddstapel"><i id="laddfyll"></i></div><span id="laddtext">Laddar 0 %</span></div>
+    <p id="laddtips" aria-live="off"></p>
     <button id="startsafari" class="primar" type="button" hidden>Kopiera länken till Safari</button>
     <button id="starta" class="primar" type="button">Starta</button>
     <div id="natruta" hidden><div id="banval" hidden><div class="kortrad" id="bankort"></div><p id="banrad"></p></div>
@@ -100,6 +101,7 @@
 </section>
 
 <div id="bytruta" role="alertdialog" aria-label="En kamrat ser en fiende" hidden><p><b id="bytnamn"></b><span id="bytrad"></span></p><div><button id="bytnej" type="button">Ignorera</button><button id="bytja" type="button">Ja, byt</button></div><i id="byttid" aria-hidden="true"></i></div>
+<div id="flyttlager" hidden><div class="flyttruta"><p>Dra knapparna dit du vill ha dem.</p><div><button id="flyttom" type="button">Återställ</button><button id="flyttklar" class="primar" type="button">Klar</button></div></div></div>
 <section id="meny" hidden>
   <div class="menyruta">
     <div id="menyHuvud">
@@ -109,6 +111,8 @@
       <button data-g="nat" type="button" id="menyNatKnapp" hidden>Nätet</button>
       <button data-g="hjalp" type="button">Så spelar du</button>
       <button data-g="bana" type="button" id="menyBana">Till testbanan</button>
+      <button data-g="styrning" type="button">Styrning och knappar</button>
+      <button data-g="musik" type="button">Musik</button>
       <button data-g="installningar" type="button">Inställningar</button>
       <button data-g="gyro" type="button">Gyrokontroll</button>
       <button data-g="om" type="button">Börja om</button>
@@ -125,6 +129,21 @@
       <div class="menytopp"><button data-g="tillbaka" type="button">‹ Tillbaka</button><h2>Inställningar</h2></div>
       <div id="instLista"></div>
       <button data-g="aterstall" type="button">Återställ alla värden</button>
+    </div>
+    <div id="menyStyr" hidden>
+      <div class="menytopp"><button data-g="tillbaka" type="button">‹ Tillbaka</button><h2>Styrning</h2></div>
+      <div class="styrval" role="group" aria-label="Så går du"><button data-g="styr:svep" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 40V9M14 18L24 8l10 10"/></svg><b>Svep</b><small>Dra uppåt en gång, så fortsätter du gå</small></button><button data-g="styr:spak" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17"/><circle class="fylld" cx="28" cy="18" r="7"/></svg><b>Spak</b><small>Håll och dra. Längst ut framåt springer du</small></button></div>
+      <button data-g="flytta" type="button">Flytta knapparna</button>
+      <label class="inst"><span>Vibration</span><input id="vibval" type="checkbox"></label>
+      <button data-g="vibprov" type="button">Prova vibration</button>
+      <p class="fot" id="vibsvar">På iPhone i Safari beror vibrationen på iOS-versionen.</p>
+    </div>
+    <div id="menyMusik" hidden>
+      <div class="menytopp"><button data-g="tillbaka" type="button">‹ Tillbaka</button><h2>Grammofonen</h2></div>
+      <button class="primar" data-g="musik:lagg" type="button">Lägg till egna låtar</button><input id="musikfil" type="file" accept="audio/*,.mp3,.m4a,.wav" multiple hidden>
+      <div id="musiklista"></div>
+      <div class="knapprad" id="musiklage" role="group" aria-label="Var musiken hörs"><button data-g="musik:lage-grammofon" type="button">Hörs vid grammofonen</button><button data-g="musik:lage-bakgrund" type="button">Hörs överallt</button></div>
+      <p class="fot" id="musiksvar" role="status"></p>
     </div>
     <div id="menyVapen" hidden>
       <div class="menytopp"><h2>Välj vapen</h2><button data-g="fortsatt" type="button" aria-label="Stäng">×</button></div>

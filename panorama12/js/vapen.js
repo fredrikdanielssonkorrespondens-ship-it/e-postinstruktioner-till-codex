@@ -126,18 +126,20 @@ export function skapaVapen(THREE, o) {
 
   // ---- skott ----
   // Hur mycket kulan lämnar siktlinjen uppåt (radianer): inskjutningen på nollavståndet.
-  const traffvinkel = v0 => I.kulfall ? 9.81 * I.nollAvstand / (2 * v0 * v0) : 0;
+  const traffvinkel = (v0, noll = I.nollAvstand) => I.kulfall ? 9.81 * noll / (2 * v0 * v0) : 0;
   const siktRiktning = ut => ut.set(0, Math.tan(D.lut), -1).applyQuaternion(vm.quaternion).multiply(rigg.scale).normalize();      // siktlinjen i kamerans mått
   const oga = new V(), rikt = new V(), fart = new V(), slut = new V(), sr = new V(), tn = new V(), uppK = new V();
   function kastaHylsa() { kamera.getWorldQuaternion(qK); hoger.set(1, 0, 0).applyQuaternion(qK); uppK.set(0, 1, 0).applyQuaternion(qK); v2.set(0, 0, -1).applyQuaternion(qK); tillVarld(D.hylsport, v3); fx.hylsa(v3, hoger, uppK, v2); ljud.S.hylsa(); }
   function skjut(soldater, malLista) {
     if (!T.kanSkjuta) { if (T.tom && T.laddar < 0 && T.sedanSkott > 0.25) { ljud.S.torrklick(); T.sedanSkott = 0; if (T.klamrar > 0) ladda(); } else if (T.hindrad && T.sedanSkott > 0.4) { T.sedanSkott = 0; vid('sparrad', T.hindTyp); } return false; }
-    T.skott--; T.sedanSkott = 0; T.kick = D.auto ? 0.45 : 1; T.bultT = 0; spelare.rekyl(D.rekyl ? D.rekyl * (P.stod ? 0.45 : 1) : 1); P.hallerAndan && (P.luft = Math.max(0, P.luft - 0.08));
+    T.skott--; T.sedanSkott = 0; T.kick = D.auto ? 0.45 : 1; T.bultT = 0; spelare.rekyl((D.rekyl || 1) * (P.stod ? 0.45 : R.S.stallning === 'ligg' ? 0.6 : R.S.stallning === 'kna' ? 0.85 : 1)); P.hallerAndan && (P.luft = Math.max(0, P.luft - 0.08));
     kamera.getWorldPosition(oga); kamera.getWorldQuaternion(qK);
     // riktning: genom siktet när man siktar, annars rakt fram med spridning
     const a = T.ads; siktRiktning(v1); v2.set((Math.random() - 0.5) * 0.045, (Math.random() - 0.5) * 0.045, -1).normalize(); rikt.copy(v2).lerp(v1, a * a).normalize(); if (D.spridning) { const s = D.spridning * (P.stod ? 0.4 : 1); rikt.x += (Math.random() - 0.5) * 2 * s; rikt.y += (Math.random() - 0.5) * 2 * s; } rikt.applyQuaternion(qK);
     hoger.set(1, 0, 0).applyQuaternion(qK); uppK.set(0, 1, 0).applyQuaternion(qK);
-    rikt.addScaledVector(uppK, traffvinkel(D.v0) * (0.3 + 0.7 * a)).normalize();
+    // Står någon mitt i siktet räknas kulans fall bort på just det avståndet: det man har i hårkorset träffar man, både nära och långt bort.
+    let noll = I.nollAvstand; if (soldater && a > 0.5) { const fri = K.strale(oga.x, oga.y, oga.z, rikt.x, rikt.y, rikt.z, 500, 'kula'), t0 = soldater.strale(oga, rikt, fri ? fri.t : 500); if (t0) noll = t0.t; }
+    rikt.addScaledVector(uppK, traffvinkel(D.v0, noll) * (noll === I.nollAvstand ? 0.3 + 0.7 * a : 1)).normalize();
     // mynningsflamma, ljud och hylsa
     tillVarld(D.mynning, M); fx.mynning(M, rikt, true, T.ads); ljud.S.skott(D.ljud); if (D.auto) T.skur = true; if (D.repeter) { T.cykel = T.skott > 0 ? 0 : -1; T.utkast = false; } else kastaHylsa();
     // kulbanan i korta raka bitar (kulan faller)
@@ -171,6 +173,16 @@ export function skapaVapen(THREE, o) {
   function avbrytKast() { if (T.kast >= 0 && !T.kastSlappt) { T.kast = -1; T.hallerIn = false; T.vantarGrepp = 0.25; } }
   const granatVald = () => T.kast >= 0 && T.kastFas === 0 && T.haller;       // granaten är i handen och inte kastad än
   // Kikarsiktet börjar på sin minsta förstoring varje gång man börjar sikta (I.kikarBorjarMinst). Sedan vrider man upp den med vredet.
+  // Tryck på geväret i bilden (utan att sikta): 'sikte' = på kikaren, 'gevar' = på kolven, stocken eller pipan, null = bredvid. x, y i bildpunkter.
+  const pektraff = new V(), P1 = { x: 0, y: 0 }, P2 = { x: 0, y: 0 };
+  function pekar(x, y, bredd, hojd) {
+    if (T.ner || T.byter > 0 || T.laddar >= 0 || T.kast >= 0 || T.ads > 0.3) return null;
+    const skarm = (lokal, ut) => { tillVarld(lokal, pektraff).project(kamera); ut.x = (pektraff.x + 1) / 2 * bredd; ut.y = (1 - pektraff.y) / 2 * hojd; return pektraff.z < 1; };
+    const nara = (a, b, r) => { if (!skarm(a, P1) || !skarm(b, P2)) return false; const dx = P2.x - P1.x, dy = P2.y - P1.y, k = Math.max(0, Math.min(1, ((x - P1.x) * dx + (y - P1.y) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - P1.x - dx * k, y - P1.y - dy * k) < r; };
+    const o = D.oga, my = D.mynning; if (harKikare() && nara([o[0], o[1], D.lins[0]], [o[0], o[1], D.lins[0] - 0.24], 34)) return 'sikte';
+    return nara([my[0], my[1] - 0.05, 0.12], [my[0], my[1] - 0.01, my[2] + 0.1], 30) ? 'gevar' : null;
+  }
+  function siktaHel() { siktaPa(true); T.helVill = harKikare(); }      // rakt in i helskärmssiktet
   function siktaPa(pa) { const var_ = T.sikta; T.sikta = pa === undefined ? !T.sikta : !!pa; if (T.sikta && !var_ && I.kikarBorjarMinst && harKikare()) satt(sikte.zoomId, 0); ljud.S.sikta(T.sikta); return T.sikta; }
 
   // ---- uppdatering varje bildruta ----
@@ -218,7 +230,7 @@ export function skapaVapen(THREE, o) {
     if (!harKikare() || !T.sikta || !P.lever) T.helVill = false; T.hel = !!T.helVill && villAds && T.ads > 0.9; P.helsikte = T.hel;
     // hur mycket vapnet måste förstoras för att linsen ska fylla skärmen
     if (harKikare()) { const w = globalThis.innerWidth || 400, h = Math.max(1, globalThis.innerHeight || 400); P.helSkala = HELSIKTE.andel * Math.min(w, h) / (h / 2) * Math.tan(kamera.fov * Math.PI / 360) * (D.oga[2] - D.lins[0]) / D.lins[1]; }
-    P.zoomNu = sikte.zoomId ? 1 + (I[sikte.zoomId] - 1) * T.ads : 1;      // spelaren behöver veta vapnet för svaj och skakning
+    P.jarnZoom = sikte.zoomId ? 1 : 1 + (I.jarnZoom - 1) * T.ads; P.zoomNu = sikte.zoomId ? 1 + (I[sikte.zoomId] - 1) * T.ads : P.jarnZoom;      // spelaren behöver veta vapnet för svaj och skakning
     T.spring += ((st === 'sta' && R.S.vaxel === 4 && P.fartNu > 2.4 ? 1 : 0) - T.spring) * (1 - Math.exp(-dt / 0.14)); T.liggK += ((ligg ? 1 : 0) - T.liggK) * (1 - Math.exp(-dt / 0.16)); T.knaK += ((st === 'kna' ? 1 : 0) - T.knaK) * (1 - Math.exp(-dt / 0.16));
     // --- sammanvägd ställning ---
     if (nya.pa && D.laddaHall) { const i = (globalThis.innerHeight || 1) >= (globalThis.innerWidth || 1) ? 0 : 1; POSE.ladda = D.laddaHall[i]; POSE.laddaLigg = !i && D.laddaHall[2] || D.laddaHall[1]; if (D.hall) { POSE.hoft = D.hall[i]; if (!D.lagen) POSE.kna = D.hall[i]; if (D.hall[i + 2]) POSE.ligg = D.hall[i + 2]; } }       // hållningen beror på om telefonen är upprätt
@@ -238,7 +250,7 @@ export function skapaVapen(THREE, o) {
     // andning och svaj: geväret vrids kring ögat, så pricken vandrar på riktigt
     const sv = 1 + (1 - a) * 1.6; eul.set(P.svajY * sv, -P.svajX * sv, 0, 'YXZ'); qSvaj.setFromEuler(eul);
     // rekyl i vapnet
-    T.kick *= Math.exp(-dt * 15); const kick = T.kick * (I.rekylPa ? I.rekylStyrka : 0.35);
+    T.kick *= Math.exp(-dt * (D.rekylTakt || 15)); const kick = T.kick * (D.auto ? 1 : Math.min(1.25, D.rekyl || 1)) * (I.rekylPa ? I.rekylStyrka : 0.35);
     // vapnet vilar på en kant (js/stod.js): det sätter sig lite när det landar, och rekylen lyfter pipan mindre
     const vilar = P.stod && !ligg, landar = vilar ? Math.exp(-P.stodT * 14) * Math.sin(Math.min(1, P.stodT * 9) * Math.PI) : 0;
     eul.set(pose[3] + kick * 0.03 * (1 - a * 0.6) * (vilar ? 0.5 : 1) + T.hindVinkel - landar * 0.006, pose[4], pose[5], 'YXZ'); qPose.setFromEuler(eul);
@@ -300,5 +312,5 @@ export function skapaVapen(THREE, o) {
   function rattPaSkarm(bredd, hojd) { if (!sikte.rattZoom) return { x: 0, y: 0, syns: false }; sikte.rattZoom.getWorldPosition(rp).project(kamera); return { x: Math.min(bredd - 40, (rp.x * 0.5 + 0.5) * bredd), y: (-rp.y * 0.5 + 0.5) * hojd, syns: rp.z < 1 && T.ads > 0.85 }; }
   function mynningVarld(ut) { return tillVarld(D.mynning, ut); }
   function nollstall() { T.kastSank = 0; for (const k in lager) delete lager[k]; T.cykel = -1; T.skott = D.magasin; T.klamrar = D.klamrar; T.granater = 4; T.tom = false; T.laddar = -1; T.kast = -1; T.hallerIn = false; T.haller = false; T.sikta = false; T.ads = 0; T.laddaSnart = -1; }
-  return { T, vm, rigg, valj, tagVapen, get id() { return id; }, get D() { return D; }, get sikte() { return sikte; }, zooma, zoomtext, vaxlaHel, linsPaSkarm, ritaSiktbild, skjut, ladda, borjaKast, slappKast, avbrytKast, granatVald, vantarPaSmall, siktaPa, uppdatera, rattPaSkarm, mynningVarld, nollstall, handH, handV, nya };
+  return { pekar, siktaHel, T, vm, rigg, valj, tagVapen, get id() { return id; }, get D() { return D; }, get sikte() { return sikte; }, zooma, zoomtext, vaxlaHel, linsPaSkarm, ritaSiktbild, skjut, ladda, borjaKast, slappKast, avbrytKast, granatVald, vantarPaSmall, siktaPa, uppdatera, rattPaSkarm, mynningVarld, nollstall, handH, handV, nya };
 }

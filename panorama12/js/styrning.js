@@ -61,8 +61,8 @@ export function skapaRorelse(vidHandelse = () => {}) {
   // Knappdraget. dra(null) = fingret är släppt: då stannar man. Har något annat stannat soldaten (stoppknappen, ett hushörn) gäller draget inte förrän fingret har släppts.
   function dra(d) {
     if (!d) { dragPa = dragSlut = false; if (S.drag) { S.drag = null; S.vaxel = 0; S.back = false; sag('drag-slut'); } return; } dragPa = true; if (dragSlut) return;
-    if (!d.sida && !d.fram) { if (S.drag) S.drag.sida = S.drag.fram = 0; return; }
-    if (!S.drag) { slappLed(); S.vaxel = 0; S.back = false; S.drag = { sida: 0, fram: 0 }; sag('drag'); } S.drag.sida = d.sida; S.drag.fram = d.fram;
+    if (!d.sida && !d.fram) { if (S.drag) { S.drag.sida = S.drag.fram = 0; S.drag.fart = null; S.vaxel = 0; } return; }
+    if (!S.drag) { slappLed(); S.vaxel = 0; S.back = false; S.drag = { sida: 0, fram: 0 }; sag('drag'); } S.drag.sida = d.sida; S.drag.fram = d.fram; S.drag.fart = d.fart || null; S.vaxel = d.spring && !S.utanOrk ? 4 : 0;      // styrspaken (js/spak.js) bestämmer farten själv
   }
   // sidsteg: summan av fingrarna i kantzonerna och tangenterna. Ett finger på var kant tar ut varandra.
   function raknaSida() { let k = 0, snabb = false; for (const f of fingrar.values()) if (f.typ === 'kant') { k += f.kant; snabb = snabb || f.snabb; } S.sidaSnabb = snabb; const r = Math.sign(Math.sign(k) + yttre); if (r !== S.sida) { S.sida = r; if (r) slappLed(); sag(r ? 'sidled' : 'sidled-slut'); } }
@@ -81,18 +81,19 @@ export function skapaRorelse(vidHandelse = () => {}) {
   function flytt(id, x, y, t = 0) {
     const f = fingrar.get(id); if (!f) return; if (f.typ === 'vrid') return vrider(f, x, y, t); if (f.typ) { return; } const dx = x - f.x0, dy = y - f.y0;
     if (Math.hypot(dx, dy) < I.dragTroskel) return;
+    if (I.spakPa && Math.abs(dy) >= Math.abs(dx)) { f.typ = 'slut'; return; }      // med styrspaken går man bara med spaken: resten av skärmen vrider
     if (Math.abs(dy) >= Math.abs(dx)) { f.typ = 'lodratt'; if (dy < 0) framat(); else bakat(); } else { f.typ = 'vrid'; f.xv = f.x0 + Math.sign(dx) * Math.min(Math.abs(dx), 14); f.uv = 0; f.sp = [[f.t0, f.x0]]; slappLed(); sag('vrid-start'); vrider(f, x, y, t); }
   }
   function upp(id, t) { const f = fingrar.get(id); if (!f) return; fingrar.delete(id); if (f.typ === 'kant') { kantTryck = { kant: t - f.t0 <= I.dubbelTid ? f.kant : 0, t }; return raknaSida(); }
-    if (!f.typ) { if (t - f.t0 < I.hallTid) sakta(); else stanna(); } }      // släpptes fingret efter lång tid utan att klockan hunnit slå till räknas det ändå som "håll in"
+    if (!f.typ && !I.spakPa) { if (t - f.t0 < I.hallTid) sakta(); else stanna(); } }      // släpptes fingret efter lång tid utan att klockan hunnit slå till räknas det ändå som "håll in"
   function avbryt(id) { const f = fingrar.get(id); fingrar.delete(id); if (f && f.typ === 'kant') raknaSida(); }
   // tid: håll in = stanna (slår till medan fingret ligger kvar)
   // Fingret måste ha setts av minst en tidigare koll. Annars kan ett drag tolkas som "håll in" om bilden hackar till just när fingret sätts ner.
-  function tick(t) { for (const f of fingrar.values()) if (!f.typ) { if (f.sedd && t - f.t0 >= I.hallTid) { f.typ = 'hall'; stanna(); } f.sedd = true; } }
+  function tick(t) { if (I.spakPa) return; for (const f of fingrar.values()) if (!f.typ) { if (f.sedd && t - f.t0 >= I.hallTid) { f.typ = 'hall'; stanna(); } f.sedd = true; } }
   function sattStallning(ny) { if (!STALLNINGAR.includes(ny) || ny === S.stallning) return; const rord = S.vaxel > 0; S.stallning = ny; S.vaxel = rord ? Math.min(S.vaxel, farter(ny).length - 1) : 0; sag('stallning'); }
   // Farten man är på väg mot, framåt och åt sidan (m/s).
   function malfarter() {
-    const st = S.stallning, f = farter(st), d = S.drag; if (d) return [d.fram * dragFramfart(st), d.sida * dragSidfart(st)];
+    const st = S.stallning, f = farter(st), d = S.drag; if (d && d.fart) return [S.utanOrk && st === 'sta' ? Math.min(f[3], d.fart[0]) : d.fart[0], d.fart[1]]; if (d) return [d.fram * dragFramfart(st), d.sida * dragSidfart(st)];
     return [S.back ? -backFart(st) : led && led.fart !== undefined ? Math.max(0, Math.min(f[f.length - 1], S.utanOrk && st === 'sta' ? f[3] : Infinity, led.fart)) : f[Math.min(S.vaxel, f.length - 1)], S.sida * sidFart(st, S.sidaSnabb)];
   }
   const malfart = () => Math.min(S.sarTak, Math.hypot(...malfarter()));

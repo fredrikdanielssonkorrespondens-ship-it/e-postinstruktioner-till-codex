@@ -1,0 +1,12 @@
+// Prov: vibrationernas styrka, grammofonens ljud på avstånd och låtlistan. Kör: node tester/musik.test.mjs
+import { VIB, skottvib, smallvib } from '../js/vibration.js'; import { grammofonljud, latnamn, nasta, MUSIK } from '../js/musik.js'; import { GRAMMOFONPLATS } from '../js/grammofon.js'; import { knack } from '../js/delat/haptik.js';
+let ok = 0, fel = 0; const prov = (n, v) => { if (v) ok++; else { fel++; console.log('FEL: ' + n); } };
+prov('geväret känns mer än pistolen', skottvib('kar98k') > skottvib('colt')); prov('kulsprutan känns mindre per skott än geväret', skottvib('mg42', { auto: true }) < skottvib('garand')); prov('kpist är lättast', skottvib('mp40', { auto: true }) <= skottvib('p38'));
+prov('nära smäll starkare', smallvib(2) > smallvib(12) && smallvib(12) > smallvib(28)); prov('långt bort känns inget', smallvib(30) === 0 && smallvib(80) === 0); prov('högst ' + VIB.explosionMest, smallvib(0) <= VIB.explosionMest);
+const fick = []; Object.defineProperty(globalThis, 'navigator', { value: { vibrate: m => { fick.push(m); return true; } }, configurable: true }); knack(24); knack([30, 35, 10]); knack(); prov('ett tal skickas som tal', fick[0] === 24); prov('en lista skickas som lista', Array.isArray(fick[1]) && fick[1].length === 3); prov('utan värde blir det 16', fick[2] === 16);
+const g = { x: 0, z: 0 }; prov('starkast intill', grammofonljud({ x: 0, z: 0.1 }, 0, g).styrka > 0.98); prov('halva på nära-avståndet', Math.abs(grammofonljud({ x: 0, z: MUSIK.nara }, 0, g).styrka - 0.5) < 0.01); prov('tyst långt bort', grammofonljud({ x: 0, z: 60 }, 0, g).styrka === 0);
+prov('till höger när den är öster om en som tittar norrut', grammofonljud({ x: -5, z: 0 }, 0, g).pan > 0.5); prov('till vänster åt andra hållet', grammofonljud({ x: 5, z: 0 }, 0, g).pan < -0.5); prov('mitt fram i mitten', Math.abs(grammofonljud({ x: 0, z: 5 }, 0, g).pan) < 0.01);
+prov('vrider man sig åt höger (yaw +) hörs den mer till vänster', grammofonljud({ x: 0, z: 5 }, 0.5, g).pan < -0.2);
+prov('namnet utan ändelse', latnamn('Min_egen låt.mp3') === 'Min egen låt'); prov('tomt namn', latnamn('') === 'Låt'); const l = [{ id: 1 }, { id: 4 }]; prov('nästa låt', nasta(l, 1).id === 4 && nasta(l, 4).id === 1 && nasta([], 1) === null);
+prov('alla tre banorna har en bänk', ['falt', 'byn', 'prick'].every(b => GRAMMOFONPLATS[b]));
+console.log(fel ? `MUSIK: ${fel} FEL av ${ok + fel}` : `MUSIK: alla ${ok} prov godkända`); process.exit(fel ? 1 : 0);

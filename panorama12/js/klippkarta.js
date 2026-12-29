@@ -24,6 +24,8 @@ export const KLIPP = {
   // vid ett hushörn (modeller/klipp_horn_tysk.glb och klipp_horn_usa.glb, se js/hornfigur.js): hörnläget, titta ut, sikta ut, skott och granat med en hand.
   // hornTitta och hornSikta går inte av sig själva: de ställs på den bild som svarar mot hur långt ut den andra spelaren lutar sig
   hornSta: ['horn_sta'], hornTitta: ['horn_titta'], hornSikta: ['horn_sikta'], hornSkott: ['horn_skott'], hornKast: ['horn_kast'],
+  // laddar om med hela kroppen (modeller/klipp_ladda.glb)
+  laddaGarandSta: ['N44_C03_Garand_Sta'], laddaGarandKna: ['N44_C03_Garand_Kna'], laddaGarandLigg: ['N44_C03_Garand_Ligg'],
   teckenFramKna: ['Signal_Forward_Kneel'], teckenDarKna: ['Signal_There_Kneel'], teckenHaltKna: ['Signal_Halt_Kneel']
 };
 // Samma fem rörelser vid ett hörn till vänster (V), på knä (Kna) och liggande (Ligg), till exempel hornTittaKnaV: ['horn_titta_kna_v'].
@@ -88,4 +90,4 @@ export const GEVAR98 = {
 // Träffytor (meter) och hur mycket en träff tar av soldatens 100 poäng.
 // Huvudets klot sitter mitt i huvudet med hjälm: upp och fram räknas från huvudleden i huvudets egna riktningar (m vid storlek 1),
 // så klotet följer med när soldaten lutar huvudet mot kolven. Mätt på figurerna i utgåva 2: haka −0,02, hjälmens topp 0,18.
-export const TRAFFYTOR = { huvud: { radie: 0.125, upp: 0.077, fram: 0.023 }, kropp: { radie: 0.2 }, ben: { radie: 0.095 } };          // vad en träff tar står i js/traffregler.js
+export const TRAFFYTOR = { huvud: { radie: 0.125, upp: 0.077, fram: 0.023 }, kropp: { radie: 0.2 }, ben: { radie: 0.095 }, arm: { radie: 0.075 } };          // vad en träff tar står i js/traffregler.js

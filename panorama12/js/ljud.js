@@ -10,7 +10,9 @@ export const LJUDFILER = ['klick_brytare', 'skada_egen', ...RUMFILER, ...KARTFIL
 
 // Kulor som viner förbi: tre band efter hur nära huvudet kulan går. Längre bort än det sista bandet hörs ingenting.
 // Den närmaste spelas alltid. I de andra banden glesas det ut: minst så många sekunder emellan, och aldrig strax efter en riktigt nära.
-export const VIN = { granser: [0.8, 2.5, 8], volym: [1.5, 0.75, 0.35], takt: [1.06, 1, 0.94], minst: [0, 0.5, 1], efterNara: 0.4 };
+export const VIN = { granser: [0.8, 2.5, 8], volym: [1.5, 0.75, 0.35], takt: [1.06, 1, 0.94], minst: [0, 0.12, 0.3], efterNara: 0.1 };
+// Hur starkt en kula hörs när den går förbi på d meters avstånd: mjukt, så att man hör att de kommer närmare. 1 = som inspelningen i sitt band.
+export const vinstyrka = d => Math.max(0.3, Math.min(1.9, 1.9 - 0.62 * Math.log2(1 + Math.max(0, d))));
 export const vinband = d => d < VIN.granser[0] ? 0 : d < VIN.granser[1] ? 1 : 2;
 // De långa bakgrunderna ligger i stereo i filerna. I minnet räcker en kanal, alltså halva storleken. Låter sidorna nästan lika (fåglarna och
 // striden långt borta) läggs de ihop. Är de olika (vinden) spelas den ena två gånger samtidigt, en i varje öra och förskjutna en halv slinga,
@@ -224,11 +226,12 @@ export function skapaLjud(laddare, { bana = '' } = {}) {
     // o.yta = ytan som syns där kulan tog (svaret från fx.traff), o.namn = formens namn, o.egen = mitt eget skott.
     traff(material, pos, o = {}) {
       if (o.egen && egenSkur) { eftertraff = { material, pos: { x: pos.x, y: pos.y, z: pos.z }, o: { ...o, egen: false }, t: tid() }; return true; }        // den egna kulsprutan dränker träffen: den sista hörs när skuren är slut
-      const t = tid(), p = { pos, fordrojning: o.efter || 0 }, syns = o.yta && o.yta.material, hus = HUSVAGG.test(o.namn || ''); if (syns === 'tra' && material === 'sten') { material = 'tra'; if (ny('dorr', p)) return true; } else if (syns === 'metall' && material === 'sten') material = 'metall';
-      if ((material === 'sten' || material === 'metall') && t - studsT > STUDS.minst && Math.random() < STUDS.chans && ny('studs_kula_' + material, { pos, fordrojning: p.fordrojning + 0.02 })) studsT = t;
+      const av = o.egen ? 99 : avstand(pos) || 0, intill = av < 6 ? 1 - av / 6 : 0;      // en främmande kula slår ner alldeles intill: starkare ju närmare, och på sten och metall hörs alltid studsen
+      const t = tid(), p = { pos, fordrojning: o.efter || 0, volym: 1 + 0.9 * intill }, syns = o.yta && o.yta.material, hus = HUSVAGG.test(o.namn || ''); if (syns === 'tra' && material === 'sten') { material = 'tra'; if (ny('dorr', p)) return true; } else if (syns === 'metall' && material === 'sten') material = 'metall';
+      if ((material === 'sten' || material === 'metall') && (intill ? t - studsT > 0.15 : t - studsT > STUDS.minst && Math.random() < STUDS.chans) && ny('studs_kula_' + material, { pos, volym: p.volym, fordrojning: p.fordrojning + 0.02 })) studsT = t;
       if (material === 'sten' && hus && t - fasadT > STUDS.fasadMinst && Math.random() < STUDS.fasad && ny('fasad', p)) { fasadT = t; return true; }
       const m = traffgrupp(material, GRUPPER); if (m.ny && ny(m.ny, p)) return true; if (TRAFFTAK.grupper.includes(m.grupp)) { const d = avstand(pos) || 0; if (t - takT < TRAFFTAK.minst && d > takD * TRAFFTAK.narmare) return true; takT = t; takD = d; }
-      return grupp(m.grupp, { ...p, volym: m.volym ?? 1, takt: m.takt, reserv: () => puff({ frekvens: material === 'metall' ? 3200 : 900, frekvens2: 300, langd: 0.1, volym: 0.5, pos, ref: 36 }) });
+      return grupp(m.grupp, { ...p, volym: (m.volym ?? 1) * p.volym, takt: m.takt, reserv: () => puff({ frekvens: material === 'metall' ? 3200 : 900, frekvens2: 300, langd: 0.1, volym: 0.5, pos, ref: 36 }) });
     },
     // En soldat faller. Aldrig två samtidigt.
     faller(pos) { const t = tid(); if (t - fallT < 1.8 || avstand(pos) > 40) return; if (ny('faller', { pos })) fallT = t; },
@@ -243,7 +246,7 @@ export function skapaLjud(laddare, { bana = '' } = {}) {
     // Fönsterglas. sort: 'hal' = kulan går igenom och rutan sitter kvar, 'krossad' = rutan rasar (en gång per ruta).
     glasKrossas(pos, sort = 'krossad') { const hal = sort === 'hal'; return grupp(hal ? 'glas_hal' : 'glas_krossad', { pos, reserv: () => { puff({ frekvens: 5200, langd: 0.05, volym: 0.5, q: 1, pos, ref: 22, anslag: 0.001 }); if (!hal) puff({ frekvens: 6500, frekvens2: 3500, langd: 0.7, volym: 0.25, q: 0.8, pos, ref: 22, fordrojning: 0.15, anslag: 0.05 }); } }); },
     // En kula som går förbi. d = hur nära huvudet den gick (meter): ju närmare, desto starkare och ljusare (tre band, se VIN).
-    vissla(pos, d = 1.5) { const b = vinband(d), v = VIN.volym[b], t = tid(); if (b && (t - vin[0] < VIN.efterNara || t - vin[b] < VIN.minst[b])) return; vin[b] = t; if (ny(['forbi_intill', 'forbi_nara', 'forbi_langt'][b], { pos })) return; grupp('forbi', { pos, volym: v, takt: VIN.takt[b], reserv: () => { puff({ frekvens: 5200, frekvens2: 1300, langd: 0.16, volym: 0.5 * v, q: 5, pos, ref: 30, anslag: 0.002 }); puff({ frekvens: 2800, langd: 0.012, volym: 0.5 * v, q: 1, pos, ref: 30, anslag: 0.001 }); } }); },
+    vissla(pos, d = 1.5) { const b = vinband(d), v = VIN.volym[b], t = tid(); if (b && (t - vin[0] < VIN.efterNara || t - vin[b] < VIN.minst[b])) return; vin[b] = t; if (ny(['forbi_intill', 'forbi_nara', 'forbi_langt'][b], { pos, volym: vinstyrka(d) * [0.8, 1.25, 1.5][b] })) return; grupp('forbi', { pos, volym: v, takt: VIN.takt[b], reserv: () => { puff({ frekvens: 5200, frekvens2: 1300, langd: 0.16, volym: 0.5 * v, q: 5, pos, ref: 30, anslag: 0.002 }); puff({ frekvens: 2800, langd: 0.012, volym: 0.5 * v, q: 1, pos, ref: 30, anslag: 0.001 }); } }); },
     // En explosion på avståndet d från lyssnaren: tre ljud som tonas över i varandra, och jord som regnar ner efter en nära smäll.
     explosion(pos, d, underlag) {
       const v = explosionsvikter(d); if (d < MIX.faglarInom * 2) tystaFaglar();
@@ -263,12 +266,14 @@ export function skapaLjud(laddare, { bana = '' } = {}) {
     hjalm() { ny('hjalm_stoter'); },
     stoter(material) { const t = tid(); if (t - stotT < 0.8) return; stotT = t; ny(material === 'tra' || material === 'stam' || material === 'lov' ? 'stoter_tra' : 'stoter_sten'); },
     // Efter ett långt språng: flås och puls i några sekunder. springer() tonar ner dem när man springer igen.
-    slut() { const t = tid(); if (t - flasT < 6 || !ny('flas', { vag: 'andan' })) return; flasT = t; ny('puls', { vag: 'andan' }); hall(andan.gain); andan.gain.linearRampToValueAtTime(1, t + 0.05); },
+    slut() { const t = tid(); if (t - flasT < 6) return; flasT = t; ny('puls', { vag: 'andan' }); hall(andan.gain); andan.gain.linearRampToValueAtTime(1, t + 0.05); },
     springer() { const t = tid(); if (!andan || flasT < 0 || t - flasT > 9.5) return; flasT = -99; hall(andan.gain); andan.gain.linearRampToValueAtTime(0, t + 0.3); },
+    // En ljusblixt syntes vid horisonten (js/fjarrok.js): mullret kommer från samma håll när ljudet har hunnit fram.
+    fjarrblixt(x, z, om) { mullerT = tid() + om; mullerR = Math.atan2(z - lyss.z, x - lyss.x); },
     laggerSig(underlag) { grupp('kastar_sig_' + yta(underlag), { volym: 0.3 }); }
   };
   // Artilleri några kilometer bort: samma väderstreck hela omgången, sällan och svagt. Tyst i menyn och när bakgrunden är avstängd.
-  let mullerT = -1; const mullerR = Math.random() * Math.PI * 2;
+  let mullerT = -1, mullerR = Math.random() * Math.PI * 2;
   function muller() { const t = tid(), mell = ([a, b]) => a + (b - a) * Math.random(); if (mullerT < 0) mullerT = t + mell(MULLER.forst); if (t < mullerT) return; mullerT = t + mell(MULLER.paus); if (iMeny || !vaken || !strid || !(I.bakgrund ?? 1)) return; ny('muller', { pos: { x: lyss.x + Math.cos(mullerR) * MULLER.avstand, y: lyss.y + 6, z: lyss.z + Math.sin(mullerR) * MULLER.avstand }, ref: MULLER.avstand }); }
   // Vattnet på Stranden och Bron: vågorna och floden hörs från den punkt på vattenbrynet som är närmast. bryn = [[x, z], …] från banan (banmark.js).
   // Djuren vid vattnet (djurFor i ljudkarta.js): måsar, änder, grodor och en eka som slår mot bryggan. De tystnar av skott, och ett skott efter en lugn stund skrämmer upp dem.
@@ -320,5 +325,5 @@ export function skapaLjud(laddare, { bana = '' } = {}) {
     if (!rinn) { const s = ctx.createBufferSource(), g = ctx.createGain(), pn = ctx.createStereoPanner ? ctx.createStereoPanner() : null; s.buffer = b; s.loop = true; s.loopStart = 0.2; s.loopEnd = Math.min(5.2, b.duration); g.gain.value = 0; s.connect(g); if (pn) { g.connect(pn); pn.connect(allt); } else g.connect(allt); try { s.start(0, 0.2 + Math.random() * 4); } catch (e) { return; } rinn = { s, g, pn }; }
     const p = plats(pos, 2.2); rinn.g.gain.setTargetAtTime(0.5 * p.niva * (0.35 + 0.65 * styrka), t, 0.12); if (rinn.pn) rinn.pn.pan.setTargetAtTime(p.pan, t, 0.1);
   };
-  return { hamta, lasUpp, extra, spela, puff, ton, grupp, S, kompissteg, meny, medveten, markAv(f) { mark = f; }, harNy, rum(namn) { if (rum) rum.satt(namn); const i = INNE.test(namn); if (i !== inne) { inne = i; stallSlingor(); } }, vattenbryn(lista, y = 0) { bryn = lista && lista.length ? lista : null; brynY = y; }, get brynet() { return bryn ? { ...brynet } : null; }, get rummet() { return rum ? rum.plats : ''; }, lyssnare, volym, bakgrund, paus, matt, get igang() { return !!ctx && upplast && ctx.state === 'running'; }, get finns() { return !!AC; }, get laddade() { return Object.keys(buf).length; }, get minne() { let mb = 0; for (const b of Object.values(buf)) mb += (b.length || 0) * (b.numberOfChannels || 1) * 4 / 1e6; return { mb: Math.round(mb * 10) / 10, vantar: Object.keys(ra).length }; } };
+  return { get kontext() { return ctx && { ctx, ut: knappar }; }, hamta, lasUpp, extra, spela, puff, ton, grupp, S, kompissteg, meny, medveten, markAv(f) { mark = f; }, harNy, rum(namn) { if (rum) rum.satt(namn); const i = INNE.test(namn); if (i !== inne) { inne = i; stallSlingor(); } }, vattenbryn(lista, y = 0) { bryn = lista && lista.length ? lista : null; brynY = y; }, get brynet() { return bryn ? { ...brynet } : null; }, get rummet() { return rum ? rum.plats : ''; }, lyssnare, volym, bakgrund, paus, matt, get igang() { return !!ctx && upplast && ctx.state === 'running'; }, get finns() { return !!AC; }, get laddade() { return Object.keys(buf).length; }, get minne() { let mb = 0; for (const b of Object.values(buf)) mb += (b.length || 0) * (b.numberOfChannels || 1) * 4 / 1e6; return { mb: Math.round(mb * 10) / 10, vantar: Object.keys(ra).length }; } };
 }

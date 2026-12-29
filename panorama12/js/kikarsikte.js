@@ -8,7 +8,18 @@ const RATT_SKALA = 0.62;                                          // zoomvredets
 
 function harkors(THREE, typ) {
   const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), v = g.createRadialGradient(256, 256, 205, 256, 256, 256); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(0.55, 'rgba(0,0,0,0.35)'); v.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = v; g.fillRect(0, 0, 512, 512);
-  if (typ === 'zf39') {
+  if (typ === 'stolpar') {          // tre grova stolpar, tunna trådar och en röd punkt i mitten
+    g.fillStyle = g.strokeStyle = '#070706'; for (const [x, y, b, h] of [[0, 246, 150, 20], [362, 246, 150, 20], [246, 362, 20, 150]]) g.fillRect(x, y, b, h);
+    g.lineWidth = 3; for (const [x0, y0, x1, y1] of [[150, 256, 244, 256], [268, 256, 362, 256], [256, 268, 256, 362], [256, 60, 256, 244]]) { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
+    g.fillStyle = '#ff2a1c'; g.beginPath(); g.arc(256, 256, 5.5, 0, 7); g.fill();
+  } else if (typ === 'skala') {     // fin röd skala med siffror nedåt, och tre ihåliga stolpar
+    g.strokeStyle = '#070706'; g.lineWidth = 3.5; for (const [x, y, b, h] of [[14, 248, 84, 16], [414, 248, 84, 16], [248, 414, 16, 84]]) g.strokeRect(x, y, b, h);
+    const s = (x0, y0, x1, y1, w) => { g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }; g.strokeStyle = g.fillStyle = '#e0261a'; s(98, 256, 248, 256, 2.6); s(264, 256, 414, 256, 2.6); s(256, 140, 256, 248, 2.6); s(256, 264, 256, 414, 2.6);
+    g.font = '700 15px system-ui, sans-serif'; g.textBaseline = 'middle'; for (let i = 1; i <= 10; i++) { const l = i % 2 ? 5 : 10, d = i * 15; s(256 - d, 256 - l, 256 - d, 256 + l, 2); s(256 + d, 256 - l, 256 + d, 256 + l, 2); s(256 - l, 256 + d, 256 + l, 256 + d, 2); if (i % 2 === 0) g.fillText(String(i), 272, 256 + d); }
+    g.beginPath(); g.arc(256, 256, 2.6, 0, 7); g.fill();
+  } else if (typ === 'tunt') {      // tunt svart kors rakt igenom
+    g.strokeStyle = '#070706'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(0, 256); g.lineTo(512, 256); g.moveTo(256, 0); g.lineTo(256, 512); g.stroke();
+  } else if (typ === 'zf39') {
   g.strokeStyle = g.fillStyle = '#080807'; g.lineWidth = 7; for (const [a, b, d, e] of [[0, 256, 176, 256], [336, 256, 512, 256]]) { g.beginPath(); g.moveTo(a, b); g.lineTo(d, e); g.stroke(); }
   g.fillRect(252, 300, 8, 212); g.beginPath(); g.moveTo(256, 256); g.lineTo(260, 302); g.lineTo(252, 302); g.fill();          // spetsen på den nedre stolpen är siktpunkten
   g.lineWidth = 1.6; g.beginPath(); g.moveTo(176, 256); g.lineTo(244, 256); g.moveTo(268, 256); g.lineTo(336, 256); g.stroke();
@@ -38,5 +49,6 @@ export function skapaKikarsikte(THREE, bildTextur, { typ = 'zf39', zoomId = 'kik
   // linsen: bilden, och hårkorset ovanpå
   const lins = lagg(new THREE.CircleGeometry(0.0147, 48), new THREE.MeshBasicMaterial({ map: bildTextur, fog: false }), 0, 0, 0.195), kors = lagg(new THREE.CircleGeometry(0.0147, 48), new THREE.MeshBasicMaterial({ map: harkors(THREE, typ), transparent: true, depthWrite: false, fog: false, toneMapped: false }), 0, 0, 0.1953); kors.renderOrder = 22;
   const mork = new THREE.Color(0x0a0d10), ljus = new THREE.Color(0xffffff);
-  return { grupp: g, rattZoom: ratt, zoomId, uppdatera(dt, _px, ads) { stall(I[zoomId], dt); lins.material.color.copy(mork).lerp(ljus, Math.max(0, ads * 4 - 3)); kors.material.opacity = 1; } };      // linsen är mörk tills ögat är bakom den
+  let kt = typ; const bilder = { [typ]: kors.material.map }, vilket = () => I.harkors && I.harkors !== 'eget' ? I.harkors : typ;      // hårkorset går att byta i inställningarna
+  return { grupp: g, rattZoom: ratt, zoomId, uppdatera(dt, _px, ads) { stall(I[zoomId], dt); const v = vilket(); if (v !== kt) { kt = v; kors.material.map = bilder[v] = bilder[v] || harkors(THREE, v); kors.material.needsUpdate = true; } lins.material.color.copy(mork).lerp(ljus, Math.max(0, ads * 4 - 3)); kors.material.opacity = 1; } };      // linsen är mörk tills ögat är bakom den
 }

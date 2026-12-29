@@ -23,6 +23,8 @@ import { siktZoom } from './sikteniva.js';
 // sol, svagare ljus från himlen (mer skillnad mellan sol och skugga) och dis som börjar på 60 m och är tät på 420 m.
 // golv: så mycket mjukt ljus som finns kvar där himlen inte syns alls (under tak och täta kronor).
 export const BANLJUS = { sol: 0xffe6bd, solStyrka: 4.4, himmel: 0xb4c8e8, mark: 0x70694a, himmelStyrka: 0.55, zenit: 0x4f86c9, horisont: 0xcdd9e4, dis: [0xc3ccd0, 60, 420], golv: [0.16, 0.15, 0.17] };
+// Fotograferade himlar från Poly Haven (CC0): styrka per färg, och så högt upp diset vid horisonten når (sinus för höjden).
+export const FOTOHIMMEL = { dag: [1.46, 1.6, 1.42, 0.1], kvall: [1.02, 1.0, 1.06, 0.1] };
 export const BAKRUTA = 2;               // meter per ruta när himmelsljuset räknas ut (verktyg/baka_himmel.sh)
 const BILDSLAG = ['farg', 'normal', 'orm'];
 
@@ -67,6 +69,7 @@ const torra = (S, mark) => { const l = S && (Array.isArray(S) ? S : S.platser); 
 export async function skapaBanvarld(THREE, renderer, res, kval) {
   const { data, laddare, info } = res, { bana, hojdnat, kollision, ytor, material } = data, mapp = info.mapp;
   const scen = new THREE.Scene(), himmel = skapaHimmel(THREE, BANLJUS); scen.add(himmel.kupol);
+  { const h = res.fotohimmel && FOTOHIMMEL[res.fotohimmel], b = h && await laddare.textur('texturer/himmel/' + res.fotohimmel + '.webp'); if (b && b.image && b.image.width > 8) himmel.foto(b, h); }      // före omgivningsbilden, så att metall och glas speglar samma himmel
   scen.fog = new THREE.Fog(BANLJUS.dis[0], ...(bana.dis || BANLJUS.dis.slice(1)));      // bana.dis = [börjar, tätt] i meter, för banor med långa avstånd
   const ljus = skapaLjus(THREE, scen, himmel, kval.namn, BANLJUS);
   try { scen.environment = skapaOmgivning(THREE, renderer, himmel); } catch (e) { console.warn('ingen omgivningsbild', e); }
@@ -99,7 +102,7 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   const dorrar = (dt, personer) => { if (vaning && vaning.uppdatera(dt, personer)) for (const [q, g] of dorrblad) g.rotation.y = q.hem + q.v; };
   // Vind i gräs, vete och löv (js/bana/vind.js). Läggs på ytorna här, innan himmelsljuset ansluts: det bygger vidare på samma shader.
   // res.vind === false: ingen vind läggs in alls, och då kostar den ingenting. bana.vindMot = dit vinden blåser, i grader (0 = norr).
-  const vind = res.vind === false ? null : skapaVind(THREE, { motGrader: bana.vindMot, styrka: res.vindStyrka ?? 1 }); if (vind) vind.anslut(falt.grupp);
+  const vind = res.vind === false ? null : skapaVind(THREE, { motGrader: bana.vindMot, styrka: res.vindStyrka ?? 1, medSpar: !!res.spar }); if (vind) vind.anslut(falt.grupp);
   if (bro) klippGras(THREE, falt.grupp, bro);
   // Murar, väggar, tak och stenras ses ofta snett och på långt håll (kikarsiktet): sned filtrering 8, som marken redan har. Sätts här, före första bilden.
   { const an = Math.min(8, renderer.capabilities.getMaxAnisotropy()), klara = new Set(); falt.grupp.traverse(o => { const m = o.isMesh && o.material; if (!m || klara.has(m) || !/stenmur|byggdelar|tak|rassten/.test(m.name || '')) return; klara.add(m); for (const b of ['map', 'normalMap', 'roughnessMap']) if (m[b] && m[b].anisotropy < an) m[b].anisotropy = an; }); }
@@ -133,6 +136,7 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   // andel = hur mycket av förstoringen som räknas (inställningen siktDetalj): 1 är lika fint som på nära håll, lägre är lättare för telefonen.
   // Gräs och annat som tar slut på ett visst avstånd för blotta ögat tar slut på samma avstånd i siktet. Annars skymmer högt gräs
   // långt bort den man siktar på, fast gräset inte finns där utan sikte: då vore siktet sämre än ögat, och de två spelarna såg olika saker.
+  // Undantag: växter som kan dölja en soldat har inget slut alls, varken för ögat eller i siktet (GOMVAXT i js/bana/falt_ritare.js).
   const medSlut = falt.grupp.children.filter(o => o.isLOD && o.levels.length > 1 && (q => !q.isMesh && !q.children.length)(o.levels[o.levels.length - 1].object));
   let lantTillSikte = false;
   function forSikte(siktkamera, forstoring, andel = 1) {

@@ -381,3 +381,88 @@ body.kartlage #bytruta { left: var(--bytx, 180px); width: var(--bytb, 214px); to
 #kartlist::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 15px; box-sizing: border-box; border: 1px solid var(--kant); border-top: 0; border-radius: 0 0 10px 10px; background: rgba(14, 20, 16, 0.78); }
 #kartlist::after { content: ""; position: absolute; left: 50%; top: 11px; width: 44px; height: 4px; margin-left: -22px; border-radius: 2px; background: rgba(243, 240, 228, 0.85); }
 #kartlist.dras::before { background: rgba(224, 241, 164, 0.5); } #kartlist.trang, #karta.stor ~ #kartlist { display: none; } #karta:not(.stor):has(~ #kartlist:not(.trang)) { border-radius: 10px 10px 0 0; }
+
+/* ---- 28 december: kartan längst upp till vänster, Nollställ gyro intill skotten, ställningen och hjärtat ett steg upp. Beskeden står under kartan. ---- */
+@media (orientation: portrait) {
+  :root { --rutrad: 8px; } #poang { top: calc(var(--st) + 47px); height: 32px; } #poang b { font-size: 25px; } #poang i { font-size: 17px; } #status { top: calc(var(--st) + 47px); } #poang:not([hidden]) ~ #status { margin-top: 37px; }
+  #karta, #kartyta { left: calc(var(--sv) + 8px); } body .gyrobox-rot { left: auto; right: calc(var(--sh) + 122px); transform: none; } body .gyrobox-rot .gyrobox-noll { padding: 5px 7px; font-size: 9px; letter-spacing: 0.06em; }
+  #uppdrag, #uppdrag.duell { top: auto; bottom: 100%; } #besked { top: calc(var(--st) + max(124px, var(--kb) * 0.54 + var(--kx, 0px) + 36px)); }
+  #angra { top: calc(var(--st) + var(--kb) * 0.54 + var(--kx, 0px) + 34px); z-index: 3; }
+  #sikta { width: 74px; height: 74px; background-size: 74px 74px; background-position: center; } #sikta small { display: none; }
+}
+/* Träffmärket: egna kulan tog i någon */
+#traffmark { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; --f: #fff; } #traffmark[hidden] { display: none; } #traffmark.huvud { --f: #ffd257; } #traffmark.falld { --f: #ff4a35; }
+#traffmark i { position: absolute; left: -1.25px; top: -5px; width: 2.5px; height: 10px; border-radius: 1px; background: var(--f); box-shadow: 0 0 2px #000; animation: traffin 0.12s ease-out; } #traffmark.falld i { height: 14px; top: -7px; }
+#traffmark i:nth-child(1) { transform: rotate(45deg) translateY(-14px); } #traffmark i:nth-child(2) { transform: rotate(135deg) translateY(-14px); } #traffmark i:nth-child(3) { transform: rotate(225deg) translateY(-14px); } #traffmark i:nth-child(4) { transform: rotate(315deg) translateY(-14px); } @keyframes traffin { from { opacity: 0; } }
+#laddtips { margin: 0; min-height: 2.7em; font-size: 14px; line-height: 1.35; color: #e7dfc6; border-left: 2px solid var(--massing); padding-left: 10px; opacity: 0; transition: opacity 0.35s; } #laddtips.syns { opacity: 1; }
+/* Menyknappen i samma form som rutorna bredvid */
+#menyknapp { border-radius: 6px; width: 40px; height: 36px; top: calc(var(--st) + 6px); border: 1px solid rgba(231, 223, 198, 0.3); background: rgba(12, 16, 13, 0.6); } #menyknapp::after { content: ""; position: absolute; inset: -6px; } #menyknapp svg { stroke: var(--kram); stroke-width: 1.8; }
+/* ---- 28 december: styrspak, flyttbara knappar och menyn Styrning ---- */
+#spak { position: absolute; left: calc(var(--sv) + 14px); bottom: calc(var(--sb) + 16px); width: 128px; height: 128px; border-radius: 50%; border: 1.5px solid rgba(231, 223, 198, 0.4); background: radial-gradient(circle, rgba(12, 16, 13, 0.25) 40%, rgba(12, 16, 13, 0.6)); touch-action: none; box-sizing: border-box; } #spak[hidden] { display: none; }
+#spak::before { content: ""; position: absolute; left: 50%; top: 7px; margin-left: -6px; border: 6px solid transparent; border-top: 0; border-bottom: 8px solid rgba(231, 223, 198, 0.6); }
+#spak i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #f1ead2, #b9ae8c 60%, #7d7558); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6), inset 0 0 0 1.5px rgba(255, 255, 255, 0.35); pointer-events: none; } #spak.spring { border-color: var(--gul); box-shadow: 0 0 10px rgba(224, 241, 164, 0.5); }
+body.medspak #stopp, body.medspak :is(#kantV, #kantH) { display: none; } body.medspak #knapparV { bottom: calc(var(--sb) + 156px); grid-template-columns: repeat(3, var(--k)); grid-template-areas: "sta kna ligg"; }
+@media (orientation: portrait) { body.medspak #vapenknapp { left: calc(var(--sv) + 14px); bottom: calc(var(--sb) + 226px); } body.medspak #granat { left: 45%; } body.medspak #gor { bottom: calc(var(--sb) + 290px); } }
+@media (orientation: landscape) { body.medspak #vapenknapp { left: calc(var(--sv) + 162px); bottom: calc(var(--sb) + 16px); } }
+#flyttlager { position: fixed; inset: 0; z-index: 45; touch-action: none; background: rgba(8, 11, 8, 0.25); } #flyttlager[hidden] { display: none; }
+.flyttruta { position: absolute; left: 50%; top: 32%; transform: translateX(-50%); width: min(290px, 86vw); padding: 12px; border-radius: 8px; background: rgba(12, 16, 12, 0.94); border: 1px solid rgba(214, 183, 110, 0.55); text-align: center; color: var(--kram); } .flyttruta p { margin: 0 0 10px; font-size: 15px; } .flyttruta div { display: flex; gap: 8px; } .flyttruta button { flex: 1; min-height: 44px; border: 0; border-radius: 6px; background: #39422f; color: #f3efdf; font: 700 15px/1 "Saira Semi Condensed", "Arial Narrow", system-ui, sans-serif; } .flyttruta .primar { background: #d8cc98; color: #12170f; }
+body.flyttar :is(#spak, #sta, #kna, #ligg, #stopp, #vapenknapp, #granat, #andas, #sikta, #eld) { outline: 1.5px dashed rgba(240, 230, 190, 0.85); outline-offset: 3px; } body.flyttar .flyttas { outline: 2.5px solid var(--gul); } body.flyttar #andas { display: grid; }
+.styrval { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; } .styrval button { display: grid; justify-items: center; align-content: start; gap: 5px; padding: 12px 8px; } .styrval svg { width: 46px; height: 46px; fill: none; stroke: currentColor; stroke-width: 2.6; } .styrval .fylld { fill: currentColor; } .styrval small { font-size: 12px; line-height: 1.25; opacity: 0.8; font-weight: 500; } .styrval button[aria-pressed=true] { border-color: var(--gul); box-shadow: inset 0 0 0 1.5px var(--gul); }
+
+/* ---- 28 december: knapparna i spelet som svarvad metall med mässingskant ---- */
+.rund:not(.liten, #sikta, #eld, #granat) { border: 1px solid rgba(8, 10, 8, 0.9); color: #ece4c8; background: radial-gradient(circle at 36% 26%, rgba(122, 128, 100, 0.82), rgba(58, 64, 48, 0.8) 46%, rgba(24, 28, 21, 0.86) 82%); box-shadow: 0 0 0 1.5px rgba(196, 164, 92, 0.72), 0 0 0 2.5px rgba(0, 0, 0, 0.55), 0 4px 9px rgba(0, 0, 0, 0.5), inset 0 1.5px 1px rgba(255, 255, 240, 0.32), inset 0 -4px 7px rgba(0, 0, 0, 0.45); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.rund:not(.liten, #sikta, #eld, #granat) :is(svg, .sym) { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.75)); } .rund:not(.liten, #sikta, #eld, #granat) small { font-weight: 650; letter-spacing: 0.04em; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.8); }
+.rund.figur.pa, .rund:not(.liten, #sikta, #eld, #granat).pa { color: #1d190c; background: radial-gradient(circle at 36% 26%, #f7e7b0, #d3ae5a 48%, #8d6b2b 88%); box-shadow: 0 0 0 1.5px #f3e3ad, 0 0 0 2.5px rgba(0, 0, 0, 0.6), 0 0 13px rgba(231, 196, 108, 0.5), inset 0 1.5px 1px rgba(255, 255, 255, 0.6), inset 0 -4px 7px rgba(90, 60, 10, 0.4); } .rund.figur.pa .sym, .rund.pa small { filter: none; text-shadow: none; }
+.rund:not(.liten, #sikta, #eld, #granat):is(.tryckt, :active) { transform: scale(0.95) translateY(1px); box-shadow: 0 0 0 1.5px rgba(196, 164, 92, 0.72), 0 0 0 2.5px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.5), inset 0 4px 8px rgba(0, 0, 0, 0.55); }
+#stopp svg { color: #d9604a; }
+#vapenknapp { border: 1px solid rgba(8, 10, 8, 0.9); border-radius: 9px; background: linear-gradient(rgba(96, 102, 78, 0.8), rgba(44, 49, 37, 0.82) 45%, rgba(24, 28, 21, 0.86)); box-shadow: 0 0 0 1.5px rgba(196, 164, 92, 0.72), 0 0 0 2.5px rgba(0, 0, 0, 0.55), 0 4px 9px rgba(0, 0, 0, 0.5), inset 0 1.5px 1px rgba(255, 255, 240, 0.3), inset 0 -3px 6px rgba(0, 0, 0, 0.4); }
+
+/* ---- 28 december, Fredriks markering: fiender, puls, ork och läge i EN smal rad. Geväret svart utan ruta. Ställningarna svaga ringar, den valda vit. ---- */
+#status { margin-top: 0 !important; }
+#lage { display: flex; align-items: center; gap: 8px; width: max-content; margin-left: auto; height: 32px; box-sizing: border-box; padding: 0 9px; }
+#lage #poang { position: static; height: auto; padding: 0 9px 0 0; border: 0; border-right: 1px solid rgba(231, 223, 198, 0.24); border-radius: 0; background: none; gap: 0; align-items: baseline; } #lage #poang[hidden] { display: none; }
+#lage #poang b { font-size: 20px; margin: 0; } #lage #poang small { font-size: 12px; font-weight: 650; color: rgba(231, 223, 198, 0.75); } #lage #poang small.jag:not(:empty) { margin-right: 5px; } #lage #poang i { font-size: 14px; margin: 0 3px; }
+#lage #poang svg { display: none; } #lage #poang.ensam svg { display: block; align-self: center; width: 17px; height: 13px; margin-right: 5px; fill: #d9a08c; }
+#hjarta { width: 25px; height: 24px; } #lagetal { display: block; } #lage #ork { display: flex; align-items: center; gap: 6px; } #lage #ork small { display: none; } #ork .matare { width: 26px; } #lage #lagetal b, #lage #lageOrk { font-size: 11.5px; min-width: 33px; text-align: left; }
+#lage :is(#horn, #gomd, #stod) { margin: 0; padding: 1px 5px; font-size: 8.5px; letter-spacing: 0.08em; } #lage :is(#horn, #gomd):not([hidden]) ~ :is(#gomd, #stod) { display: none; }
+#vapenknapp { border: 0; border-radius: 0; background: none; box-shadow: none; color: #f0ead7; padding: 4px 2px 3px; } #vapenknapp .vram { display: block; filter: drop-shadow(0 0 0.7px rgba(240, 234, 214, 0.95)) drop-shadow(0 0 0.7px rgba(240, 234, 214, 0.6)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45)); }
+#vapenknapp .vsym { height: 29px; background: linear-gradient(#34362f, #12130f 55%, #060705); } #vapenknapp small { text-shadow: 0 0 3px #000, 0 1px 2px #000; } #vapenknapp.tryckt { transform: scale(0.96); color: #fff; }
+.rund.figur:not(.liten, #sikta, #eld, #granat) { color: rgba(240, 236, 222, 0.6); border: 1px solid rgba(240, 236, 222, 0.28); background: rgba(12, 16, 13, 0.3); box-shadow: none; }
+.rund.figur:not(.liten, #sikta, #eld, #granat).pa { color: #fff; border: 1px solid transparent; background: rgba(12, 16, 13, 0.46); box-shadow: none; transform: none; } .rund.figur.pa .sym { filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.8)); }
+.rund.figur.pa::before { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: conic-gradient(#fff calc(var(--fart, 0) * 360deg), rgba(255, 255, 255, 0.42) 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.4px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.4px)); }
+.rund.figur.pa:not(.gar)::before { background: #fff; }
+.rund.figur:not(.liten, #sikta, #eld, #granat):is(.tryckt, :active) { transform: scale(0.95); box-shadow: none; background: rgba(240, 236, 222, 0.2); }
+#status { width: max-content; max-width: none; } #lage:has(:is(#horn, #gomd, #stod):not([hidden])) .matare { display: none; }
+
+/* ---- 29 december, Fredriks önskan: alla knappar diskret grå, och allt överst så högt upp som möjligt. Liggande telefon: en enda rad överst. ---- */
+#topprad { height: calc(var(--st) + 30px); background: linear-gradient(rgba(10, 14, 12, 0.34), rgba(10, 14, 12, 0)); }
+#menyknapp { top: calc(var(--st) + 3px); width: 36px; height: 28px; } #menyknapp svg { width: 18px; height: 18px; }
+#ammo { top: calc(var(--st) + 3px); height: 28px; min-height: 0; box-sizing: border-box; padding-top: 0; padding-bottom: 0; right: calc(var(--sh) + 50px); } #ammo b { font-size: 19px; line-height: 26px; } #ammo span { font-size: 10.5px; }
+body .gyrobox-rot { top: calc(var(--st) + 3px) !important; } body .gyrobox-rot .gyrobox-noll { min-height: 28px; height: 28px; padding: 0 7px; font-size: 9px; }
+#menyknapp, #ammo, body .gyrobox-rot .gyrobox-noll, #lage { border: 1px solid rgba(214, 216, 208, 0.2); background: rgba(16, 18, 17, 0.42); }
+#lage { height: 25px; padding: 0 7px; gap: 7px; } #lage #poang b { font-size: 16px; } #lage #poang small { font-size: 11px; } #hjarta { width: 21px; height: 20px; } #hjarta b { font-size: 9px; } #lage #lagetal b, #lage #lageOrk { font-size: 10.5px; min-width: 30px; }
+#karta { opacity: 0.8; border-color: rgba(214, 216, 208, 0.25); }
+@media (orientation: portrait) { :root { --rutrad: 3px; --kb: min(34vw, 134px); } #status { top: calc(var(--st) + 34px); } body .gyrobox-rot { right: calc(var(--sh) + 120px); } #besked { top: calc(var(--st) + max(98px, var(--kb) * 0.54 + var(--kx, 0px) + 24px)); } }
+@media (orientation: landscape) {
+  :root { --rutrad: 3px; --kb: min(22vw, 158px); } #status { top: calc(var(--st) + 4px); right: calc(var(--sh) + 122px); } body .gyrobox-rot { left: calc(var(--sv) + var(--kb) + 16px); right: auto; transform: none; }
+  #uppdrag, #uppdrag.duell { top: auto; bottom: auto; } #besked { top: calc(var(--st) + 34px); } #kikare { top: calc(var(--st) + 36px); right: calc(var(--sh) + 12px); } #bytruta { top: calc(var(--st) + 40px); }
+}
+/* knapparna: rökgrå glas med tunn ljus kant. Färgen kommer bara när något är valt eller trycks in */
+.rund:not(.liten), .rund:not(.liten, #sikta, #eld, #granat), .rund.stor, .rund.figur:not(.liten, #sikta, #eld, #granat) { border: 1px solid rgba(222, 224, 216, 0.26); background-color: rgba(38, 41, 40, 0.38); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); }
+.rund:not(.liten, #sikta, #eld, #granat), .rund.figur:not(.liten, #sikta, #eld, #granat) { background: rgba(38, 41, 40, 0.38); color: rgba(236, 237, 230, 0.82); }
+#eld.rund.stor { background: radial-gradient(circle at 50% 36%, rgba(128, 130, 126, 0.5), rgba(56, 59, 57, 0.52) 72%); border: 1.5px solid rgba(230, 231, 224, 0.42); box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3); } #eld.rund.stor svg { color: rgba(240, 240, 234, 0.9); }
+#eld.rund.stor:is(.tryckt, :active, .pa) { background: radial-gradient(circle at 50% 36%, rgba(196, 110, 96, 0.75), rgba(110, 48, 40, 0.7)); }
+#sikta.rund { filter: grayscale(1); opacity: 0.8; border-color: rgba(222, 224, 216, 0.26); box-shadow: none; } #granat.rund { background-color: transparent; border: 0; box-shadow: none; } #granat.rund { filter: grayscale(0.85) brightness(0.95); opacity: 0.85; }
+#stopp.rund { margin-top: -40px; } #stopp.rund svg { color: rgba(236, 237, 230, 0.78); }
+.rund.figur:not(.liten, #sikta, #eld, #granat).pa { color: #fff; background: rgba(38, 41, 40, 0.5); } .rund.figur.gar .proc { font-size: 13px; color: #fff; text-shadow: 0 0 3px #000; }
+#andas.rund.pa { color: #fff; background: rgba(38, 41, 40, 0.55); }
+/* liggande: ställningarna på rad nere till vänster, stopp vid tummen och geväret ovanför, så att mitten är fri */
+@media (orientation: landscape) and (max-height: 520px) {
+  body:not(.medspak) #knapparV { grid-template-columns: repeat(4, auto); grid-template-areas: "sta kna ligg stopp"; align-items: end; gap: 9px; bottom: calc(var(--sb) + 10px); } body:not(.medspak) #stopp.rund { margin-top: 0; }
+  body:not(.medspak) #vapenknapp { left: calc(var(--sv) + 14px); bottom: calc(var(--sb) + 84px); } #gor { bottom: calc(var(--sb) + 14px); }
+}
+/* skjutknappen i samma rökgrå glas; den blir varm först när man trycker */
+#eld::before { inset: 8px; background: radial-gradient(ellipse 62% 38% at 50% 20%, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 100%), radial-gradient(circle at 50% 34%, rgba(150, 152, 148, 0.6), rgba(78, 81, 79, 0.6) 55%, rgba(44, 46, 45, 0.66)); box-shadow: 0 3px 0 rgba(20, 21, 20, 0.6), inset 0 1px 2px rgba(255, 255, 255, 0.3); }
+#eld:is(.tryckt, :active)::before { background: radial-gradient(circle at 50% 34%, rgba(214, 120, 104, 0.85), rgba(140, 52, 42, 0.8)); } #eld svg:not(.granatbild) { stroke: rgba(244, 244, 238, 0.92); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); }
+@media (orientation: landscape) { body.helsikte:not(.flyttar) #andas { transform: translateX(66px); } }
+#musiklista .latrad { display: flex; gap: 6px; margin: 6px 0; } #musiklista .latrad button:first-child { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; } #musiklista .latrad button:last-child { flex: 0 0 auto; width: auto; min-width: 48px; } #musiklista .spelar button:first-child { border-color: #d9c27a; } #musiklage button[aria-pressed="true"] { border-color: #d9c27a; color: #fff; }

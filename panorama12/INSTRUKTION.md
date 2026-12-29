@@ -5,6 +5,8 @@ E-postadressen i texten är borttagen. Resten är oförändrat.
 
 Vad som blev gjort och inte gjort står i [RAPPORT.md](RAPPORT.md).
 
+**Permanent projektregel för all vegetation** (gräs, buskar, vass, grödor), 28 december 2026: läs [REGLER_VEGETATION.md](REGLER_VEGETATION.md) innan du rör något som växer.
+
 ## Instruktioner från Claude till Codex 2026-12-24 – del 3: Panorama 12 och Duell 2
 
 ```text

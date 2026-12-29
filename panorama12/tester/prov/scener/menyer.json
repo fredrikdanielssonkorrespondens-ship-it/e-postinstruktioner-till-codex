@@ -1,0 +1,44 @@
+{
+ "w": 390,
+ "h": 844,
+ "dpr": 2,
+ "touch": true,
+ "fraga": "&nat=1&vag=lokal&bana=falt&ensam=uppvarmning",
+ "steg": [
+  {
+   "namn": "skarmen",
+   "gor": "const v=ms=>new Promise(r=>setTimeout(r,ms));const syns=id=>{const e=document.getElementById(id);if(!e||e.hidden)return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1};const klick=async s=>{const e=document.querySelector(s);if(!e)return false;e.click();await v(350);return true};G.I.ododlig=true;G.stega(20);const id=['sta','kna','ligg','stopp','vapenknapp','granat','sikta','eld'];const utan=id.filter(q=>!syns(q));const R=id.map(q=>[q,document.getElementById(q).getBoundingClientRect()]);const krock=[];for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const a=R[i][1],b=R[j][1];const x=Math.min(a.right,b.right)-Math.max(a.left,b.left),y=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);if(x>4&&y>4)krock.push(R[i][0]+'/'+R[j][0])}return{utan,krock,OK:!utan.length&&!krock.length}",
+   "kor": 0.4,
+   "bild": "skarm"
+  },
+  {
+   "namn": "styrspaken pa",
+   "gor": "const v=ms=>new Promise(r=>setTimeout(r,ms));const syns=id=>{const e=document.getElementById(id);if(!e||e.hidden)return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1};const klick=async s=>{const e=document.querySelector(s);if(!e)return false;e.click();await v(350);return true};G.handling('meny');await v(600);const a=await klick('[data-g=\"styrning\"]'),b=await klick('[data-g=\"styr:spak\"]');const pa=G.I.spakPa;return{a,b,pa,OK:!!pa}",
+   "kor": 0,
+   "bild": "meny_styrning"
+  },
+  {
+   "namn": "ga med spaken",
+   "gor": "const v=ms=>new Promise(r=>setTimeout(r,ms));const syns=id=>{const e=document.getElementById(id);if(!e||e.hidden)return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1};const klick=async s=>{const e=document.querySelector(s);if(!e)return false;e.click();await v(350);return true};await klick('#menyStyr [data-g=\"tillbaka\"]');G.hud.stangMeny();const f=document.querySelector('[data-g=\"fortsatt\"]');if(f)f.click();await v(300);const e=document.getElementById('spak'),r=e.getBoundingClientRect(),P=G.spelare.P,x=r.left+r.width/2,y=r.top+r.height/2,p=(t,X,Y)=>e.dispatchEvent(new PointerEvent(t,{pointerId:41,clientX:X,clientY:Y,bubbles:true,cancelable:true,pointerType:'touch'}));const x0=P.x,z0=P.z;p('pointerdown',x,y);p('pointermove',x,y-r.width*0.25);G.stega(90);const gick=Math.hypot(P.x-x0,P.z-z0);p('pointerup',x,y);G.stega(60);const xs=P.x,zs=P.z;G.stega(30);const rull=Math.hypot(P.x-xs,P.z-zs);return{syns:syns('spak'),gick:+gick.toFixed(2),rull:+rull.toFixed(3),OK:syns('spak')&&gick>0.5&&rull<0.05}",
+   "kor": 0.3,
+   "bild": "spak"
+  },
+  {
+   "namn": "musikmenyn",
+   "gor": "const v=ms=>new Promise(r=>setTimeout(r,ms));const syns=id=>{const e=document.getElementById(id);if(!e||e.hidden)return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1};const klick=async s=>{const e=document.querySelector(s);if(!e)return false;e.click();await v(350);return true};G.handling('meny');await v(600);const a=await klick('[data-g=\"musik\"]');const m=!document.getElementById('menyMusik').hidden;return{a,m,tillbaka:!!document.querySelector('#menyMusik [data-g=\"tillbaka\"]'),OK:m}",
+   "kor": 0,
+   "bild": "meny_musik"
+  },
+  {
+   "namn": "flytta knappar",
+   "gor": "const v=ms=>new Promise(r=>setTimeout(r,ms));const syns=id=>{const e=document.getElementById(id);if(!e||e.hidden)return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1};const klick=async s=>{const e=document.querySelector(s);if(!e)return false;e.click();await v(350);return true};await klick('#menyMusik [data-g=\"tillbaka\"]');await klick('[data-g=\"styrning\"]');const a=await klick('[data-g=\"flytta\"]');const l=document.getElementById('flyttlager');const oppen=l&&!l.hidden;return{a,oppen,OK:!!oppen}",
+   "kor": 0,
+   "bild": "flytta"
+  },
+  {
+   "namn": "tillbaka till svep",
+   "gor": "const v=ms=>new Promise(r=>setTimeout(r,ms));const syns=id=>{const e=document.getElementById(id);if(!e||e.hidden)return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1};const klick=async s=>{const e=document.querySelector(s);if(!e)return false;e.click();await v(350);return true};const l=document.getElementById('flyttlager');const b=[...l.querySelectorAll('button')].map(q=>q.textContent);const k=l.querySelector('button');k.click();await v(200);G.I.spakPa=false;return b",
+   "kor": 0
+  }
+ ]
+}

@@ -10,7 +10,7 @@
 import { OGA } from './spelare.js';
 
 export const STOD = {
-  rackvidd: 0.95,                                  // så långt fram får kanten ligga (meter)
+  rackvidd: 1.1,                                   // så långt fram får kanten ligga (meter)
   fritt: 0.5,                                      // så långt bortom kanten måste kulans väg vara fri
   // Ögat över kanten när vapnet vilar, per vapen. Uppmätt av vapenchatten i modellerna (v12, LAS_MIG_stod_pa_mur): handen under framstocken
   // vilar mot kanten. Kulsprutan står på sitt benstöd. Garand med rödpunkt har siktet 0,034 m högre än med vanligt sikte.
@@ -23,8 +23,15 @@ export const STOD = {
   stralar: [0.32, 0.55, 0.8, 1.05, 1.3],                 // höjder över fötterna där muren söks
   mark: [0.5, 0.7, 0.9],                           // avstånd där markens höjd mäts: en vall eller en dikeskant
   landar: 0.06,                                    // så nära måste ögat vara för att vapnet ska räknas som upplagt
-  kspSvaj: 0.16, kspSkak: 0.14,                    // kulsprutan med stöd: andel av svajet och skakningen som är kvar (geväret: 0,3 och 0,35)
+  kspSvaj: 0.1, kspSkak: 0.1,                     // kulsprutan med stöd: andel av svajet och skakningen som är kvar (geväret: 0,15 och 0,12)
 };
+// Titta upp bakom en mur (Fredrik 28 december): håll in ställningsknappen och dra uppåt. u = −1..1, hur långt man har dragit.
+// Lite uppåt = bara ögonen över kanten. Längre = skjutläge med vapnet på kanten. Neråt = helt bakom muren.
+export const RESA = { vag: 74, huvud: 0.14, skjut: 0.6, over: 0.05, under: 0.16, backa: 1.25 };      // bildpunkter för full väg, andelar av vägen, ögat över och under kanten (m), dras fingret så här långt neråt backar man i stället
+export function resaOga(u, k, P, st) {      // k = kanten från stodkant. Ger [ögats höjd, vilar vapnet]
+  const vila = OGA[st], topp = k.topp - P.y; if (u >= RESA.skjut) return [k.oga, true]; if (u >= RESA.huvud) return [Math.max(topp + RESA.over, Math.min(vila, k.oga)), false];
+  return [u <= -RESA.huvud ? Math.max(0.55, Math.min(vila, topp - RESA.under)) : vila, false];
+}
 export const stodOver = id => STOD.over[id] ?? STOD.over.standard;
 
 const BAR = { sten: 1, tra: 1, metall: 1, sack: 1, jord: 1 };        // sådant man kan lägga ett vapen på. Löv bär inte

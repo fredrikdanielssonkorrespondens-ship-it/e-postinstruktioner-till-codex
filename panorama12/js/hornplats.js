@@ -17,7 +17,7 @@ export const HORNPLATS = {
   vid: 0.5,                    // så nära platsen räknas han som framme (m)
   huvudUte: 0.35,              // från så stor del av vägen ut syns huvudet
   mynning: { sta: [1.0, 0.1], kna: [1.0, 0.03], ligg: [0.87, 0.03] },        // pipans mynning räknad från ögat när han siktar: så långt fram och så långt ner (m). Uppmätt på figuren
-  kna: 0.45, ligg: 0.2,        // så ofta väljer han knä, och så ofta ligger han, när det går att skjuta därifrån så lågt (annars står han)
+  kna: 0.45, ligg: 0.28,        // så ofta väljer han knä, och så ofta ligger han, när det går att skjuta därifrån så lågt (annars står han)
   liggKropp: [[0.45, 0.4], [0.3, 1.2], [0.3, 1.65], [-0.7, 0.3], [-1.6, 0.4]], liggRadie: 0.2, liggJamn: 0.16,      // här ligger kroppen, dold och när han siktar: [framåt längs väggen, ut från väggen] (m). Där får inget stå, och marken får inte luta mer än så
   liggByt: 0.7,                // så lång tid tar det att lägga eller resa sig. Först sedan lutar han sig ut (s)
   lugn: 0.3,                   // så länge har han stått stilla bakom väggen innan han byter höjd (s). Annars lägger han sig mitt i språnget dit, eller reser sig innan han är inne

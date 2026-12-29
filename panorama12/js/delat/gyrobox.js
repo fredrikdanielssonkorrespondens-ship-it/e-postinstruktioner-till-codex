@@ -559,9 +559,12 @@ export function monteraGyrobox(spec) {
   if (sparad.nu) spara();
   ritaChip();
   if (typeof requestAnimationFrame === 'function') {
+    let varv = 0, syns = true;
     const loop = () => {
       senVis = Math.max(senVis, 0);
-      ritaChip();
+      // syns inte lådan ritas den inte: annars arbetar telefonen i onödan varje bild
+      if (++varv % 30 === 0) syns = getComputedStyle(chip).display !== 'none';
+      if (syns) ritaChip();
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);

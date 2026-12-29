@@ -11,22 +11,22 @@ import { FX_V2 } from './delat/effekter_v2d_defs.js';
 
 export const BLOD = {
   flackar: 4,                                        // högst så många sår per soldat
-  kropp: { in: 0.088, ut: 0.12 }, huvud: { in: 0.052, ut: 0.095 }, ben: { in: 0.072, ut: 0.09 },      // fläckarnas radie när de har vuxit klart (m), där kulan gick in och ut
-  vaxer: 7, borjar: 0.58,                            // så länge växer fläcken (s), och så stor är den från början (andel)
+  kropp: { in: 0.125, ut: 0.17 }, huvud: { in: 0.07, ut: 0.12 }, ben: { in: 0.1, ut: 0.125 },      // fläckarnas radie när de har vuxit klart (m), där kulan gick in och ut
+  vaxer: 8, borjar: 0.55,                            // så länge växer fläcken (s), och så stor är den från början (andel)
   djup: { kropp: 0.3, huvud: 0.2, ben: 0.16 },       // så långt från såret längs kulans linje blir tyget blodigt (m)
-  stank: 32, polar: 16, polTid: 14, pol: 0.46, polHuvud: 0.4,      // platser för stänk och pölar, så länge växer pölen (s), och dess radie (m)
+  stank: 64, polar: 16, polTid: 18, pol: 0.68, polHuvud: 0.62,      // platser för stänk och pölar, så länge växer pölen (s), och dess radie (m)
   bakom: 3                                           // så långt bakom den träffade kan dropparna ta i en vägg (m)
 };
 const rad = (c, a) => [c[0], c[1], c[2], a], ROD = [0.135, 0.011, 0.009], MORK = [0.09, 0.007, 0.006];
 FX_V2.effekter.p12_blod = {
-  id: 'p12.blod', handelse: () => 'traff.kula', budget: { max_partiklar: 20, draw_calls: 1 }, skala: () => 1, parametrar: ['huvud: bool', 'in: bool (där kulan gick in, mot skytten)', 'pos', 'riktning'],
+  id: 'p12.blod', handelse: () => 'traff.kula', budget: { max_partiklar: 40, draw_calls: 1 }, skala: () => 1, parametrar: ['huvud: bool', 'in: bool (där kulan gick in, mot skytten)', 'pos', 'riktning'],
   valj: d => {
     const h = !!d.huvud, L = d.in ? [
-      { grupp: 'rok', add: 0, antal: h ? 2 : 1, liv: h ? 0.34 : 0.28, fart: 0.7, kon: 40, drag: 4, lyft: 0, vind: true, in: 0.02, storlek: h ? [0.1, 0.3] : [0.08, 0.24], farg0: rad(ROD, h ? 0.6 : 0.55), farg1: rad(ROD, 0) },
-      { grupp: 'droppe', add: 0, antal: h ? 5 : 4, liv: 0.5, fart: 1.7, kon: 48, gravity: 9.81, drag: 0.9, storlek: h ? [0.07, 0.04] : [0.055, 0.035], farg0: rad(MORK, 0.95), farg1: rad(MORK, 0.5) }] : [
-      { grupp: 'rok', add: 0, antal: h ? 4 : 2, liv: h ? 0.5 : 0.36, fart: h ? 2.1 : 1.5, kon: h ? 30 : 24, drag: 3.4, lyft: 0, vind: true, in: 0.02, storlek: h ? [0.13, 0.46] : [0.09, 0.28], farg0: rad(ROD, h ? 0.62 : 0.5), farg1: rad(ROD, 0) },
-      { grupp: 'droppe', add: 0, antal: h ? 9 : 5, liv: 0.55, fart: h ? 3.4 : 2.6, kon: h ? 30 : 22, gravity: 9.81, drag: 0.9, storlek: h ? [0.085, 0.05] : [0.06, 0.035], farg0: rad(MORK, 0.95), farg1: rad(MORK, 0.5) },
-      { grupp: 'klump', add: 0, antal: h ? 5 : 2, liv: 0.5, fart: h ? 3 : 2.2, kon: 34, gravity: 9.81, drag: 0.7, snurr: 5, storlek: [0.035, 0.025], farg0: rad(MORK, 1), farg1: rad(MORK, 0.6) }];
+      { grupp: 'rok', add: 0, antal: h ? 4 : 2, liv: h ? 0.42 : 0.34, fart: 0.7, kon: 40, drag: 4, lyft: 0, vind: true, in: 0.02, storlek: h ? [0.1, 0.3] : [0.08, 0.24], farg0: rad(ROD, h ? 0.6 : 0.55), farg1: rad(ROD, 0) },
+      { grupp: 'droppe', add: 0, antal: h ? 9 : 7, liv: 0.55, fart: 2.1, kon: 48, gravity: 9.81, drag: 0.9, storlek: h ? [0.07, 0.04] : [0.055, 0.035], farg0: rad(MORK, 0.95), farg1: rad(MORK, 0.5) }] : [
+      { grupp: 'rok', add: 0, antal: h ? 6 : 4, liv: h ? 0.6 : 0.46, fart: h ? 2.1 : 1.5, kon: h ? 30 : 24, drag: 3.4, lyft: 0, vind: true, in: 0.02, storlek: h ? [0.13, 0.46] : [0.09, 0.28], farg0: rad(ROD, h ? 0.62 : 0.5), farg1: rad(ROD, 0) },
+      { grupp: 'droppe', add: 0, antal: h ? 16 : 10, liv: 0.65, fart: h ? 3.4 : 2.6, kon: h ? 30 : 22, gravity: 9.81, drag: 0.9, storlek: h ? [0.085, 0.05] : [0.06, 0.035], farg0: rad(MORK, 0.95), farg1: rad(MORK, 0.5) },
+      { grupp: 'klump', add: 0, antal: h ? 9 : 4, liv: 0.6, fart: h ? 3 : 2.2, kon: 34, gravity: 9.81, drag: 0.7, snurr: 5, storlek: [0.035, 0.025], farg0: rad(MORK, 1), farg1: rad(MORK, 0.6) }];
     const sk = 1 / (FX_V2.storlek_skala || 1); for (const e of L) e.storlek = e.storlek.map(v => v * sk); return L;
   } };
 
@@ -103,8 +103,8 @@ export function skapaBlod(THREE, { scen, K, hojd, fx }) {
       const q = Y ? Y.sok(t.x - rikt.x * 0.6, t.y - rikt.y * 0.6, t.z - rikt.z * 0.6, rikt.x, rikt.y, rikt.z, 1.6) : null;
       if (q || !Y) { const u = q || t; vantar.push({ t: 0.05 + t.t * 0.03, p: new V(u.x, u.y - t.t * 0.04, u.z), n: new V(u.nx, u.ny, u.nz), st: (huvud ? 0.46 : 0.3) * (0.8 + t.t * 0.15), k: Math.random() < 0.5 ? 0 : 1, vrid: (Math.random() - 0.5) * 0.8, lang: 1.25 }); return; }
     }
-    for (let i = 0; i < (huvud ? 2 : 1); i++) { const d = 0.45 + Math.random() * 0.5 + i * 0.5, X = punkt.x + rikt.x * d + (Math.random() - 0.5) * 0.3, Z = punkt.z + rikt.z * d + (Math.random() - 0.5) * 0.3, h = mark(X, punkt.y - 0.8, Z, golv, n);
-      if (K.fritt && !K.fritt(punkt.x, punkt.y, punkt.z, X, h + 0.15, Z, 'kula')) continue; vantar.push({ t: 0.32 + i * 0.08, p: new V(X, h, Z), n: n.clone(), st: (huvud ? 0.38 : 0.26) * (0.8 + Math.random() * 0.4), k: Math.random() < 0.5 ? 0 : 1, vrid: Math.atan2(-rikt.x, rikt.z) + (Math.random() - 0.5) * 0.5, lang: 1.4 }); }
+    for (let i = 0; i < (huvud ? 4 : 3); i++) { const d = 0.4 + Math.random() * 0.4 + i * 0.38, X = punkt.x + rikt.x * d + (Math.random() - 0.5) * (0.35 + d * 0.6), Z = punkt.z + rikt.z * d + (Math.random() - 0.5) * (0.35 + d * 0.6), h = mark(X, punkt.y - 0.8, Z, golv, n);
+      if (K.fritt && !K.fritt(punkt.x, punkt.y, punkt.z, X, h + 0.15, Z, 'kula')) continue; vantar.push({ t: 0.32 + i * 0.08, p: new V(X, h, Z), n: n.clone(), st: (huvud ? 0.38 : 0.3) * (0.45 + Math.random() * 0.9), k: Math.random() < 0.5 ? 0 : 1, vrid: Math.atan2(-rikt.x, rikt.z) + (Math.random() - 0.5) * 0.5, lang: 1.4 }); }
   }
   function pol(X, Y, Z, huvud, golv) {
     if (!I.blod) return; const h = mark(X, Y, Z, golv, n), i = BLOD.stank + nPol; nPol = (nPol + 1) % BLOD.polar; for (let j = polar.length - 1; j >= 0; j--) if (polar[j].i === i) polar.splice(j, 1);

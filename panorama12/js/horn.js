@@ -1,7 +1,8 @@
 // Panorama 12 – hörnläget ("hörnpos"). Smyger man längs en husvägg mot ett hörn stannar soldaten själv strax före hörnet.
-// Där lutar man sig ut genom att vrida telefonen: medsols när hörnet är till höger, motsols när det är till vänster.
-// Vid 5 grader börjar rörelsen, vid 30 grader är hela huvudet förbi kanten och blicken går längs väggen runt hörnet.
-// Med siktet inne är man vid 40 grader så långt ute att man kan skjuta längs väggen. Man går vidare som vanligt med fingret.
+// Två olika rörelser med telefonen (Fredrik 28 december):
+//   Titta: vänd telefonens RIKTNING mot hörnets håll. Vid 5 grader börjar huvudet röra sig, vid 20 är det förbi kanten och blicken går längs väggen runt hörnet.
+//   Skjuta: ta upp siktet och LUTA telefonen åt hörnets håll. Vid 20 grader är överkroppen ute, så att man kan skjuta längs väggen runt hörnet.
+// Tittar man redan ut när siktet kommer upp stannar huvudet kvar, och sedan siktar man fritt. Man går vidare som vanligt med fingret.
 //
 // Ren matematik och ett litet tillstånd: inget Three.js och ingen webbläsare, så allt här provas i Node (tester/horn.test.mjs).
 // Kameran flyttas i js/spelare.js, vapnet hålls upprätt i js/vapen.js, och allt kopplas ihop i js/huvud.js.
@@ -10,7 +11,8 @@ import { I } from './installningar.js';
 export const HORN = {
   fartProcent: 45,         // stoppet gäller bara under så här många procent av maxfarten (reserv för inställningen hornFart)
   fore: 0.35,              // så långt före hörnets linje stannar man (m). Figurens rörelser är gjorda för just den platsen
-  rackvidd: 0.5,           // "längs väggen" = högst så här långt mellan kroppen och väggen (m)
+  rackvidd: 1.0,           // "längs väggen" = högst så här långt mellan kroppen och väggen (m). Därifrån sugs man mjukt in mot väggen (Fredrik 29 december)
+  sug: 0.38, sugMest: 1.1, // suget: så lång tid (s) det tar att komma en tredjedel kvar mot väggen, och högsta farten åt sidan (m/s). Aldrig fortare än man själv går gånger 0,9
   snett: 30,               // och högst så här snett mot väggen (grader)
   hogVagg: 2.0,            // väggen måste vara minst så här hög över fötterna (m): ett hus, inte en mur
   hojder: [0.45, 1.2, 2.05],      // på de här höjderna över fötterna känner man efter väggen (m)
@@ -20,10 +22,10 @@ export const HORN = {
   oppning: 1.4,            // fortsätter väggen inom så här långt efter slutet är det en dörr eller en glugg, inget hörn (m)
   igen: 1.0,               // så långt måste man gå från ett hörn innan samma hörn stoppar en igen (m)
   igenBak: 0.3,            // men backar man räcker det med så här långt, annars skulle man gå rakt ut i det fria nästa gång (m)
-  borjar: 5, tittar: 30, siktar: 40,     // telefonens vridning i grader (reserv för inställningarna hornBorjar, hornTittar och hornSiktar)
+  borjar: 5, tittar: 20, siktar: 20,     // telefonens riktning (tittar) och lutning (siktar) i grader (reserv för inställningarna hornBorjar, hornTittar och hornSiktar)
   mjuk: 0.13,              // så mjukt följer kroppen telefonen (s), så att ett ryck i telefonen inte blir ett ryck i kroppen
   in: 0.3, ut: 0.2,        // tid att ställa sig i hörnläget och att lämna det (s)
-  dra: 0.8,                // så fort ställer man sig på plats mot väggen (m/s)
+  dra: 0.8, draMjuk: 0.14, // så fort ställer man sig på plats mot väggen (m/s), och så mjukt stannar rörelsen de sista centimetrarna (s)
   vridMest: 150, vridMinst: -20,     // så mycket vrids blicken som mest och minst vid full lutning (grader)
   motroll: 50,             // så många procent av telefonens vridning som bilden står emot (reserv för inställningen hornMotroll)
   vapenPose: [-0.03, 0.05, 0.05, 1.1, 0.2, 0.2],      // vapnet hålls upprätt tätt intill kroppen: så här mycket flyttas och vrids det från den vanliga hållningen [x, y, z, pipan upp, vridning vänster, rollning]
@@ -150,14 +152,14 @@ export function skapaHornlage({ P, K, R, blick, siktar = () => false, inne = nul
   function gaIn(c) {
     R.stanna(); R.S.v = 0; R.S.vs = 0; if (R.slappSida) R.slappSida();
     P.horn = { aktiv: true, sida: c.sida, riktning: c.riktning, x: c.x, z: c.z, hx: c.hx, hz: c.hz, tx: c.tx, tz: c.tz, nx: c.nx, nz: c.nz, ref: H.ref,
-      u: 0, k: 0, m: 0, n: 0, nere: 0, vinkel: 0, vrid: null, siktar: false, sid: 0, fram: 0, ner: 0, gir: 0, rull: 0, vapenUpp: 0, kv: 0, kgir: 0 }; H.last = false;
+      u: 0, uTitta: 0, uSikta: 0, refY: null, k: 0, m: 0, n: 0, nere: 0, vinkel: 0, vrid: null, siktar: false, sid: 0, fram: 0, ner: 0, gir: 0, rull: 0, vapenUpp: 0, kv: 0, kgir: 0 }; H.last = false;
     H.kand = null; vid('horn-in', P.horn);
   }
   // Letar efter ett hörn medan man smyger, och stannar när platsen är nådd.
   function letar(dt, st) {
     const dx = H.fx === null ? 0 : P.x - H.fx, dz = H.fx === null ? 0 : P.z - H.fz; H.fx = P.x; H.fz = P.z;
     const L = Math.hypot(dx, dz), fart = dt > 0 ? L / dt : 0;
-    if (!I.hornPa || !tillaten() || !P.lever || R.led || R.S.back || (R.S.drag && R.S.drag.fram < 0) || fart < 0.02 || fart >= grans() || malfart(st) >= grans()) { H.kand = null; return; }
+    if (!I.hornPa || !tillaten() || !P.lever || R.led || R.S.back || (R.S.drag && R.S.drag.fram < 0) || fart < 0.02 || fart >= grans() || malfart(st) >= grans()) { H.kand = null; H.sugV = 0; return; }
     const rx = dx / L, rz = dz / L; H.sok -= dt;
     if (!H.kand || H.sok <= 0 || rx * H.kand.tx + rz * H.kand.tz < 0.8) {
       H.sok = 0.12; let c = hittaHorn(K, P.x, P.y, P.z, rx, rz, I.spelarRadie, inne);
@@ -167,6 +169,12 @@ export function skapaHornlage({ P, K, R, blick, siktar = () => false, inne = nul
     }
     const c = H.kand; if (!c) return;
     const kvar = (c.x - P.x) * c.tx + (c.z - P.z) * c.tz;
+    // Suget: kroppen dras mjukt in mot väggen medan man går den sista biten. Farten åt sidan växer mjukt från noll, så att det inte rycker.
+    const ut = (P.x - c.x) * c.nx + (P.z - c.z) * c.nz;
+    if (ut > 0.004) {
+      H.sugV = Math.min((H.sugV || 0) + 3 * dt, ut / HORN.sug, HORN.sugMest, Math.max(0.25, fart * 0.9)); const s = Math.min(ut, H.sugV * dt), q = (K.vaning || K).flytta(P.x, P.z, P.x - c.nx * s, P.z - c.nz * s, I.spelarRadie, P.y, kropp(st));
+      P.x = q.x; P.z = q.z; H.fx = P.x; H.fz = P.z;            // suget räknas inte som gångriktning
+    } else H.sugV = 0;
     R.S.tak = Math.sqrt(2 * I.broms * HORN.broms * Math.max(0, kvar - 0.02)) + 0.12;                     // bromsar in mot platsen: annars tvärstannar man i gångfart
     if (kvar <= Math.max(0.006, L * 0.6) && kvar > -0.15) gaIn(c);
   }
@@ -178,11 +186,15 @@ export function skapaHornlage({ P, K, R, blick, siktar = () => false, inne = nul
       if (!P.lever || !I.hornPa || !tillaten() || R.S.vaxel > 0 || R.S.back || R.S.sida !== 0 || R.led || (R.S.drag && (R.S.drag.sida || R.S.drag.fram))) lamna();        // man går vidare med fingret som vanligt
       else {
         const dx = h.x - P.x, dz = h.z - P.z, L = Math.hypot(dx, dz);                           // ställ sig på plats intill väggen
-        if (L > 0.004) { const s = Math.min(L, HORN.dra * dt), q = (K.vaning || K).flytta(P.x, P.z, P.x + dx / L * s, P.z + dz / L * s, I.spelarRadie, P.y, kropp(st)); P.x = q.x; P.z = q.z; }
-        h.k = Math.min(1, h.k + dt / HORN.in); h.siktar = !!siktar(); h.vinkel = h.sida * (r - h.ref);
+        if (L > 0.004) { const s = Math.min(L, HORN.dra * dt, L * (1 - Math.exp(-dt / HORN.draMjuk)) + 0.0004), q = (K.vaning || K).flytta(P.x, P.z, P.x + dx / L * s, P.z + dz / L * s, I.spelarRadie, P.y, kropp(st)); P.x = q.x; P.z = q.z; }
+        h.k = Math.min(1, h.k + dt / HORN.in); h.siktar = !!siktar();
+        // Riktningen räknas från väggens. Tittade man redan mot hörnet när man kom räknas den därifrån, tills man vänder tillbaka.
+        const mot = h.sida * (vink(blick.B.yaw - h.riktning) / D2R + (H.prov || 0)); if (h.refY === null) h.refY = Math.max(0, mot); h.refY = Math.max(0, Math.min(h.refY, mot));
+        const lut = h.sida * (r - h.ref), rikt = mot - h.refY; h.vinkel = h.siktar ? lut : rikt;
         // Med granaten framme står huvudet kvar bakom hörnet. Efteråt lutar man sig ut igen först när telefonen har varit tillbaka.
         if (kastar()) H.last = true; else if (H.last && h.vinkel < (I.hornBorjar ?? HORN.borjar)) H.last = false;
-        const mal = H.last ? 0 : lutning(h.vinkel, h.siktar); h.u += (mal - h.u) * (1 - Math.exp(-dt / HORN.mjuk)); if (Math.abs(mal - h.u) < 0.002) h.u = mal;
+        if (!h.siktar || H.last) h.uTitta = H.last || Math.abs(rikt) > 150 ? 0 : lutning(rikt, false);        // med siktet uppe ligger huvudet kvar, så att man kan sikta utan att dras in igen
+        h.uSikta = h.siktar && !H.last ? lutning(lut, true) : 0; const mal = Math.max(h.uTitta, h.uSikta), f = 1 - Math.exp(-dt / HORN.mjuk); h.u += (mal - h.u) * f; if (Math.abs(mal - h.u) < 0.002) h.u = mal; h.skott = (h.skott || 0) + (h.uSikta - (h.skott || 0)) * f;
         if (h.nere > 0) { if (h.u >= HORN.sankVid) h.nere = 0; else if (!h.siktar) h.nere = Math.max(0, h.nere - dt); }       // vapnet sänkt för att skjuta rakt fram
       }
     }
@@ -191,16 +203,17 @@ export function skapaHornlage({ P, K, R, blick, siktar = () => false, inne = nul
     H.fx = P.x; H.fz = P.z;
     h.m += ((h.siktar && h.aktiv ? 1 : 0) - h.m) * (1 - Math.exp(-dt / 0.09)); h.n += ((h.nere > 0 && h.aktiv ? 1 : 0) - h.n) * (1 - Math.exp(-dt / 0.07));
     // Blickens vridning vid full lutning: från dit man tittar nu till längs väggen runt hörnet. Låst medan man lutar sig.
-    if (h.vrid === null || h.u < 0.03) h.vrid = Math.max(HORN.vridMinst * D2R, Math.min(HORN.vridMest * D2R, h.sida * vink(h.riktning + h.sida * Math.PI / 2 - blick.B.yaw)));
+    if (h.vrid === null || h.u < 0.03) h.vrid = !h.siktar ? Math.max(0, 90 - (I.hornTittar ?? HORN.tittar) - (h.refY || 0)) * D2R        // riktningen har redan gjort sina 20 grader av de 90
+      : Math.max(HORN.vridMinst * D2R, Math.min(HORN.vridMest * D2R, h.sida * vink(h.riktning + h.sida * Math.PI / 2 - blick.B.yaw)));
     const k = mjukt(Math.max(0, h.k)); ogonvag(h.u, h.m, e);
     const sd = HORN.stalldel[st] ?? 1; h.del = h.del === undefined ? sd : h.del + (sd - h.del) * (1 - Math.exp(-dt / HORN.stallMjuk));
     h.sid = e.sid * k; h.fram = e.fram * k; h.ner = e.ner * h.del * k;
     { const m = HORN.kastBlickMest * D2R; if (h.kv < 0.03) h.kgir = Math.max(-m, Math.min(m, vink(h.riktning + h.sida * HORN.kastBlick * D2R - blick.B.yaw))); h.kv += ((h.aktiv && kastar() > 1 ? 1 : 0) - h.kv) * (1 - Math.exp(-dt / 0.11)); }
     h.gir = (h.sida * h.vrid * girdel(h.u) + h.kgir * h.kv) * k;
-    h.rull = -(r - h.ref) * D2R * (I.hornMotroll ?? HORN.motroll) / 100 * k;                      // bilden står emot när telefonen vrids
-    h.vapenUpp = k * (1 - Math.max(h.n, h.m * del(h.u, HORN.vapenNer[0], HORN.vapenNer[1]))); h.ligg = 1 - Math.min(1, h.del / HORN.stalldel.kna);      // ligg: hur mycket av vapenPoseLigg som gäller i stället för vapenPose
+    h.rull = -(r - h.ref) * D2R * (I.hornMotroll ?? HORN.motroll) / 100 * k * h.m;                // med siktet uppe: bilden står emot när telefonen vrids
+    h.vapenUpp = k * (1 - Math.max(h.n, h.m * del(h.skott || 0, HORN.vapenNer[0], HORN.vapenNer[1]))); h.ligg = 1 - Math.min(1, h.del / HORN.stalldel.kna);      // ligg: hur mycket av vapenPoseLigg som gäller i stället för vapenPose
   }
   // Eld utan att luta sig: vapnet sänks en stund. Ger false när man lutar sig ut (då gäller siktet och lutningen).
   function sank() { const h = P.horn; if (!h || !h.aktiv || h.u >= HORN.sankVid) return false; h.nere = HORN.sankTid; return true; }
-  return { H, uppdatera, lamna, sank, nolla() { H.ref = rulle(); if (P.horn) P.horn.ref = H.ref; }, provvinkel(grader) { H.prov = grader || 0; } };
+  return { H, uppdatera, lamna, sank, nolla() { H.ref = rulle(); if (P.horn) { P.horn.ref = H.ref; P.horn.refY = null; } }, provvinkel(grader) { H.prov = grader || 0; } };
 }
