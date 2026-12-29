@@ -22,6 +22,8 @@ export function skapaKnappflytt({ klar = () => {}, lager = globalThis.localStora
   rot.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.p) return; const [dx, dy] = inomSkarmen(drag.bas, e.clientX - drag.x, e.clientY - drag.y, innerWidth, innerHeight); nu()[drag.id] = [dx / innerWidth, dy / innerHeight]; lagg(); });
   const slut = e => { if (!drag || e.pointerId !== drag.p) return; drag.el.classList.remove('flyttas'); drag = null; spara(); };
   rot.addEventListener('pointerup', slut); rot.addEventListener('pointercancel', slut);
+  // Utan detta räknar webbläsaren en snabb dragning som en rullning, och äter upp ett tryck på Klar den närmaste sekunden.
+  rot.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
   $('flyttklar').addEventListener('click', () => { stang(); klar(); });
   $('flyttom').addEventListener('click', () => { for (const k in nu()) delete nu()[k]; spara(); lagg(); });
   function oppna() { oppen = true; rot.hidden = false; document.body.classList.add('flyttar'); }

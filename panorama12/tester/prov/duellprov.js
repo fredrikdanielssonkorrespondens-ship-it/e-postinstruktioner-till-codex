@@ -166,7 +166,7 @@ const vanta = ms => new Promise(r => setTimeout(r, ms)), SLO = FEL ? 700 : 350; 
   await A.evaluate(() => { window.__p12.vapen.T.sikta = false; });
   // ---------- 11. bara på Fältet: ett långt skott genom kikarsiktet, tvärs över banan ----------
   if (BANA === 'falt') {
-    const LA = [-21, -83], LB = [-8, 65],      // en av få långa linjer utan högt gräs emellan (sedan 4g ritas högt gräs på alla avstånd)
+    const LA = [-43, 60], LB = [-37, -58],      // en av få långa linjer där varken högt gräs eller löv ritas emellan (sedan 4g ritas högt gräs på alla avstånd)
       langt = Math.hypot(LA[0] - LB[0], LA[1] - LB[1]), rakt = (p, a, m) => p.evaluate(([x, z, mx, mz]) => { const G = window.__p12; G.R.S.vaxel = 0; G.R.sattStallning('sta'); G.stall(x, z, Math.atan2(mx - x, -(mz - z)), 0); }, [...a, ...m]);
     await A.evaluate(() => window.__p12.valjVapen('enfield')); await rakt(A, LA, LB); await rakt(B, LB, LA);
     const dar = await tills(A, l => l.mot && Math.hypot(l.mot.x - LB[0], l.mot.z - LB[1]) < 0.6 && l.soldat.syns && !l.soldat.skyddad && !l.d.mot.skydd, 10); await vanta(1500);
@@ -176,7 +176,7 @@ const vanta = ms => new Promise(r => setTimeout(r, ms)), SLO = FEL ? 700 : 350; 
     const syn = await A.evaluate(() => { const G = window.__p12, T = G.THREE, s = G.natspel.soldat, k = new T.Vector3(), d = new T.Vector3(), rc = new T.Raycaster(), lista = []; G.kamera.getWorldPosition(k);
       const medNiva = !!G.varld.forSikte && G.I.siktDetalj > 0, isikte = medNiva && G.vapen.ritaSiktbild((kam, f) => G.varld.forSikte(kam, f, G.I.siktDetalj));
       G.varld.scen.traverse(x => { if (!x.isMesh || !x.visible || (x.isInstancedMesh && !x.count)) return; for (let f = x; f; f = f.parent) if (!f.visible || f === G.kamera || f === s.rot) return;
-        if (x.isInstancedMesh) x.boundingSphere = null; if (!x.geometry.boundingSphere) x.geometry.computeBoundingSphere(); if (x.geometry.boundingSphere.radius > 400 && x.material && x.material.side === T.BackSide) return; lista.push(x); });
+        if (x.isInstancedMesh) x.computeBoundingSphere(); if (!x.geometry.boundingSphere) x.geometry.computeBoundingSphere(); if (x.geometry.boundingSphere.radius > 400 && x.material && x.material.side === T.BackSide) return; lista.push(x); });
       const fot = s.rot.position, skymd = []; let fria = 0; for (const h of [0.3, 0.6, 0.9, 1.2, 1.45, 1.65]) { d.set(fot.x, fot.y + h, fot.z).sub(k); const l = d.length(); rc.set(k, d.normalize()); rc.near = 1.2; rc.far = l - 0.4; const t = rc.intersectObjects(lista, false); if (t.length) skymd.push(h + ' m: ' + (t[0].object.name || '?').slice(0, 20)); else fria++; }
       if (medNiva) G.varld.efterSikte(G.kamera);
       return { fria, skymd, zoom: G.I.enfieldZoom, syns: s.rot.visible, ritad: G.vapen.ritaSiktbild(), vapen: G.vapen.id, siktniva: isikte, detalj: G.I.siktDetalj }; });
