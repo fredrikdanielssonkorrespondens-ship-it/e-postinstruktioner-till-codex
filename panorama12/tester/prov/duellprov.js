@@ -166,7 +166,8 @@ const vanta = ms => new Promise(r => setTimeout(r, ms)), SLO = FEL ? 700 : 350; 
   await A.evaluate(() => { window.__p12.vapen.T.sikta = false; });
   // ---------- 11. bara på Fältet: ett långt skott genom kikarsiktet, tvärs över banan ----------
   if (BANA === 'falt') {
-    const LA = [-17, 72], LB = [-3, -82], langt = Math.hypot(LA[0] - LB[0], LA[1] - LB[1]), rakt = (p, a, m) => p.evaluate(([x, z, mx, mz]) => { const G = window.__p12; G.R.S.vaxel = 0; G.R.sattStallning('sta'); G.stall(x, z, Math.atan2(mx - x, -(mz - z)), 0); }, [...a, ...m]);
+    const LA = [-21, -83], LB = [-8, 65],      // en av få långa linjer utan högt gräs emellan (sedan 4g ritas högt gräs på alla avstånd)
+      langt = Math.hypot(LA[0] - LB[0], LA[1] - LB[1]), rakt = (p, a, m) => p.evaluate(([x, z, mx, mz]) => { const G = window.__p12; G.R.S.vaxel = 0; G.R.sattStallning('sta'); G.stall(x, z, Math.atan2(mx - x, -(mz - z)), 0); }, [...a, ...m]);
     await A.evaluate(() => window.__p12.valjVapen('enfield')); await rakt(A, LA, LB); await rakt(B, LB, LA);
     const dar = await tills(A, l => l.mot && Math.hypot(l.mot.x - LB[0], l.mot.z - LB[1]) < 0.6 && l.soldat.syns && !l.soldat.skyddad && !l.d.mot.skydd, 10); await vanta(1500);
     const fore = (await las(B)).jag.halsa; await sikta(A, 'kropp'); await vanta(1200); await sikta(A, 'kropp'); await vanta(200);

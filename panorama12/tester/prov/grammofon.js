@@ -1,0 +1,29 @@
+// Kör: node grammofon.js <utmapp>        P12_BANA=falt|byn|prick
+// Grammofonen med riktiga tryck: gå fram, tryck på knappen, lägg till en låt, spela, hör den svagare längre bort, paus, ta bort. Låten är en ton som provet gör själv.
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
+const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index.html', NYCKEL = process.env.P12_NYCKEL || '', UT = process.argv[2] || 'ut', BANA = process.env.P12_BANA || 'falt';
+const UPPDRAG = { falt: 'uppvarmning', byn: 'bystrid', prick: 'prickstrid' }[BANA]; fs.mkdirSync(UT, { recursive: true });
+let fel = 0; const ok = (v, t, x = '') => { if (!v) fel++; console.log((v ? 'OK   ' : 'FEL  ') + t + (x === '' ? '' : '  → ' + (typeof x === 'string' ? x : JSON.stringify(x)))); };
+function ton(sek) { const n = 8000 * sek, b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(16000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40); for (let i = 0; i < n; i++) b.writeInt16LE(Math.sin(i * 0.4) * 9000, 44 + i * 2); return b; }
+(async () => {
+  const { GRAMMOFONPLATS } = await import(path.join(__dirname, '../../js/grammofon.js')), pl = GRAMMOFONPLATS[BANA]; if (!pl) { console.log('ingen grammofon på banan'); process.exit(1); }
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }), c = await b.newContext({ viewport: { width: 393, height: 739 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }), p = await c.newPage(), logg = [], ute = [];
+  p.on('pageerror', e => logg.push(String(e.stack || e).slice(0, 300))); p.on('console', m => { if (m.type() === 'error' && !/GL Driver|GPU stall/.test(m.text())) logg.push(m.text().slice(0, 300)); });
+  await p.goto(`${ADRESS}?prov&nat=1&vag=lokal&bana=${BANA}&ensam=${UPPDRAG}${NYCKEL ? '#' + NYCKEL : ''}`); await p.waitForFunction('window.__p12 && !document.getElementById("starta").disabled', null, { timeout: 120000 }); await p.tap('#starta'); await p.waitForTimeout(500);
+  p.on('request', r => { if (!/^(blob|data):/.test(r.url())) ute.push(r.method() + ' ' + new URL(r.url()).pathname.slice(-40)); });
+  await p.evaluate(() => { const G = window.__p12; G.starta(); G.I.ododlig = true; for (const s of G.soldater.lista) s.eldForbud = true; G.kor(3); });
+  const plats = await p.evaluate(q => { const G = window.__p12, K = G.varld.K; for (let v = 0; v < 16; v++) { const a = v * Math.PI / 8, x = q[0] + Math.sin(a) * 1.4, z = q[1] + Math.cos(a) * 1.4; if (K.blockerad(x, z, 0.35, G.markhojd(x, z) + 0.3, G.markhojd(x, z) + 1.7)) continue; G.stall(x, z, Math.atan2(q[0] - x, -(q[1] - z)), -0.35); G.stega(20); const e = document.getElementById('gor'); if (!e.hidden && /skiva/.test(e.textContent + (e.getAttribute('aria-label') || ''))) return [x, z]; } return null; }, Array.isArray(pl) ? pl : [pl.x, pl.z]);
+  ok(plats, 'knappen "Sätt på en skiva" kommer fram vid grammofonen'); await p.evaluate(() => window.__p12.kor(2)); await p.screenshot({ path: `${UT}/1_vid.png` });
+  if (plats) {
+    await p.tap('#gor'); await p.waitForTimeout(700); ok(await p.evaluate(() => { const e = document.getElementById('musiklista').getBoundingClientRect(), k = document.querySelector('[data-g="musik:lagg"]').getBoundingClientRect(); return k.width > 40 && k.top >= 0 && k.bottom <= innerHeight; }), 'musiksidan öppnas och "lägg till" syns');
+    const [val] = await Promise.all([p.waitForEvent('filechooser', { timeout: 5000 }), p.tap('[data-g="musik:lagg"]')]); await val.setFiles([{ name: 'min_provlat.wav', mimeType: 'audio/wav', buffer: ton(20) }]); await p.waitForTimeout(600);
+    ok(await p.evaluate(() => /min provlat/.test(document.getElementById('musiklista').textContent)), 'låten finns i listan', await p.textContent('#musiksvar')); await p.screenshot({ path: `${UT}/2_lista.png` });
+    await p.tap('#musiklista .latrad button'); await p.waitForTimeout(500); ok(await p.evaluate(() => document.querySelector('.latrad').classList.contains('spelar')), 'ett tryck spelar låten');
+    const niva = (x, z) => p.evaluate(async ([x, z]) => { const G = window.__p12; G.hud && document.getElementById('fortsatt') && 0; G.stall(x, z, 0, 0); for (let i = 0; i < 25; i++) { G.stega(2); await new Promise(r => setTimeout(r, 25)); } const n = window.__musiknod; return n ? +n.g.gain.value.toFixed(3) : null; }, [x, z]);
+    const nod = await p.evaluate(() => { const G = window.__p12; window.__musiknod = G.musik && G.musik.nod; return !!window.__musiknod; });
+    if (nod) { const nara = await niva(...plats), langt = await niva(plats[0], plats[1] + (plats[1] > 0 ? -25 : 25)); ok(nara > 0.3 && langt < nara * 0.2, 'den hörs starkt intill och svagt på 25 meter', [nara, langt]); }
+    await p.evaluate(([x, z]) => { window.__p12.stall(x, z, 0, 0); }, plats); await p.tap('#musiklista .latrad button'); await p.waitForTimeout(300); ok(await p.evaluate(() => !document.querySelector('.latrad').classList.contains('spelar')), 'ett tryck till pausar');
+    const x = '#musiklista .latrad button:nth-child(2)'; await p.tap(x); ok(/Ta bort/.test(await p.textContent(x)), 'krysset frågar först'); await p.tap(x); await p.waitForTimeout(400); ok(await p.evaluate(() => !document.querySelector('.latrad')), 'sedan är låten borta');
+  }
+  ok(!ute.some(u => /^(POST|PUT)/.test(u)), 'ingenting skickas ut', ute.slice(0, 5)); ok(!logg.length, 'inga fel i konsolen', logg.slice(0, 3).join(' | ')); console.log(fel ? fel + ' FEL' : 'ALLT GICK BRA'); await b.close(); process.exit(fel ? 1 : 0);
+})().catch(e => { console.log('AVBRÖTS', String(e.stack || e).slice(0, 700)); process.exit(1); });

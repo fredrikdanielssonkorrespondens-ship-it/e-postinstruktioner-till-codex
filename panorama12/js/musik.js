@@ -10,8 +10,8 @@ function lager() {
   const kor = async (satt, f) => { const d = await oppna(); return new Promise((ja, nej) => { const t = d.transaction('latar', satt), q = f(t.objectStore('latar')); t.oncomplete = () => ja(q.result); t.onerror = t.onabort = () => nej(t.error); }); };
   return { alla: () => kor('readonly', s => s.getAll()), lagg: o => kor('readwrite', s => s.add(o)), bort: id => kor('readwrite', s => s.delete(id)) };
 }
-// d = { lista, fil, svar (element), ljud (js/ljud.js), P, blick, plats() → { x, z } eller null }
-export function skapaMusik({ lista, fil, svar, lagevalen, ljud, P, blick, plats, lagring = lager() }) {
+// d = { lista, fil, svar (element), ljud (js/ljud.js), spelaren() → { x, z } (soldaten finns först när banan är laddad), blick, plats() → { x, z } eller null }
+export function skapaMusik({ lista, fil, svar, lagevalen, ljud, spelaren, blick, plats, lagring = lager() }) {
   let latar = [], nu = null, spelar = false, lage = 'grammofon', url = '', el = null, nod = null, fragar = 0; try { lage = localStorage.getItem('p12musiklage') || lage; } catch { /* privat läge */ }
   const sag = t => { svar.textContent = t; }, knapp = (text, val, etikett) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.g = 'musik:' + val; b.textContent = text; if (etikett) b.setAttribute('aria-label', etikett); return b; };
   function koppla() {
@@ -40,7 +40,7 @@ export function skapaMusik({ lista, fil, svar, lagevalen, ljud, P, blick, plats,
   }
   // Varje bild: styrka, sida och klang. Vid grammofonen hörs den genom tratten (smal klang), som bakgrund hörs låten som den är.
   function steg(dt) {
-    if (!nod || !spelar) return; const p = plats(), vid = lage === 'grammofon' && p, h = vid ? grammofonljud(P, blick.B.yaw, p) : { styrka: MUSIK.bakgrund / MUSIK.volym, pan: 0 }, t = nod.c.currentTime;
+    if (!nod || !spelar) return; const p = plats(), vid = lage === 'grammofon' && p, h = vid ? grammofonljud(spelaren(), blick.B.yaw, p) : { styrka: MUSIK.bakgrund / MUSIK.volym, pan: 0 }, t = nod.c.currentTime;
     nod.g.gain.setTargetAtTime(MUSIK.volym * h.styrka, t, 0.08); if (nod.pan) nod.pan.pan.setTargetAtTime(h.pan, t, 0.08); nod.hp.frequency.setTargetAtTime(vid ? 260 : 20, t, 0.1); nod.lp.frequency.setTargetAtTime(vid ? 4200 : 20000, t, 0.1);
   }
   return { visa, val, steg, taEmot, get spelar() { return spelar; }, get lage() { return lage; }, get nod() { return nod; }, paus(ja) { if (el && spelar) { if (ja) el.pause(); else el.play().catch(() => {}); } } };

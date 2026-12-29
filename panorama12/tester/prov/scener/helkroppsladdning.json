@@ -1,0 +1,15 @@
+{
+ "w": 390,
+ "h": 844,
+ "dpr": 2,
+ "touch": true,
+ "fraga": "&nat=1&vag=lokal&bana=falt&ensam=gruppstrid",
+ "steg": [
+  {
+   "namn": "omladdning med hela kroppen",
+   "gor": "G.I.ododlig=true;const P=G.spelare.P;const s=G.soldater.lista.find(q=>q.lever&&q.sida===0&&q.vap&&q.vap.namn==='garand');if(!s)return{vapen:G.soldater.lista.map(q=>q.sida+(q.vap&&q.vap.namn)),OK:false};window.LS=s;const ut=[];for(const st of ['sta','kna','ligg']){s.stallning=st;s.laddar=0;s.laddade=0;s.laddT=-1;s.fart=0;G.stega(2);s.laddT=0;let kl=null,k=0;for(let i=0;i<75;i++){s.stallning=st;s.rorSig=false;s.fart=0;G.stega(1);if(s.laddKl){kl=s.laddKl;k=Math.max(k,s.laddK)}}ut.push([st,kl,+(k||0).toFixed(2),s.laddDel?s.laddDel.g.visible:null])}return{ut,OK:ut.every(u=>u[1]&&u[2]>0.9)}",
+   "kor": 0
+  }
+ ],
+ "om": "En soldat med Garand laddar om med hela kroppen (js/klippkarta.js), i de tre ställningarna."
+}

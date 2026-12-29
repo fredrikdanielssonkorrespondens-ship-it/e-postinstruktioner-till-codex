@@ -1,0 +1,21 @@
+{
+ "w": 390,
+ "h": 844,
+ "dpr": 2,
+ "touch": true,
+ "fraga": "&nat=1&vag=lokal&bana=falt&ensam=gruppstrid",
+ "steg": [
+  {
+   "namn": "vilka figurer",
+   "gor": "G.I.ododlig=true;G.stega(10);window.L=()=>G.soldater.lista.filter(s=>s.lever&&s.synlig!==false);const f={};for(const s of L())f[s.sida+':'+(s.F&&s.F.namn||s.figur||'')+':'+(s.i||0)+':'+(s.vap&&s.vap.namn)]=1;return{antal:L().length,f:Object.keys(f)}",
+   "kor": 0
+  },
+  {
+   "namn": "hjalmen av pa var och en",
+   "gor": "const R=Math.random;const V=G.THREE.Vector3,P=G.spelare.P,ut=[];const alla=G.soldater.lista.filter(s=>s.lever&&s.sida!==undefined);for(const s of alla){Math.random=()=>0.5;s.x=P.x+3;s.z=P.z-9;s.synlig=true;G.stega(3);const h=s.tp.hk.clone(),r=new V(0,0,-1);const hel=s.nivaer?s.nivaer.map(m=>m.geometry.index.count):[];s.halsa=1;G.soldater.traffad(s,'huvud',r,h);G.stega(4);const n=s.utanHjalm;ut.push({i:s.i,sida:s.sida,d:+Math.hypot(P.x-s.x,P.z-s.z).toFixed(0),lever:s.lever,av:!!n,delar:n?n.map((d,i)=>d?[hel[i],d.utan.index.count,d.los.index.count,+d.mitt.y.toFixed(2)]:null):null});Math.random=R}window.UT=ut;const nara=ut.filter(u=>u.d<60);const ok=new Set(nara.map(u=>u.sida)).size===2&&nara.length>=5&&nara.every(u=>u.av&&u.delar.some(Boolean)&&u.delar.filter(Boolean).every(d=>d[2]>=180&&d[1]>0&&isFinite(d[3])));return{provade:nara.length,OK:ok,ut:nara.map(u=>JSON.stringify(u))}",
+   "kor": 0.3,
+   "bild": "hjalmar"
+  }
+ ],
+ "om": "Hjälmen flyger av vid en träff i huvudet (js/hjalm.js), på varje soldat inom 60 meter. Längre bort görs det inte med flit."
+}
