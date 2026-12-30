@@ -115,24 +115,28 @@ const sparVert = inst => `
   ${inst ? '#ifdef USE_INSTANCING\n  spW = instanceMatrix * spW; { vec3 q = mat3( instanceMatrix ) * vec3( spA.y, 0.0, spA.z ); float l = length( instanceMatrix[ 0 ].xyz ); spV.yz = q.xz / max( l * l, 0.0001 ); }\n#endif' : ''}
   spP = ( modelMatrix * spW ).xz;
 `;
-const SPAR_HUVUD = 'uniform sampler2D uSpar; uniform sampler2D uDarr; uniform vec4 uSparR; uniform vec2 uSparT; varying vec4 spV; varying float spH; varying vec2 spP;';
+const SPAR_HUVUD = 'uniform sampler2D uSpar; uniform sampler2D uDarr; uniform vec4 uSparR; uniform vec4 uSparO; uniform vec2 uSparT; varying vec4 spV; varying float spH; varying vec2 spP;';
 const sparFrag = S => `#ifdef USE_MAP
   vec2 spUv = vMapUv; float spMork = 1.0;
   if ( uSparT.y > 0.5 && spV.w > 0.0 ) {
     vec2 st = ( spP - uSparR.xy ) * uSparR.zw; vec4 sp = texture2D( uSpar, st ); float dr = texture2D( uDarr, st ).r;
-    if ( sp.r > 0.02 || dr > 0.01 ) {
+    vec2 oV = spP - uSparO.xy; float oD = length( oV ), oN = oD + 0.17 * uSparO.w * sin( spP.x * 3.3 + 1.7 * sin( spP.y * 2.3 ) ) * sin( spP.y * 2.9 + 0.6 ), op = uSparO.z * ( 1.0 - smoothstep( 0.32 * uSparO.w, uSparO.w, oN ) );      // stråna runt en själv: nedtryckta och lutade utåt, mindre och mindre ju längre bort
+    if ( sp.r > 0.02 || dr > 0.01 || op > 0.01 ) {
       float brus = sin( spP.x * 5.1 + 1.3 * sin( spP.y * 4.3 ) ) * sin( spP.y * 5.7 + 1.1 * sin( spP.x * 3.7 ) );
       float alder = uSparT.x - ( sp.a * 255.0 - 1.0 ) * ${tal(S.tid)}, l = sp.r * mix( 1.0, ${tal(S.kvar)}, smoothstep( ${tal(S.reser[0])}, ${tal(S.reser[1])}, alder ) );
       l = clamp( l * ( 0.95 + 0.25 * brus ), 0.0, 1.0 ); float perM = max( length( spV.yz ), 0.0001 );
-      float lut = - dot( spV.yz, sp.gb * 2.0 - 1.0 ) * l * ${tal(S.luta)};                       // hela partiet lutar åt det håll någon kröp
+      float lut = - ( dot( spV.yz, sp.gb * 2.0 - 1.0 ) * l + dot( spV.yz, oV / max( oD, 0.05 ) ) * op * ( 1.0 - l ) ) * ${tal(S.luta)}; l = max( l, op );                       // hela partiet lutar åt det håll någon kröp
       float stra = floor( ( vMapUv.x + lut * spH ) / ( perM * ${tal(S.stra)} ) ), h1 = fract( sin( stra * 12.9898 ) * 43758.5453 ), h2 = fract( sin( stra * 78.233 ) * 12543.123 );
-      float ls = h1 > ${tal(S.star)} ? l * 0.2 : l * ( 0.72 + 0.4 * h2 ); float ny = spH / ( 1.0 - ${tal(S.ner)} * min( ls, 1.0 ) ); if ( ny > spV.w ) discard;       // varje strå har sin egen höjd, och några står kvar
+      float ls = h1 > ( op > 0.4 ? 2.0 : ${tal(S.star)} ) ? l * 0.2 : l * ( 0.72 + 0.4 * h2 ); float ny = spH / ( 1.0 - ${tal(S.ner)} * min( ls, 1.0 ) ); if ( ny > spV.w ) discard;       // varje strå har sin egen höjd, och några står kvar
       vec2 dallr = vec2( sin( uSparT.x * 9.0 + spP.x * 3.1 + spP.y * 1.7 ), sin( uSparT.x * 7.3 + spP.y * 2.9 - spP.x * 1.3 ) ) * ( dr * ${tal(S.darr)} * ny * ( 1.0 + 0.4 * brus ) );
       spUv += vec2( lut * spH + ( h2 - 0.5 ) * perM * 0.16 * ls * spH - dot( spV.yz, dallr ), spV.x * ( ny - spH ) ); spMork = 1.0 - 0.16 * l;
     }
   }
   vec4 sampledDiffuseColor = textureGrad( map, spUv, dFdx( vMapUv ), dFdy( vMapUv ) ); diffuseColor *= sampledDiffuseColor; diffuseColor.rgb *= spMork;
 #endif`;
+
+// Nere mellan stråna i ett sädesfält är det skugga. Utan den syntes kortens raka fot som en linje mot marken, när man sitter eller ligger i fältet.
+const FOTSKUGGA = '\n { float fN = 1.0 - smoothstep( 7.0, 16.0, length( vViewPosition ) ); diffuseColor.rgb *= mix( vec3( 1.0 ), mix( vec3( 0.40, 0.42, 0.36 ), vec3( 1.0 ), smoothstep( - 0.02, 0.36, spH + 0.05 * sin( spP.x * 23.0 + 2.0 * sin( spP.y * 17.0 ) ) ) ), fN ); }\n';
 
 // ---------- löv och vass som skakar där någon rör sig (js/spar.js, darrkartan) ----------
 // Bara låga växter och de nedersta metrarna av ett träd: den som smyger i en buske rör grenarna runt sig, inte kronan ovanför. Syns i allas bild, även genom kikarsiktet.
@@ -148,17 +152,17 @@ export const skakkod = (sort, S = SKAK) => `
 
 // styrka: 0 = stilla, 1 = lagom. Ger { koppla(material, sort), anslut(rot), tid(t), styrka(s), U, antal }.
 export function skapaVind(THREE, { motGrader = VIND.motGrader, styrka = 1, tal: V = VIND, medSpar = false } = {}) {
-  const r = motGrader * Math.PI / 180, U = { value: new THREE.Vector4(0, styrka, Math.sin(r), -Math.cos(r)) }, Ner = { value: new THREE.Vector4(0, 0, 1, 0) }, Sp = { uSpar: { value: null }, uDarr: { value: null }, uSparR: { value: new THREE.Vector4(0, 0, 0, 0) }, uSparT: { value: THREE.Vector2 ? new THREE.Vector2() : { x: 0, y: 0 } } }, antal = { kort: 0, ort: 0, lov: 0, platt: 0, stam: 0, hornMedVikt: 0, kortRaknade: 0 };
+  const r = motGrader * Math.PI / 180, U = { value: new THREE.Vector4(0, styrka, Math.sin(r), -Math.cos(r)) }, Ner = { value: new THREE.Vector4(0, 0, 1, 0) }, Sp = { uSpar: { value: null }, uDarr: { value: null }, uSparR: { value: new THREE.Vector4(0, 0, 0, 0) }, uSparO: { value: new THREE.Vector4(0, 0, 0, 1) }, uSparT: { value: THREE.Vector2 ? new THREE.Vector2() : { x: 0, y: 0 } } }, antal = { kort: 0, ort: 0, lov: 0, platt: 0, stam: 0, hornMedVikt: 0, kortRaknade: 0 };
   function koppla(mat, sort, spar = false) {
-    const skak = medSpar && !spar && (sort === 'lov' || sort === 'ort');
+    const skak = medSpar && !spar && (sort === 'lov' || sort === 'ort'), sad = spar && /vete/.test(mat.name || '');
     if (!mat || !sort || mat.vindSort) return false; const kod = vindkod(sort, V); if (!kod) return false; mat.vindSort = sort;          // märket ligger på ytan själv: clone() tar inte med kopplingen
     const forr = mat.onBeforeCompile, forrNyckel = Object.prototype.hasOwnProperty.call(mat, 'customProgramCacheKey') ? mat.customProgramCacheKey : null;
     mat.onBeforeCompile = function (s, rend) {
       if (forr) forr.call(this, s, rend); s.uniforms.uVind = U; s.uniforms.uTryck = Ner; if (s.vertexShader.includes('vindVag(')) return; if (skak) Object.assign(s.uniforms, Sp);
-      if (spar && s.fragmentShader) { Object.assign(s.uniforms, Sp); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SPAR_HUVUD).replace('#include <map_fragment>', sparFrag(SPARKOD)); }
+      if (spar && s.fragmentShader) { Object.assign(s.uniforms, Sp); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SPAR_HUVUD).replace('#include <map_fragment>', sparFrag(SPARKOD) + (sad ? FOTSKUGGA : '')); }
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + (sort === 'kort' || spar ? 'attribute float vind;\n' : '') + (spar ? 'attribute vec4 spA; varying vec4 spV; varying float spH; varying vec2 spP;\n' : '') + (skak ? SKAK_HUVUD : '') + GEMENSAM).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (spar ? sparVert(sort === 'ort') : '') + kod + (skak ? skakkod(sort) : ''));
     };
-    mat.customProgramCacheKey = function () { return (forrNyckel ? forrNyckel.call(this) : '') + '|vind2:' + sort + (spar ? ':spar1' : '') + (skak ? ':skak1' : ''); };
+    mat.customProgramCacheKey = function () { return (forrNyckel ? forrNyckel.call(this) : '') + '|vind2:' + sort + (spar ? sad ? ':spar3' : ':spar2' : '') + (skak ? ':skak1' : ''); };
     mat.needsUpdate = true; antal[sort]++; return true;
   }
   // Går igenom allt under rot. Körs en gång när banan är byggd, före himmelsljusets anslutScen.
@@ -172,7 +176,9 @@ export function skapaVind(THREE, { motGrader = VIND.motGrader, styrka = 1, tal: 
   }
   // Tryck ner gräset runt (x, z). radie i meter, kraft 0–1. Kraft 0 = allt står som vanligt.
   function tryck(x, z, radie, kraft) { const v = Ner.value; v.w = Math.min(1, Math.max(0, +kraft || 0)); if (v.w > 0) { v.x = x; v.y = z; v.z = Math.max(0.1, radie); } }
+  // Öppnar vetet och det höga gräset runt den som spelar: plats, kraft 0–1 och radie i meter.
+  function oppna(x, z, kraft, radie) { Sp.uSparO.value.set(x, z, kraft, Math.max(0.2, radie)); }
   // Kopplar in spårkartan: { karta, darr (texturer), grans }. Ger { tid(s), pa(ja) }.
   function spar({ karta, darr, grans: g }) { Sp.uSpar.value = karta; Sp.uDarr.value = darr; Sp.uSparR.value.set(g.x0, g.z0, 1 / (g.x1 - g.x0), 1 / (g.z1 - g.z0)); Sp.uSparT.value.y = 1; return { tid(t) { Sp.uSparT.value.x = t; }, pa(ja) { Sp.uSparT.value.y = ja ? 1 : 0; } }; }
-  return { U, Ner, Sp, antal, spar, koppla, anslut, tryck, tid(t) { U.value.x = t % 3600; }, styrka(s) { U.value.y = Math.max(0, +s || 0); }, get riktning() { return [U.value.z, U.value.w]; } };
+  return { U, Ner, Sp, antal, spar, koppla, anslut, tryck, oppna, tid(t) { U.value.x = t % 3600; }, styrka(s) { U.value.y = Math.max(0, +s || 0); }, get riktning() { return [U.value.z, U.value.w]; } };
 }

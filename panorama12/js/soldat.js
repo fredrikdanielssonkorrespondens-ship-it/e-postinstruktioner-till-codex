@@ -31,6 +31,7 @@ const BLAD = { sta: 0.55, kna: 0.42, ligg: 0.1 };          // hur mycket kroppen
 const GANG = { spring: { fart: 4.3, bas: 'spring', st: 'sta' }, ga: { fart: 1.3, bas: 'ga', st: 'sta' }, huka: { fart: 1.0, bas: 'knaGa', st: 'kna' }, kryp: { fart: KLIPPFART.kryp, bas: 'kryp', st: 'ligg' }, framVagg: { fart: VAGGSTEG.fart, bas: 'ga', st: 'sta' }, haltar: { fart: 0, bas: 'ga', st: 'sta' } };      // haltar: sårad, så fort som såret tillåter
 const TECKEN = { fram: 'teckenFram', dar: 'teckenDar', halt: 'teckenHalt' }, RYCK = { sta: 'traffad', kna: 'traffadKna', ligg: 'traffadLigg' }, vinkel = v => Math.atan2(Math.sin(v), Math.cos(v));
 const RESA = 0.35;                                        // den som ligger och ska springa eller gå kommer först upp på knä (s)
+const SITT = { lar: -1.42, vad: 1.34, fall: 0.6 };            // i lastbilen: så mycket viks höften och knäet, och så långt fram faller den som träffas (rad)
 const FOTHOJD = 0.026;                                     // fotledens höjd över marken när soldaten står (m)
 // Bakom en mur ligger motspelarens öga lägre eller högre än vanligt (js/stod.js). VANLIG = spelets vanliga ögonhöjd (OGA i js/spelare.js),
 // FIGUR = figurens ögonhöjd när han siktar i samma ställning (m). Höften flyttas så att figurens öga hamnar där spelarens är.
@@ -105,7 +106,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     for (const l of Object.values(F.kroppar)) for (const k of l) if (k) { k.mat.vertexColors = !!k.geo.attributes.color; k.mat.envMapIntensity = 0.45; blod.gor(k.mat); k.geo.boundingSphere = new THREE.Sphere(new V(0, 0.9, 0), 2.8); }
     F.benMall = fil.scene.clone(true); { const bort = []; F.benMall.traverse(o => { if (o.isMesh) bort.push(o); }); for (const o of bort) o.parent.remove(o); }
     // klippen: fingrarna styrs inte av klipp, händerna är alltid knutna om geväret (utom vänster hand i handtecknen). Saknas ett klipp i filen tas det ur den tyska.
-    for (const [vad, onskan] of [...Object.entries(KLIPP), ...Object.entries(HORNVARIANTER)]) { const k = onskan.map(nm => (fil.animations || []).find(x => x.name === nm) || gltf.animations.find(x => x.name === nm) || (extraKlipp ? extraKlipp.animations : []).find(x => x.name === nm) || ((fonsterKlipp && fonsterKlipp[namn] || {}).animations || []).find(x => x.name === nm) || ((hornKlipp && hornKlipp[namn] || {}).animations || []).find(x => x.name === nm)).find(Boolean); if (!k) continue; const kk = k.clone(); kk.tracks = kk.tracks.filter(tr => !BEN.allaFingrar.test(tr.name) || (vad.startsWith('tecken') && /_l\./.test(tr.name)) || vad.startsWith('fonster') || vad.startsWith('horn') || vad.startsWith('ladda')); F.klipp[vad] = kk; }
+    for (const [vad, onskan] of [...Object.entries(KLIPP), ...Object.entries(HORNVARIANTER)]) { const k = onskan.map(nm => (fil.animations || []).find(x => x.name === nm) || gltf.animations.find(x => x.name === nm) || (extraKlipp ? extraKlipp.animations : []).find(x => x.name === nm) || ((fonsterKlipp && fonsterKlipp[namn] || {}).animations || []).find(x => x.name === nm) || ((hornKlipp && hornKlipp[namn] || {}).animations || []).find(x => x.name === nm)).find(Boolean); if (!k) continue; const kk = k.clone(); kk.tracks = kk.tracks.filter(tr => !BEN.allaFingrar.test(tr.name) || (vad.startsWith('tecken') && /_l\./.test(tr.name)) || vad.startsWith('fonster') || vad.startsWith('horn') || vad.startsWith('ladda') || vad.startsWith('bil')); F.klipp[vad] = kk; }
     return FAM[namn] = F;
   }
   if (!laddaFamilj('tysk', gltf)) throw new Error('soldatfilen saknar näten tysk_a_lod0 och uppåt');
@@ -178,14 +179,14 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   }
   function aterstall(s) {
     const D = s.def; Object.assign(s, { x: D.x, z: D.z, golv: D.golv, y: D.golv ?? hojd(D.x, D.z), riktning: D.riktning ?? Math.PI, malR: D.riktning ?? Math.PI, stallning: D.stallning || 'sta', lage: D.uppgift === 'patrull' ? 'patrull' : 'vakt',
-      halsa: 100, lever: true, klar: false, sikt: 0, ik: 1, upptackt: 0, larm: false, vaksam: 0, serNu: false, osedd: 0, tank: Math.random() * 0.3, nastaSkott: 0, rekyl: 0, bult: -1, dodT: 0, dodLangd: 1, vag: 0, paus: 0, forstaSkott: true, kroppsvinkel: 0, rorSig: false, hopp: s.i % 3, sparat: 0, knaOm: -1, skur: 0, bas: null, laddT: -1, bultT: -1, laddV: 0, laddade: false, kurar: false, kuraV: 0, sidled: 0, dyk: -1, dykO: null, tecken: null, vinka: null, friV: 0, fallM: null, fk: null, fkV: 0, hm: null, hn: null, hnK: 0, hnF: 0, hnH: 0, hnKlipp: false, tvist: 0, ogaIn: 0, ogaD: 0, dold: false, inr: nyInriktning() }); renSoldat(s); s.just.set(0, 0, 0); s.rot.scale.setScalar(s.sk = s.sk0);
+      halsa: 100, lever: true, klar: false, sikt: 0, ik: 1, upptackt: 0, larm: false, vaksam: 0, serNu: false, osedd: 0, tank: Math.random() * 0.3, nastaSkott: 0, rekyl: 0, bult: -1, dodT: 0, dodLangd: 1, vag: 0, paus: 0, forstaSkott: true, kroppsvinkel: 0, rorSig: false, hopp: s.i % 3, sparat: 0, knaOm: -1, skur: 0, bas: null, laddT: -1, bultT: -1, laddV: 0, laddade: false, kurar: false, kuraV: 0, sidled: 0, dyk: -1, dykO: null, tecken: null, vinka: null, friV: 0, fallM: null, fk: null, fkV: 0, hm: null, hn: null, hnK: 0, hnF: 0, hnH: 0, hnKlipp: false, tvist: 0, ogaIn: 0, ogaD: 0, dold: false, aker: null, inr: nyInriktning() }); renSoldat(s); s.just.set(0, 0, 0); s.rot.scale.setScalar(s.sk = s.sk0);
     if (s.passiv || s.stallning === 'ligg') s.sikt = 1;
     s.mixer.stopAllAction(); s.klippKand = false; s.mixer.timeScale = 1; bytBas(s, s.stallning, 0); s.rot.visible = s.gevar.visible = true; s.sedd.set(s.x + Math.sin(s.riktning) * 40, s.y, s.z - Math.cos(s.riktning) * 40);
   }
   function bytBas(s, namn, tid = 0.3) {
     if (s.laddKl) { namn = s.laddKl; tid = Math.min(tid, LADDKLIPP.tona); }      // hela kroppen laddar om med ett eget klipp (stegaLaddklipp)
     if (s.bas === namn || !s.F.klipp[namn]) return; const ny = s.akt[namn], syns = !EN_GANG.has(namn) && s.toner.some(q => q.a === ny && q.v > 0.02); if (!syns) ny.reset(); ny.setEffectiveTimeScale(1);
-    if (FRYS[namn] !== undefined) { ny.time = ny.getClip().duration * FRYS[namn]; ny.setEffectiveTimeScale(0); } else if (namn === 'sta' && !syns) ny.time = (s.i * 0.37 % 1) * ny.getClip().duration;
+    if (FRYS[namn] !== undefined) { ny.time = ny.getClip().duration * FRYS[namn]; ny.setEffectiveTimeScale(0); } else if ((namn === 'sta' || namn.startsWith('bilS') || namn === 'bilForare') && !syns) ny.time = (s.i * 0.37 % 1) * ny.getClip().duration;
     ny.play(); tona(s, ny, s.bas && s.akt[s.bas] ? tid : 0, syns); s.bas = namn;
   }
   // Tonar över till en rörelse. Varje rörelse tonas från den vikt den har just då, och summan är alltid ett. Three.js egen övertoning börjar alltid om från
@@ -238,6 +239,14 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     if (d) { const n = kl && 'N44_C03_Garand_' + kl.replace('laddaGarand', '') + '_Parts', k = n && laddDelar.animations.find(q => q.name === n); d.g.visible = !!k && s.laddK > 0.5; if (k) { if (d.nu !== n) { d.mixer.stopAllAction(); d.nu = n; d.mixer.clipAction(k).play(); } d.mixer.setTime(Math.min(k.duration - 0.001, s.laddT / L * k.duration)); } }
   }
   function laddGevar(s) { s.prop.matrixWorld.decompose(FP, FQ, skala); s.gp.lerp(FP, s.laddK); s.gq.slerp(FQ, s.laddK); s.gevar.position.copy(s.gp); s.gevar.quaternion.copy(s.gq); }
+  // I lastbilen och på väg ner ur den följer geväret klippets led, och händerna sitter som i klippet. Efteråt går det mjukt över till bärläget.
+  function stegaBil(s, dt) { const pa = !!(s.aker && s.aker.klipp); if (pa) s.bilK = 1; else if (s.bilK > 0) s.bilK = Math.max(0, s.bilK - dt / 0.32); return s.bilK > 0 ? mjukt(s.bilK) : 0; }
+  function bilGevar(s, k) {
+    s.rot.matrixWorld.decompose(FR0, FRQ, skala); if (!s.bilP) { s.bilP = new V(); s.bilQ = new Q(); }
+    if (s.aker && s.aker.klipp) { s.prop.matrixWorld.decompose(FP, FQ, skala); FRQ.invert(); s.bilP.copy(FP).sub(FR0).applyQuaternion(FRQ); s.bilQ.copy(FRQ).multiply(FQ); } else { FP.copy(s.bilP).applyQuaternion(FRQ).add(FR0); FQ.copy(FRQ).multiply(s.bilQ); }
+    s.gp.lerp(FP, k); s.gq.slerp(FQ, k); s.gevar.position.copy(s.gp); s.gevar.quaternion.copy(s.gq);
+  }
+  const FR0 = new V(), FRQ = new Q();
   // Vänsterhänt: samma grepp, spegelvänt i vapnets mittplan (x = mitt).
   const HALVT = new Q(0, 1, 0, 0), SPEGEL = { handled: new V(), Q: new Q() };
   const speglat = (G, mitt) => { SPEGEL.handled.set(2 * mitt - G.handled.x, G.handled.y, G.handled.z); SPEGEL.Q.set(G.Q.x, -G.Q.y, -G.Q.z, G.Q.w).multiply(HALVT); return SPEGEL; };
@@ -501,6 +510,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   function stegaFall(s) { const m = s.fallM, u = Math.min(1, s.dodT / m.T), k = m.mjuk ? u * u * (3 - 2 * u) : 1 - (1 - u) * (1 - u); s.x = m.x0 + m.dx * k; s.z = m.z0 + m.dz * k; s.riktning = m.r0 + m.dr * k; if (s.golv == null) s.y = hojd(s.x, s.z); if (u >= 1) s.fallM = null; }
   // del = 'huvud': då rasar han ihop där han står, utan att snubbla eller ta ett steg.
   function fall(s, fran = null, del = '') {
+    if (s.aker) { if (s.aker.sitter) { Object.assign(s, { lever: false, lage: 'dod', larm: false, dodT: 0, dodLangd: 0.6, rorSig: false, serNu: false, ras: false, polad: true, duns: null, vapenTaget: true }); if (s.aker.klipp) bytBas(s, s.aker.klipp = 'bilTraffad', 0.12); vid('fallen', s); return; } s.golv = s.aker.golv; s.aker = null; s.y = s.golv ?? hojd(s.x, s.z); }      // i lastbilen sjunker han ihop på sin plats (sitt)
     const liggHorn = !!s.hn && s.hnKlipp && s.stallning === 'ligg'; if (liggHorn) s.liggB = 0; if (s.hn) { s.riktning = s.hn.riktning; s.kroppsvinkel = 0; s.hn = s.hm = null; }             // vid ett hushörn står kroppen längs väggen, också när blicken går runt hörnet
     const sprang = s.rorSig && s.fart > 2.5 && !s.backar; s.dyk = -1; s.tecken = null; s.friV = 0; s.fallM = null;
     s.lever = false; s.fk = null; s.dold = false; s.lage = 'dod'; s.larm = false; s.dodT = 0; s.rorSig = false; s.serNu = false; s.ras = del === 'huvud';
@@ -820,6 +830,11 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     const gx = Math.max(-0.6, Math.min(0.6, gl * fx + gt * fz)), gz = Math.max(-0.6, Math.min(0.6, gl * fz - gt * fx)), n = [gx * cy - gz * sy, gx * sy + gz * cy, (h1 + h2 + h3 + h4) / 4 + gx * (s.rot.position.x - (ax + bx) / 2) + gz * (s.rot.position.z - (az + bz) / 2) - s.y];
     if (!s.plan) s.plan = n; else { const k = 1 - Math.exp(-dt * 12); for (let i = 0; i < 3; i++) s.plan[i] += (n[i] - s.plan[i]) * k; } return s.plan;
   }
+  // Sitter i lastbilen: låren rakt fram och vaderna ner. Har han fallit sjunker överkroppen framåt mot ratten.
+  function sitt(s) {
+    const y = s.rot.rotation.y, hx = Math.cos(y), hz = -Math.sin(y); for (const sd of ['h', 'v']) { const lar = s.B[BEN.hoft[sd]], kna = s.B[BEN.kna[sd]], fot = s.B[BEN.fot[sd]]; a.setFromMatrixPosition(lar.matrixWorld); c.setFromMatrixPosition(fot.matrixWorld); vridVarld(lar, q1.setFromAxisAngle(e.set(hx, 0, hz), SITT.lar)); vridVarld(kna, q1.setFromAxisAngle(e, SITT.vad)); b.setFromMatrixPosition(kna.matrixWorld); c.y = b.y - Math.max(0.3, Math.abs(a.y - c.y) - 0.46); c.x = b.x; c.z = b.z; fot.position.copy(fot.parent.worldToLocal(c)); fot.updateMatrixWorld(true); }
+    if (!s.lever) { const k = mjukt(Math.min(1, s.dodT / 0.55)); vridVarld(s.B.spine_01, q1.setFromAxisAngle(e.set(hx, 0, hz), SITT.fall * k)); vridVarld(s.B[BEN.hals], q1.setFromAxisAngle(e, 0.5 * k)); vridVarld(s.B[BEN.huvud], q1.setFromAxisAngle(e, 0.35 * k)); }
+  }
   // Benen viks i höften. Foten hänger i skelettets rot, inte i vaden, så den flyttas med för hand.
   function vikBenen(s) {
     if (Math.abs(s.benBoj || 0) < 0.01) return; const y = s.rot.rotation.y; q1.setFromAxisAngle(a.set(Math.cos(y), 0, -Math.sin(y)), s.benBoj);
@@ -871,7 +886,8 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   // ---------- varje bildruta ----------
   function uppdateraEn(s, dt, t) {
     const B = s.B, avst = Math.hypot(P.x - s.x, P.z - s.z); let dv = 0;
-    if (s.lever && s.styrd) styrdSteg(s, dt);
+    if (s.lever && s.aker) { Object.assign(s, { order: null, fk: null, larm: false, serNu: false, mal: null, eldMot: null, rorSig: false, fart: 0, sikt: 0, kroppsvinkel: 0, stallning: s.aker.sitter ? 'sta' : 'kna' }); const ab = s.aker.klipp || s.aker.bas || s.stallning; bytBas(s, ab, s.aker.tona ?? 0.25); if (s.aker.fart && KLIPPFART[ab]) s.akt[ab].setEffectiveTimeScale(s.aker.fart / KLIPPFART[ab]); }      // han åker med lastbilen (js/lastbil.js): ser inget och skjuter inte
+    else if (s.lever && s.styrd) styrdSteg(s, dt);
     else if (s.lever && s.ilag) lagSteg(s, dt, t);
     else if (s.lever) {
       s.tank -= dt; if (s.tank <= 0) { const steg = 0.16 + Math.random() * 0.08; tank(s, avst, steg); s.tank = steg; }
@@ -907,20 +923,20 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     let kr = s.riktning + s.kroppsvinkel * (1 - fk); s.tvist = 0; if (hf > 0) { const v = vinkel(s.hnW.riktning - kr) * hf * (s.stallning === 'ligg' ? 0.75 : 0.5), m = s.stallning === 'ligg' ? 0.5 : 0.85; kr += v; s.tvist = Math.max(-m, Math.min(m, -v)) * (1 - hk); } if (hk > 0) kr += vinkel(s.hnW.riktning - kr) * hk;
     s.rot.position.set(s.x, s.y, s.z); s.rot.rotation.y = Math.PI - kr;
     if (s.styrd && !s.medspelare) { if (s.lever) s.liggB = Math.max(0, Math.min(1, (s.liggB || 0) + (s.stallning === 'ligg' ? dt : -dt) / LIGGFRAM.tid)); const lb = mjukt(s.liggB) * (1 - hk); if (lb > 0) { const sk0 = Math.sin(kr), ck0 = Math.cos(kr); s.rot.position.x -= (sk0 * LIGGFRAM.fram + ck0 * LIGGFRAM.hoger) * lb; s.rot.position.z += (ck0 * LIGGFRAM.fram - sk0 * LIGGFRAM.hoger) * lb; } }
-    if (fk > 0) stallVidFonster(s, fk); else if (hk > 0) s.rot.scale.setScalar(s.sk = s.sk0 + (1 - s.sk0) * hk); else if (s.sk !== s.sk0) s.rot.scale.setScalar(s.sk = s.sk0); s.rot.rotation.z = s.styrd && s.lever && s.stallning === 'ligg' && s.bas !== 'kryp' ? Math.sin(s.krypFas * Math.PI) * 0.07 * Math.min(1, s.fart / 0.06) : 0; lutaMotMarken(s, dt, hk);
+    if (fk > 0) stallVidFonster(s, fk); else if (hk > 0) s.rot.scale.setScalar(s.sk = s.sk0 + (1 - s.sk0) * hk); else if (s.aker && s.aker.hel) s.rot.scale.setScalar(s.sk = s.sk0 + (1 - s.sk0) * s.aker.hel); else if (s.sk !== s.sk0) s.rot.scale.setScalar(s.sk = s.sk0); s.rot.rotation.z = s.styrd && s.lever && s.stallning === 'ligg' && s.bas !== 'kryp' ? Math.sin(s.krypFas * Math.PI) * 0.07 * Math.min(1, s.fart / 0.06) : 0; lutaMotMarken(s, dt, hk); if (s.aker && s.aker.lutad) s.rot.quaternion.copy(s.aker.q);
     // Klippen skriver bara om en led när dess värde har ändrats sedan förra bilden. Lederna som ställs om för hand nedan sätts därför
     // först tillbaka till klippets värde. Annars läggs varje bilds vridning ovanpå den förra: halsen snurrade ett varv på 23 bilder.
     const eb = s.egnaBen, kq = s.klippQ; if (s.klippKand) { for (let j = 0; j < eb.length; j++) eb[j].quaternion.copy(kq[j]); s.fotter.forEach((q, j) => q.position.copy(s.fotP[j])); }
-    { const d = s.lever || s.stallning !== 'ligg' ? dt : 0; stegaToner(s, d); s.mixer.update(d); }
+    { const d = !s.lever && s.aker && !s.aker.klipp ? 0 : s.lever || s.stallning !== 'ligg' ? dt : 0; stegaToner(s, d); s.mixer.update(d); }
     for (let j = 0; j < eb.length; j++) (kq[j] || (kq[j] = new Q())).copy(eb[j].quaternion); s.fotter.forEach((q, j) => s.fotP[j].copy(q.position)); s.klippKand = true;
-    s.rot.updateMatrixWorld(true); vikBenen(s); if ((s.styrd || s.bas === 'spring' || s.bas === 'springLag') && s.lever && fk < 0.01 && hk < 0.01) hallFotenOvanMark(s, dt); else if (s.lyft) s.lyft = 0; if (s.lever && fk < 0.01) hallKnanOvanMark(s, dt); if (s.lever && s.mageT >= 0 && (s.mageT += dt) > MAGE.in + MAGE.kvar + MAGE.ut) s.mageT = -1; { const mv = magvikt(s) * (1 - fk) * (1 - hk); if (mv > 0.01) { const y = s.rot.rotation.y, l = MAGE.luta * (s.lever ? 1 : MAGE.dod) * mv; a.set(Math.cos(y), 0, -Math.sin(y)); vridVarld(B.spine_01, q1.setFromAxisAngle(a, l * 0.55)); vridVarld(B.spine_02, q1.setFromAxisAngle(a, l * 0.45)); } } const sjunk = s.knuff && s.lever ? stegaKnuff(s, dt, (1 - fk) * (1 - hk) * (1 - hf)) : 0;
+    s.rot.updateMatrixWorld(true); vikBenen(s); const bilK = s.lever && s.prop ? stegaBil(s, dt) : 0; if (s.aker && s.aker.sitter && !s.aker.klipp) sitt(s); if ((s.styrd || s.bas === 'spring' || s.bas === 'springLag') && s.lever && fk < 0.01 && hk < 0.01) hallFotenOvanMark(s, dt); else if (s.lyft) s.lyft = 0; if (s.lever && fk < 0.01 && !(s.aker && s.aker.klipp)) hallKnanOvanMark(s, dt); if (s.lever && s.mageT >= 0 && (s.mageT += dt) > MAGE.in + MAGE.kvar + MAGE.ut) s.mageT = -1; { const mv = magvikt(s) * (1 - fk) * (1 - hk); if (mv > 0.01) { const y = s.rot.rotation.y, l = MAGE.luta * (s.lever ? 1 : MAGE.dod) * mv; a.set(Math.cos(y), 0, -Math.sin(y)); vridVarld(B.spine_01, q1.setFromAxisAngle(a, l * 0.55)); vridVarld(B.spine_02, q1.setFromAxisAngle(a, l * 0.45)); } } const sjunk = s.knuff && s.lever ? stegaKnuff(s, dt, (1 - fk) * (1 - hk) * (1 - hf)) : 0;
     if (s.liggB > 0 && s.lever && s.styrd && !s.medspelare) { const v = LIGGFRAM.sank * mjukt(s.liggB) * (1 - hk); if (v > 0.001) vridVarld(B.spine_01, q1.setFromAxisAngle(a.set(Math.cos(s.rot.rotation.y), 0, -Math.sin(s.rot.rotation.y)), v)); }
     const lut = hk > 0 && s.lever && s.styrd && s.hn && s.hnKlipp && !skjuterVid(s.hn) && (hh > 0 || s.hn.m > 0.004);      // siktar vid ett hörn till vänster
     if (!lut && s.lever && (sjunk > 0.002 || (s.styrd && (hf > 0 || s.ogaD || s.just.y || Math.abs(s.tvist) > 0.002)))) { s.ogaD -= sjunk; flyttaKropp(s, hf * (1 - hk)); s.ogaD += sjunk; }
-    if (lut) siktaHoger(s, hh, hk); if (hk > 0 && s.lever && s.hnW && s.prop) riktaHorn(s, hk, dt); if (s.lever || s.ik > 0) stallGevar(s, t); const lk = s.lever && s.laddKl ? s.laddK : 0; if (lk > 0) laddGevar(s); const fg = fk * (1 - (s.laddV || 0)); if (fg > 0 && s.lever) fonsterGevar(s, fg, dt); const kind = v => laggKind(s, (s.lever ? 1 - 0.85 * (s.laddV || 0) : s.ik) * (1 - fg) * (1 - lk) * v); if (hh > 0) kind(1 - hv); if (hk > 0 && s.lever) hornGevar(s, hv);      // siktar han från höger axel läggs kinden mot kolven innan geväret blandas med klippets
+    if (lut) siktaHoger(s, hh, hk); if (hk > 0 && s.lever && s.hnW && s.prop) riktaHorn(s, hk, dt); if (s.lever || s.ik > 0) stallGevar(s, t); const lk = s.lever && s.laddKl ? s.laddK : 0; if (lk > 0) laddGevar(s); if (bilK > 0) bilGevar(s, bilK); const fg = fk * (1 - (s.laddV || 0)); if (fg > 0 && s.lever) fonsterGevar(s, fg, dt); const kind = v => laggKind(s, (s.lever ? 1 - 0.85 * (s.laddV || 0) : s.ik) * (1 - fg) * (1 - lk) * (1 - bilK) * v); if (hh > 0) kind(1 - hv); if (hk > 0 && s.lever) hornGevar(s, hv);      // siktar han från höger axel läggs kinden mot kolven innan geväret blandas med klippets
     if (s.lever || s.ik > 0.001) { if (fg < 1 && hv < 1 && !hh) kind(1 - hv); if ((s.ilag || s.medspelare) && s.lever) { if (s.ilag && fg < 0.5 && hk < 0.5 && lk < 0.05) serSigOm(s, dt); serPaVapnet(s, t); } }          // en träffad soldat släpper kinden från kolven i samma takt som händerna
-    if (fg > 0 && s.lever) fonsterArmar(s, fg); else if (hk > 0 && s.lever) hornArmar(s, hv); else { const mv = magvikt(s); const ik = s.ik * (1 - lk); if (ik > 0.001) { arm(s, 'h', ik); const v = ik * (1 - s.friV) * (1 - mv); if (v > 0.001) arm(s, 'v', v); } if (mv > 0.01) hallForMagen(s, mv); if (s.kikar || s.kikV > 0) hallKikare(s, dt); }
-    if (!s.lever) {
+    if (fg > 0 && s.lever) fonsterArmar(s, fg); else if (hk > 0 && s.lever) hornArmar(s, hv); else { const mv = magvikt(s); const ik = s.ik * (1 - lk) * (1 - bilK); if (ik > 0.001) { arm(s, 'h', ik); const v = ik * (1 - s.friV) * (1 - mv); if (v > 0.001) arm(s, 'v', v); } if (mv > 0.01) hallForMagen(s, mv); if (s.kikar || s.kikV > 0) hallKikare(s, dt); }
+    if (s.aker) { if (!s.lever && s.aker.still && s.dodT > 1.4) s.klar = true; } else if (!s.lever) {
       // geväret faller, och en liggande soldat sjunker ihop
       const k = Math.min(1, s.dodT / 0.5), kk = k * k; s.gevar.position.lerpVectors(s.fp0, s.fp1, k); s.gevar.position.y = s.fp0.y + (s.fp1.y - s.fp0.y) * kk; s.gevar.quaternion.slerpQuaternions(s.fq0, s.fq1, k);
       if (s.stallning === 'ligg') { a.set(1, 0, 0).applyQuaternion(qKropp.setFromAxisAngle(UPP, s.rot.rotation.y)); const kd = Math.min(1, s.dodT / (s.ras ? 0.3 : 0.6)); vridVarld(B.spine_01, q1.setFromAxisAngle(a, Math.max(s.styrd && !s.medspelare ? LIGGFRAM.sank * mjukt(s.liggB || 0) : 0, 0.42 * kd * kd))); vridVarld(B[BEN.huvud], q1.setFromAxisAngle(a, 0.3 * kd)); }
@@ -953,11 +969,12 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     for (let k = 0; k < lista.length; k++) {
       const s = lista[k], aktiv = s.omrade === P.omrade && s.synlig !== false, syns = aktiv && !s.skal && !(s.skyddad && s.lever && Math.floor(t * 5) % 2 === 1);      // en skyddad motspelare blinkar
       if (s.rot.visible !== syns) { s.rot.visible = syns; s.gevar.visible = syns; if (!syns) { s.linjer.visible = false; if (s.nade) s.nade.visible = false; flackar.dolj(k); } }
+      if (s.aker || s.akte) { s.gevar.visible = syns && !(s.aker && s.aker.utanVapen); s.akte = !!s.aker; }
       if (s.vapenTaget) { if (s.lever) s.vapenTaget = false; s.gevar.visible = syns && s.lever; }
       if (!aktiv) continue;
       if (s.klar) { if (s.passiv && (s.dodT += dt) > 6) aterstall(s); continue; }
       // långt borta och ovetande: räkna bara var tredje bildruta
-      if (s.lever && !s.larm && !s.styrd && Math.hypot(P.x - s.x, P.z - s.z) > 160) { s.hopp = (s.hopp + 1) % 3; s.sparat += dt; if (s.hopp) continue; uppdateraEn(s, s.sparat, t); flack(s, k); s.sparat = 0; continue; }
+      if (s.lever && !s.larm && !s.styrd && !s.aker && Math.hypot(P.x - s.x, P.z - s.z) > 160) { s.hopp = (s.hopp + 1) % 3; s.sparat += dt; if (s.hopp) continue; uppdateraEn(s, s.sparat, t); flack(s, k); s.sparat = 0; continue; }
       uppdateraEn(s, dt + s.sparat, t); flack(s, k); s.sparat = 0;
     }
   }

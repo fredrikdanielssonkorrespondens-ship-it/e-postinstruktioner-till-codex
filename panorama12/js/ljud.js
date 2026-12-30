@@ -317,8 +317,34 @@ export function skapaLjud(laddare, { bana = '' } = {}) {
   }
   // Lösa ljud som hör till en modul och inte till ljudkartan (kattens jamande, vattnet ur tunnorna). Anropas innan första trycket: då packas de upp med de andra.
   // Saknas filen är det tyst.
-  function extra(namn, fil) { if (!ctx && !ra[namn]) ra[namn] = Promise.resolve().then(() => laddare.buffert(fil)).catch(() => null); }
+  // Ligger ljudet i en banas mapp måste banans paket vara hämtat först. Annars finns filen inte på den byggda sidan.
+  function extra(namn, fil) { const b = /^banor\/([a-z]+)\//.exec(fil); if (!ctx && !ra[namn]) ra[namn] = Promise.resolve(b ? laddare.bana(b[1]) : null).then(() => laddare.buffert(fil)).catch(() => null); }
   S.katt = pos => spela('katt_mjau', { pos, ref: 9, volym: 0.9, slump: 0.08 });
+  // Lastbilens motor (js/lastbil.js): en slinga som följer bilen. styrka 0 eller pos null = den tystnar. varv 0–1 = tomgång till full fart.
+  // Finns ingen inspelad fil (lastbil_motor) räknas slingan ut här: sextio tändningar på 1,6 sekunder, med avgasrörets mullrande under.
+  let mot = null; function motorslinga() {
+    const sr = ctx.sampleRate, n = Math.floor(sr * 1.6), b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0), m = Math.floor(sr * 0.075), slag = [1, 0.8, 0.93, 0.74, 0.97, 0.84]; let fr = 7; const brus = () => (fr = (fr * 16807) % 2147483647) / 1073741823.5 - 1;
+    for (let k = 0; k < 60; k++) { const i0 = Math.floor(k * n / 60 + brus() * sr * 0.0006), v = slag[k % 6] * (0.92 + 0.08 * brus()), f = 72 + 7 * brus(); let lp = 0; for (let i = 0; i < m; i++) { const t = i / sr, u = Math.exp(-t * 46), w = Math.exp(-t * 150); lp += (brus() - lp) * 0.22; d[(i0 + i + n) % n] += v * (Math.sin(6.2832 * f * t) * u * 0.62 + Math.sin(6.2832 * f * 2.03 * t + 0.6) * u * 0.27 + lp * w * 0.9); } }
+    for (let i = 0; i < n; i++) d[i] += 0.05 * Math.sin(6.2832 * 230 * i / sr) * (0.6 + 0.4 * Math.sin(6.2832 * 5 * i / sr)); let mx = 0; for (let i = 0; i < n; i++) mx = Math.max(mx, Math.abs(d[i])); for (let i = 0; i < n; i++) d[i] *= 0.85 / mx; return b;
+  }
+  // En slinga utan skarv, hur telefonen än packar upp mp3-filen: tystnaden i ändarna tas bort, och slutet tonas över i början där vågorna passar ihop.
+  function utanSkarv(b) {
+    const sr = b.sampleRate, d = b.getChannelData(0); let a = 0, z = d.length - 1; while (a < z && Math.abs(d[a]) < 0.004) a++; while (z > a && Math.abs(d[z]) < 0.004) z--; const X = Math.floor(sr * 0.12); let n = z - a + 1 - X, bast = -Infinity, skift = 0; if (n < sr) return b;
+    for (let k = 0; k < sr * 0.03; k += 2) { let c = 0; for (let q = 0; q < X; q += 4) c += d[a + q] * d[a + n - k + q]; if (c > bast) { bast = c; skift = k; } } n -= skift;
+    const u = ctx.createBuffer(1, n, sr), o = u.getChannelData(0); for (let q = 0; q < n; q++) o[q] = d[a + q]; for (let q = 0; q < X; q++) o[q] = d[a + q] * q / X + d[a + n + q] * (1 - q / X); return u;
+  }
+  // Motorn: tomgången och motorn under last tonas in i varandra efter farten. Saknas filerna går den på det egna ljudet. Mellanregistret lyfts, annars hörs den inte i en telefon.
+  S.motor = (pos, styrka = 1, varv = 0) => {
+    if (!ctx || !upplast) return; const t = ctx.currentTime; if (!pos || !(styrka > 0)) { if (mot) mot.g.gain.setTargetAtTime(0, t, 0.3); return; }
+    if (!mot) {
+      const lp = ctx.createBiquadFilter(), eq = ctx.createBiquadFilter(), g = ctx.createGain(), pn = ctx.createStereoPanner ? ctx.createStereoPanner() : null, tva = buf.lastbil_tomgang && buf.lastbil_last; lp.type = 'lowpass'; lp.frequency.value = 900; eq.type = 'peaking'; eq.frequency.value = 620; eq.Q.value = 0.5; eq.gain.value = tva ? 8 : 0; g.gain.value = 0;
+      const s = (tva ? [utanSkarv(buf.lastbil_tomgang), utanSkarv(buf.lastbil_last)] : [motorslinga()]).map((b, i) => { const q = ctx.createBufferSource(), v = ctx.createGain(); q.buffer = b; q.loop = true; v.gain.value = i ? 0 : 1; q.connect(v); v.connect(eq); return { q, v }; }); eq.connect(lp); lp.connect(g); if (pn) { g.connect(pn); pn.connect(allt); } else g.connect(allt);
+      try { for (const x of s) x.q.start(0, Math.random()); } catch (e) { return; } mot = { s, g, lp, pn };
+    }
+    const p = plats(pos, 48), tva = mot.s.length > 1, k = Math.min(1, varv / 0.4), m = k * k * (3 - 2 * k); mot.g.gain.setTargetAtTime((tva ? 2.4 : 1.15) * p.niva * styrka * (0.62 + 0.38 * varv), t, 0.12); mot.lp.frequency.setTargetAtTime(Math.min(tva ? 4200 : 2600, p.lp), t, 0.2); if (mot.pn) mot.pn.pan.setTargetAtTime(p.pan, t, 0.1);
+    if (tva) { mot.s[0].v.gain.setTargetAtTime(1 - m, t, 0.12); mot.s[1].v.gain.setTargetAtTime(m, t, 0.12); mot.s[0].q.playbackRate.setTargetAtTime(0.92 + 0.6 * varv, t, 0.3); mot.s[1].q.playbackRate.setTargetAtTime(0.68 + 0.42 * varv, t, 0.3); } else mot.s[0].q.playbackRate.setTargetAtTime(0.62 + 0.62 * varv, t, 0.3);
+  };
+  S.bil = (namn, pos, volym = 1) => spela('lastbil_' + namn, { pos, ref: 26, volym, slump: 0.06 });      // broms, stannar, baklam, dorr, dack
   let rinn = null;      // vattnet: en slinga som följer den närmaste strålen
   S.rinner = (pos, styrka) => {
     if (!ctx || !upplast) return; const t = ctx.currentTime, b = buf.vatten_rinner; if (!pos || !b) { if (rinn) rinn.g.gain.setTargetAtTime(0, t, 0.25); return; }

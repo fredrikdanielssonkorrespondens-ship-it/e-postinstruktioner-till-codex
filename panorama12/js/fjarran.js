@@ -39,6 +39,7 @@ const TRAD_FS = `
     #include <colorspace_fragment>
     #include <fog_fragment>
   }`;
+const BITAR = 16;
 export async function laddaFjarran(laddare, mapp) {
   const info = await laddare.json(mapp + 'fjarran/fjarran.json'); if (!info) return null;
   const [data, trad, falt] = await Promise.all([laddare.buffert(mapp + 'fjarran/' + info.data), laddare.textur(mapp + 'fjarran/' + info.textur), laddare.textur(mapp + 'fjarran/' + info.falt)]);
@@ -50,7 +51,7 @@ export function skapaFjarran(THREE, { info, data, trad, falt }, { markmaterial, 
   // ---------- marken ----------
   const n = nR * nS, pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), ix = new Uint32Array((nR - 1) * nS * 6);
   for (let i = 0; i < n; i++, o += 6) { pos[i * 3] = D.getInt16(o, true) / 10; pos[i * 3 + 1] = D.getInt16(o + 2, true) / 50; pos[i * 3 + 2] = D.getInt16(o + 4, true) / 10; uv[i * 2] = pos[i * 3] * 0.27; uv[i * 2 + 1] = pos[i * 3 + 2] * 0.27; }
-  let k = 0; for (let r = 0; r < nR - 1; r++) for (let s = 0; s < nS; s++) { const a = r * nS + s, b = r * nS + (s + 1) % nS, c = a + nS, d = b + nS; ix[k++] = a; ix[k++] = b; ix[k++] = d; ix[k++] = a; ix[k++] = d; ix[k++] = c; }
+  let k = 0; for (let s = 0; s < nS; s++) for (let r = 0; r < nR - 1; r++) { const a = r * nS + s, b = r * nS + (s + 1) % nS, c = a + nS, d = b + nS; ix[k++] = a; ix[k++] = b; ix[k++] = d; ix[k++] = a; ix[k++] = d; ix[k++] = c; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.computeVertexNormals();
   { const N = g.attributes.normal.array; let upp = 0; for (let i = 1; i < N.length; i += 3) upp += N[i]; if (upp < 0) { for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } g.computeVertexNormals(); } }
   falt.colorSpace = THREE.SRGBColorSpace; falt.wrapS = falt.wrapT = THREE.MirroredRepeatWrapping; falt.anisotropy = 8; falt.needsUpdate = true; falt.flipY = false;
@@ -63,6 +64,8 @@ export function skapaFjarran(THREE, { info, data, trad, falt }, { markmaterial, 
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularF90 = 0.0; material.specularColor *= 0.3;');
   };
   m.customProgramCacheKey = () => 'fjarranMark3';
+  // Tårtbitar: bara det håll man tittar åt ritas. Trianglarna ligger bit för bit runt banan, två varv, så att varje följd av bitar är ett enda sammanhängande stycke.
+  const nB = Math.min(BITAR, nS), bit = b => Math.round(b * nS / nB), perS = (nR - 1) * 6; { const dubbel = new Uint32Array(ix.length * 2); dubbel.set(ix); dubbel.set(ix, ix.length); g.setIndex(new THREE.BufferAttribute(dubbel, 1)); g.setDrawRange(0, ix.length); }
   const mark = new THREE.Mesh(g, m); mark.name = 'fjarran-mark'; mark.receiveShadow = false; mark.frustumCulled = false; mark.userData.roll = 'mark'; mark.userData.himmelTathet = 0; mark.raycast = () => {}; grupp.add(mark);
   // ---------- träden ----------
   const plats = new Float32Array(nT * 4), ruta = new Float32Array(nT * 4), mer = new Float32Array(nT * 4), P = 2048;
@@ -70,11 +73,30 @@ export function skapaFjarran(THREE, { info, data, trad, falt }, { markmaterial, 
     const r = info.rutor[D.getInt16(o + 8, true)], sk = D.getInt16(o + 6, true) / 1000, v = D.getInt16(o + 10, true), a = v & 255, ton = (v >> 8) / 120 + 0.5;
     plats.set([D.getInt16(o, true) / 10, D.getInt16(o + 4, true) / 50, D.getInt16(o + 2, true) / 10, ny ? D.getInt16(o + 12, true) / 1000 : 0], i * 4); ruta.set([r[1] / P, 1 - (r[2] + r[4]) / P, r[3] / P, r[4] / P], i * 4); mer.set([a ? (a - 1) / 126 * Math.PI : -1, r[5] * sk, r[6] * sk, ton], i * 4);
   }
-  const q = new THREE.InstancedBufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)); q.setIndex([0, 1, 2, 0, 2, 3]); q.instanceCount = nT;
-  q.setAttribute('plats', new THREE.InstancedBufferAttribute(plats, 4)); q.setAttribute('ruta', new THREE.InstancedBufferAttribute(ruta, 4)); q.setAttribute('mer', new THREE.InstancedBufferAttribute(mer, 4));
+  // träden hör till den bit som marken under dem ligger i: rakt ut från banans kant sett
+  const kant = (s, r) => [pos[(r * nS + s % nS) * 3], pos[(r * nS + s % nS) * 3 + 2]], horn = []; for (let b = 0; b < nB; b++) { const l = []; for (let s = bit(b); s <= bit(b + 1); s++) for (const r of [0, Math.floor(nR * 0.35), Math.floor(nR * 0.7), nR - 1]) l.push(...kant(s, r)); horn.push(l); }
+  const mx = pos.reduce((a, v, i) => i % 3 ? a : a + v, 0) / n, mz = pos.reduce((a, v, i) => i % 3 === 2 ? a + v : a, 0) / n, rikt = new Float32Array(nB); for (let b = 0; b < nB; b++) { const p = kant(bit(b), nR - 1); rikt[b] = Math.atan2(p[0] - mx, p[1] - mz); }
+  const varv = Math.sign(((rikt[1] - rikt[0] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI) || 1, bitAv = (x, z) => { const v = Math.atan2(x - mx, z - mz); let bast = 0, minst = 9; for (let b = 0; b < nB; b++) { const d = ((v - rikt[b]) * varv % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI); if (d < minst) { minst = d; bast = b; } } return bast; };
+  const lista = Array.from({ length: nB }, () => []); for (let i = 0; i < nT; i++) lista[bitAv(plats[i * 4], plats[i * 4 + 2])].push(i);
+  // omkretsen runt varje bits träd, med kronornas bredd: den avgör om biten syns
+  const omkrets = l => { const P2 = []; for (const i of l) { const b = mer[i * 4 + 1] * 0.55; for (const [u, v] of [[b, b], [b, -b], [-b, b], [-b, -b]]) P2.push([plats[i * 4] + u, plats[i * 4 + 2] + v]); } P2.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const halva = Q => { const h = []; for (const p of Q) { while (h.length > 1 && (h[h.length - 1][0] - h[h.length - 2][0]) * (p[1] - h[h.length - 2][1]) - (h[h.length - 1][1] - h[h.length - 2][1]) * (p[0] - h[h.length - 2][0]) <= 0) h.pop(); h.push(p); } h.pop(); return h; }; return halva(P2).concat(halva(P2.reverse())).flat(); };
+  const hornT = lista.map(omkrets);
+  const kvad = new THREE.BufferGeometry(); kvad.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)); kvad.setIndex([0, 1, 2, 0, 2, 3]);
   trad.colorSpace = THREE.NoColorSpace; trad.anisotropy = 2; trad.flipY = true; trad.needsUpdate = true;
   const U = { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uBild: { value: trad }, uSol: { value: solRiktning }, uT: { value: 0 }, uFarg: { value: new THREE.Color(1, 1, 1) } };
   const tm = new THREE.ShaderMaterial({ name: 'fjarran_trad', uniforms: U, vertexShader: TRAD_VS, fragmentShader: TRAD_FS, transparent: true, fog: true, side: THREE.DoubleSide }); tm.forceSinglePass = true;
-  const trn = new THREE.Mesh(q, tm); trn.name = 'fjarran-trad'; trn.frustumCulled = false; trn.renderOrder = -5; trn.raycast = () => {}; trn.userData.roll = 'effekt'; grupp.add(trn);
-  return { grupp, mark, trad: trn, uniforms: U, steg(t) { U.uT.value = t; }, dis: info.dis, synvidd: info.synvidd };
+  const trn = new THREE.Group(); trn.name = 'fjarran-trad'; grupp.add(trn); const skog = lista.map((l, b) => {
+    if (!l.length) return null; const q = new THREE.InstancedBufferGeometry(); q.setIndex(kvad.index); q.setAttribute('position', kvad.attributes.position); q.instanceCount = l.length; const tag = (fran, namn) => { const ut = new Float32Array(l.length * 4); l.forEach((i, j) => ut.set(fran.subarray(i * 4, i * 4 + 4), j * 4)); q.setAttribute(namn, new THREE.InstancedBufferAttribute(ut, 4)); }; tag(plats, 'plats'); tag(ruta, 'ruta'); tag(mer, 'mer');
+    const o = new THREE.Mesh(q, tm); o.name = 'fjarran-trad'; o.frustumCulled = false; o.renderOrder = -5; o.raycast = () => {}; o.userData.roll = 'effekt'; trn.add(o); return o; });
+  // Vilka bitar syns? Bildens fyra hörn ger hur brett man ser. En bit syns om någon del av dess kant ligger inom det. null: allt.
+  const H = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], F = new THREE.Vector3(), syns = new Uint8Array(nB), vinkel = (a, b) => { const d = a - b; return Math.atan2(Math.sin(d), Math.cos(d)); };
+  function inom(l, x, z, mitt, halv) { let lag = 9, hog = -9, forra = 0, sum = 0; for (let i = 0; i < l.length; i += 2) { let v = vinkel(Math.atan2(l[i] - x, l[i + 1] - z), mitt); if (i) v = forra + vinkel(v, forra); forra = v; if (v < lag) lag = v; if (v > hog) hog = v; } for (const k of [-2 * Math.PI, 0, 2 * Math.PI]) if (lag + k < halv && hog + k > -halv) sum++; return sum > 0 || hog - lag > Math.PI; }
+  function valj(kamera) {
+    let alla = !kamera || nB < 4; if (!alla) { const e = kamera.matrixWorld.elements, x = e[12], z = e[14]; F.set(-e[8], -e[9], -e[10]); const mitt = Math.atan2(F.x, F.z); let halv = 0; H.forEach((h, i) => { h.set(i & 1 ? 1 : -1, i & 2 ? 1 : -1, 0.5).unproject(kamera); h.x -= x; h.z -= z; if (h.x * F.x + h.z * F.z <= 0.02 * Math.hypot(h.x, h.z)) alla = true; halv = Math.max(halv, Math.abs(vinkel(Math.atan2(h.x, h.z), mitt))); }); if (F.x * F.x + F.z * F.z < 0.12) alla = true; halv += 0.05;
+      if (!alla) for (let b = 0; b < nB; b++) { syns[b] = +inom(horn[b], x, z, mitt, halv); if (skog[b]) skog[b].visible = inom(hornT[b], x, z, mitt, halv); } }
+    let n1 = 0; if (alla) { syns.fill(1); for (const o of skog) if (o) o.visible = true; } for (let b = 0; b < nB; b++) n1 += syns[b];
+    if (n1 === nB) g.setDrawRange(0, ix.length); else { let forst = 0, langst = -1; for (let b = 0; b < nB; b++) if (syns[b] && !syns[(b + nB - 1) % nB]) { let l = nB; for (let k = nB - 1; k >= 0 && !syns[(b + k) % nB]; k--) l = k; if (langst < 0 || l < langst) { langst = l; forst = b; } } if (langst < 0) g.setDrawRange(0, 0); else { const a = bit(forst), c = forst + langst <= nB ? bit(forst + langst) : nS + bit(forst + langst - nB); g.setDrawRange(a * perS, (c - a) * perS); } }
+    return n1;
+  }
+  return { grupp, valj, mark, trad: trn, uniforms: U, steg(t) { U.uT.value = t; }, dis: info.dis, synvidd: info.synvidd };
 }

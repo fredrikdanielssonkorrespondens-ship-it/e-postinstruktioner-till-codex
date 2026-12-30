@@ -54,16 +54,16 @@ export function naraMark(THREE, m, karta, omr) {
 }
 // Stubb, grus och jord: bilden är gjord för den som står. Ligger man blir den suddig, så närmast ögat läggs samma bild på en gång till i liten skala.
 export function naraYta(THREE, m) {
-  const forr = m.onBeforeCompile, nyckel = m.customProgramCacheKey;
+  const sad = /stubb/.test(m.name || ''), forr = m.onBeforeCompile, nyckel = m.customProgramCacheKey;
   m.onBeforeCompile = function (s, r) {
     if (forr) forr.call(this, s, r);
     s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `
       #ifdef USE_MAP
         vec4 sY = texture2D( map, vMapUv ); float nY = 1.0 - smoothstep( 0.8, 3.0, length( vViewPosition ) ); const vec3 LY = vec3( 0.2126, 0.7152, 0.0722 ); vec3 mY = textureLod( map, vMapUv, 9.0 ).rgb;
-        float gY = dot( texture2D( map, vMapUv * 4.3 + 0.17 ).rgb, LY ) / max( dot( mY, LY ), 0.01 ); sY.rgb = mix( sY.rgb, mix( mY, sY.rgb, 0.5 ), nY ) * mix( 1.0, gY, 0.8 * nY ); diffuseColor *= sY;
+        float gY = dot( texture2D( map, vMapUv * 4.3 + 0.17 ).rgb, LY ) / max( dot( mY, LY ), 0.01 ); sY.rgb = mix( sY.rgb, mix( mY, sY.rgb, 0.5 ), nY ) * mix( 1.0, gY, 0.8 * nY ); ${sad ? 'sY.rgb *= mix( vec3( 0.60, 0.60, 0.55 ), vec3( 1.0 ), smoothstep( 3.0, 12.0, length( vViewPosition ) ) ); ' : ''}diffuseColor *= sY;      // nere i säden är det skugga
       #endif`);
   };
-  m.customProgramCacheKey = function () { return (nyckel ? nyckel.call(this) : '') + '|narayta1'; }; m.needsUpdate = true; return m;
+  m.customProgramCacheKey = function () { return (nyckel ? nyckel.call(this) : '') + '|narayta1' + (sad ? 's' : ''); }; m.needsUpdate = true; return m;
 }
 // Stråna i en tuva breder ut sig från mitten, några få åt något annat håll. Lutade alla åt olika håll korsade de varandra som ett galler (sett liggande).
 function tuva(THREE, L, fro) {
@@ -78,19 +78,39 @@ function tuva(THREE, L, fro) {
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('strad', new THREE.Float32BufferAttribute(strad, 2)); g.setIndex(ix); return g;
 }
 // En tuva mogen säd: strån med hängande ax och borst. Ritas bara nära ett vetefält, så att axen intill spelaren är riktiga former och inte platta kort.
-const AXHALV = 7.5;
-function axtuva(THREE) {
+const AXHALV = 7.5, AXFIN = 2.9;      // meter runt ögat. Innanför AXFIN har axen riktiga korn i två rader och tunna borst
+function axtuva(THREE, fin = false) {
   const r = i => { const x = Math.sin(i * 91.7 + 5.3) * 43758.5453; return x - Math.floor(x); }, pos = [], strad = [], ix = [];
   const p = (x, y, z, q, t) => { pos.push(x, y, z); strad.push(q, t); return pos.length / 3 - 1; };
   for (let b = 0; b < 8; b++) {
-    const a = r(b + 1) * 6.283, d = 0.24 * Math.sqrt(r(b + 9)), ox = Math.cos(a) * d, oz = Math.sin(a) * d, h = 0.80 + 0.22 * r(b + 21), v = -0.65 + 1.5 * (r(b + 31) - 0.5), lx = Math.cos(v), lz = Math.sin(v), lut = 0.05 + 0.10 * r(b + 41), t = r(b + 51), f = r(b + 61) * 3.14, cx = Math.cos(f) * 0.0028, cz = Math.sin(f) * 0.0028;
+    const a = r(b + 1) * 6.283, d = 0.24 * Math.sqrt(r(b + 9)), ox = Math.cos(a) * d, oz = Math.sin(a) * d, h = 0.80 + 0.22 * r(b + 21), v = -0.65 + 1.5 * (r(b + 31) - 0.5), lx = Math.cos(v), lz = Math.sin(v), lut = 0.05 + 0.10 * r(b + 41), t = r(b + 51), f = r(b + 61) * 3.14, cx = Math.cos(f) * (fin ? 0.0016 : 0.0028), cz = Math.sin(f) * (fin ? 0.0016 : 0.0028);
     const x1 = ox + lx * lut, z1 = oz + lz * lut, A = p(ox - cx, 0.3, oz - cz, 0.25, t), B = p(ox + cx, 0.3, oz + cz, 0.25, t), C = p(x1 - cx, h, z1 - cz, 0.8, t), D = p(x1 + cx, h, z1 + cz, 0.8, t); ix.push(A, B, C, B, D, C);
-    const nick = 0.35 + 1.0 * r(b + 71), L = 0.075 + 0.03 * r(b + 81), ax = lx * Math.sin(nick), ay = Math.cos(nick), az = lz * Math.sin(nick), sx = -lz, sz = lx, ux = -lx * Math.cos(nick), uy = Math.sin(nick), uz = -lz * Math.cos(nick), w = 0.0085;
-    const e0 = p(x1, h - 0.004, z1, 0.9, t), e1 = p(x1 + ax * L, h + ay * L, z1 + az * L, 1.15, t), m = 0.42, mx = x1 + ax * L * m, my = h + ay * L * m, mz = z1 + az * L * m;
-    const s0 = p(mx + sx * w, my, mz + sz * w, 1.0, t), s1 = p(mx - sx * w, my, mz - sz * w, 0.92, t), u0 = p(mx + ux * w, my + uy * w, mz + uz * w, 1.1, t), u1 = p(mx - ux * w, my - uy * w, mz - uz * w, 0.8, t); ix.push(e0, s0, u0, u0, s0, e1, e0, u0, s1, u0, e1, s1, e0, u1, s0, u1, e1, s0, e0, s1, u1, s1, e1, u1);
+    const nick = 0.35 + 1.0 * r(b + 71), L = 0.075 + 0.03 * r(b + 81), ax = lx * Math.sin(nick), ay = Math.cos(nick), az = lz * Math.sin(nick), sx = -lz, sz = lx, ux = -lx * Math.cos(nick), uy = Math.sin(nick), uz = -lz * Math.cos(nick), w = 0.0066;
+    if (fin) {      // axet nära ögat: korn växelvis på var sida om skaftet, och borst som spretar framåt
+      const P = (m, si, up) => [x1 + ax * L * m + sx * si + ux * up, h + ay * L * m + uy * up, z1 + az * L * m + sz * si + uz * up], lagg = (q, ton) => p(q[0], q[1], q[2], ton, t); for (let i = 0; i < 11; i++) { const m = i * 0.083, sd = i % 2 ? 1 : -1, st = 1 - 0.45 * Math.abs(i / 10 - 0.42), u = i % 4 < 2 ? 0.0022 : -0.0022, ton = 0.72 + 0.16 * (i % 3), A = lagg(P(m, 0, 0), ton - 0.12), B = lagg(P(m + 0.075, sd * 0.0072 * st, u + 0.0016), ton + 0.12), C = lagg(P(m + 0.215, sd * 0.0044 * st, u), ton + 0.30), D = lagg(P(m + 0.10, sd * 0.0004, u - 0.0018), ton - 0.04); ix.push(A, B, C, A, C, D);
+        if (i > 1) { const l = 0.035 + 0.045 * r(b * 13 + i), E = lagg(P(m + 0.20, sd * 0.0044 * st + 0.0005, u), 0.95), F = lagg(P(m + 0.20, sd * 0.0044 * st - 0.0005, u), 0.95), G = lagg(P(m + 0.20 + l / L, sd * (0.0044 + l * 0.30 * (0.5 + r(b * 7 + i))), u * 4), 1.15); ix.push(E, F, G); } }
+      continue;
+    }
+    const e0 = p(x1, h - 0.004, z1, 0.8, t), e1 = p(x1 + ax * L, h + ay * L, z1 + az * L, 1.1, t), mx = x1 + ax * L * 0.5, my = h + ay * L * 0.5, mz = z1 + az * L * 0.5;
+    const ring = (m, b, ton) => [0, 1, 2].map(i => { const q = i * 2.0944 + m * 1.3, c = Math.cos(q) * w * b, s = Math.sin(q) * w * b; return p(x1 + ax * L * m + sx * c + ux * s, h + ay * L * m + uy * s, z1 + az * L * m + sz * c + uz * s, ton - 0.14 * (i % 3), t); }), r0 = ring(0.17, 0.88, 1.0), r1 = ring(0.74, 0.92, 1.12);
+    for (let i = 0; i < 3; i++) { const j = (i + 1) % 3; ix.push(e0, r0[i], r0[j], r0[i], r1[i], r0[j], r0[j], r1[i], r1[j], r1[i], e1, r1[j]); }
     for (const q of [-1, 1]) { const k0 = p(mx + sx * w * 0.5 * q, my, mz + sz * w * 0.5 * q, 1.1, t), k1 = p(mx + ax * L * 0.4, my + ay * L * 0.4, mz + az * L * 0.4, 1.1, t), k2 = p(x1 + ax * L * 1.75 + sx * 0.022 * q, h + ay * L * 1.75, z1 + az * L * 1.75 + sz * 0.022 * q, 1.25, t); ix.push(k0, k1, k2); }
   }
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('strad', new THREE.Float32BufferAttribute(strad, 2)); g.setIndex(ix); return g;
+}
+// Nere i säden: raka strån med ett blad, stubb, halm som ligger och lite grönt i botten. Kort av säd slutar i en rak linje mot marken, och den bryts här.
+// slag: 0 = stubb och halm, 1 = högt strå (läggs ner där spelaren är och där någon har gått), 2 = grönt i botten
+const STRAHALV = 4.6;
+function stratuva(THREE) {
+  const r = i => { const x = Math.sin(i * 57.3 + 2.1) * 43758.5453; return x - Math.floor(x); }, pos = [], strad = [], slag = [], ix = []; let q = 1; const R = () => r(q++);
+  const p = (x, y, z, t, f, s) => { pos.push(x, y, z); strad.push(t, f); slag.push(s); return pos.length / 3 - 1; };
+  const band = (P, b, f, s, fin) => { let fore = null; P.forEach(([x, y, z, t], i) => { const n = P[Math.min(i + 1, P.length - 1)], o = P[Math.max(i - 1, 0)], dx = n[0] - o[0], dz = n[2] - o[2], l = Math.hypot(dx, dz) || 1, w = b * (fin && i === P.length - 1 ? 0.15 : 1), v = s ? R() * 0.01 : 0, ux = -dz / l, uz = dx / l, A = p(x - ux * w, y, z - uz * w, t, f, s), B = p(x + ux * w, y + v, z + uz * w, t, f, s); if (fore) ix.push(fore[0], fore[1], A, fore[1], B, A); fore = [A, B]; }); };
+  for (let i = 0; i < 6; i++) { const a = R() * 6.283, d = 0.19 * Math.sqrt(R()), x = Math.cos(a) * d, z = Math.sin(a) * d, h = 0.52 + 0.40 * R(), v = R() * 6.283, l = 0.03 + 0.10 * R(), dx = Math.cos(v), dz = Math.sin(v), f = R(); band([[x, 0, z, 0], [x + dx * l, h, z + dz * l, 0.92]], 0.0021, f, 1, false);
+    if (i < 4) { const u = 0.28 + 0.42 * R(), y = h * u, bx = x + dx * l * u, bz = z + dz * l * u, c = R() * 6.283, L = 0.13 + 0.10 * R(), ex = Math.cos(c), ez = Math.sin(c); band([[bx, y, bz, u], [bx + ex * L * 0.55, y + 0.05, bz + ez * L * 0.55, u + 0.15], [bx + ex * L, y - 0.02 - 0.08 * R(), bz + ez * L, u + 0.05]], 0.0042, f + 0.31, 1, true); } }
+  for (let i = 0; i < 8; i++) { const a = R() * 6.283, d = 0.21 * Math.sqrt(R()), x = Math.cos(a) * d, z = Math.sin(a) * d, h = 0.05 + 0.17 * R() * R(), v = R() * 6.283, l = h * (0.15 + 0.6 * R()); band([[x, 0, z, 0.05], [x + Math.cos(v) * l, h, z + Math.sin(v) * l, 0.55]], 0.0023, R(), 0, false); }
+  for (let i = 0; i < 5; i++) { const a = R() * 6.283, d = 0.20 * Math.sqrt(R()), x = Math.cos(a) * d, z = Math.sin(a) * d, v = R() * 6.283, L = 0.09 + 0.13 * R(), y0 = 0.008 + 0.02 * R(), y1 = 0.012 + 0.045 * R(); band([[x - Math.cos(v) * L, y0, z - Math.sin(v) * L, 0.5], [x + Math.cos(v) * L, y1, z + Math.sin(v) * L, 0.8]], 0.0024, R(), 0, false); }
+  for (let i = 0; i < 5; i++) { const a = R() * 6.283, d = 0.20 * Math.sqrt(R()), x = Math.cos(a) * d, z = Math.sin(a) * d, h = 0.035 + 0.06 * R(), v = R() * 6.283; band([[x, 0, z, 0.1], [x + Math.cos(v) * h * 0.7, h, z + Math.sin(v) * h * 0.7, 0.9]], 0.0034, R(), 2, true); }
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('strad', new THREE.Float32BufferAttribute(strad, 2)); g.setAttribute('slag', new THREE.Float32BufferAttribute(slag, 1)); g.setIndex(ix); return g;
 }
 // Ängsväxter (vippgräs, röllika, prästkrage, groblad, maskros i frö) ur en gemensam bild med 3 × 2 rutor (bilder/angstuvor.webp, ANGSTUVOR V1 från ChatGPT).
 // Tre korsade skivor per klunga, i glesa grupper runt ögat. Rödklövern är ANGSTUVOR V2. Foten tonar över i markens färg, annars stod varje växt på en svart prick.
@@ -180,14 +200,14 @@ export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = n
           float sk = step( fract( z * 31.7 ), smoothstep( 0.35, 0.75, gk.r ) * ( 0.05 + 0.85 * smoothstep( 0.50, 0.76, bb( w * 0.13 + 23.0 ) ) ) ) * inne * smoothstep( ${ORTHALV.toFixed(1)}, ${(ORTHALV * 0.8).toFixed(1)}, av ) * smoothstep( 0.55, 0.95, oga ) * ( 0.62 + 0.5 * fract( z * 7.9 ) );
           float rv = z * 6.2831, cr = cos( rv ), sr = sin( rv ); vec3 lok = vec3( position.x * ort.y, position.y * ort.z, position.z * ort.y ) * sk; lok.xz = vec2( lok.x * cr - lok.z * sr, lok.x * sr + lok.z * cr ); float vb = sin( uTid * 1.7 + w.x * 0.33 + w.y * 0.25 + z * 4.0 ) + 0.4 * sin( uTid * 3.9 + z * 9.0 ); lok.xz += vec2( 0.030, 0.020 ) * vb * position.y * position.y * sk;
           vFot = position.y; vMark = textureLod( tMakro, u, 1.0 ).rgb; vec3 transformed = vec3( w.x + lok.x, gH( w + lok.xz ) + lok.y - ( 0.012 + 0.07 * ort.z ) * sk, w.y + lok.z );`);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFot; varying vec3 vMark;').replace('#include <color_fragment>', 'diffuseColor.rgb = mix( vMark * 0.78, diffuseColor.rgb * vec3( 0.80, 0.80, 0.76 ), smoothstep( 0.06, 0.36, vFot ) ); diffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), diffuseColor.rgb, 0.86 );').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal; float faceDirection = 1.0;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor *= 0.15; material.specularF90 = 0.0;');
-    }; m.customProgramCacheKey = () => 'angsorter3';
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFot; varying vec3 vMark;').replace('#include <color_fragment>', 'diffuseColor.rgb = mix( vMark * 0.78, diffuseColor.rgb * vec3( 0.80, 0.80, 0.76 ), smoothstep( 0.06, 0.36, vFot ) ); diffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), diffuseColor.rgb, 0.86 ); diffuseColor.rgb *= 1.0 - 0.26 * smoothstep( 0.38, 0.75, dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) );').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal; float faceDirection = 1.0;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor *= 0.15; material.specularF90 = 0.0;');
+    }; m.customProgramCacheKey = () => 'angsorter4';
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.receiveShadow = true; me.castShadow = false; me.name = 'angsorter'; me.raycast = () => {}; me.userData.roll = 'effekt'; grupp.add(me); gallring.lagg(me, plats, ORTHALV, 0.65);
   }
   let axen = null; const vrutor = new Set(); if (vete && vetelappar.length) {
     for (const p of vetelappar) { const a = Math.floor(p.x / 4), b = Math.floor(p.z / 4); for (let i = -2; i < 3; i++) for (let j = -2; j < 3; j++) vrutor.add((a + i) * 4096 + b + j); }
-    const n = Math.round(antal * 0.075), g = axtuva(THREE), plats = new Float32Array(n * 3); let s = 4711; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-    for (let i = 0; i < n * 3; i++) plats[i] = r() * (i % 3 === 2 ? 1 : AXHALV * 2);
+    const axlager = fin => { const HALV = fin ? AXFIN : AXHALV, n = Math.round(antal * 0.075 * (fin ? 1.25 * (AXFIN / AXHALV) ** 2 : 1)), g = axtuva(THREE, fin), plats = new Float32Array(n * 3); let s = fin ? 5813 : 4711; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    for (let i = 0; i < n * 3; i++) plats[i] = r() * (i % 3 === 2 ? 1 : HALV * 2);
     const m = new THREE.MeshStandardMaterial({ name: 'narax', side: THREE.DoubleSide, roughness: 1, metalness: 0 });
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U, { tVete: { value: vete } });
@@ -196,20 +216,45 @@ export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = n
         float gH( vec2 w ) { vec2 p = clamp( w - uOmr.xy, vec2( 0.0 ), 1.0 / uOmr.zw - 0.001 ), i = floor( p ), f = p - i; ivec2 a = ivec2( i ); return mix( mix( texelFetch( tHojd, a, 0 ).r, texelFetch( tHojd, a + ivec2( 1, 0 ), 0 ).r, f.x ), mix( texelFetch( tHojd, a + ivec2( 0, 1 ), 0 ).r, texelFetch( tHojd, a + ivec2( 1, 1 ), 0 ).r, f.x ), f.y ); }`)
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3( 0.0, 1.0, 0.0 );')
         .replace('#include <begin_vertex>', `
-          vec2 rel = mod( plats.xy - uMitt.xz + ${AXHALV.toFixed(1)}, ${(AXHALV * 2).toFixed(1)} ) - ${AXHALV.toFixed(1)}, w = uMitt.xz + rel; float av = length( rel ), oga = length( w - uOga.xz ); vec2 u = ( w - uOmr.xy ) * uOmr.zw;
-          float v = textureLod( tVete, u, 0.0 ).r, sk = step( fract( plats.z * 17.3 ), v * 1.2 - 0.12 ) * smoothstep( ${AXHALV.toFixed(1)}, ${(AXHALV * 0.75).toFixed(2)}, av ) * smoothstep( 0.35, 0.8, oga );
+          vec2 rel = mod( plats.xy - uMitt.xz + ${HALV.toFixed(1)}, ${(HALV * 2).toFixed(1)} ) - ${HALV.toFixed(1)}, w = uMitt.xz + rel; float av = length( rel ), oga = length( w - uOga.xz ); vec2 u = ( w - uOmr.xy ) * uOmr.zw;
+          float v = textureLod( tVete, u, 0.0 ).r, sk = step( fract( plats.z * 17.3 ), v * 1.2 - 0.12 ) * smoothstep( ${HALV.toFixed(1)}, ${(HALV * (fin ? 0.86 : 0.75)).toFixed(2)}, av ) * ${fin ? 'smoothstep( 0.30, 0.55, oga )' : 'smoothstep( ' + (AXFIN * 0.84).toFixed(2) + ', ' + (AXFIN * 0.98).toFixed(2) + ', oga )'};
           float rv = ( fract( plats.z * 7.1 ) - 0.5 ) * 1.6, cr = cos( rv ), sr = sin( rv ); vec3 lok = position; lok.xz = vec2( lok.x * cr - lok.z * sr, lok.x * sr + lok.z * cr ); float vb = sin( uTid * 1.5 + w.x * 0.33 + w.y * 0.25 ) + 0.4 * sin( uTid * 3.7 + w.x * 1.8 - w.y * 1.5 + plats.z * 6.0 );
           lok *= sk; lok.y *= 0.90 + 0.20 * fract( plats.z * 29.3 ); lok.xz += vec2( 0.030, 0.018 ) * vb * strad.x * strad.x * sk; vec3 transformed = vec3( w.x + lok.x, gH( w ) + lok.y, w.y + lok.z );
           vGras = mix( vec3( 0.36, 0.275, 0.115 ), vec3( 0.60, 0.42, 0.175 ), smoothstep( 0.3, 1.1, strad.x ) ) * ( 0.78 + 0.42 * fract( strad.y * 7.7 + plats.z * 11.3 ) ) * mix( 0.55, 1.0, smoothstep( 0.2, 0.85, strad.x ) );`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGras;').replace('#include <color_fragment>', 'diffuseColor.rgb = vGras;').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal; float faceDirection = 1.0;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularF90 = 0.0; material.specularColor *= 0.2;');
-    }; m.customProgramCacheKey = () => 'narax1';
-    axen = new THREE.Mesh(g, m); axen.frustumCulled = false; axen.receiveShadow = true; axen.castShadow = false; axen.name = 'narax'; axen.raycast = () => {}; axen.userData.roll = 'effekt'; grupp.add(axen); gallring.lagg(axen, plats, AXHALV, 1.2);
+    }; m.customProgramCacheKey = () => 'narax3' + (fin ? 'f' : '');
+    const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.receiveShadow = true; o.castShadow = false; o.name = 'narax' + (fin ? '_fin' : ''); o.raycast = () => {}; o.userData.roll = 'effekt'; grupp.add(o); gallring.lagg(o, plats, HALV, 1.2); return o; }; axen = [axlager(false), axlager(true)];
   }
-  const axHar = p => { if (axen) axen.visible = vrutor.has(Math.floor(p.x / 4) * 4096 + Math.floor(p.z / 4)); };
+  let halm = null; const sparU = { uSpar: { value: null }, uSparR: { value: new THREE.Vector4() }, uSparO: { value: new THREE.Vector4(0, 0, 0, 1) }, uSparT: { value: new THREE.Vector2() } }; if (axen) {
+    const n = Math.round(antal * 0.15), g = stratuva(THREE), plats = new Float32Array(n * 3); let s = 9181; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    for (let i = 0; i < n * 3; i++) plats[i] = r() * (i % 3 === 2 ? 1 : STRAHALV * 2);
+    const m = new THREE.MeshStandardMaterial({ name: 'narstra', side: THREE.DoubleSide, roughness: 1, metalness: 0 });
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, U, sparU, { tVete: { value: vete } });
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+        attribute vec3 plats; attribute vec2 strad; attribute float slag; uniform vec3 uMitt, uOga; uniform float uTid; uniform highp sampler2D tHojd; uniform sampler2D tVete, tMakro, uSpar; uniform vec4 uOmr, uSparR, uSparO; uniform vec2 uSparT; varying vec3 vGras;
+        float gH( vec2 w ) { vec2 p = clamp( w - uOmr.xy, vec2( 0.0 ), 1.0 / uOmr.zw - 0.001 ), i = floor( p ), f = p - i; ivec2 a = ivec2( i ); return mix( mix( texelFetch( tHojd, a, 0 ).r, texelFetch( tHojd, a + ivec2( 1, 0 ), 0 ).r, f.x ), mix( texelFetch( tHojd, a + ivec2( 0, 1 ), 0 ).r, texelFetch( tHojd, a + ivec2( 1, 1 ), 0 ).r, f.x ), f.y ); }`)
+        .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3( 0.0, 1.0, 0.0 );')
+        .replace('#include <begin_vertex>', `
+          vec2 rel = mod( plats.xy - uMitt.xz + ${STRAHALV.toFixed(1)}, ${(STRAHALV * 2).toFixed(1)} ) - ${STRAHALV.toFixed(1)}, w = uMitt.xz + rel; float av = length( rel ), oga = length( w - uOga.xz ); vec2 u = ( w - uOmr.xy ) * uOmr.zw;
+          float v = textureLod( tVete, u, 0.0 ).r, sk = step( fract( plats.z * 17.3 ), v * 1.2 - 0.12 ) * smoothstep( ${STRAHALV.toFixed(1)}, ${(STRAHALV * 0.8).toFixed(2)}, av ) * smoothstep( 0.05, 0.16, oga );
+          float rv = plats.z * 6.2831, cr = cos( rv ), sr = sin( rv ); vec3 lok = position; lok.xz = vec2( lok.x * cr - lok.z * sr, lok.x * sr + lok.z * cr ); lok.y *= 0.86 + 0.28 * fract( plats.z * 29.3 );
+          float hogt = step( 0.5, slag ) * step( slag, 1.5 ), gront = step( 1.5, slag ); vec2 oV = w - uSparO.xy; float oD = length( oV ), oN = oD + 0.16 * uSparO.w * sin( w.x * 3.3 + 1.7 * sin( w.y * 2.3 ) ) * sin( w.y * 2.9 + 0.6 ), op = uSparO.z * ( 1.0 - smoothstep( 0.55 * uSparO.w, 1.06 * uSparO.w, oN ) ); vec2 ner = oV / max( oD, 0.05 ) * op;
+          if ( uSparT.y > 0.5 ) { vec4 sp = textureLod( uSpar, ( w - uSparR.xy ) * uSparR.zw, 0.0 ); ner += ( sp.gb * 2.0 - 1.0 ) * sp.r * ( 1.0 - op ); op = max( op, sp.r ); }
+          op = clamp( op * ( 0.86 + 0.20 * fract( strad.y * 5.1 + plats.z * 3.7 ) ), 0.0, 1.0 ) * hogt; float hj = lok.y; lok.y = hj * ( 1.0 - 0.90 * op ) + 0.012 * op; lok.xz += ner * hj * 0.80 * hogt; float vb = sin( uTid * 1.5 + w.x * 0.33 + w.y * 0.25 ) + 0.4 * sin( uTid * 3.7 + w.x * 1.8 - w.y * 1.5 + plats.z * 6.0 ); lok.xz += vec2( 0.024, 0.014 ) * vb * hj * hj * ( 1.0 - op );
+          lok *= sk; vec3 transformed = vec3( w.x + lok.x, gH( w + lok.xz * 0.5 ) + lok.y + 0.004 * sk, w.y + lok.z ); float mork = mix( 0.50, 1.0, smoothstep( 0.0, 0.30, lok.y + 0.22 * ( 1.0 - hogt ) * strad.x ) );
+          vGras = mix( mix( vec3( 0.34, 0.262, 0.120 ), vec3( 0.56, 0.42, 0.190 ), strad.x ) * ( 0.74 + 0.50 * fract( strad.y * 7.7 + plats.z * 11.3 ) ), vec3( 0.135, 0.165, 0.045 ) * ( 0.7 + 0.8 * strad.x ), gront ) * mork;`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGras;').replace('#include <color_fragment>', 'diffuseColor.rgb = vGras;').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal; float faceDirection = 1.0;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularF90 = 0.0; material.specularColor *= 0.2;');
+    }; m.customProgramCacheKey = () => 'narstra1';
+    halm = new THREE.Mesh(g, m); halm.frustumCulled = false; halm.receiveShadow = true; halm.castShadow = false; halm.name = 'narstra'; halm.raycast = () => {}; halm.userData.roll = 'effekt'; grupp.add(halm); gallring.lagg(halm, plats, STRAHALV, 0.95);
+  }
+  const axHar = p => { if (axen) axen[0].visible = axen[1].visible = halm.visible = vrutor.has(Math.floor(p.x / 4) * 4096 + Math.floor(p.z / 4)); };
   // Två lager byter av varandra efter ögats höjd: det finaste när man ligger, grässvålen när man står eller sitter på knä. Stråna växer upp medan man reser sig, så att bytet inte syns.
   const LAGT = LAGER.findIndex(L => L.lagt), HOGT = LAGER.findIndex(L => L.hogt), steg = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }; let oga = 1.66, vid = false;
   const lager = () => { const l = 1 - steg(0.55, 1.0, oga), h = steg(0.42, 0.85, oga); meshar[LAGT].userData.vaxt.value = l; meshar[HOGT].userData.vaxt.value = h; meshar[LAGT].visible = !vid && l > 0.01; meshar[HOGT].visible = !vid && h > 0.01; meshar[1].visible = !vid; };
   return { mesh: grupp, U, meshar, gallring,
+    // spåren i säden (js/bana/vind.js): samma karta som böjer korten böjer stråna här
+    anslutSpar(Sp) { if (Sp) for (const k of Object.keys(sparU)) if (Sp[k]) sparU[k] = Sp[k]; },
     // Välj strån för kameran som strax ska rita. Körs sist, när kameran står rätt. iSikte: bilden i kikarsiktet.
     gallra(kam, iSikte = false) { if (grupp.visible) gallring.valj(kam, U.uMitt.value, iSikte ? 1 : 0); },
     uppdatera(kam, t) { U.uMitt.value.copy(kam); U.uOga.value.copy(kam); U.uTid.value = t; oga = kam.y - hojd(kam.x, kam.z); vid = false; lager(); axHar(kam); },

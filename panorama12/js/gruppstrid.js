@@ -24,7 +24,7 @@ export const TYSK_GRUPP = [{ roll: 'skytt', vapen: 'mp40', figur: 'tysk_e', chef
 export const GRUPPUPPDRAG = Object.fromEntries(Object.entries(SCENARIER).filter(([, sc]) => sc.grupp));
 const hyp = Math.hypot, lever = s => s.lever && s.synlig !== false;
 
-export function skapaGruppstrid({ soldater, spelare, ledare, nat, K, hojd, start, platser = null, undvik = [], fonster = [], hus = null, horn = null, ksp = null, vid = () => {}, slump = Math.random, uppdrag = GRUPPUPPDRAG }) {
+export function skapaGruppstrid({ soldater, spelare, ledare, nat, K, hojd, start, platser = null, undvik = [], fonster = [], hus = null, horn = null, ksp = null, lastbil = null, vid = () => {}, slump = Math.random, uppdrag = GRUPPUPPDRAG }) {
   const P = spelare.P, lag = soldater.lag, pott = skapaPott(1), L = { scenario: null, niva: null, N: null, fas: 'vila', tid: 0, alla: [], egna: [], grupper: [], reserv: [], fallna: 0, skott: 0, omgang: 0, slut: null, antal: 0, mina: null };
   const syns = (x, z) => { const y = hojd(x, z); return hyp(P.x - x, P.z - z) < 14 || [0.4, 1.6].some(h => K.fritt(P.x, P.y + Math.max(0.6, P.oga), P.z, x, y + h, z, 'sikt')); };
 
@@ -35,6 +35,7 @@ export function skapaGruppstrid({ soldater, spelare, ledare, nat, K, hojd, start
   function starta(namn, niva = 'normal') {
     const sc = uppdrag[namn]; if (!sc) return false; niva = SVARIGHET[niva] ? niva : 'normal'; const N = SVARIGHET[niva], st = start[sc.start] || start.A, vill = sc.fiender[niva];
     Object.assign(L, { scenario: sc, niva, N, fas: 'spel', tid: 0, fallna: 0, skott: 0, slut: null, omgang: L.omgang + 1, grupper: [], reserv: [], antal: vill, tystT: 0, dodN: 0, dodT: 0, letarT: 0, visadSista: false });
+    if (lastbil) lastbil.nollstall(sc.grupper.some(g => g.lastbil));
     const har = sc.borja || st; Object.assign(P, { x: har.x, z: har.z, y: hojd(har.x, har.z) }); P.bas = { x: har.x, z: har.z, riktning: har.riktning || 0 }; const upptaget = [[har.x, har.z]], defs = [], delar = [];
     // medspelarna bredvid och bakom spelaren
     const r = har.riktning || 0, bredvid = har.egna || [[-3, 1.5], [3.2, 0.5], [1.8, -4]].map(([h, f]) => [har.x + Math.cos(r) * h + Math.sin(r) * f, har.z + Math.sin(r) * h - Math.cos(r) * f]); bredvid.forEach((q, i) => { const p = nat.narmast(q[0], q[1], 5) || [har.x, har.z]; defs.push({ ...MEDSPELARE[i], x: p[0], z: p[1], riktning: r, stallning: 'sta', sida: 0, grupp: 'egna' }); upptaget.push(p); });
@@ -62,7 +63,7 @@ export function skapaGruppstrid({ soldater, spelare, ledare, nat, K, hojd, start
   const NARA_OSS = 60, framme = o => { const m = narmaste(o.A.x, o.A.z); return !!m && m.d < NARA_OSS; };
   const stannar = o => !!(L.scenario && L.scenario.basen && (o.A === STILLA || o.g.lage === 'forsvar')) || (!!o.A.paLed && !framme(o));
   function nyGrupp(g, gi, l) {
-    let cx = 0, cz = 0; for (const s of l) { cx += s.x / l.length; cz += s.z / l.length; } const p = nat.narmast(cx, cz, 6) || [cx, cz], N = L.N, st = L.scenario.start === 'B' ? start.B : start.A;
+    let cx = 0, cz = 0; for (const s of l) { cx += s.x / l.length; cz += s.z / l.length; } if (lastbil && lastbil.tur.nara(cx, cz, 5)) { cx = l[0].x; cz = l[0].z; } const p = nat.narmast(cx, cz, 6) || [cx, cz], N = L.N, st = L.scenario.start === 'B' ? start.B : start.A;
     const A = skapaAnforare({ nat, hojd, x: p[0], z: p[1], mal: g.lage === 'forsvar' ? [p] : [...(g.led || []).map(q => nat.narmast(q[0], q[1], 6)).filter(Boolean), [st.x, st.z]], led: !!g.led, lage: g.lage, sida: g.sida, slump, stopp: N.stopp, paus: [N.paus[0] + 2, N.paus[1] + 3], narmaste }), G = skapaGrupp({ horn, sida: 1, ledare: A, nat, K, hojd, platser, undvik, slump, pott, vid, narmast: N.stopp * 0.55 }); G.satt(l); L.grupper.push({ G, A, g, gi, l, vilar: L.tid < 1 && g.vilar || null });
   }
   // Fönsterskyttarna lämnar husen när de är ensamma kvar eller när det har varit tyst länge: ut på baksidan, dit ingen av oss ser, och sedan är de
@@ -76,8 +77,16 @@ export function skapaGruppstrid({ soldater, spelare, ledare, nat, K, hojd, start
   }
   // Förstärkningen: samma kroppar som de fallna används om, långt bort och utom synhåll. Står spelaren i vägen kommer den från ett annat håll,
   // och har den väntat länge får den komma lite närmare. q.vantat = sekunder sedan den skulle ha kommit.
+  const ledigaKroppar = sent => L.alla.slice(3).filter(s => !s.lever && s.bort > 6 && (!syns(s.x, s.z) || (sent && s.bort > 25)));
+  // Gruppen kommer på lastbilen (g.lastbil, js/lastbil.js). Männen lever från det att den startar, så de räknas och går att skjuta på vägen. Den som hinner av går till anfall.
+  function medBil(q) {
+    const lediga = ledigaKroppar((q.vantat || 0) > 20); if (lediga.length < q.n) return false; const p = lastbil.tur.pa(0), chef = lediga.find(s => s.chef), l = (chef ? [chef] : []).concat(lediga.filter(s => !s.chef), lediga.filter(s => s.chef && s !== chef)).slice(0, q.n);
+    for (const o of L.grupper) { o.G.G.alla = o.G.G.alla.filter(s => !l.includes(s)); o.l = o.l.filter(s => !l.includes(s)); } for (const s of l) { soldater.nyttLiv(s, { x: p[0], z: p[1], riktning: 0 }); s.levde = true; s.bort = 0; }
+    lastbil.kor(l, kvar => nyGrupp(q.g, q.gi, kvar)); vid('lastbil', lage()); return true;
+  }
   function forstarkning(q) {
-    const sent = (q.vantat || 0) > 20, langst = sent ? 30 : 45, lediga = L.alla.slice(3).filter(s => !s.lever && s.bort > 6 && (!syns(s.x, s.z) || (sent && s.bort > 25))); if (lediga.length < q.n) return false;
+    if (lastbil && q.g.lastbil && lastbil.redo(P.x, P.z)) return medBil(q);      // står den trasig, eller är du nästan framme vid den, kommer de till fots
+    const sent = (q.vantat || 0) > 20, langst = sent ? 30 : 45, lediga = ledigaKroppar(sent); if (lediga.length < q.n) return false;
     const upptaget = L.alla.filter(lever).map(s => [s.x, s.z]), hall = [q.g, ...L.scenario.grupper.filter(g => g !== q.g), start.B, start.A].filter(g => hyp(g.x - P.x, g.z - P.z) > langst + 4); let pl = null;
     for (const g of hall) { const f = uppstallning(g.x, g.z, q.n, upptaget.slice()); if (f.length === q.n && !f.some(p => syns(p[0], p[1]) || hyp(p[0] - P.x, p[1] - P.z) < langst)) { pl = f; break; } } if (!pl) return false;
     const chef = lediga.find(s => s.chef), l = (chef ? [chef] : []).concat(lediga.filter(s => !s.chef), lediga.filter(s => s.chef && s !== chef)).slice(0, q.n); for (const o of L.grupper) o.G.G.alla = o.G.G.alla.filter(s => !l.includes(s)); l.forEach((s, i) => { soldater.nyttLiv(s, { x: pl[i][0], z: pl[i][1], riktning: Math.atan2(P.x - pl[i][0], -(P.z - pl[i][1])) }); s.levde = true; s.bort = 0; }); nyGrupp(q.g, q.gi, l); vid('forstarkning', lage()); return true;
@@ -113,5 +122,5 @@ export function skapaGruppstrid({ soldater, spelare, ledare, nat, K, hojd, start
   const lage = () => ({ fas: L.fas, slut: L.slut, scenario: L.scenario && L.scenario.namn, titel: L.scenario && L.scenario.titel, mal: L.scenario && L.scenario.mal, niva: L.niva, nivanamn: L.N && L.N.namn, antal: L.antal, kvar: L.scenario ? kvarNu() : 0, fallna: L.fallna, tid: L.tid, skott: L.skott, omgang: L.omgang, kamrater: L.scenario ? kamrater() : [] });
   const text = () => L.scenario ? `${L.scenario.titel}: ${kvarNu()} kvar av ${L.antal}` : '';
   const startplats = namn => { const sc = uppdrag[namn], st = sc && (sc.borja || start[sc.start] || start.A); return st ? { x: st.x, z: st.z, riktning: st.riktning || 0 } : null; };
-  return { starta, uppdatera, hordSkott, granat, lage, text, startplats, egna: () => L.egna, kartorder: (s, o) => !!L.mina && L.mina.kartorder(s, o), get hjarna() { return L.mina; }, minne: () => L.mina ? [...L.mina.G.minne.values()] : [], motsatt: () => L.scenario ? start[L.scenario.start === 'B' ? 'A' : 'B'] : null, sista, snyggt() { if (L.mina) L.mina.snyggt(); }, get L() { return L; }, sluta() { if (ksp) ksp.figur.slapp(); L.fas = 'vila'; L.grupper = []; L.reserv = []; lag.nollstall(); soldater.stallUpp([]); } };
+  return { starta, uppdatera, hordSkott, granat, lage, text, startplats, egna: () => L.egna, kartorder: (s, o) => !!L.mina && L.mina.kartorder(s, o), get hjarna() { return L.mina; }, minne: () => L.mina ? [...L.mina.G.minne.values()] : [], motsatt: () => L.scenario ? start[L.scenario.start === 'B' ? 'A' : 'B'] : null, sista, snyggt() { if (L.mina) L.mina.snyggt(); }, get L() { return L; }, sluta() { if (ksp) ksp.figur.slapp(); if (lastbil) lastbil.nollstall(false); L.fas = 'vila'; L.grupper = []; L.reserv = []; lag.nollstall(); soldater.stallUpp([]); } };
 }

@@ -36,6 +36,13 @@ export const RADER = {
   bron: { prio: 3, rader: ['De är vid bron!', 'Tyskar på bron!', 'Nu är de ute på bron!', 'Jag ser dem på bron.'] },
   vete: { prio: 2, hall: true, rader: ['Det rör sig i vetet', 'Tyskar i vetet', 'Strån böjer sig i vetet', 'Något rör sig i vetet'] },
   bas: { prio: 1, igen: 100, rader: ['Jag ser huvuden uppe på krönet.', 'Där uppe, i skyttegraven. Hjälmar.', 'Ett huvud över kanten, på krönet.', 'Någon tittar upp ur graven däruppe.', 'Där stack någon upp huvudet, på krönet.'] },
+  // lastbilen med förstärkning (js/lastbil.js)
+  motorljud: { prio: 2, igen: 600, rader: ['Jag hör en motor.', 'Hör ni? En motor, uppifrån vägen.'] },
+  lastbil: { prio: 3, igen: 600, rader: ['Lastbil på vägen! Ta föraren!', 'Lastbil på vägen! Ta däcken eller föraren!'] },
+  bilforare: { prio: 3, igen: 600, rader: ['Föraren är borta! Ingen styr!', 'Ingen styr den längre!'] },
+  bildack: { prio: 3, igen: 600, rader: ['Ett däck är trasigt! Den tappar fart!', 'Däcket är borta. Den tappar fart!'] },
+  bilmotor: { prio: 3, igen: 600, rader: ['Motorn tystnade. Den rullar bara nu.', 'Du tog motorn!'] },
+  hoppar: { prio: 3, igen: 600, rader: ['De hoppar av!', 'Folk bakom flaket!'] },
   lugnt: { prio: 0, igen: UTROP.lugntIgen, rader: ['Lugnt just nu. Ladda om.', 'Inget rör sig. Håll ögonen på vetet.', 'Det har varit tyst ett tag.', 'Jag håller utkik.', 'Än så länge är det lugnt.'] },
 };
 export const LANGT = 120;      // från så här många meter berättar beskedet hur långt skottet var

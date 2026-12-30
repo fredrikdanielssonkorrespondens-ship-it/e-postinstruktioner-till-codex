@@ -1,6 +1,7 @@
 // Panorama 12 – siffrorna efter en omgång mot datorn: egna fällda, huvudträffar, längsta fällningen med rekord per bana, och hur många skott som tog.
 export const SIFFROR = { nyckel: 'p12-langst-bort', minst: 25 };      // rekord räknas från så många meter
-export function skapaSiffror({ bana = () => '', lagring = globalThis.localStorage } = {}) {
+const minne = () => { try { return globalThis.localStorage; } catch (e) { return null; } };      // privat läge: redan frågan kan vägras
+export function skapaSiffror({ bana = () => '', lagring = minne() } = {}) {
   let S, klar = null; const nollstall = () => { S = { skott: 0, traff: 0, fallda: 0, huvud: 0, langst: 0 }; klar = null; }; nollstall();
   const alla = () => { try { return JSON.parse(lagring.getItem(SIFFROR.nyckel) || '{}') || {}; } catch (e) { return {}; } }, rekord = () => Number(alla()[bana()]) || 0;
   const spara = m => { try { lagring.setItem(SIFFROR.nyckel, JSON.stringify({ ...alla(), [bana()]: m })); } catch (e) { /* lagring avstängd */ } };

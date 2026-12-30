@@ -46,7 +46,7 @@ export function malAvSpelare(P, { id = 'spelare', sida = 0, skada = () => {} } =
 export const HUVUDRADIE = 0.17;
 // En soldat, egen eller styrd över nätet.
 export function malAvSoldat(s, { id = null, skada = () => {} } = {}) {
-  return { id: id || 's' + s.i, arSpelare: false, soldat: s, skada, get sida() { return s.sida; }, get x() { return s.x; }, get y() { return s.y; }, get z() { return s.z; }, get oga() { return s.dold ? LAGVAL.oga.dold : LAGVAL.oga[s.stallning] || 1.6; }, get stallning() { return s.stallning; }, get fart() { return s.rorSig || s.styrd ? s.fart || 0 : 0; }, get lever() { return s.lever && s.synlig !== false; }, get dod() { return !s.lever && s.synlig !== false; }, get skyddad() { return !!s.skyddad; }, get huvud() { return s.huvud || null; } };
+  return { id: id || 's' + s.i, arSpelare: false, soldat: s, skada, get sida() { return s.sida; }, get x() { return s.x; }, get y() { return s.y; }, get z() { return s.z; }, get oga() { return s.dold ? LAGVAL.oga.dold : LAGVAL.oga[s.stallning] || 1.6; }, get stallning() { return s.stallning; }, get fart() { return s.rorSig || s.styrd ? s.fart || 0 : 0; }, get lever() { return s.lever && s.synlig !== false; }, get dod() { return !s.lever && s.synlig !== false; }, get skyddad() { return !!s.skyddad || !!s.aker; }, get huvud() { return s.huvud || null; } };
 }
 
 export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {

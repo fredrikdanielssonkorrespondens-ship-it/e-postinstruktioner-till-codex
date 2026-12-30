@@ -35,7 +35,7 @@ export function skapaFlod(THREE, { hojd, omr, niva = 0, himmel, bro = null }) {
         return vec3( a + ( b - a ) * u.x + ( c - a ) * u.y + k * u.x * u.y, d * vec2( b - a + k * u.y, c - a + k * u.x ) ); }
       vec3 himlen( vec3 r ) { float y = max( r.y, 0.004 ), sd = max( dot( r, uSol ), 0.0 ); vec3 c = mix( uHorisont, uZenit, pow( min( y, 1.0 ), 0.48 ) );
         if ( uHar > 0.5 ) { float a = atan( r.x * uSol.z - r.z * uSol.x, r.x * uSol.x + r.z * uSol.z ) / 6.2831853; vec3 f = texture2D( uFoto, vec2( 0.5 + a + 0.012 * sin( uTid * 0.0045 ), clamp( asin( min( y, 1.0 ) ) / 1.5707963, 0.002, 0.998 ) ) ).rgb;
-          f = f * f * 4.0 * uFotoK.rgb; f = mix( vec3( dot( f, vec3( 0.3, 0.59, 0.11 ) ) ), f, 0.8 ); f = mix( f, uHorisont, 0.12 ); f /= 1.0 + 0.32 * max( 0.0, max( f.r, f.g ) - 0.75 ); c = mix( c, f, smoothstep( 0.0, uFotoK.a, y ) ); }
+          f = f * f * 4.0 * uFotoK.rgb; f = mix( vec3( dot( f, vec3( 0.3, 0.59, 0.11 ) ) ), f, 0.8 ); f = mix( f, uHorisont, 0.12 ); f /= 1.0 + 0.32 * max( 0.0, max( f.r, f.g ) - 0.75 ); c = mix( c, f, smoothstep( 0.0, uFotoK.a, y ) * ( 1.0 - 0.85 * smoothstep( 0.90, 0.99, y ) ) ); }
         return min( c, vec3( 1.15 ) ); }
       // krusningar som drar med strömmen: två förskjutna varv tonas i varandra, så att mitten kan gå fortare än kanten utan att mönstret dras ut
       vec2 krus( vec2 p, float v, float skala, float fas ) { float t = uTid * 0.16 + fas, f1 = fract( t ), f2 = fract( t + 0.5 ); vec2 a = bd( ( p - vec2( 0.0, v * ( f1 - 0.5 ) * 6.25 ) ) * skala + floor( t ) * 17.3 ).yz, b = bd( ( p - vec2( 0.0, v * ( f2 - 0.5 ) * 6.25 ) ) * skala + floor( t + 0.5 ) * 17.3 + 5.7 ).yz; return mix( b, a, 1.0 - abs( f1 * 2.0 - 1.0 ) ); }
