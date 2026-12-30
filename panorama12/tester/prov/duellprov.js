@@ -134,6 +134,7 @@ const vanta = ms => new Promise(r => setTimeout(r, ms)), SLO = FEL ? 700 : 350; 
   for (let varv = 0; varv < 9; varv++) {
     a = await las(A); if (a.d.fas === 'slut') break;
     if (!await tills(B, l => l.jag.lever && l.d.fas === 'spel', 8)) break;
+    await tills(A, l => l.jag.lever, 10);      // A föll för granaten nyss: flyttas A före omstarten hamnar A på startplatsen igen
     await stall(A, -7, -24, 5, -24); await stall(B, 5, -24, -7, -24);
     if (!await tills(A, l => l.soldat.lever && !l.soldat.skyddad && !l.d.mot.skydd && l.jag.lever, 8)) { ok(false, 'varv ' + varv + ': B blev aldrig oskyddad'); break; }
     const p0 = a.d.poang.jag; s = await skjutPa(A, 'huvud'); const f = await tills(A, l => l.d.poang.jag === p0 + 1 && !l.soldat.lever, 3); if (!f) { ok(false, 'varv ' + varv + ': skottet i huvudet gav ingen poäng', s); break; }
