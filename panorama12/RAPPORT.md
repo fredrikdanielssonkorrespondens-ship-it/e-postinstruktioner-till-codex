@@ -1,7 +1,72 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4g)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4h)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 4h – ny bana: Huset vid bron
+
+Byggt och utlagt på morgonen den 30 december 2026, bara i mappen `panorama12/prov/`. Kod `main` 69ccb2c, sidan `gh-pages` 1ae7791. Samma provlänk och samma nyckel. Version 7, Duell 1 och flygspelets mapp är orörda.
+Banan och koden till den kommer från samordningschatten. Fredrik bad den 30 december om att få prova ett färdigt förslag. **Banan är ett första förslag. Inget av detta är godkänt som färdigt.**
+**Förbindelsens version är 23** (22 i 4g), så båda spelarna måste ladda om sidan.
+
+### Nytt för spelaren
+
+- **Huset vid bron**, den fjärde banan: ett hus att försvara, en å med en bro, vetefält och en tysk bas uppe på höjden. För gevär med kikarsikte.
+- **Ensam:** du och tre kamrater håller huset. Tyskarna kommer ner från basen på tre vägar. Sedan tar ni basen, där kulsprutan väntar. 8, 10 eller 16 fiender på lätt, normal och svår.
+- **Två spelare:** den ena börjar på höjden, den andra i huset. Ni byter sida i varje ny match.
+- **Byta soldat:** ett litet märke uppe till höger i stället för en fråga mitt i bilden. Ett tryck byter. Märket försvinner av sig själv efter 7 sekunder.
+- **Kråkorna hör hur fort du går:** de lyfter på 2,5 meter när du kryper, 6 när du går och 11 när du springer. Gäller också på Fältet.
+- **Skottmärkena** torkas bort när en ny match börjar.
+
+### FUNGERAR (provat här, i dator, på den låsta sidan om inget annat sägs)
+
+- **Första provrundan: 25 av 34 delar gröna direkt.** Av de nio röda visade två riktiga fel i spelet (kartan i huset och banbytet, båda rättade). De andra sju var fel i proven, som inte kände till den nya banan eller det nya märket.
+- **Efter rättningarna är alla delar gröna.** Nio av dem är körda på exakt det bygge som ligger ute: ensam till seger, startsidan, stora kartan, hel match för två på nya banan och på Fältet, sidbyte, byte av soldat och banbyte åt båda hållen. De övriga kördes på två tidigare byggen samma morgon och är inte körda om efter de sista rättningarna (kartans vägräknare, banbytet, bankortens namn och licenstexten).
+- **Efter utläggningen:** alla 22 filer på sidan är identiska med de provade. Startsidan och nya banan är startade på den riktiga adressen.
+- **Ensam på nya banan, från start till seger:** de första tyskarna går över bron efter 4–6 minuter (tre körningar) och är framme vid huset efter 7–10 minuter. De som vaktar basen stannar där. Ny omgång med ett tryck.
+- **Två spelare på nya banan:** båda ser varandra, matchen tar slut som den ska, och sidorna byts i nästa match.
+- **Väggar och bro:** 1 500 slumpade promenader runt hus, bro och bas gav fyra ställen där man går en bit in i något (två stenar, två dikeskanter). Bron bär, och räcket stoppar.
+- **Inga stenar på vägen:** 0 av de 89 på banan.
+- **Kråkorna:** 14 på nya banan. De lyfter när man går nära.
+- **Bildminnet:** Huset vid bron 247,3 MB. De andra är oförändrade: Fältet 260,1, Byn 259,3, Prickskyttebanan 253,3.
+- **Storlek:** nya banan är 23 MB och hämtas bara när den väljs. Hela sidan är 137,6 MB (114,4 i 4g).
+- **Enhetsproven:** 61 filer gröna. Den röda är de fyra banorna som väntar på Fredriks ja och inte finns här.
+
+### Rättat av spelchatten innan det lades ut
+
+- **Stora kartan svarade "Dit går det inte att ta sig" från huset**, vart man än pekade. Vägräknaren hade för stora rutor för husets trånga dörrar. Nu hittar den ut från alla 318 provade platser i huset (243 förut).
+- **Två spelare som bytte bana till eller från Huset vid bron** hittade aldrig varandra igen. Den ena telefonen trodde att den andra hade en äldre version.
+- **Gick man i ån mot bron lyftes man upp på den.** Räcket går nu ner i vattnet.
+- **Brons träbild saknades** i banans paket.
+- **Uppdragstexten** låg bakom ammunitionsrutan på en liggande telefon, och utanför bilden på en stående. Samma fel fanns redan i 4g.
+- **Långa besked** hamnade ovanpå kartan på en liggande telefon.
+- **Bankortens namn** krockade när fyra kort står i bredd.
+- **Licensraden** sa att huset är fritt material. Den säger nu att huset är gjort med ChatGPT.
+
+### FUNGERAR INTE eller är svagt
+
+- **Det är långt.** Det dröjer 4–6 minuter innan någon tysk är över bron.
+- **Förstärkningen kommer inte alltid.** På normal är två av de tio en förstärkning som måste dyka upp utom synhåll. I två av tre körningar hittade den ingen sådan plats på en minut, och striden slutade efter åtta. I provet fälldes alla på en gång, så det kan bli annorlunda för en spelare.
+- **Muren norr om huset** är 135 meter utan öppning. Den som ska till ån måste gå runt den, 180 meter till bron.
+- **Vid banans kant** syns en ljus remsa mellan marken och bakgrunden, uppifrån höjden.
+- **Bildminnet** är över riktmärket 200 MB på alla banor.
+- **Ingen grammofon och ingen katt** på nya banan.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon:** bildflyt, minne, laddtid och två riktiga telefoner mot varandra.
+- Ingen har spelat en hel match för hand på nya banan. Matcherna är körda av provet.
+- Om höjden eller huset har en fördel när två spelar mot varandra. Inte mätt.
+
+### Inställningar som är nya eller ändrade
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Fiender på Huset vid bron, lätt / normal / svår | 8 / 10 / 16 | `husbrostrid` i `js/ensam.js` |
+| Vägarna som tyskarna går | vetet, diket, vägen | `HUSBROLED` i `js/ensam.js` |
+| De som vaktar basen stannar där | på | `basen` i `js/ensam.js` |
+| Kråkorna lyfter: kryper / går / springer | 2,5 / 6 / 11 meter | `js/faglar.js` |
+| Kartans vägräknare i trånga rum | 0,1 meter per ruta | `SMART.fin` i `js/smartvag.js` |
 
 ## Provversion 4g – nya byar med kyrka, vibration, grammofon, omladdning och nya knappar
 
