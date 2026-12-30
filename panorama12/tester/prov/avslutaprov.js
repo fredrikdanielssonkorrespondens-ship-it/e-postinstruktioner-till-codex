@@ -23,7 +23,7 @@ const vanta = ms => new Promise(r => setTimeout(r, ms)), SKARM = process.env.P12
   const meny = async p => { await p.tap('#menyknapp'); await vanta(500); }, bild = (p, namn) => p.screenshot({ path: `${ut}/${namn}.png` });
   const omladdad = async p => { await p.waitForFunction('!window.__takt', null, { timeout: 60000 }).catch(() => {}); await redo(p); await vanta(400); };
   if (del === 'ensam') {
-    const p = await ny('ensam', ADRESS + `?prov&nat=1&vag=lokal&bana=${BANA}&ensam=${{ falt: 'anfall', byn: 'bystrid', prick: 'prickstrid' }[BANA]}&niva=svar` + (NYCKEL ? '#' + NYCKEL : '')), fore = await las(p); await spela(p); await vanta(1500);
+    const p = await ny('ensam', ADRESS + `?prov&nat=1&vag=lokal&bana=${BANA}&ensam=${{ falt: 'anfall', byn: 'bystrid', prick: 'prickstrid', husbro: 'husbrostrid' }[BANA]}&niva=svar` + (NYCKEL ? '#' + NYCKEL : '')), fore = await las(p); await spela(p); await vanta(1500);
     let l = await las(p); ok(/^Fiender kvar (\d+) av \1$/.test(l.poang), 'ställningen visar hur många fiender som är kvar', l.poang + ' | raden ovanför: ' + l.rad); await bild(p, '1_stallning');
     const n = +/kvar (\d+)/.exec(l.poang)[1]; await p.evaluate(() => { const G = window.__p12; G.I.ododlig = true; const L = G.ensam.L.alla.filter(s => s.lever && (!s.sida || s.sida !== 'usa')); const s = L[L.length - 1]; G.soldater.skjut ? G.soldater.skjut(s, 'huvud') : (s.halsa = 0, s.lever = false); }); await vanta(400); l = await las(p);
     ok(l.poang === `Fiender kvar ${n - 1} av ${n}`, 'och den räknar ner när en fiende faller', l.poang); await bild(p, '2_en_fallen');

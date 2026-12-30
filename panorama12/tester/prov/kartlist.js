@@ -2,7 +2,7 @@
 // Listen under den lilla kartan med riktiga fingerdrag: dra ner, dra upp, tryck, sparad längd, sidsteg bredvid den långa kartan. Dessutom stoppknappens storlek och att den stannar soldaten.
 const { chromium } = require('playwright'); const fs = require('fs');
 const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index.html', NYCKEL = process.env.P12_NYCKEL || '';
-const UT = process.argv[2] || 'ut', B = +process.argv[3] || 402, H = +process.argv[4] || 721, BANA = process.env.P12_BANA || 'falt', UPPDRAG = { falt: 'uppvarmning', byn: 'bystrid', prick: 'prickstrid' }[BANA]; fs.mkdirSync(UT, { recursive: true });
+const UT = process.argv[2] || 'ut', B = +process.argv[3] || 402, H = +process.argv[4] || 721, BANA = process.env.P12_BANA || 'falt', UPPDRAG = { falt: 'uppvarmning', byn: 'bystrid', prick: 'prickstrid', husbro: 'husbrostrid' }[BANA]; fs.mkdirSync(UT, { recursive: true });
 let fel = 0; const ok = (v, t, x = '') => { if (!v) fel++; console.log((v ? 'OK   ' : 'FEL  ') + t + (x === '' ? '' : '  → ' + (typeof x === 'string' ? x : JSON.stringify(x)))); };
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), c = await b.newContext({ viewport: { width: B, height: H }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }), logg = [];

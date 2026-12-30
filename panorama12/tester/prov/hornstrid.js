@@ -5,7 +5,7 @@
 // P12_KNA och P12_LIGG (0–1) ändrar hur ofta de väljer knä och liggande, så att provet hinner se båda. Är någon av dem över 0,5 väljs bara hörn där det går att skjuta så lågt.
 // Räknar tiden vid hörn, tiden utlutad, tiden på knä och liggande och skotten därifrån. Letar fel: huvudet eller kroppen i väggen, pipan genom väggen, dold när han ska synas, och huvuden som hoppar.
 const { chromium } = require('playwright'), fs = require('fs');
-const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index.html', NYCKEL = process.env.P12_NYCKEL || '', BANA = process.env.P12_BANA || 'byn', SCEN = process.env.P12_SCEN || { falt: 'gruppstrid', byn: 'bystrid', prick: 'prickstrid' }[BANA], SEK = +(process.env.P12_SEK || 180), UT = process.argv[2];
+const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index.html', NYCKEL = process.env.P12_NYCKEL || '', BANA = process.env.P12_BANA || 'byn', SCEN = process.env.P12_SCEN || { falt: 'gruppstrid', byn: 'bystrid', prick: 'prickstrid', husbro: 'husbrostrid' }[BANA], SEK = +(process.env.P12_SEK || 180), UT = process.argv[2];
 if (!UT) { console.log('Ange en utmapp.'); process.exit(1); } fs.mkdirSync(UT, { recursive: true });
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });

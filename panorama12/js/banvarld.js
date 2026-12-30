@@ -83,7 +83,7 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   // Bron ligger 21 m in längs ån: enda stället där det är fritt åt båda hållen, vid öppningen i häcken mot vetet.
   const bro = a ? await laggBro(THREE, { scen, laddare, mark, K, punkter: rinner.punkter, meter: 21 }).catch(e => { console.warn('ingen ekbro', e); return null; }) : null;
   if (a) ytor.rinner = { punkter: rinner.punkter.map(p => [p[0], p[2]]), bredd: 2.4, bro: bro && { punkter: [-1, 1].map(s => bro.xy(0, s * bro.langd / 2)), bredd: bro.bredd } };      // till papperskartan
-  for (const l of kollision.lador || []) K.laggLada(/^vagn:(vägg|gavel|skjutdörr|över)/.test(l.namn || '') ? { ...l, yta: 'godsvagn' } : l);      // yta: eget träffljud (traffgrupp i ljudkarta.js)
+  for (const l of kollision.lador || []) K.laggLada(/^vagn:(vägg|gavel|skjutdörr|över)/.test(l.namn || '') ? { ...l, yta: 'godsvagn' } : /^bro:kant/.test(l.namn || '') ? { ...l, y0: l.y0 - 4 } : l);      // yta: eget träffljud (traffgrupp i ljudkarta.js). Broräcket går ner i ån, annars lyfts den som går under bron upp på däcket
   for (const c of kollision.cylindrar || []) K.laggCylinder(c);
   for (const l of kollision.veteLador || []) K.laggLada(l);             // vetet: skymmer den som hukar eller ligger, men stoppar varken steg eller kulor
 

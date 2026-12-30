@@ -5,7 +5,7 @@
 const { chromium } = require('playwright'); const fs = require('fs');
 const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index.html', ut = process.argv[2] || 'ut', LAGE = process.argv[3] || 'ensam', MOTE = process.env.P12_MOTESPLATS || '127.0.0.1:9123', BANA = process.env.P12_BANA || 'falt', [W, H] = (process.env.P12_STORLEK || '402x721').split('x').map(Number);
 const NYCKEL = process.env.P12_NYCKEL || '', skriv = console.log; console.log = (...a) => skriv(...a.map(x => NYCKEL && typeof x === 'string' ? x.split(NYCKEL).join('<nyckel>') : x)); const vanta = ms => new Promise(r => setTimeout(r, ms));
-const UPPDRAG = { falt: 'gruppstrid', byn: 'bystrid', prick: 'prickstrid' }[BANA];
+const UPPDRAG = { falt: 'gruppstrid', byn: 'bystrid', prick: 'prickstrid', husbro: 'husbrostrid' }[BANA];
 (async () => {
   fs.mkdirSync(ut, { recursive: true }); let fel = 0; const ok = (v, namn, info = '') => { if (!v) fel++; console.log((v ? 'OK   ' : 'FEL  ') + namn + (info !== '' ? '  → ' + (typeof info === 'string' ? info : JSON.stringify(info)) : '')); return v; };
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-features=WebRtcHideLocalIpsWithMdns'] }), logg = [];

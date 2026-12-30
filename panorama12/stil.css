@@ -447,6 +447,9 @@ body .gyrobox-rot { top: calc(var(--st) + 3px) !important; } body .gyrobox-rot .
 }
 /* Långa besked får två rader i stället för att klippas av. */
 #besked { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-wrap: balance; }
+@media (orientation: landscape) { #besked { max-width: calc(100vw - var(--sv) - var(--sh) - 2 * (var(--kb) + 18px)); } }      /* aldrig in över kartan */
+@media (orientation: landscape) { #uppdrag, #uppdrag.duell { top: calc(var(--st) + 34px); bottom: auto; left: calc(var(--sv) + var(--kb) + 16px); right: auto; border-right: 0; border-left: 2px solid var(--massing); } }      /* under Nollställ gyro, inte bakom skotten */
+@media (orientation: portrait) { #uppdrag.viktig, #uppdrag.duell.viktig { top: calc(var(--st) + max(98px, var(--kb) * 0.54 + var(--kx, 0px) + 24px)); bottom: auto; left: calc(var(--sv) + 10px); right: auto; border-right: 0; border-left: 2px solid var(--massing); } }      /* det man måste veta, på samma plats som beskeden. Resten syns inte i stående läge */
 /* knapparna: rökgrå glas med tunn ljus kant. Färgen kommer bara när något är valt eller trycks in */
 .rund:not(.liten), .rund:not(.liten, #sikta, #eld, #granat), .rund.stor, .rund.figur:not(.liten, #sikta, #eld, #granat) { border: 1px solid rgba(222, 224, 216, 0.26); background-color: rgba(38, 41, 40, 0.38); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); }
 .rund:not(.liten, #sikta, #eld, #granat), .rund.figur:not(.liten, #sikta, #eld, #granat) { background: rgba(38, 41, 40, 0.38); color: rgba(236, 237, 230, 0.82); }

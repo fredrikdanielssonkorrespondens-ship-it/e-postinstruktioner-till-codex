@@ -2,7 +2,7 @@
 // Delarna som kom med provversion 4g, med riktiga fingertryck: vibration, tryck på geväret, flyttbara knappar som sparas, fotspår och nedtryckt gräs, glimten i en fiendes kikarsikte, reglaget som ger ett knäpp på iPhone.
 const { chromium } = require('playwright'); const fs = require('fs');
 const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index.html', NYCKEL = process.env.P12_NYCKEL || '', UT = process.argv[2] || 'ut', BANA = process.env.P12_BANA || 'falt';
-const UPPDRAG = { falt: 'uppvarmning', byn: 'bystrid', prick: 'prickstrid' }[BANA]; fs.mkdirSync(UT, { recursive: true });
+const UPPDRAG = { falt: 'uppvarmning', byn: 'bystrid', prick: 'prickstrid', husbro: 'husbrostrid' }[BANA]; fs.mkdirSync(UT, { recursive: true });
 let fel = 0; const ok = (v, t, x = '') => { if (!v) fel++; console.log((v ? 'OK   ' : 'FEL  ') + t + (x === '' ? '' : '  → ' + (typeof x === 'string' ? x : JSON.stringify(x)))); };
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), logg = [];

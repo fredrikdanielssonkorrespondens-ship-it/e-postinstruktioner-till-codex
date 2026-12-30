@@ -2,7 +2,7 @@
 // Grammofonen med riktiga tryck: gå fram, tryck på knappen, lägg till en låt, spela, hör den svagare längre bort, paus, ta bort. Låten är en ton som provet gör själv.
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const ADRESS = process.env.P12_ADRESS || 'http://127.0.0.1:8765/panorama12/index.html', NYCKEL = process.env.P12_NYCKEL || '', UT = process.argv[2] || 'ut', BANA = process.env.P12_BANA || 'falt';
-const UPPDRAG = { falt: 'uppvarmning', byn: 'bystrid', prick: 'prickstrid' }[BANA]; fs.mkdirSync(UT, { recursive: true });
+const UPPDRAG = { falt: 'uppvarmning', byn: 'bystrid', prick: 'prickstrid', husbro: 'husbrostrid' }[BANA]; fs.mkdirSync(UT, { recursive: true });
 let fel = 0; const ok = (v, t, x = '') => { if (!v) fel++; console.log((v ? 'OK   ' : 'FEL  ') + t + (x === '' ? '' : '  → ' + (typeof x === 'string' ? x : JSON.stringify(x)))); };
 function ton(sek) { const n = 8000 * sek, b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(16000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40); for (let i = 0; i < n; i++) b.writeInt16LE(Math.sin(i * 0.4) * 9000, 44 + i * 2); return b; }
 (async () => {

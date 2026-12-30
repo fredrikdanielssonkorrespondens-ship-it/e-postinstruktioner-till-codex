@@ -99,7 +99,7 @@ export function skapaHud(o) {
     satt1('si', s.sikta, v => { $('sikta').classList.toggle('pa', v); }); satt1('an', s.ads > 0.6 && I.andningPa, v => { $('andas').hidden = !v; }); satt1('anh', s.hallerAndan, v => { $('andas').classList.toggle('pa', v); });
     satt1('eld', s.kanSkjuta || s.varfor === 'väntar' || s.granatVald, v => { $('eld').classList.toggle('av', !v); });
     satt1('mi', s.ads > 0.4 || !s.lever, v => { $('mitt').classList.toggle('dold', v); });
-    satt1('up', s.uppdrag, v => { $('uppdrag').textContent = v; }); visaPoang(s.poang);
+    satt1('up', s.uppdrag, v => { $('uppdrag').textContent = v; $('uppdrag').classList.toggle('viktig', /^(Väntar|Skyddad)/.test(v)); }); visaPoang(s.poang);
     satt1('zo', s.ads > 0.85 ? s.zoomtext : '', v => { $('zoom').hidden = !v; $('zoom').textContent = v; });
     if (I.visaFps) { satt1('fpsv', true, () => { $('fps').hidden = false; }); satt1('fps', s.fpstext, v => { $('fps').textContent = v; }); } else satt1('fpsv', false, () => { $('fps').hidden = true; });
     satt1('nat', s.nattext || '', v => { const e = $('natrad'); e.hidden = !v; e.textContent = v; e.classList.toggle('liten', /^Nät \S+ ms|^Nät mäts/.test(v)); });                 // nätprov: fördröjning och tappade meddelanden
