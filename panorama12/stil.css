@@ -86,9 +86,9 @@ button { font: inherit; color: inherit; touch-action: none; cursor: pointer; }
 #banval { display: grid; gap: 6px; } #banval p { opacity: 0.85; }
 /* Banorna väljs på små papperskartor (bilder/bankort). Skuggan och vikta hörn ligger i bilden. Den valda lyfts och får gul kant längs papprets form.
    Får korten inte plats bredvid varandra går raden att dra i sidled. Då syns ett halvt kort i kanten, och det valda rullas fram (visaKort i js/huvud.js). */
-.kortrad { display: flex; gap: 2px; grid-column: 1 / -1; min-width: 0; margin-top: -8px; padding: 9px 3px 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; touch-action: pan-x pan-y; } .kortrad::-webkit-scrollbar { display: none; }
+.kortrad { display: flex; align-items: flex-start; gap: 2px; grid-column: 1 / -1; min-width: 0; margin-top: -8px; padding: 9px 3px 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; touch-action: pan-x pan-y; } .kortrad::-webkit-scrollbar { display: none; }
 .bankort { flex: 1 0 calc((100% - 8px) / 4.55); scroll-snap-align: center; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 11.5px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; touch-action: manipulation; }
-.bankort i { display: block; aspect-ratio: 3 / 4; background: center / contain no-repeat; opacity: 0.8; transition: transform 0.15s, opacity 0.15s; } .bankort span { display: block; white-space: nowrap; }
+.bankort i { display: block; aspect-ratio: 3 / 4; background: center / contain no-repeat; opacity: 0.8; transition: transform 0.15s, opacity 0.15s; } .bankort span { display: block; }
 .bankort.vald { color: var(--gul); } .bankort.vald i { opacity: 1; transform: scale(1.07); transform-origin: 50% 100%; filter: drop-shadow(1.5px 0 0 var(--gul)) drop-shadow(-1.5px 0 0 var(--gul)) drop-shadow(0 1.5px 0 var(--gul)) drop-shadow(0 -1.5px 0 var(--gul)); }
 .valrad button.vald { background: var(--gul); border-color: var(--gul); color: #1b1d14; }
 /* Spela ensam: knappen bredvid Bjud in, och valen av uppdrag och svårighet */
