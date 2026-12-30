@@ -226,6 +226,15 @@ Fredriks leverans "Ekbron V2 med rinnande å", gjord med ChatGPT, mejl 27 decemb
 ## Vattnet ur tunnorna
 `ljud/extra/vatten_rinner.mp3` är gjort i kod av samordningschatten, utan inspelat material. Eget arbete.
 
+## Banan Huset vid bron (`banor/husbro/`, från provversion 4h)
+Banan är byggd av samordningschatten, 29–30 december 2026.
+
+- **Huset** (`Maison_12_V3`), **basens byggnad** (`stab/`), **granitstenarna** (`sten/`), **brons träbild** (`texturer/aa/ek.webp`) och **gårdssakerna** (`gard/`): Fredriks leveranser, gjorda med ChatGPT. Fredrik skrev 27 december om sina leveranser: "Rättigheterna är okej så använd det som jag gjort". Jag har inte sett något licensbevis.
+- **Träden:** gjorda med EZ-Tree (MIT). Licenstexten följer med sidan i `LICENSER.txt`.
+- **Resten** (mark, vete, häckar, vass, höstack, stenröse, uthus, ljud): samma material som på de andra banorna, CC0 eller eget arbete enligt samordningschatten.
+
+Allt ligger bara i banans låsta paket och inte i arkivet. Fredrik bad 30 december om att få prova ett färdigt förslag. **Banan är ett första förslag och inte godkänd: med i provversionen.**
+
 ## Vad som inte kom med
 - **Frontlinje-soldaten (Elias)** och de detaljerade soldaterna: filerna var för stora för mig att hämta. Fienden är därför den enklare tyska soldaten.
 - **Detaljerade gevär och bypaket** ur biblioteket: gick inte att nå härifrån.
