@@ -176,7 +176,12 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
   function tillSkydd(s, sk, satt = 'spring') { const a = s.grp; a.fram = false; a.plats = { x: sk.x, z: sk.z, lag: sk.lag, eld: sk.eld, oppen: !!sk.oppen, typ: sk.typ, horn: sk.horn || null, mot: G.hot ? { x: G.hot.x, z: G.hot.z } : null }; a.lage = 'gar'; a.miss = 0; a.utan = 0; a.gangerUppe = 0; a.senastBytt = 0; s.eldForbud = true; s.mal = null; s.eldMot = null; ga(s, sk.vag, satt); s.order.slut = sk.oppen && G.eldFri && sk.eld ? sk.eld.st : sk.lag; }
   function gaNer(s, tid) { const a = s.grp, p = a.plats; s.eldForbud = true; s.mal = null; s.eldMot = null; if (p && !p.oppen && hyp(p.x - s.x, p.z - s.z) > 0.5) { a.lage = 'tillbaka'; ga(s, [[p.x, p.z]], p.lag === 'ligg' && s.stallning === 'ligg' ? 'kryp' : 'huka'); mothot(s); } else { a.lage = 'nere'; s.stallning = p ? p.lag : 'kna'; } a.t = tid; }
   // Inget skydd inom räckhåll: han lägger sig eller går ner på knä där han står och skjuter därifrån, och söker igen om en stund.
-  function oppet(s) { if (!G.eldFri) { const q = s.grp; stanna(s); q.plats = { x: s.x, z: s.z, lag: 'ligg', eld: { x: s.x, z: s.z, st: 'ligg' }, oppen: true }; q.lage = 'nere'; q.t = 1; q.senastBytt = 0; s.stallning = 'ligg'; s.eldForbud = true; return; } const a = s.grp, langt = G.hot && avst(s, G.hot) > 32; stanna(s); a.plats = { x: s.x, z: s.z, lag: 'ligg', eld: { x: s.x, z: s.z, st: langt || s.roll === 'ksp' ? 'ligg' : 'kna' }, oppen: true }; a.lage = 'uppe'; a.t = mellan(V(s).uppe, slump()); a.skott0 = s.skott || 0; a.skymd0 = s.skymd || 0; a.kvarSkott = Math.round(mellan(V(s).skott, slump())); a.sag = false; s.stallning = a.plats.eld.st; s.eldForbud = false; }
+  // På nära håll: så lågt som möjligt, men inte lägre än att han ser fienden. Den som lägger sig bakom sandsäckar med någon alldeles ovanför sig skjuter bara i säckarna.
+  const serFran = (s, forst) => { const h = G.hot; if (!h || !nat.ser) return forst; const y = hojd(s.x, s.z); for (const st of forst === 'ligg' ? ['ligg', 'kna', 'sta'] : ['kna', 'sta']) if (nat.ser(s.x, s.z, y, st, h, s.roll === 'ksp')) return st; return forst; };
+  // Står han intill en mur, ett hus eller något annat som stoppar kulor? Då går han ner på knä i stället för att lägga sig: den som ligger tätt vid en mur siktar rakt in i den (Fredrik 30 december).
+  const vidMur = (x, z, r = 1.7) => { const y = hojd(x, z) + 0.45; for (let i = 0; i < 8; i++) { const v = i * Math.PI / 4; if (!K.fritt(x, y, z, x + Math.sin(v) * r, y, z - Math.cos(v) * r, 'kula')) return true; } return false; };
+  const lagst = s => vidMur(s.x, s.z) ? 'kna' : 'ligg';
+  function oppet(s) { const lag = lagst(s); if (!G.eldFri) { const q = s.grp; stanna(s); q.plats = { x: s.x, z: s.z, lag, eld: { x: s.x, z: s.z, st: lag }, oppen: true }; q.lage = 'nere'; q.t = 1; q.senastBytt = 0; s.stallning = lag; s.eldForbud = true; return; } const a = s.grp, langt = G.hot && avst(s, G.hot) > 32; stanna(s); a.plats = { x: s.x, z: s.z, lag, eld: { x: s.x, z: s.z, st: lag === 'kna' ? serFran(s, 'kna') : langt ? 'ligg' : serFran(s, s.roll === 'ksp' ? 'ligg' : 'kna') }, oppen: true }; a.lage = 'uppe'; a.t = mellan(V(s).uppe, slump()); a.skott0 = s.skott || 0; a.skymd0 = s.skymd || 0; a.kvarSkott = Math.round(mellan(V(s).skott, slump())); a.sag = false; s.stallning = a.plats.eld.st; s.eldForbud = false; }
 
   // Härifrån och från skydden runt omkring går det inte att skjuta: gå fram till första platsen där fienden syns, om den inte ligger för långt från ledaren.
   function framat(s) {
@@ -221,11 +226,11 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
     if (s.framme || s.fast) { s.framme = false; if (s.fast) { s.fast = false; a.fastT++; } if (a.plats && a.satt) s.stallning = a.plats.lag; }
     if (!a.satt && led.stilla > val.vila.efter + a.plats0 * 0.35 && pott.ta()) {
       const p = vilplats(s); a.satt = true; a.sattT = 0; a.springer = false; a.tittT = 0;
-      if (p) { a.plats = { x: p.x, z: p.z, lag: L.stallning === 'ligg' ? 'ligg' : p.kant || slump() < 0.6 ? 'kna' : 'sta', eld: null, vila: true }; if (p.vag && p.vag.length) ga(s, p.vag, 'ga', 1.4); else { if (!p.vag) { a.plats.x = s.x; a.plats.z = s.z; } stanna(s); } }
+      if (p) { a.plats = { x: p.x, z: p.z, lag: L.stallning === 'ligg' && !vidMur(p.x, p.z) ? 'ligg' : p.kant || slump() < 0.6 ? 'kna' : 'sta', eld: null, vila: true }; if (p.vag && p.vag.length) ga(s, p.vag, 'ga', 1.4); else { if (!p.vag) { a.plats.x = s.x; a.plats.z = s.z; } stanna(s); } }
       else { a.plats = { x: s.x, z: s.z, lag: 'kna', eld: null, vila: true }; stanna(s); }
     }
     if (a.satt) {
-      a.sattT += dt; if (s.order) s.order.fart = iBredd(s) ? 0.7 : 1.4; else { if (a.plats) s.stallning = L.stallning === 'ligg' && a.sattT > 1.5 ? 'ligg' : a.plats.lag; utkik(s, dt); }
+      a.sattT += dt; if (s.order) s.order.fart = iBredd(s) ? 0.7 : 1.4; else { if (a.plats) { if (L.stallning !== 'ligg') a.mur = null; else if (a.mur === null || a.mur === undefined) a.mur = vidMur(s.x, s.z); s.stallning = L.stallning === 'ligg' && a.sattT > 1.5 ? a.mur ? 'kna' : 'ligg' : a.plats.lag; } utkik(s, dt); }
       // står han i vägen när ledaren siktar går han undan genast, annars efter ett par sekunder
       a.vagenT = !s.order && dL < 25 && iVagen(s.x, s.z) ? (a.vagenT || 0) + dt : 0; if (a.vagenT > (L.siktar ? 0 : 0.5) && pott.ta()) { a.vagenT = 0; undan(s); }
       if (!s.order && dL < 1.0 && pott.ta()) undan(s);

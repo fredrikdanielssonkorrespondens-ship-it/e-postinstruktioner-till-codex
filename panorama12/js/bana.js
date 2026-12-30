@@ -34,6 +34,7 @@ export const BANOR = {
     platsnamn: {"starten_syd": "bakom huset i södra byn", "starten_norr": "bakom huset i norra byn", "sodra_torget": "på södra torget", "sodra_oppna": "vid det öppna huset i söder", "sodra_ruinen": "vid ruinen i söder", "norra_torget": "på norra torget", "norra_oppna": "vid det öppna huset i norr", "norra_ruinen": "vid ruinen i norr", "bakom_soder": "i gränden bakom södra byn", "bakom_norr": "i gränden bakom norra byn"},
     karttext: [["Södra byn", 3, 150], ["Norra byn", -3, -150], ["Diket", -35, 60], ["Vallen", 34, -88], ["Vägskälet", 0, 0]] },
   husbro: { namn: 'husbro', rackvidd: 1.9, vapen: 'enfield', titel: 'Huset vid bron', rad: 'Ett hus vid en bro, vetefält och en tysk bas uppe på höjden. För gevär med kikarsikte.', motsatt: 'på andra sidan bron', medspelare: true, mapp: 'banor/husbro/', skydd: 'skyddsplatser.json',
+    fint: [{ x0: -46, x1: -14, z0: -142, z1: -112 }],      // basen på höjden: där är gångnätets rutor en halv meter, för skyttegraven är för smal för meterstora (js/delnat.js)
     platsnamn: {"hojden": "på höjden", "huset": "i huset"},
     karttext: [["Höjden", -69.74, -189], ["Tysk bas", -30, -112], ["Huset", -43.25, 194.84], ["Bron", 64.11, 106.175], ["Buskaget", 23, 10]] }
 };

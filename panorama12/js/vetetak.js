@@ -66,13 +66,14 @@ export function bergYta(THREE, m) {
       #ifdef USE_NORMALMAP_TANGENTSPACE
         { vec3 nX = texture2D( normalMap, bP.zy ).xyz * 2.0 - 1.0, nY = texture2D( normalMap, bP.xz ).xyz * 2.0 - 1.0, nZ = texture2D( normalMap, bP.yx + 0.37 ).xyz * 2.0 - 1.0; vec3 dN = vec3( 0.0, nX.y, nX.x ) * bw.x + vec3( nY.x, 0.0, nY.y ) * bw.y + vec3( nZ.y, nZ.x, 0.0 ) * bw.z;
           if ( bN > 0.0 ) { vec3 q = bP * 4.3 + 0.6, mX = texture2D( normalMap, q.zy ).xyz * 2.0 - 1.0, mY = texture2D( normalMap, q.xz ).xyz * 2.0 - 1.0, mZ = texture2D( normalMap, q.yx + 0.37 ).xyz * 2.0 - 1.0; dN += 0.6 * bN * ( vec3( 0.0, mX.y, mX.x ) * bw.x + vec3( mY.x, 0.0, mY.y ) * bw.y + vec3( mZ.y, mZ.x, 0.0 ) * bw.z ); }
+          { vec3 q = vBv * ${block ? '0.083' : '0.069'} + 0.21, mX = texture2D( normalMap, q.zy ).xyz * 2.0 - 1.0, mY = texture2D( normalMap, q.xz ).xyz * 2.0 - 1.0, mZ = texture2D( normalMap, q.yx ).xyz * 2.0 - 1.0; dN += ${block ? '0.35' : '0.95'} * ( vec3( 0.0, mX.y, mX.x ) * bw.x + vec3( mY.x, 0.0, mY.y ) * bw.y + vec3( mZ.y, mZ.x, 0.0 ) * bw.z ); }      // stora former i berget: syns i kikarsiktet
           normal = normalize( normal + ( viewMatrix * vec4( dN * normalScale.x * 1.15, 0.0 ) ).xyz ); }
       #endif`)
       .replace('#include <color_fragment>', `#if defined( USE_COLOR_ALPHA )
-        diffuseColor.rgb *= vColor.rgb; diffuseColor.a *= smoothstep( 0.38, 0.62, vColor.a * 1.08 + bk * 0.75 - 0.10 );
+        diffuseColor.rgb *= vColor.rgb; { float bd = mix( 0.045, 0.12, smoothstep( 8.0, 60.0, bAv ) ); diffuseColor.a *= smoothstep( 0.5 - bd, 0.5 + bd, vColor.a * 1.08 + bk * 0.75 - 0.10 + bN * 0.16 * ( bh / bm - 1.0 ) ) * smoothstep( 0.03, 0.26, vColor.a ); }      // sista delen: berget ska ha tonat ut helt innan nätet tar slut, annars syns en rak kant mot gräset
       #elif defined( USE_COLOR )
         diffuseColor.rgb *= vColor;
       #endif`);
   };
-  m.customProgramCacheKey = function () { return (nyckel ? nyckel.call(this) : '') + (block ? '|block4' : '|berg5'); }; m.needsUpdate = true; return m;
+  m.customProgramCacheKey = function () { return (nyckel ? nyckel.call(this) : '') + (block ? '|block5' : '|berg6'); }; m.needsUpdate = true; return m;
 }

@@ -301,9 +301,11 @@ export function skapaLjud(laddare, { bana = '' } = {}) {
   function meny(oppen) { iMeny = !!oppen; if (!ctx) return; if (!oppen) paus(false); stallVarld(oppen ? 0.12 : 0.25); }
   // Har spelaren fallit blir världen svag och dov tills hen är på benen igen. Anropas varje bildruta.
   function medveten(v) { if (v === vaken) return; vaken = v; if (!v) { if (egenSkur) skurSlutar(); knapp('du_foll'); } stallVarld(v ? 0.5 : 0.3); }
+  // Kulan i repris (js/repris.js): 'flyg' = världen låter dov och långt borta, 'traff' = allt hörs klart igen (också för den som föll), '' = filmen är slut.
+  let filmLage = ''; function film(l) { filmLage = l || ''; stallVarld(l === 'flyg' ? 0.2 : 0.06); }
   function stallVarld(tona) {
-    if (!ctx || !varld) return; const t = ctx.currentTime, dampa = !vaken && harNy('du_foll'); hall(varld.gain); varld.gain.linearRampToValueAtTime(iMeny ? 0 : dampa ? 0.15 : 1, t + tona);
-    hall(dov.frequency); dov.frequency.exponentialRampToValueAtTime(dampa ? 600 : 20000, t + tona);
+    if (!ctx || !varld) return; const t = ctx.currentTime, flyg = filmLage === 'flyg', dampa = !vaken && !filmLage && harNy('du_foll'); hall(varld.gain); varld.gain.linearRampToValueAtTime(iMeny ? 0 : dampa ? 0.15 : flyg ? 0.7 : 1, t + tona);
+    hall(dov.frequency); dov.frequency.exponentialRampToValueAtTime(dampa ? 600 : flyg ? 800 : 20000, t + tona);
   }
   // Bakgrunden: strid = false stänger av striden långt borta (övningsbanan). Utan värde läses bara inställningen om.
   function bakgrund(o = {}) { if (o.strid !== undefined) strid = !!o.strid; stallSlingor(); }
@@ -345,11 +347,23 @@ export function skapaLjud(laddare, { bana = '' } = {}) {
     if (tva) { mot.s[0].v.gain.setTargetAtTime(1 - m, t, 0.12); mot.s[1].v.gain.setTargetAtTime(m, t, 0.12); mot.s[0].q.playbackRate.setTargetAtTime(0.92 + 0.6 * varv, t, 0.3); mot.s[1].q.playbackRate.setTargetAtTime(0.68 + 0.42 * varv, t, 0.3); } else mot.s[0].q.playbackRate.setTargetAtTime(0.62 + 0.62 * varv, t, 0.3);
   };
   S.bil = (namn, pos, volym = 1) => spela('lastbil_' + namn, { pos, ref: 26, volym, slump: 0.06 });      // broms, stannar, baklam, dorr, dack
+  // Slingor som hör till en plats (js/gardsljud.js): styrkan följer avståndet och är helt borta vid ut meter. Den som varit tyst en stund stängs av. pos null = tona ut.
+  const lokala = new Map(), hela = new Map();
+  S.slinga = (id, namn, pos, { ref = 4, ut: grans = 14, volym: v = 1 } = {}) => {
+    if (!ctx || !upplast) return; const t = ctx.currentTime, b = buf[namn], p = pos && b ? plats(pos, ref) : null, styrka = p ? v * p.niva * Math.max(0, Math.min(1, (grans - p.d) / (grans * 0.45))) * (inne ? 0.35 : 1) * (I.bakgrund ?? 1) : 0; let q = lokala.get(id);
+    if (!q) {
+      if (styrka < 0.008) return; if (!hela.has(namn)) hela.set(namn, utanSkarv(b));
+      const s = ctx.createBufferSource(), g = ctx.createGain(), pn = ctx.createStereoPanner ? ctx.createStereoPanner() : null; s.buffer = hela.get(namn); s.loop = true; g.gain.value = 0; s.connect(g); if (pn) { g.connect(pn); pn.connect(allt); } else g.connect(allt);
+      try { s.start(0, Math.random() * s.buffer.duration * 0.9); } catch (e) { return; } q = { s, g, pn, sist: t }; lokala.set(id, q);
+    }
+    q.g.gain.setTargetAtTime(styrka, t, 0.22); if (q.pn && p) q.pn.pan.setTargetAtTime(p.pan * 0.85, t, 0.18);
+    if (styrka > 0.004) q.sist = t; else if (t - q.sist > 5) { try { q.s.stop(); } catch (e) { /* redan stoppad */ } q.s.disconnect(); q.g.disconnect(); if (q.pn) q.pn.disconnect(); lokala.delete(id); }
+  };
   let rinn = null;      // vattnet: en slinga som följer den närmaste strålen
   S.rinner = (pos, styrka) => {
     if (!ctx || !upplast) return; const t = ctx.currentTime, b = buf.vatten_rinner; if (!pos || !b) { if (rinn) rinn.g.gain.setTargetAtTime(0, t, 0.25); return; }
     if (!rinn) { const s = ctx.createBufferSource(), g = ctx.createGain(), pn = ctx.createStereoPanner ? ctx.createStereoPanner() : null; s.buffer = b; s.loop = true; s.loopStart = 0.2; s.loopEnd = Math.min(5.2, b.duration); g.gain.value = 0; s.connect(g); if (pn) { g.connect(pn); pn.connect(allt); } else g.connect(allt); try { s.start(0, 0.2 + Math.random() * 4); } catch (e) { return; } rinn = { s, g, pn }; }
     const p = plats(pos, 2.2); rinn.g.gain.setTargetAtTime(0.5 * p.niva * (0.35 + 0.65 * styrka), t, 0.12); if (rinn.pn) rinn.pn.pan.setTargetAtTime(p.pan, t, 0.1);
   };
-  return { get kontext() { return ctx && { ctx, ut: knappar }; }, hamta, lasUpp, extra, spela, puff, ton, grupp, S, kompissteg, meny, medveten, markAv(f) { mark = f; }, harNy, rum(namn) { if (rum) rum.satt(namn); const i = INNE.test(namn); if (i !== inne) { inne = i; stallSlingor(); } }, vattenbryn(lista, y = 0) { bryn = lista && lista.length ? lista : null; brynY = y; }, get brynet() { return bryn ? { ...brynet } : null; }, get rummet() { return rum ? rum.plats : ''; }, lyssnare, volym, bakgrund, paus, matt, get igang() { return !!ctx && upplast && ctx.state === 'running'; }, get finns() { return !!AC; }, get laddade() { return Object.keys(buf).length; }, get minne() { let mb = 0; for (const b of Object.values(buf)) mb += (b.length || 0) * (b.numberOfChannels || 1) * 4 / 1e6; return { mb: Math.round(mb * 10) / 10, vantar: Object.keys(ra).length }; } };
+  return { get kontext() { return ctx && { ctx, ut: knappar }; }, hamta, lasUpp, extra, spela, puff, ton, grupp, S, kompissteg, meny, medveten, film, filmljud(tid) { ny('forbi_langt', { vag: 'knapp', takt: 0.34, volym: 0.8 }); ny('forbi_nara', { vag: 'knapp', takt: 0.5, volym: 0.55, fordrojning: Math.max(0, tid - 0.45) }); }, markAv(f) { mark = f; }, harNy, rum(namn) { if (rum) rum.satt(namn); const i = INNE.test(namn); if (i !== inne) { inne = i; stallSlingor(); } }, vattenbryn(lista, y = 0) { bryn = lista && lista.length ? lista : null; brynY = y; }, get brynet() { return bryn ? { ...brynet } : null; }, get rummet() { return rum ? rum.plats : ''; }, lyssnare, volym, bakgrund, paus, matt, get igang() { return !!ctx && upplast && ctx.state === 'running'; }, get finns() { return !!AC; }, get laddade() { return Object.keys(buf).length; }, get slingorna() { return [...lokala].map(([k, q]) => k + ':' + q.g.gain.value.toFixed(3)); }, get minne() { let mb = 0; for (const b of Object.values(buf)) mb += (b.length || 0) * (b.numberOfChannels || 1) * 4 / 1e6; return { mb: Math.round(mb * 10) / 10, vantar: Object.keys(ra).length }; } };
 }

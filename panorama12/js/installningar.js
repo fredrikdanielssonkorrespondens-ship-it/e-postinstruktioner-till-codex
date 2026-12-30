@@ -103,6 +103,7 @@ export const SCHEMA = [
   { id: 'faglarPa', grupp: 'Bild och ljud', namn: 'Fåglar och katt', varde: true, typ: 'bool' },
   { id: 'lackagePa', grupp: 'Bild och ljud', namn: 'Tunnor som läcker vatten', varde: true, typ: 'bool' },
   { id: 'vibrationPa', grupp: 'Bild och ljud', namn: 'Vibration', varde: true, typ: 'bool' },
+  { id: 'reprisPa', grupp: 'Bild och ljud', namn: 'Kulan i repris vid långa träffar (två spelare: alltid)', varde: true, typ: 'bool' },
   { id: 'glimtPa', grupp: 'Bild och ljud', namn: 'Glimt i fiendens kikarsikte', varde: true, typ: 'bool' },
   { id: 'sparPa', grupp: 'Bild och ljud', namn: 'Spår i gräs och mark', varde: true, typ: 'bool' },
   { id: 'glasPa', grupp: 'Bild och ljud', namn: 'Glasrutor som går sönder (banor med glas)', varde: true, typ: 'bool' },

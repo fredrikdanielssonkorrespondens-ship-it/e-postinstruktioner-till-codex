@@ -20,7 +20,7 @@ import { laggBro, klippGras } from './bro.js';
 import { skapaHimmelsljus, samlaFasta } from './bana/ljus.js';
 import { siktZoom } from './sikteniva.js';
 import { laddaFjarran, skapaFjarran } from './fjarran.js';
-import { skapaNargras, makroMark, naraMark, naraYta, blickPaMark } from './nargras.js';
+import { skapaNargras, makroMark, naraMark, naraYta } from './nargras.js';
 import { mjukKant } from './mjukkant.js';
 import { gorGraskarta } from './graskarta.js';
 import { vetetakYta, bergYta, kortUnderTak } from './vetetak.js';
@@ -81,7 +81,7 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   const fjarrfiler = bana.fjarran ? await laddaFjarran(laddare, mapp) : null;          // det riktiga landskapet utanför banan (js/fjarran.js)
   scen.fog = new THREE.Fog(BANLJUS.dis[0], ...(fjarrfiler ? fjarrfiler.info.dis : bana.dis || BANLJUS.dis.slice(1)));      // bana.dis = [börjar, tätt] i meter, för banor med långa avstånd
   const ljus = skapaLjus(THREE, scen, himmel, kval.namn, BANLJUS);
-  try { scen.environment = skapaOmgivning(THREE, renderer, himmel); } catch (e) { console.warn('ingen omgivningsbild', e); }
+  const omgivning = () => { try { const gammal = scen.environment; scen.environment = skapaOmgivning(THREE, renderer, himmel); if (gammal) gammal.dispose(); } catch (e) { console.warn('ingen omgivningsbild', e); } }; omgivning();
 
   // ---------- mark och hinder ----------
   const mark = skapaBanmark({ hojdnat, ytor: { ...ytor, ...ytorAvSaker(bana) } }); if (bana.ett) ettMark(mark, bana.ett); sattMark(mark);            // från och med nu räknar hela spelet på banans mark
@@ -112,7 +112,7 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   // Vind i gräs, vete och löv (js/bana/vind.js). Läggs på ytorna här, innan himmelsljuset ansluts: det bygger vidare på samma shader.
   // res.vind === false: ingen vind läggs in alls, och då kostar den ingenting. bana.vindMot = dit vinden blåser, i grader (0 = norr).
   const vind = res.vind === false ? null : skapaVind(THREE, { motGrader: bana.vindMot, styrka: res.vindStyrka ?? 1, medSpar: !!res.spar }); if (vind) vind.anslut(falt.grupp);
-  { const klara = new Set(); let tak = false; falt.grupp.traverse(o => { if (o.isMesh && (o.material.name === 'N44_berg' || (o.material.name === 'N44_granit' && bana.makro)) && !klara.has(o.material)) { klara.add(o.material); bergYta(THREE, o.material); } if (o.isMesh && o.material.name === 'N44_vetetak' && !klara.has(o.material)) { klara.add(o.material); vetetakYta(THREE, o.material, { spar: vind && res.spar ? vind.Sp : null, vind: vind ? vind.U : null }); tak = true; } }); if (tak) falt.grupp.traverse(o => { if (o.isMesh && /^N44_vete/.test(o.material.name) && o.material.name !== 'N44_vetetak' && !klara.has(o.material)) { klara.add(o.material); kortUnderTak(o.material); } }); }      // vetefältens tak av ax
+  { const klara = new Set(); let tak = false; falt.grupp.traverse(o => { if (o.isMesh && (/^N44_berg(hall)?$/.test(o.material.name) || (o.material.name === 'N44_granit' && bana.makro)) && !klara.has(o.material)) { klara.add(o.material); bergYta(THREE, o.material); } if (o.isMesh && o.material.name === 'N44_vetetak' && !klara.has(o.material)) { klara.add(o.material); vetetakYta(THREE, o.material, { spar: vind && res.spar ? vind.Sp : null, vind: vind ? vind.U : null }); tak = true; } }); if (tak) falt.grupp.traverse(o => { if (o.isMesh && /^N44_vete/.test(o.material.name) && o.material.name !== 'N44_vetetak' && !klara.has(o.material)) { klara.add(o.material); kortUnderTak(o.material); } }); }      // vetefältens tak av ax
   // lastbilen med förstärkning (js/lastbil.js): tre nivåer. Saknas någon av dem kommer förstärkningen till fots som förut.
   const lastbil = (bana.extrafiler || []).includes('modeller/lastbil_lod0.glb') ? await Promise.all([0, 1, 2].map(i => ladda('modeller/lastbil_lod' + i + '.glb'))).catch(e => { console.warn('lastbilen', e); return null; }) : null;
   if (lastbil && (bana.extrafiler || []).includes('modeller/lastbil_rorelser.glb')) lastbil.klipp = await ladda('modeller/lastbil_rorelser.glb').then(g => g.animations).catch(e => { console.warn('lastbilens rörelser', e); return null; });      // sitta, köra och kliva av
@@ -125,15 +125,15 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   { const an = Math.min(8, renderer.capabilities.getMaxAnisotropy()), klara = new Set(); falt.grupp.traverse(o => { const m = o.isMesh && o.material; if (!m || klara.has(m) || !/stenmur|byggdelar|tak|rassten/.test(m.name || '')) return; klara.add(m); for (const b of ['map', 'normalMap', 'roughnessMap']) if (m[b] && m[b].anisotropy < an) m[b].anisotropy = an; }); }
   const omr = { a: new THREE.Group() }; omr.a.name = 'bana-' + bana.namn; omr.a.add(falt.grupp); scen.add(omr.a);
   // markens färgkarta och gräs närmast spelaren (js/nargras.js)
-  let gras = null; if (bana.makro) { const [mk, gk, vk] = await Promise.all(['makro', 'graskarta', 'vetekarta'].map(b => laddare.textur(mapp + 'bilder/' + b + '.webp'))); if (mk.image && mk.image.width > 8 && gk.image && gk.image.width > 8) {
+  let ritaGraskarta = null, gras = null; if (bana.makro) { const [mk, gk, vk] = await Promise.all(['makro', 'graskarta', 'vetekarta'].map(b => laddare.textur(mapp + 'bilder/' + b + '.webp'))); if (mk.image && mk.image.width > 8 && gk.image && gk.image.width > 8) {
     const axkarta = vk && vk.image && vk.image.width > 8 ? vk : null; for (const b of [mk, gk, axkarta]) if (b) { b.flipY = false; b.wrapS = b.wrapT = THREE.ClampToEdgeWrapping; b.needsUpdate = true; } mk.colorSpace = THREE.SRGBColorSpace; mk.anisotropy = 4; gk.colorSpace = THREE.NoColorSpace; gk.generateMipmaps = false; gk.minFilter = THREE.LinearFilter; if (axkarta) { axkarta.colorSpace = THREE.NoColorSpace; axkarta.generateMipmaps = false; axkarta.minFilter = THREE.LinearFilter; }
     const g = bana.bana, omr = new THREE.Vector4(g.x0, g.z0, 1 / (g.x1 - g.x0), 1 / (g.z1 - g.z0)), klara = new Set(); falt.grupp.traverse(o => { if (o.isMesh && /mark_gras$/.test(o.material.name || '') && !klara.has(o.material)) { klara.add(o.material); makroMark(THREE, o.material, mk, omr); } });
     const ob = kval.gras > 0 && (bana.extrafiler || []).includes('bilder/angstuvor.webp') ? await laddare.textur(mapp + 'bilder/angstuvor.webp') : null, orter = ob && ob.image && ob.image.width > 8 ? ob : null; if (orter) { orter.colorSpace = THREE.SRGBColorSpace; orter.anisotropy = 4; }
     if (kval.gras > 0) { gras = skapaNargras(THREE, { mjuk: kval.namn !== 'lag', orter, grans: g, hojd: mark.hojd, karta: gk, makro: mk, antal: kval.gras, vete: axkarta, vetelappar: bana.placering.filter(p => /vetegras/.test(p.modell)) }); if (vind) gras.anslutSpar(vind.Sp); scen.add(gras.mesh); } } }
   // Banor utan egna kartor: gräskartan och färgen ritas av från marken själv (js/graskarta.js)
   if (!gras && !bana.makro && kval.gras > 0) try {
-    const g = bana.bana, k = gorGraskarta(THREE, renderer, { grupp: falt.grupp, grans: g, hojd: mark.hojd, lador: kollision.lador, cylindrar: kollision.cylindrar, rum: bana.rum || [], hus: kollision.vaningshus || [], vete: bana.placering.filter(p => /vetegras/.test(p.modell)), veteLador: kollision.veteLador || [] });
-    if (k) { const omr = new THREE.Vector4(g.x0, g.z0, 1 / (g.x1 - g.x0), 1 / (g.z1 - g.z0)), klara = new Set(); falt.grupp.traverse(o => { if (o.isMesh && /mark_gras/.test(o.material.name || '') && !klara.has(o.material)) { klara.add(o.material); naraMark(THREE, o.material, k.karta, omr); } }); gras = skapaNargras(THREE, { grans: g, hojd: mark.hojd, karta: k.karta, makro: k.farg, antal: kval.gras }); gras.kartor = k; scen.add(gras.mesh); }
+    const g = bana.bana, underlag = { grupp: falt.grupp, grans: g, hojd: mark.hojd, lador: kollision.lador, cylindrar: kollision.cylindrar, rum: bana.rum || [], hus: kollision.vaningshus || [], vete: bana.placering.filter(p => /vetegras/.test(p.modell)), veteLador: kollision.veteLador || [] }, k = gorGraskarta(THREE, renderer, underlag);
+    if (k) { ritaGraskarta = () => gorGraskarta(THREE, renderer, underlag, k.mal); const omr = new THREE.Vector4(g.x0, g.z0, 1 / (g.x1 - g.x0), 1 / (g.z1 - g.z0)), klara = new Set(); falt.grupp.traverse(o => { if (o.isMesh && /mark_gras/.test(o.material.name || '') && !klara.has(o.material)) { klara.add(o.material); naraMark(THREE, o.material, k.karta, omr); } }); gras = skapaNargras(THREE, { grans: g, hojd: mark.hojd, karta: k.karta, makro: k.farg, antal: kval.gras }); gras.kartor = k; scen.add(gras.mesh); }
   } catch (e) { console.warn('gräskartan', e); }
   if (kval.gras > 0) { const klara = new Set(); falt.grupp.traverse(o => { const m = o.isMesh && o.material; if (m && m.map && /mark_(stubb|grus|jord|lera|lov)/.test(m.name || '') && !klara.has(m)) { klara.add(m); naraYta(THREE, m); } }); }
   let fjarran = null; if (fjarrfiler) { let gm = null; falt.grupp.traverse(o => { if (!gm && o.isMesh && /mark_gras$/.test(o.material.name || '')) gm = o.material; }); if (gm) { fjarran = skapaFjarran(THREE, fjarrfiler, { markmaterial: gm, solRiktning: himmel.solRiktning }); omr.a.add(fjarran.grupp); } }
@@ -172,13 +172,16 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   function forSikte(siktkamera, forstoring, andel = 1) {
     if (!(andel > 0)) { if (gras) gras.gallra(siktkamera, true); return; }      // inställningen siktDetalj på 0: nivåerna som för blotta ögat, alltså ingenting att göra
     lantTillSikte = true; falt.uppdatera(siktkamera, false, siktZoom(forstoring, andel)); if (fjarran) fjarran.valj(siktkamera); const e = siktkamera.matrixWorld.elements;
-    if (gras && forstoring > 3) { let p = null; for (const n of [0, 0.35, 0.7]) { const v = Math.tan(siktkamera.fov * Math.PI / 360) * n, dx = -e[8] - e[4] * v, dy = -e[9] - e[5] * v, dz = -e[10] - e[6] * v, l = Math.hypot(dx, dy, dz); p = blickPaMark(mark.hojd, e[12], e[13], e[14], dx / l, dy / l, dz / l); if (p) break; } if (p && p.av > 9) gras.sikta(p); } if (gras) gras.gallra(siktkamera, true);
+    if (gras && forstoring > 1.5) gras.sikte(forstoring); if (gras) gras.gallra(siktkamera, true);
     for (const l of medSlut) { const sist = l.levels[l.levels.length - 1]; if (Math.hypot(l.position.x - e[12], l.position.y - e[13], l.position.z - e[14]) >= sist.distance) for (const q of l.levels) q.object.visible = q === sist; }
   }
-  function efterSikte(kamera) { if (gras) gras.sikta(null, kamera.position); if (lantTillSikte) { lantTillSikte = false; falt.uppdatera(kamera); if (fjarran) fjarran.valj(kamera); } }
+  function efterSikte(kamera) { if (gras) gras.sikte(0, kamera.position); if (lantTillSikte) { lantTillSikte = false; falt.uppdatera(kamera); if (fjarran) fjarran.valj(kamera); } }
   // Före första bilden: alla modeller visas en gång och alla bilder lämnas till grafikkortet. Annars hackar det första gången man vänder sig om.
   function forvarm(kamera) { falt.allaINiva(0); try { for (const t of bilder.values()) renderer.initTexture(t); renderer.compile(scen, kamera); } catch (e) { console.warn(e); } falt.uppdatera(kamera, true); if (fjarran) fjarran.valj(null); }
-  return { scen, K, vaning, dorrar, kikare: kikfil, basklipp, smafagel, lastbil, forrad: { x: 0, y: 0, z: 0, satt() {} }, himmel, ljus, natur: null, gras, fjarran, omr, mal: [], falt, vind, mark, bana, himmelsljus, anslutHimmelsljus, bakning, uppdatera, forSikte, efterSikte, forvarm, bytOmrade() {}, visaFormer, gallra(kamera) { if (gras) gras.gallra(kamera); }, get omrade() { return 'a'; },
+  // Telefonen kan ta tillbaka grafikminnet en stund (man byter app, eller minnet tar slut). three.js laddar upp bilderna igen, men inte det som spelet
+  // självt har räknat ut i grafikkortet. Utan omgivningsbilden saknas himlens ljus i alla skuggor och hela banan blir mörk (Fredriks bilder 30 december).
+  function aterskapa() { omgivning(); if (ritaGraskarta) try { ritaGraskarta(); } catch (e) { console.warn('gräskartan', e); } }
+  return { scen, K, vaning, dorrar, aterskapa, kikare: kikfil, basklipp, smafagel, lastbil, forrad: { x: 0, y: 0, z: 0, satt() {} }, himmel, ljus, natur: null, gras, fjarran, omr, mal: [], falt, vind, mark, bana, himmelsljus, anslutHimmelsljus, bakning, uppdatera, forSikte, efterSikte, forvarm, bytOmrade() {}, visaFormer, gallra(kamera) { if (gras) gras.gallra(kamera); }, get omrade() { return 'a'; },
     plats: { start: hitta(A), grans: { x0: G.x0 + 0.6, x1: G.x1 - 0.6, z0: G.z0 + 0.6, z1: G.z1 - 0.6 } },
     bryn: mark.bryn(bana.vatten), duell: { platser, start: { vard: hitta(A), gast: hitta(B) } }, skyddsplatser: medGomstallen(a ? torra(data.skydd, mark) : data.skydd || null, bana.gomstallen, mark.hojd),
     karta: { vagar: ytor.vagar || [], placering: bana.placering || [], ytor, platser: ((namn === bana.platsnamn && Array.isArray(bana.karttext) ? bana.karttext : info.karttext) || []).map(([n, x, z]) => ({ namn: n, x, z, omrade: 'a' })), omraden: { a: { x0: G.x0 - 4, x1: G.x1 + 4, z0: G.z0 - 4, z1: G.z1 + 4 } } },

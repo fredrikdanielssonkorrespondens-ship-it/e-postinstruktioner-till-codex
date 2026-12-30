@@ -18,7 +18,12 @@ export const mynningAv = s => (s.roll === 'ksp' ? MYNNING_KSP : MYNNING)[s.stall
 // Står en mur framför den stående kulspruteskytten lägger han vapnet på kanten. Så högt över marken måste pipan då ligga: 0 = höften räcker, null = kanten är för hög.
 const STOD = [1.0, 1.1, 1.2, 1.3, 1.4];
 // fall: så brant nedåt han skjuter (meter per meter). Från höjden måste vapnet upp mer för att skotten ska gå fria från kanten, för pipan lutar och mynningen hamnar lägre. Då håller han det en decimeter över kanten, med kolven i axeln, så att vapnet och flamman syns.
-export function stodhojd(K, x, y, z, fx, fz, fall = 0) { for (const h of STOD) if (K.fritt(x + fx * 0.15, y + h - 0.06 - fall * 1.25, z + fz * 0.15, x + fx * 1.25, y + h - 0.06 - fall * 2.35, z + fz * 1.25, 'kula')) return fall ? Math.min(1.42, h + 0.12) : h === STOD[0] ? 0 : h; return null; }
+// mot: målet, om det är nära (STODNARA). Står han nere i en skyttegrav med fienden högre upp räcker det inte att kanten närmast är fri: hela vägen dit ska vara det, annars lyfter han vapnet mer.
+export const STODNARA = 30;
+export function stodhojd(K, x, y, z, fx, fz, fall = 0, mot = null) {
+  for (const h of STOD) if (K.fritt(x + fx * 0.15, y + h - 0.06 - fall * 1.25, z + fz * 0.15, x + fx * 1.25, y + h - 0.06 - fall * 2.35, z + fz * 1.25, 'kula') && (!mot || K.fritt(x + fx, y + h - 0.02, z + fz, mot.x, mot.y, mot.z, 'kula'))) return fall ? Math.min(1.42, h + 0.12) : h === STOD[0] ? 0 : h;
+  return mot ? stodhojd(K, x, y, z, fx, fz, fall) : null;
+}
 const DOLD = { kna: [0.5, 1.0], ligg: [0.3] };           // höjder på kroppen som ska vara skymda för att soldaten ska räknas som dold
 const DI = [1, 0, -1, 0, 1, -1, -1, 1], DJ = [0, 1, 0, -1, 1, 1, -1, -1], ROT2 = Math.SQRT2;
 
@@ -119,8 +124,9 @@ export function skapaGangnat({ K, hojd, grans, ruta = RUTA, iHus = null }) {
   // skjuter soldaten i sitt eget skydd: han ser över muren, men geväret pekar in i den.
   const ser = (x, z, h, st, hot, ksp = false) => {
     if (!K.fritt(x, h + OGA[st], z, hot.x, hot.y - 0.3, hot.z, 'sikt')) return false;
-    const dx = hot.x - x, dz = hot.z - z, L = Math.hypot(dx, dz) || 1, m = (ksp ? MYNNING_KSP : MYNNING)[st], stod = ksp && st === 'sta' ? stodhojd(K, x, h, z, dx / L, dz / L) : 0; if (stod === null) return false;
-    const f = Math.min(m[1], L * 0.5), mx = x + dx / L * f, mz = z + dz / L * f, my = h + (stod || m[0]), hm = hojd(hot.x, hot.z); let yh = hm + (hot.y - hm) * 0.62; if (K.vatten !== null && K.vatten !== undefined && yh < K.vatten + 0.06) yh = Math.min(hot.y, K.vatten + 0.1);
+    const dx = hot.x - x, dz = hot.z - z, L = Math.hypot(dx, dz) || 1, m = (ksp ? MYNNING_KSP : MYNNING)[st], hm = hojd(hot.x, hot.z); let yh = hm + (hot.y - hm) * 0.62; if (K.vatten !== null && K.vatten !== undefined && yh < K.vatten + 0.06) yh = Math.min(hot.y, K.vatten + 0.1);
+    const stod = ksp && st === 'sta' ? stodhojd(K, x, h, z, dx / L, dz / L, 0, L < STODNARA ? { x: hot.x, y: yh, z: hot.z } : null) : 0; if (stod === null) return false;
+    const f = Math.min(m[1], L * 0.5), mx = x + dx / L * f, mz = z + dz / L * f, my = h + (stod || m[0]);
     return K.fritt(x, h + OGA[st], z, mx, my, mz, 'kula') && K.fritt(mx, my, mz, hot.x, yh, hot.z, 'kula');
   };
   // Var skjuter man ifrån, om man tar skydd i (x, z)? Helst genom att resa sig på stället, annars ett eller två steg åt sidan

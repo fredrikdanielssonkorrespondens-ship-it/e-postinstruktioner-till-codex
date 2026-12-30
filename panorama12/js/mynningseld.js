@@ -27,6 +27,7 @@ const laga = d => [{ grupp: 'mynning', add: 1, antal: 1, liv: d.tid, fart: 0, ko
 
 const E = FX_V2.effekter, gemensamt = { skala: () => 1, valj: d => karna(d.matt, d.f, d.rok) };
 E.p12_flamma_egen = { id: 'p12.mynningsflamma.egen', budget: { max_partiklar: 8, draw_calls: 1 }, blixt: { liv_s: 0.075, intensitet: 26, radie_m: 9, farg: '#ffc27a' }, ...gemensamt };
+E.p12_flamma_film = { id: 'p12.mynningsflamma.film', budget: { max_partiklar: 8, draw_calls: 1 }, blixt: { liv_s: 0.13, intensitet: 4, radie_m: 7, farg: '#ffb066' }, skala: () => 1, valj: d => karna(d.matt, d.f, d.rok).filter(l => l.grupp === 'rok') };      // närbilden i kulreprisen (js/repris.js): bara röken och ett svagare ljus. Flamman ritar filmen själv, för kameran är alldeles intill pipan
 E.p12_flamma_nara = { id: 'p12.mynningsflamma.nara', budget: { max_partiklar: 8, draw_calls: 1 }, blixt: { liv_s: 0.09, intensitet: 34, radie_m: 11, farg: '#ffc27a' }, ...gemensamt };
 E.p12_flamma_langt = { id: 'p12.mynningsflamma.langt', budget: { max_partiklar: 8, draw_calls: 1 }, ...gemensamt };
 E.p12_laga = { id: 'p12.mynningsflamma.laga', budget: { max_partiklar: 1, draw_calls: 1 }, skala: () => 1, valj: laga };

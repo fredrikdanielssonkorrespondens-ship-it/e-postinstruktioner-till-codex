@@ -8,15 +8,16 @@ import { lokalVag, medFel } from './vag.js';
 import { peerVag } from './peervag.js';
 import { nyckelUrLank } from '../paket.js';
 import { VAPEN } from '../vapenlista.js';
-import { skapaDuell, valjPlats, DUELLVAL } from './duell.js';
+import { skapaDuell, valjPlats, DUELLVAL, DELAR } from './duell.js';
 import { traffskada } from '../traffregler.js';
 import { TORG } from '../karta.js';
 import { hojd } from '../mark.js';
 import { byggRapport } from './rapport.js';
 import { skapaGruppnat } from './gruppnat.js';
 import { HORNFIGUR } from '../hornfigur.js';
+import { packaFilmlage, lasFilmlage, skyttLage } from '../repris.js';
 
-export const NATVERSION = 'provversion 4l';
+export const NATVERSION = 'provversion 4m';
 // Platser runt byn där man börjar och börjar om. Alla ligger på fri mark, och ingen står i ett hinder (provat i webbläsare).
 // riktning: 0 = norrut (mot −z), π/2 = österut (mot +x). Alla är vända mot torget.
 const mot = (x, z) => Math.atan2(TORG.x - x, -(TORG.z - z));
@@ -113,6 +114,8 @@ export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu
     else if (m.t === 'gr') { const p = punkt(m.p), v = punkt(m.v); if (p && v && Math.hypot(v[0], v[1], v[2]) < 60 && granater.lista.length < 12) granater.frammande(m.id | 0, p, v, +m.s || 0, m.h ? HORNFIGUR.granatEfter : 0); }
     else if (m.t === 'fo') { if (Array.isArray(m.l)) for (const q of m.l.slice(0, 40)) if (Array.isArray(q) && typeof q[0] === 'string' && q[0].length < 60) vid({ typ: 'fonster', id: q[0], oppet: q[1] === 1 }); }
     else if (m.t === 'va') { if (G) G.vapenTaget(m.d === 1, m.i | 0); }
+    else if (m.t === 'fi') { const s = lasFilmlage(m.s), o = lasFilmlage(m.o), M = punkt(m.m), E = punkt(m.e); if (s && o && M && E) filmIn = { n: m.n | 0, M, E, del: DELAR[m.d | 0] || 'kropp', vapen: IDN[m.v | 0] || IDN[0], offerVapen: IDN[m.w | 0] || IDN[0], skytt: s, offer: o, tid: nu() }; }
+    else if (m.t === 'rp') { const f = filmUt.get(m.n | 0); if (f) vid({ typ: 'film', film: f, jagFoll: false }); }                              // hen föll för mitt skott nummer n: nu visar båda samma film
     else if (m.t === 'av') { if (!avslutad) { avslutad = true; const p = D.poang; D.avbruten(); vid({ typ: 'avslutad', ...p }); } }      // motspelaren avslutade spelet i menyn
     else if (m.t === 'gx') { const p = punkt(m.p); if (p) granater.small(m.id | 0, p); }
     else if (!G || !G.besked(m)) D.tagEmot(m);
@@ -132,7 +135,7 @@ export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu
     return valjPlats(platser, mott, p => { const y = hojd(p.x, p.z); return K.fritt(mott.x, mott.y + oga, mott.z, p.x, y + 1.62, p.z, 'sikt') || K.fritt(mott.x, mott.y + oga, mott.z, p.x, y + 0.9, p.z, 'sikt'); });
   }
   function handelse(h) {
-    if (h.typ === 'traffad') spelare.skada(traffskada(h.del, 'spelare'), h.fran ? { x: h.fran[0], y: h.fran[1], z: h.fran[2] } : null, true);
+    if (h.typ === 'traffad') { const levde = P.lever; spelare.skada(traffskada(h.del, 'spelare'), h.fran ? { x: h.fran[0], y: h.fran[1], z: h.fran[2] } : null, true); if (levde && !P.lever && filmIn && nu() - filmIn.tid < 3) { if (ansluten()) vag.skickaSakert({ t: 'rp', n: filmIn.n }); vid({ typ: 'film', film: filmIn, jagFoll: true }); } }
     else if (h.typ === 'omstart') { vid({ typ: 'omstart', plats: nyPlats() }); D.borjatOm(); }
     else if (h.typ === 'nymatch') { const minStart = egenStart(h.match); vid({ typ: 'nymatch', plats: minStart, egen: h.egen }); if (G) G.stallUpp(minStart); D.borjatOm(); }
     else if (h.typ === 'fallde') vid({ ...h, avMig: nu() - minTraff < 3 });
@@ -168,11 +171,17 @@ export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu
       match: D.match, poang: D.poang, slut: D.fas === 'slut', syns: !(g.document && g.document.visibilityState === 'hidden'), online: !(g.navigator && g.navigator.onLine === false), ua: g.navigator && g.navigator.userAgent, logg: vag.logg });
   }
   function forsokIgen() { N.nollstall(); ensamT = nu(); vag.omstart(); }
+  // Kulan i repris (js/repris.js). Med varje träff på motspelaren skickas det filmen behöver: varifrån, vart, och hur vi båda stod. Föll hen säger hen till vilket skott det var ('rp').
+  let filmNr = 0, filmIn = null; const filmUt = new Map();
+  function skickaFilm(d, tr) {
+    if (!mott || !ansluten()) return; const n = ++filmNr, s = packaFilmlage(skyttLage(P, R.S.stallning)), o = packaFilmlage(mott), M = tal3(d.mynning), E = tal3(tr), v = Math.max(0, IDN.indexOf(vapen.id)), w = Math.max(0, mott.vapen | 0);
+    vag.skickaSakert({ t: 'fi', n, m: M, e: E, d: Math.max(0, DELAR.indexOf(tr.del)), v, w, s, o }); filmUt.set(n, { n, M, E, del: tr.del, vapen: vapen.id, offerVapen: IDN[w] || IDN[0], skytt: lasFilmlage(s), offer: lasFilmlage(o), tid: nu() }); filmUt.delete(n - 8);
+  }
   // Jag sköt. d kommer från vapnet: { traff, langd, mynning, riktning, slut }.
   function skott(d) {
     D.skot(); const tr = d.traff, form = tr && tr.typ === 'form';
     if (ansluten()) vag.skickaSakert({ t: 'sk', v: Math.max(0, IDN.indexOf(vapen.id)), r: tal3(d.riktning), e: tr ? [r3(tr.x), r3(tr.y), r3(tr.z)] : tal3(d.slut), n: form ? [r3(tr.nx), r3(tr.ny), r3(tr.nz)] : null, mat: tr ? String(tr.material || '') : '' });
-    if (tr && tr.typ === 'soldat' && tr.soldat === mot && D.traff(tr.del, [r3(P.x), r3(P.y), r3(P.z)], d.langd / (vapen.D.v0 || 800), Math.max(0, IDN.indexOf(vapen.id)))) { minTraff = nu(); soldater.styrdTraff(mot, { del: tr.del }); vid({ typ: 'traff', del: tr.del }); }
+    if (tr && tr.typ === 'soldat' && tr.soldat === mot && D.traff(tr.del, [r3(P.x), r3(P.y), r3(P.z)], d.langd / (vapen.D.v0 || 800), Math.max(0, IDN.indexOf(vapen.id)))) { minTraff = nu(); skickaFilm(d, tr); soldater.styrdTraff(mot, { del: tr.del }); vid({ typ: 'traff', del: tr.del }); }
     if (G) { const del = G.mittSkott(d, n => traffskada(n, 'soldat')); if (del) vid({ typ: 'traff', del }); }
   }
   // Jag kastade en granat, och den smällde.

@@ -26,7 +26,8 @@ export function golvytor({ lador = [], cylindrar = [], rum = [], hus = [], vete 
   return ut;
 }
 // grupp = banans fasta saker, med ytorna i ordning. grans = { x0, x1, z0, z1 }. Ger { karta, farg } (texturer) eller null om banan saknar gräsmark.
-export function gorGraskarta(THREE, renderer, { grupp, grans, hojd, ...hinder }) {
+// gamla = [karta, färg]: rita om i samma bilder, när telefonen har tagit tillbaka grafikminnet (js/banvarld.js aterskapa).
+export function gorGraskarta(THREE, renderer, { grupp, grans, hojd, ...hinder }, gamla = null) {
   const B = grans.x1 - grans.x0, D = grans.z1 - grans.z0, sk = Math.min(PX, 1024 / B, 2048 / D), w = Math.round(B * sk), h = Math.round(D * sk), omr = { value: new THREE.Vector4(grans.x0, grans.z0, 1 / B, 1 / D) };
   const ytor = [], vatten = []; grupp.updateMatrixWorld(true);
   grupp.traverse(o => {
@@ -50,7 +51,7 @@ export function gorGraskarta(THREE, renderer, { grupp, grans, hojd, ...hinder })
   for (const [g, M] of [[geo, null], ...vatten.map(o => [o.geometry, o.matrixWorld])]) { const q = new THREE.Mesh(g, noll); q.matrixAutoUpdate = false; if (M) q.matrixWorld.copy(M); q.frustumCulled = false; q.renderOrder = 5000; svarta.add(q); } scen.add(svarta);
   const mal = srgb => new THREE.WebGLRenderTarget(srgb ? w >> 1 : w, srgb ? h >> 1 : h, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, colorSpace: srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace });
   const fore = renderer.getRenderTarget(), rensa = renderer.autoClear, farg0 = renderer.getClearColor(new THREE.Color()), alfa0 = renderer.getClearAlpha(), skugga = renderer.shadowMap.autoUpdate, info = renderer.info.autoReset;
-  const K = mal(false), F = mal(true); renderer.autoClear = true; renderer.shadowMap.autoUpdate = false; renderer.setClearColor(0x000000, 1);
+  const [K, F] = gamla || [mal(false), mal(true)]; renderer.autoClear = true; renderer.shadowMap.autoUpdate = false; renderer.setClearColor(0x000000, 1);
   for (const [t, lage] of [[K, 0], [F, 1]]) { for (const m of egna.values()) m.uniforms.lage.value = lage; svarta.visible = !lage; renderer.setRenderTarget(t); renderer.render(scen, kam); }
   renderer.setRenderTarget(fore); renderer.autoClear = rensa; renderer.shadowMap.autoUpdate = skugga; renderer.setClearColor(farg0, alfa0); renderer.info.autoReset = info; for (const q of slang) q.dispose();
   K.texture.name = 'graskarta'; F.texture.name = 'markfarg'; return { karta: K.texture, farg: F.texture, mal: [K, F], bredd: w, hojd: h };

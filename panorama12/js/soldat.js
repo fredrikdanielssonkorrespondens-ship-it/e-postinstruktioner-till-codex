@@ -9,7 +9,7 @@ import { KLIPP, HORNVARIANTER, KLIPPFART, FRYS, BEN, GEVAR98, KIND, TRAFFYTOR, E
 import { traffskada, traffRaknas, sartak } from './traffregler.js';
 import { skapaBlod } from './blod.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { stegaVag, stodhojd, kvarAvVagen, vidVagg, VAGGSTEG } from './gangnat.js';
+import { stegaVag, stodhojd, STODNARA, kvarAvVagen, vidVagg, VAGGSTEG } from './gangnat.js';
 import { nyInriktning, stegaInriktning, egetSkott, lardeAvSkott, riktfel, varningssida, grundfel } from './inriktning.js';
 import { skapaBlobbskuggor } from './bana/ljus.js';
 import { HJALM, skapaHjalmar } from './hjalm.js';
@@ -309,7 +309,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   const UPPRATT = lage3([0.13, -0.33, 0.2], [0.1, 0.95, 0.28]);
   // Kulspruteskytten som står vid en mur lägger vapnet på kanten. Ger kolvens höjd då, eller 0 när höften räcker. Mäts några gånger i sekunden.
   function stodlyft(s, t) {
-    if (!(t < s.stodT) || s.stodT - t > 1) { s.stodT = t + 0.2; s.stodH = s.rorSig ? 0 : stodhojd(K, s.x, s.y, s.z, Math.sin(s.riktning), -Math.cos(s.riktning), s.stodFall || 0) || 0; }
+    if (!(t < s.stodT) || s.stodT - t > 1) { s.stodT = t + 0.2; const m = s.mal, L = m ? Math.hypot(m.x - s.x, m.z - s.z) : 99; s.stodH = s.rorSig ? 0 : stodhojd(K, s.x, s.y, s.z, Math.sin(s.riktning), -Math.cos(s.riktning), s.stodFall || 0, L < STODNARA && L > 2 ? { x: m.x, y: m.y + (m.oga ?? 1.6) * 0.62, z: m.z } : null) || 0; }
     const kk = 1 - Math.exp(-Math.max(0, Math.min(0.1, t - (s.stodSist ?? t))) * 7); s.stodSist = t; s.stodNu = (s.stodNu || 0) + ((s.stodH ? 1 : 0) - (s.stodNu || 0)) * kk; if (s.stodH) s.stodVid = s.stodH;
     if (s.stodNu < 0.01) return 0; const lag = s.B[BEN.backen].getWorldPosition(b).y + HOFTLAGE.over * s.sk, hog = s.y + s.stodVid + (s.vap.kolv.y - s.vap.myn.y) + 0.02; return lag + (Math.max(lag, hog) - lag) * s.stodNu;
   }
@@ -992,6 +992,8 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
       uppdateraEn(s, dt + s.sparat, t); flack(s, k); s.sparat = 0;
     }
   }
+  // Kulan i repris (js/repris.js): bara de här soldaterna, blodet och hjälmarna rör sig. Resten av världen står still.
+  function filma(l, dt, t) { tid += dt; blod.steg(dt); hjalmar.steg(dt); for (const s of l) { if (s.klar) continue; s.rot.visible = s.gevar.visible = true; if (s.vapenTaget) s.gevar.visible = false; uppdateraEn(s, dt, t); } }
   // Väljer detaljnivå för varje soldat efter avståndet till kameran delat med förstoringen. Anropas före varje ritning (js/huvud.js):
   // vy 0 = den vanliga bilden, vy 1 = kikarsiktets bild. De minns sin nivå var för sig, så att marginalen fungerar i båda.
   function valjNivaer(kx, ky, kz, zoom = 1, vy = 0) {
@@ -1024,5 +1026,5 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   if (fiender) FIENDER.forEach((def, i) => lista.push(skapa(def, i, 'a', false)));
   DOCKOR.forEach((def, i) => lista.push(skapa({ ...def, riktning: Math.PI, uppgift: 'vakt' }, FIENDER.length + i, 't', true)));
   uppdatera(0.001, 0);
-  return { set kikare(m) { kikmodell = m; }, set lada(m) { ladmodell = m; }, get harLada() { return !!ladmodell; }, hjalmar, sattFonster(l) { fonsterlista = l || []; }, sattHornplatser(h) { hornplatser = h; }, sattGranatform(f) { granatform = f; }, vapenVid, lugna, lista, uppdatera, valjNivaer, flackar, provgrepp: { G98: GEVAR98, POL, KIND, om() { byggGrepp(); for (const s of lista) knytHander(s.F, s.B); } }, strale, traffad, explosion, hordSkott, kvar, nollstall, larma, fall, blod, skapaStyrd, slappStyrd, styr, styrdSkott, styrdTraff, stallUpp, sattSvarighet, forbi, lag, jag, nyttLiv, nyKropp, taVapen, FAM, VM };
+  return { set kikare(m) { kikmodell = m; }, set lada(m) { ladmodell = m; }, get harLada() { return !!ladmodell; }, hjalmar, sattFonster(l) { fonsterlista = l || []; }, sattHornplatser(h) { hornplatser = h; }, sattGranatform(f) { granatform = f; }, vapenVid, lugna, lista, uppdatera, filma, valjNivaer, flackar, provgrepp: { G98: GEVAR98, POL, KIND, om() { byggGrepp(); for (const s of lista) knytHander(s.F, s.B); } }, strale, traffad, explosion, hordSkott, kvar, nollstall, larma, fall, blod, skapaStyrd, slappStyrd, styr, styrdSkott, styrdTraff, stallUpp, sattSvarighet, forbi, lag, jag, nyttLiv, nyKropp, taVapen, FAM, VM };
 }

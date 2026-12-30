@@ -19,7 +19,7 @@ export function skapaVarld(THREE, renderer, res, kval) {
   const scen = new THREE.Scene(), himmel = skapaHimmel(THREE); scen.add(himmel.kupol);
   scen.fog = new THREE.FogExp2(himmel.farger.horisont.clone().multiplyScalar(0.97).getHex(), 0.0023);
   const ljus = skapaLjus(THREE, scen, himmel, kval.namn);
-  try { scen.environment = skapaOmgivning(THREE, renderer, himmel); } catch (e) { console.warn('ingen omgivningsbild', e); }
+  const omgivning = () => { try { const gammal = scen.environment; scen.environment = skapaOmgivning(THREE, renderer, himmel); if (gammal) gammal.dispose(); } catch (e) { console.warn('ingen omgivningsbild', e); } }; omgivning();
   const K = skapaKollision({ hojd });
   const omr = { a: new THREE.Group(), t: new THREE.Group() }; omr.a.name = 'normandie'; omr.t.name = 'testbana'; scen.add(omr.a, omr.t);
 
@@ -180,5 +180,5 @@ export function skapaVarld(THREE, renderer, res, kval) {
     if (gras && gras.mesh.visible && aktivt === 'a' && !grasISikte(e[12], e[13], e[14], -e[8], -e[9], -e[10], th * Math.max(1, siktkamera.aspect), kval.grasRadie, hojd)) { gras.mesh.visible = false; grasDolt = true; grasSparat++; }
   }
   function efterSikte() { N.efterSikte(); if (grasDolt) { gras.mesh.visible = true; grasDolt = false; } }
-  return { scen, K, forrad, himmel, ljus, glasfonster: B.fonster || [], natur: N, gras, omr, mal, uppdatera, forSikte, efterSikte, siktPaVapnet: SIKTNIVA.paVapnetBy, get siktRutor() { return siktRutor; }, get grasSparat() { return grasSparat; }, bytOmrade, visaFormer, get omrade() { return aktivt; }, info: { natur: naturInfo, former: K.former.length } };
+  return { scen, aterskapa: omgivning, K, forrad, himmel, ljus, glasfonster: B.fonster || [], natur: N, gras, omr, mal, uppdatera, forSikte, efterSikte, siktPaVapnet: SIKTNIVA.paVapnetBy, get siktRutor() { return siktRutor; }, get grasSparat() { return grasSparat; }, bytOmrade, visaFormer, get omrade() { return aktivt; }, info: { natur: naturInfo, former: K.former.length } };
 }

@@ -1,5 +1,5 @@
 // Mjuka kanter (js/mjukkant.js) och urvalet av gräs som ritas (js/grasgallring.js).
-import { mjukKant } from '../js/mjukkant.js'; import { sorteraRutor, rutstart, RUTOR } from '../js/grasgallring.js';
+import { mjukKant } from '../js/mjukkant.js'; import { sorteraRutor, rutstart, RUTOR, siktrutor, siktantal, ruttal } from '../js/grasgallring.js'; import { RINGAR } from '../js/nargras.js';
 let fel = 0, antal = 0; const ok = (v, s) => { antal++; if (!v) { fel++; console.log('FEL: ' + s); } };
 const T = { CustomBlending: 5, AddEquation: 100, OneFactor: 201, ZeroFactor: 200, ShaderChunk: { alphatest_fragment: 'gammal' } };
 { const m = { alphaTest: 0.4, transparent: false, defines: { STANDARD: '' } }; ok(mjukKant(T, m) === m && m.alphaToCoverage && 'MJUKKANT' in m.defines && 'STANDARD' in m.defines, 'löv får mjuka kanter och behåller sina egna val');
@@ -13,4 +13,13 @@ for (const [m, s, pa] of [[{ alphaTest: 0, transparent: false }, 'en vanlig yta 
   // samma plats i världen som i skuggaren: mod( plats - mitt + halv, 2·halv ) - halv
   let inne = 0, prov = 0; for (const mitt of [0, 0.7, -113.4, 87.31, 6.4]) for (let i = 0; i < 400; i++) { const v = p[3 * i], w = mitt + ((v - mitt + halv) % (2 * halv) + 2 * halv) % (2 * halv) - halv, a = Math.min(RUTOR - 1, Math.floor(v / S.ruta)), x0 = rutstart(a, S.ruta, mitt, halv); prov++;
     if ((w >= x0 - 1e-4 && w <= x0 + S.ruta + 1e-4) || (x0 < mitt - halv && w >= x0 + 2 * halv - 1e-4 && w <= x0 + 2 * halv + S.ruta + 1e-4)) inne++; } ok(inne === prov, `rutans plats stämmer med stråets (${inne} av ${prov})`); }
+// I SIKTET: varje tuva har sin plats i världen. Rör man siktet lite är tuvorna mitt i bilden exakt desamma (förut flyttade gräset och blommorna med punkten man siktade på)
+{ const grad = Math.PI / 180, val = (S, kurs, ner, zoom, tan = 0.025 * 16 / zoom) => { const ut = new Float32Array(30000), n = siktrutor(S, { x: -28.3, z: 170.7, fx: Math.sin(kurs) * Math.cos(ner), fz: -Math.cos(kurs) * Math.cos(ner), ner, tan, marg: 0.3, zoom, ut, mest: 10000 }); const m = new Map(); for (let i = 0; i < n; i++) m.set(ut[3 * i].toFixed(4) + ',' + ut[3 * i + 1].toFixed(4), [ut[3 * i], ut[3 * i + 1], ut[3 * i + 2]]); return m; };
+  const ikil = (q, kurs, a) => { const dx = q[0] + 28.3, dz = q[1] - 170.7, v = Math.atan2(dx, -dz) - kurs; return Math.abs(v) < a; };
+  for (const [namn, S0] of Object.entries(RINGAR)) { const S = { ...S0, nr: namn.length + 3 };
+    for (const zoom of [4, 16, 40]) { const A = val(S, -8 * grad, 6 * grad, zoom), B = val(S, -8.3 * grad, 6.25 * grad, zoom); let samma = 0, alla = 0; for (const [k, q] of A) if (ikil(q, -8.15 * grad, 0.7 * 0.025 * 16 / zoom)) { alla++; if (B.has(k) && Math.abs(B.get(k)[2] - q[2]) < 1e-4) samma++; }
+      ok(alla > 0 && samma === alla, `${namn} i ${zoom} gånger: ${samma} av ${alla} tuvor står kvar när siktet rör sig`); ok(A.size < 2600, `${namn} i ${zoom} gånger ritar ${A.size} tuvor`); }
+    const L = [...val(S, 0.3, 0.1, 16).values()]; let hopp = 0; for (const q of L) if (Math.floor(q[2]) >= S.per) hopp++; ok(!hopp, namn + ': ordningen i rutan är rätt'); }
+  ok(siktantal(RINGAR[1], 60) < siktantal(RINGAR[1], 20) && siktantal(RINGAR[1], 1) === 40, 'glesare längre bort'); { let s = 0, n = 0; for (let i = -40; i < 40; i++) for (let j = -40; j < 40; j++) { s += ruttal(i, j, 7); n++; } ok(Math.abs(s / n - 0.5) < 0.02, 'slumpen är jämn'); }
+  { const S = { ...RINGAR[2], nr: 2 }, rakt = val(S, 1, 85 * grad, 4, 0.1); ok(rakt.size > 0, 'rakt ner fungerar också'); const kant = val({ ...RINGAR[1], nr: 1 }, 1, 2 * grad, 16); let min = 99; for (const q of kant.values()) min = Math.min(min, Math.hypot(q[0] + 28.3, q[1] - 170.7)); ok(min < 4, 'också det närmaste gräset finns med'); } }
 console.log(fel ? `MJUKA KANTER OCH GRÄSURVAL: ${fel} FEL av ${antal}` : `MJUKA KANTER OCH GRÄSURVAL: alla ${antal} prov godkända`); process.exit(fel ? 1 : 0);
