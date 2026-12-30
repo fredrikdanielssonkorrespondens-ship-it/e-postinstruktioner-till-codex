@@ -1,7 +1,71 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4h)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4i)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 4i – Huset vid bron, snyggare och roligare
+
+Byggt och utlagt på förmiddagen den 30 december 2026, bara i mappen `panorama12/prov/`. Kod `main` b1f5a6b, sidan `gh-pages` 763bbf7. Samma provlänk och samma nyckel. Version 7, Duell 1 och flygspelets mapp är orörda.
+Banan och koden kommer från samordningschatten, efter Fredriks synpunkter på 4h på morgonen samma dag: lugnare sikte, siktet ska stå kvar när man trycker bredvid, mindre blänk, tunnare linjer, dubbel förstoring, basen högre upp på en kulle, inga raka linjer, inga platta träd, och marken får inte se platt ut när man ligger. **Inget av detta är godkänt som färdigt.**
+**Förbindelsens version är 24** (23 i 4h), så båda spelarna måste ladda om sidan.
+
+### Nytt på Huset vid bron
+
+- **Kullen med den tyska basen** är 57 meter hög och syns från muren där man börjar. Där uppe rör sig huvuden i skyttegraven, en officer pekar, ett bud springer och en kulspruta skjuter. Faller skytten springer en annan dit.
+- **Riktigt landskap** ut till 2,7 kilometer i stället för en målad bakgrund.
+- **Man börjar vid muren** framför huset, med tre kamrater och ett Lee-Enfield med kikarsikte. Har man själv valt ett vapen förut används det.
+- **Tyskarna kommer snabbare:** över bron efter 1–2 minuter (4–6 i 4h). De når ibland muren efter tre till fyra minuter. 10, 14 eller 20 fiender på lätt, normal och svår.
+- **Kamraterna skriver vad de ser**, till exempel "Tyskar i vetet". Bara text, ingen röst.
+- **Muren har fått en öppning**, och gården har en trädgård och en kärra att ta skydd bakom.
+
+### Nytt på alla banor
+
+- **Högt gräs och små blommor närmast spelaren.** Gräset är bara utseende och gömmer ingen.
+- **Dubbelt så stark förstoring i alla sikten.** Siffran bredvid siktet är densamma som förut.
+- **Mycket mindre skakning**, nästan ingen när man har stöd. Rekylen är mindre i starka sikten.
+- **Siktet står kvar** när man råkar trycka bredvid skjutknappen eller någon annan knapp.
+- **Tunnare hårkors**, och mindre blänk från fiendens kikarsikten.
+
+### FUNGERAR (provat här, i dator, på den låsta sidan om inget annat sägs)
+
+- **35 prov i webbläsare på den låsta sidan, alla gröna:** start av alla fyra banorna, en hel strid på Huset vid bron, spel för två på Huset vid bron, Fältet och Prickskyttebanan, och byte till och från den nya banan mitt i ett tvåspelarspel. Två av dem kördes om efter att provet rättats.
+- **Ensam på Huset vid bron, från start till seger:** 14 av 14 fällda, ny omgång med ett tryck. Provet fällde de sista själv, det var ingen match spelad för hand.
+- **Soldaterna i basen går att träffa från muren:** i 178 av 180 mätningar fanns minst en med fri skottlinje, 286–320 meter bort. Var och en syns ungefär en tredjedel till två tredjedelar av tiden.
+- **Inga stenar på vägen:** 0 av 1 407 på Huset vid bron.
+- **Storlek:** hela sidan är 138,6 MB (137,6 i 4h). Huset vid bron är 24 MB och hämtas bara när den väljs.
+- **Enhetsproven:** 66 filer gröna. Den röda är de fyra banorna som väntar på Fredriks ja och inte finns här.
+
+### Rättat av spelchatten innan det lades ut
+
+- **Licensraden** sa igen att huset är fritt material. Den säger nu att huset är gjort med ChatGPT.
+- Två prov kände inte till det nya: budet som springer i basen, och att högst två kikarsikten blänker samtidigt.
+
+### FUNGERAR INTE eller är svagt
+
+- **Banan är mer än dubbelt så tung att rita som i 4h:** 595 000 trianglar och 245 ritanrop från startplatsen (225 000 och 118 i 4h), och 682 000 när man siktar. Fältet har 387 000. **Det kan hacka på telefonen.**
+- **Bildminnet** är 266 MB på Huset vid bron (247 i 4h). Fältet har 256, Byn 255 och Prickskyttebanan 249. Alla är över riktmärket 200.
+- **Siffran vid siktet** visar hälften av den riktiga förstoringen.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon:** bildflyt, minne, laddtid, gyro i de starkare siktena och två riktiga telefoner mot varandra.
+- Närstrid uppe i basen. Ingen har spelat en hel match för hand.
+- Om höjden eller huset har en fördel när två spelar mot varandra. Inte mätt.
+
+### Inställningar som är nya eller ändrade
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Förstoring i siktena mot siffran | 2 gånger | `FORSTORING` i `js/vapen.js` |
+| Allt svaj och all skakning | 0,16 (0,35 i 4h) | `LUGN` i `js/spelare.js` |
+| Skakning när man vrider med fingret | 0,4 (1,6 i 4h) | `fingerSkak` i `js/installningar.js` |
+| Dämpning av handens darr | se listan | `STADGA` i `js/stadga.js` |
+| Fiender på Huset vid bron, lätt / normal / svår | 10 / 14 / 20 | `husbrostrid` i `js/ensam.js` |
+| Så många av dem håller basen | 4 / 5 / 6 | `basliv` i `js/ensam.js` |
+| Vapen på Huset vid bron tills man valt själv | Lee-Enfield | `vapen` i `js/bana.js` |
+| Blänk i fiendens sikte: högst samtidigt, storlek | 2, 7 bildpunkter | `GLIMT` i `js/glimt.js` |
+| Tid mellan kamraternas rader | 6,5 sekunder | `UTROP` i `js/utrop.js` |
+| Så nära skjutknappen siktet står kvar | 92 bildpunkter | `NARAKNAPP` i `js/huvud.js` |
 
 ## Provversion 4h – ny bana: Huset vid bron
 
@@ -26,7 +90,7 @@ Banan och koden till den kommer från samordningschatten. Fredrik bad den 30 dec
 - **Ensam på nya banan, från start till seger:** de första tyskarna går över bron efter 4–6 minuter (tre körningar) och är framme vid huset efter 7–10 minuter. De som vaktar basen stannar där. Ny omgång med ett tryck.
 - **Två spelare på nya banan:** båda ser varandra, matchen tar slut som den ska, och sidorna byts i nästa match.
 - **Väggar och bro:** 1 500 slumpade promenader runt hus, bro och bas gav fyra ställen där man går en bit in i något (två stenar, två dikeskanter). Bron bär, och räcket stoppar.
-- **Inga stenar på vägen:** 0 av de 89 på banan.
+- **Inga stenar på vägen:** 0 av 1 403. (Rättat med 4i: siffran 89 som stod här gällde Fältet. Provet laddade fel bana, och är nu omkört på rätt bana.)
 - **Kråkorna:** 14 på nya banan. De lyfter när man går nära.
 - **Bildminnet:** Huset vid bron 247,3 MB. De andra är oförändrade: Fältet 260,1, Byn 259,3, Prickskyttebanan 253,3.
 - **Storlek:** nya banan är 23 MB och hämtas bara när den väljs. Hela sidan är 137,6 MB (114,4 i 4g).
