@@ -1,7 +1,66 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4j)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4k)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 4k – en lastbil med förstärkning
+
+Byggt och utlagt på eftermiddagen den 30 december 2026, bara i mappen `panorama12/prov/`. Kod `main` 7bd3ea8, sidan `gh-pages` 7b4d121. Samma provlänk och samma nyckel. Version 7, Duell 1 och flygspelets mapp är orörda.
+Det här är samordningschattens tredje omgång av Huset vid bron. **Inget av detta är godkänt som färdigt.**
+**Förbindelsens version är 26** (25 i 4j), så båda spelarna måste ladda om sidan.
+
+### Nytt på Huset vid bron
+
+- **En tysk lastbil kommer med förstärkning** när tre har fallit, bara när man spelar ensam. Männen sitter på flaket, kliver av en i taget och går till anfall. Motorn, däcken och föraren går att träffa på vägen.
+- **Vetet** har riktiga strån, stubb och ax närmast spelaren och böjer sig undan.
+- **Slänten mot ån, vassen och klippan** är omgjorda. Att inga stenar eller sandsäckar svävar är samordningschattens uppgift, inte kontrollerat här.
+- **Den ljusa fläcken i vattnet** rakt nedanför spelaren är dämpad.
+
+### Huset vid bron är lättare att rita
+
+Räknat i trianglar från startplatsen, på den låsta sidan. Byn blev lite tyngre:
+
+| Bana | 4j | 4k | 4k när man siktar |
+|---|---|---|---|
+| Huset vid bron | 518 000 | 366 000 | 368 000 (513 000 i 4j) |
+| Fältet | 297 000 | 298 000 | 298 000 |
+| Byn | 265 000 | 275 000 | 275 000 |
+| Prickskyttebanan | 203 000 | 203 000 | 205 000 |
+
+### Fel som hittades och rättades före utläggningen
+
+- **Lastbilen fanns inte alls på den byggda sidan,** bara i utvecklingsläget. Koden frågade efter läget för två, som alltid är på där.
+- **Lastbilens ljud hittades inte** på den byggda sidan. De söktes innan banan var hämtad.
+- **Soldater kunde bli stående.** En soldat som hamnat långt från sin ledare tog alla vägsökningar, så att ingen annan kom fram. Felet är gammalt och fanns på alla banor. Det kostade också räknekraft i onödan.
+
+### FUNGERAR (provat här, i dator, på den låsta sidan om inget annat sägs)
+
+- **37 prov i webbläsaren:** 36 gröna direkt. Ett om att byta soldat på Fältet blev rött, för att soldaten råkade stå med vapnet mot ett hinder och då får man inte skjuta. Tre omkörningar var gröna. Bland proven finns hela matcher ensam och för två på Huset vid bron, ny omgång, byte av soldat, kartan och alla fyra banornas start.
+- **Inga stenar på vägen:** 1 453 kontrollerade på Huset vid bron, ingen låg på vägen.
+- **Lastbilen:** kommer efter tre fallna, tre man kliver av och går till anfall. Den stannar om föraren eller motorn träffas. Man kan inte gå igenom den. Ny omgång mitt i färden fungerar, och omgången går att vinna när män fälls på flaket.
+- **Storlek:** hela sidan är 142,3 MB (140,8 i 4j). Huset vid bron är 28 MB och hämtas bara när den väljs.
+- **Enhetsproven:** 72 filer gröna. Den röda är de fyra banorna som väntar på Fredriks ja och inte finns här.
+
+### FUNGERAR INTE eller är svagt
+
+- **Huset vid bron är fortfarande över riktmärket:** 366 000 trianglar och 234 ritanrop, mot 300 000 och 150. Det kan hacka på telefonen.
+- **Bildminnet** är 277 MB på Huset vid bron (270 i 4j). Alla banor är över riktmärket 200.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon:** bildflyt, minne, laddtid, gyro och två riktiga telefoner mot varandra.
+- Ingen har spelat en hel match för hand, och ingen har lyssnat på lastbilens ljud i spelet.
+- Skott i lastbilens däck är bara provade i enhetsprovet, inte på den låsta sidan.
+
+### Inställningar som är nya
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Lastbilens fart | 7,2 meter i sekunden | `fart` i `BIL` i `js/lastbil.js` |
+| Skott i motorn innan den stannar | 2 | `motortal` i `BIL` |
+| Tid mellan männen som kliver av | 1,5 sekunder | `mellan` i `KLIV` i `js/lastbil.js` |
+| När lastbilen kommer | efter 3 fallna eller 100 sekunder | `vantar` i `husbrostrid` i `js/ensam.js` |
+| Hur ofta en soldat som halkat efter får hjälp fram | var 0,8 sekund | `HJALP` i `js/grupp.js` |
 
 ## Provversion 4j – lättare att rita, och vatten i ån
 
