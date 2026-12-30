@@ -49,8 +49,8 @@ if (adress && !NAT) writeFileSync(adressfil, JSON.stringify({ lank: new URL(adre
 const ANVANDA = new Set(LJUDFILER.map(n => 'ljud/' + n + '.mp3')), oanvant = n => { const s = n.split(sep).join('/'); return s.startsWith('ljud/') && !s.startsWith('ljud/extra/') && !ANVANDA.has(s); };      // ljud/extra: lösa ljud som en modul läser själv (ljud.extra i js/ljud.js)
 // Bakgrundskulissen vid horisonten ligger i sin egen banas paket, så att ingen hämtar de andra banornas. Motiv som ingen bana har följer inte med.
 const kuliss = n => n.split(sep).join('/').startsWith('texturer/horisont/');
-// Bilder och modeller som bara en bana använder ligger i den banans paket. Ån, ekbron och stenarna i ån finns bara på Fältet.
-const BARA_BANAN = { falt: ['texturer/aa/', 'modeller/sten/'] }, banans = Object.values(BARA_BANAN).flat(), bananseget = n => banans.some(m => n.split(sep).join('/').startsWith(m));
+// Bilder och modeller som bara en bana använder ligger i den banans paket. Ån, ekbron och stenarna i ån finns på Fältet. Huset vid bron använder samma träbild till sin bro. En mapp slutar med /, annars är det en enda fil.
+const BARA_BANAN = { falt: ['texturer/aa/', 'modeller/sten/'], husbro: ['texturer/aa/ek.webp'] }, banans = Object.values(BARA_BANAN).flat(), bananseget = n => banans.some(m => n.split(sep).join('/').startsWith(m));
 const allaFiler = ['modeller', 'texturer', 'ljud'].flatMap(alla).filter(n => TYPER[extname(n)] && !n.endsWith('.glb.json') && !oanvant(n) && !kuliss(n) && !bananseget(n) && !(NAT && BARA_OVNINGSBYN.test(n.split(sep).join('/')))).sort().map(las);
 // Vapnens paket. Ett vapen som saknar alla sina filer får inget paket (då används den gamla modellen). Saknas bara några är något fel, och bygget stoppas.
 const VP = vapenpaket(), iDel = new Map(), delar = {}; for (const [n, l] of Object.entries(VP)) for (const s of l) iDel.set(s, n);
@@ -70,7 +70,7 @@ if ((await oppna(paket, nyckel)).size !== filer.length) throw new Error('Paketet
 const banor = {}, licenser = [];
 for (const d of existsSync(join(rot, 'banor')) ? readdirSync(join(rot, 'banor'), { withFileTypes: true }).filter(d => d.isDirectory()) : []) {
   const H = HORISONT[d.name], bild = H && join('texturer', 'horisont', H.typ + '.webp'); if (bild && !existsSync(join(rot, bild))) throw new Error('Banan ' + d.name + ' saknar sin bakgrundskuliss: ' + bild);
-  const f = [...alla(join('banor', d.name)).filter(n => BANTYPER[extname(n)] && !n.endsWith('packat.json')), ...(bild ? [bild] : []), ...(BARA_BANAN[d.name] || []).filter(m => existsSync(join(rot, m))).flatMap(m => alla(m.slice(0, -1).split('/').join(sep))).filter(n => TYPER[extname(n)])].sort().map(las), p = await packa(f, nyckel, klam);
+  const f = [...alla(join('banor', d.name)).filter(n => BANTYPER[extname(n)] && !n.endsWith('packat.json')), ...(bild ? [bild] : []), ...(BARA_BANAN[d.name] || []).filter(m => existsSync(join(rot, m))).flatMap(m => m.endsWith('/') ? alla(m.slice(0, -1).split('/').join(sep)) : [m.split('/').join(sep)]).filter(n => TYPER[extname(n)])].sort().map(las), p = await packa(f, nyckel, klam);
   if ((await oppna(p, nyckel)).size !== f.length) throw new Error('Banans paket gick inte att öppna igen: ' + d.name);
   const lic = join(rot, 'banor', d.name, 'LICENSER.txt'); if (!existsSync(lic)) throw new Error('Banan ' + d.name + ' saknar LICENSER.txt. Kör verktyg/packa_bana.py.');
   licenser.push('BANAN ' + d.name.toUpperCase() + '\n\n' + readFileSync(lic, 'utf8').trim()); banor[d.name] = { data: p, antal: f.length };

@@ -450,7 +450,9 @@ export function ledareAvSpelare(P, { siktar = () => false, laddar = () => false 
 // Går längs en väg mot sitt mål. När det är lugnt i gångtakt och inte ifrån gruppen, i strid i korta språng när minst halva gruppen är
 // på plats och ingen är hårt nedtryckt.  sida: −1 eller 1 = kom från vänster eller höger om fienden, så att två grupper inte tar samma väg.  lage: 'anfall' (fram till stopp meter från fienden), 'forsvar' (stannar vid målet), 'patrull' (rundan om och om igen).
 // narmaste(x, z): { x, y, z, d } till närmaste levande fiende, sedd eller inte, eller null. Så nära hör man dem. I en by går annars gruppen rakt på spelaren i en gathörna.
-export function skapaAnforare({ nat, hojd, x, z, mal, lage = 'anfall', sida = 0, slump = Math.random, stopp = 24, sprang = [9, 15], paus = [5, 10], narmaste = null }) {
+// led: mal är en lång väg punkt för punkt (Huset vid bron, 400 m). Då springer gruppen tills den är LEDNARA meter från slutet, och fortsätter längs leden även när någon skjuter på långt håll.
+export const LEDNARA = 120, LEDSTRID = 90;
+export function skapaAnforare({ nat, hojd, x, z, mal, lage = 'anfall', sida = 0, slump = Math.random, stopp = 24, sprang = [9, 15], paus = [5, 10], narmaste = null, led = false }) {
   // Kontakten är bruten: gå försiktigt dit fienden senast fanns, och leta sedan runt omkring. Hur nära beror på svårigheten (stopp): på lätt 22 meter, på svår 13.
   let letar = null; const letpunkt = G => { const p = G.sista; if (!p) return null; if (!letar || letar.tid !== p.tid) letar = { tid: p.tid, n: 0 }; let n = letar.n++; const hor = stopp * 0.55, forNara = q => { const f = q && narmaste && narmaste(q[0], q[1]); return !!f && f.d < hor; }; let q = null; for (let k = 0; k < 4; k++) { q = letplats(p, n); if (q && !forNara(q)) break; n = letar.n++; } return q; };
   const letplats = (p, n) => { const v = n === 0 ? mot(p.x, p.z, A.x, A.z) : n * 2.4 + slump(), bas = kl(stopp * 0.7, 9, 22), d = n === 0 ? bas : Math.min(bas + 17, bas + n * 2.5); return nat.narmast(p.x + Math.sin(v) * d, p.z - Math.cos(v) * d, 5); };
@@ -464,17 +466,19 @@ export function skapaAnforare({ nat, hojd, x, z, mal, lage = 'anfall', sida = 0,
     const h = G.hot, gick = A.fart > 0.5; let fart = 0;
     // hör han någon alldeles nära, bakom ett hörn: alla tar skydd åt det hållet i stället för att gå på
     if (!G.strid && narmaste && (horT -= dt) <= 0) { horT = 0.5; const f = narmaste(A.x, A.z); if (f && f.d < stopp * 0.55) grupp.larm({ x: f.x + (slump() - 0.5) * 5, y: f.y, z: f.z + (slump() - 0.5) * 5 }); }
-    if (forra && !G.strid && lage === 'anfall' && G.sista) { const p = letpunkt(G); if (p) nyVag(p); } forra = G.strid;
+    const langtBort = p => led && n < rundan.length - 1 && hyp(p.x - A.x, p.z - A.z) > LEDSTRID;
+    if (forra && !G.strid && lage === 'anfall' && G.sista && !langtBort(G.sista)) { const p = letpunkt(G); if (p) nyVag(p); } forra = G.strid;
     // I strid väntar ledaren på gruppen innan han rycker fram. Har de hamnat för långt ifrån varandra går han till dem, annars står båda och väntar för alltid.
     if (G.strid && lage !== 'forsvar' && hyp(A.x - cx, A.z - cz) >= 14) { if ((skild += dt) > 12) { skild = 0; const p = nat.narmast(cx, cz, 6); if (p) { A.x = p[0]; A.z = p[1]; A.y = hojd(p[0], p[1]); vag = null; kvar = 0; } } } else skild = 0;
-    if (!G.strid) { const efter = hyp(A.x - cx, A.z - cz); if (efter > 9) vantat += dt; else if (efter < 6) vantat = 0; fart = lage === 'forsvar' && hyp(A.x - rundan[0][0], A.z - rundan[0][1]) < 2 ? 0 : efter > 9 && vantat < 5 ? 0 : letar ? 1.15 : 1.5; kvar = 0; t = 2 + slump() * 3; }
-    else if (kvar > 0) fart = 3; else if ((t -= dt) <= 0) { t = mellan(paus, slump()); const pa = l.filter(s => s.grp.lage !== 'gar' && s.grp.tryckt <= 0.5).length, dh = h ? hyp(h.x - A.x, h.z - A.z) : 99; if (lage !== 'forsvar' && pa >= Math.ceil(l.length / 2) && dh > stopp && hyp(A.x - cx, A.z - cz) < 14) { kvar = Math.min(mellan(sprang, slump()), dh - stopp); if (grupp.vinka) grupp.vinka('fram'); if (h && lage === 'anfall') nyVag(stridspunkt(h)); } }
+    if (!G.strid) { const efter = hyp(A.x - cx, A.z - cz); if (efter > 9) vantat += dt; else if (efter < 6) vantat = 0; fart = lage === 'forsvar' && hyp(A.x - rundan[0][0], A.z - rundan[0][1]) < 2 ? 0 : efter > 9 && vantat < 5 ? 0 : letar ? 1.15 : led && hyp(A.x - rundan[rundan.length - 1][0], A.z - rundan[rundan.length - 1][1]) > LEDNARA ? 3 : 1.5; kvar = 0; t = 2 + slump() * 3; }
+    else if (kvar > 0) fart = 3; else if ((t -= dt) <= 0) { const langt = A.paLed; t = mellan(langt ? [1.5, 4] : paus, slump()); const pa = l.filter(s => s.grp.lage !== 'gar' && s.grp.tryckt <= 0.5).length, dh = h ? hyp(h.x - A.x, h.z - A.z) : 99; if (lage !== 'forsvar' && pa >= Math.ceil(l.length / 2) && dh > stopp && hyp(A.x - cx, A.z - cz) < 14) { kvar = Math.min(mellan(langt ? [22, 38] : sprang, slump()), dh - stopp); if (grupp.vinka) grupp.vinka('fram'); if (h && lage === 'anfall' && !langtBort(h)) nyVag(stridspunkt(h)); } }
     if (h) A.riktning = mot(A.x, A.z, h.x, h.z);
     if (fart <= 0) { A.fart = 0; if (gick && !G.strid && grupp.vinka) grupp.vinka('halt', 4); return; }
-    if (!vag || i >= vag.length) { let till = rundan[n]; if (vag && !G.strid) { if (lage === 'patrull') { n = (n + 1) % rundan.length; till = rundan[n]; } else if (n < rundan.length - 1) till = rundan[++n]; else { till = lage === 'anfall' ? letpunkt(G) : null; if (!till) { A.fart = 0; return; } } } nyVag(till); if (!vag) { A.fart = 0; if (++fast > 3) { fast = 0; n = (n + 1) % rundan.length; } return; } }
+    if (!vag || i >= vag.length) { let till = rundan[n]; if (led && vag && G.strid && n < rundan.length - 1 && hyp(A.x - till[0], A.z - till[1]) < 4) till = rundan[++n]; else if (led && n < rundan.length - 1) { if (vag && hyp(A.x - till[0], A.z - till[1]) < 6) till = rundan[++n]; } else if (vag && !G.strid) { if (lage === 'patrull') { n = (n + 1) % rundan.length; till = rundan[n]; } else if (n < rundan.length - 1) till = rundan[++n]; else { till = lage === 'anfall' ? letpunkt(G) : null; if (!till) { A.fart = 0; return; } } } nyVag(till); if (!vag) { A.fart = 0; if (++fast > 3) { fast = 0; n = (n + 1) % rundan.length; } return; } }
     let steg = fart * dt; if (kvar > 0) { steg = Math.min(steg, kvar); kvar -= steg; if (kvar < 0.05) kvar = 0; } A.fart = fart;
     while (steg > 1e-6 && i < vag.length) { const p = vag[i], dx = p[0] - A.x, dz = p[1] - A.z, d = hyp(dx, dz); if (d < 0.05) { i++; continue; } const q = Math.min(d, steg); A.x += dx / d * q; A.z += dz / d * q; steg -= q; if (!h) A.riktning = Math.atan2(dx, -dz); } A.y = hojd(A.x, A.z);
   };
+  Object.defineProperty(A, 'paLed', { get: () => led && n < rundan.length - 1 });
   A.satt = m => { rundan.length = 0; rundan.push(...(Array.isArray(m[0]) ? m : [m])); n = 0; vag = null; }; A.bytLage = l => { lage = l; }; A.tryckPa = () => { lage = 'anfall'; stopp = Math.max(9, stopp * 0.7); t = Math.min(t, 1); };
   return A;
 }

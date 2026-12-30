@@ -2,7 +2,7 @@
 import { HORISONT, mittvinkel, vinkelFranMitt, riktmarkenFor, kantplats } from '../js/riktmarken.js';
 import { readFileSync } from 'node:fs';
 let n = 0, fel = 0; const ok = (v, t) => { n++; if (!v) { fel++; console.log('FEL:', t); } }, nara = (a, b, e = 1e-6) => Math.abs(a - b) < e, skillnad = (a, b) => Math.abs((a - b + 540) % 360 - 180);
-const G = { falt: { x0: -60, x1: 60, z0: -100, z1: 100 }, byn: { x0: -96, x1: 96, z0: -100, z1: 76 }, prick: { x0: -65, x1: 65, z0: -190, z1: 190 } }, MAL = { falt: 90, byn: 315, prick: 270 };
+const G = { falt: { x0: -60, x1: 60, z0: -100, z1: 100 }, byn: { x0: -96, x1: 96, z0: -100, z1: 76 }, prick: { x0: -65, x1: 65, z0: -190, z1: 190 }, husbro: { x0: -114, x1: 114, z0: -300, z1: 300 } }, MAL = { falt: 90, byn: 315, prick: 270, husbro: 270 };
 for (const b of Object.keys(HORISONT)) { const H = HORISONT[b], M = riktmarkenFor(b, G[b]), cx = (G[b].x0 + G[b].x1) / 2, cz = (G[b].z0 + G[b].z1) / 2; ok(M.length === 2, b + ': två märken'); ok(nara(M[0].grader, MAL[b], 0.01), b + ': huvudmärket i ' + MAL[b] + '°, blev ' + M[0].grader);
   ok(nara((Math.atan2(M[0].x - cx, -(M[0].z - cz)) * 180 / Math.PI + 360) % 360, MAL[b], 0.01), b + ': platsen stämmer med riktningen'); ok(skillnad(M[0].grader, M[1].grader) > 90, b + ': det andra märket åt ett helt annat håll: ' + M[1].grader.toFixed(0) + '°'); ok(JSON.stringify(M) === JSON.stringify(riktmarkenFor(b, G[b])), b + ': alltid samma plats');
   ok(M.every(m => Math.hypot(m.x - cx, m.z - cz) > 500), b + ': långt bort'); ok(H.ledtrad.endsWith('.') && H.ledtrad.length < 45, b + ': kort ledtråd'); }

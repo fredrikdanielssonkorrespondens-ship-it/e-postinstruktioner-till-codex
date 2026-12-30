@@ -4,7 +4,8 @@
 export const profiler={
  falt:{hav:90,sektor:106,hojd:1,djup:1},
  byn:{hav:315,sektor:83,hojd:.89,djup:1.15},
- prick:{hav:270,sektor:119,hojd:1.12,djup:1.32}
+ prick:{hav:270,sektor:119,hojd:1.12,djup:1.32},
+ husbro:{hav:270,sektor:119,hojd:1.12,djup:1.32}
 };
 export async function skapaLandskap(T,scen,bana,grans,val={}){
  const typ=["berg","by","stad","kust"].includes(val.typ)?val.typ:"stad"; const bild=val.bild||await new T.TextureLoader().loadAsync(val.url);

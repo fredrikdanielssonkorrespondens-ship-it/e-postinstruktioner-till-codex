@@ -365,12 +365,10 @@ body.kartlage #duk { inset: auto; left: var(--klx); top: var(--kly); width: var(
 @media (prefers-reduced-motion: reduce) { .klf::before { animation: none !important; } }
 body.kartlage :is(#meny, #start, #intro) { z-index: 40; }
 body.kartlage .gyrobox-rot { display: none; }
-/* Rutan "Miller ser en fiende" (js/huvud.js): byta till den kamraten, eller ignorera. Den ligger under kartan och hjärtat, aldrig mitt i siktet. */
-#bytruta { position: fixed; z-index: 28; left: 50%; top: calc(var(--st) + 152px); transform: translateX(-50%); width: min(258px, 88vw); padding: 8px 9px 9px; border-radius: 6px; background: rgba(14, 18, 13, 0.92); border: 1px solid rgba(214, 183, 110, 0.55); box-shadow: 0 4px 16px #000a; pointer-events: auto; overflow: hidden; color: var(--kram); text-align: center; }
-#bytruta[hidden] { display: none; } #bytruta p { margin: 0 0 8px; font-size: 12.5px; line-height: 1.25; } #bytnamn { display: block; font-size: 15px; font-weight: 700; } #bytruta div { display: flex; gap: 7px; }
-#bytruta button { flex: 1; min-height: 40px; border: 0; border-radius: 5px; font: 700 14px/1 "Saira Semi Condensed", "Arial Narrow", system-ui, sans-serif; background: #39422f; color: #f3efdf; touch-action: manipulation; } #bytruta #bytja { background: #1c6fe0; color: #fff; }
-#byttid { position: absolute; left: 0; right: 0; bottom: 0; height: 2.5px; background: #d6b76e; transform-origin: left; } @keyframes byttid { to { transform: scaleX(0); } }
-body.kartlage #bytruta { left: var(--bytx, 180px); width: var(--bytb, 214px); top: calc(var(--st) + 48px); transform: none; } body.helsikte #bytruta, body.kartlage:has(#klKort:not([hidden]), #klFraga:not([hidden])) #bytruta { visibility: hidden; } @media (orientation: landscape) { #bytruta { top: calc(var(--st) + 52px); } }
+/* Märket "en kamrat ser en fiende" (js/huvud.js): pyttelitet uppe till höger, under hjärtat. Ytan som svarar på tryck är större än märket. */
+#bytruta { position: fixed; z-index: 28; right: calc(var(--sh) + 8px); top: calc(var(--st) + 64px); display: flex; align-items: center; gap: 4px; height: 17px; min-height: 0; min-width: 0; padding: 0 6px; border: 1px solid rgba(214, 216, 208, 0.2); border-radius: 5px; background: rgba(16, 18, 17, 0.42); color: #e6e4da; font: 600 9.5px/1 "Saira Semi Condensed", "Arial Narrow", system-ui, sans-serif; pointer-events: auto; touch-action: manipulation; animation: bytin 0.25s ease-out; }
+#bytruta[hidden] { display: none; } #bytruta i { width: 5px; height: 5px; border-radius: 50%; background: #d8483a; } #bytruta b { font-weight: 600; } #bytruta::after { content: ""; position: absolute; inset: -6px -8px -16px -16px; } @keyframes bytin { from { opacity: 0; } }
+body.kartlage #bytruta { right: auto; left: var(--bytx, 180px); top: calc(var(--st) + 48px); } body.helsikte #bytruta, body.kartlage:has(#klKort:not([hidden]), #klFraga:not([hidden])) #bytruta { visibility: hidden; }
 #bytsvep { position: absolute; inset: 0; z-index: 27; background: #000; opacity: 0; pointer-events: none; } @keyframes bytsvep { 0% { opacity: 0.95; } 25% { opacity: 0.85; } 100% { opacity: 0; } }
 
 /* Listen under den lilla kartan (js/kartlist.js): dra ner den för en längre karta, och upp igen. --kx = så många bildpunkter längre kartan är.
@@ -442,11 +440,13 @@ body .gyrobox-rot { top: calc(var(--st) + 3px) !important; } body .gyrobox-rot .
 #menyknapp, #ammo, body .gyrobox-rot .gyrobox-noll, #lage { border: 1px solid rgba(214, 216, 208, 0.2); background: rgba(16, 18, 17, 0.42); }
 #lage { height: 25px; padding: 0 7px; gap: 7px; } #lage #poang b { font-size: 16px; } #lage #poang small { font-size: 11px; } #hjarta { width: 21px; height: 20px; } #hjarta b { font-size: 9px; } #lage #lagetal b, #lage #lageOrk { font-size: 10.5px; min-width: 30px; }
 #karta { opacity: 0.8; border-color: rgba(214, 216, 208, 0.25); }
-@media (orientation: portrait) { :root { --rutrad: 3px; --kb: min(34vw, 134px); } #status { top: calc(var(--st) + 34px); } body .gyrobox-rot { right: calc(var(--sh) + 120px); } #besked { top: calc(var(--st) + max(98px, var(--kb) * 0.54 + var(--kx, 0px) + 24px)); } }
+@media (orientation: portrait) { :root { --rutrad: 3px; --kb: min(34vw, 134px); } #status { top: calc(var(--st) + 34px); } body .gyrobox-rot { right: calc(var(--sh) + 107px); } #besked { top: calc(var(--st) + max(98px, var(--kb) * 0.54 + var(--kx, 0px) + 24px)); } }
 @media (orientation: landscape) {
-  :root { --rutrad: 3px; --kb: min(22vw, 158px); } #status { top: calc(var(--st) + 4px); right: calc(var(--sh) + 122px); } body .gyrobox-rot { left: calc(var(--sv) + var(--kb) + 16px); right: auto; transform: none; }
-  #uppdrag, #uppdrag.duell { top: auto; bottom: auto; } #besked { top: calc(var(--st) + 34px); } #kikare { top: calc(var(--st) + 36px); right: calc(var(--sh) + 12px); } #bytruta { top: calc(var(--st) + 40px); }
+  :root { --rutrad: 3px; --kb: min(22vw, 158px); } #status { top: calc(var(--st) + 3px); right: calc(var(--sh) + 107px); } body .gyrobox-rot { left: calc(var(--sv) + var(--kb) + 16px); right: auto; transform: none; }
+  #uppdrag, #uppdrag.duell { top: auto; bottom: auto; } #besked { top: calc(var(--st) + 34px); } #kikare { top: calc(var(--st) + 36px); right: calc(var(--sh) + 12px); } #bytruta { top: calc(var(--st) + 34px); right: calc(var(--sh) + 107px); }
 }
+/* Långa besked får två rader i stället för att klippas av. */
+#besked { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-wrap: balance; }
 /* knapparna: rökgrå glas med tunn ljus kant. Färgen kommer bara när något är valt eller trycks in */
 .rund:not(.liten), .rund:not(.liten, #sikta, #eld, #granat), .rund.stor, .rund.figur:not(.liten, #sikta, #eld, #granat) { border: 1px solid rgba(222, 224, 216, 0.26); background-color: rgba(38, 41, 40, 0.38); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); }
 .rund:not(.liten, #sikta, #eld, #granat), .rund.figur:not(.liten, #sikta, #eld, #granat) { background: rgba(38, 41, 40, 0.38); color: rgba(236, 237, 230, 0.82); }

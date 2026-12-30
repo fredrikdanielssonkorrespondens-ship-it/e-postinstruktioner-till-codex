@@ -123,7 +123,7 @@ const resurser = Promise.all([iByn('glb', 'modeller/natur.glb'), iByn('json', 'm
 const nyaVapen = hamtaNya(laddare, I.vapen);       // vapenchattens gevär och händer. Bara det valda geväret packas upp
 const banfiler = BY ? Promise.resolve(null) : laddaBandata(laddare, BANINFO); banfiler.catch(() => {});      // felet tas om hand i bygg()
 // Fåglarna på Fältet (kråka, höna, tupp). Saknas en fil blir det inga fåglar, och spelet går som vanligt.
-const fagelfiler = BANA === 'falt' ? Promise.all(['kraka_a', 'hona_a', 'tupp_a'].map(n => laddare.glb('modeller/faglar/' + n + '.glb').catch(() => null))) : Promise.resolve(null);
+const fagelfiler = BANA === 'falt' || BANA === 'husbro' ? Promise.all(['kraka_a', 'hona_a', 'tupp_a'].map(n => laddare.glb('modeller/faglar/' + n + '.glb').catch(() => null))) : Promise.resolve(null);
 const kspfil = KSPPLATSER[BANA] && (!NAT.pa || NAT.vard) ? laddare.glb('modeller/ksp_duo.glb').catch(() => null) : Promise.resolve(null);      // kulsprutepaketet i ensamspelet. Saknas filen blir det en vanlig kulspruteskytt
 const laddfil = Promise.all([laddare.glb('modeller/klipp_ladda.glb'), laddare.glb('modeller/ladd_garand.glb')]).catch(() => [null, null]);      // omladdningen med hela kroppen. Saknas filerna gäller den uträknade handrörelsen
 const kattfil = KATTPLATSER[BANA] ? laddare.glb('modeller/faglar/katt_a.glb').catch(() => null) : Promise.resolve(null);      // gårdskatten. Saknas filen blir det ingen katt
@@ -133,7 +133,7 @@ const tva = () => new Promise(r => requestAnimationFrame(() => requestAnimationF
 
 // ---------- uppdragen ----------
 let forsenat = [], fjarrT = 9;                        // smällar som kommer lite efter varandra, och tid till nästa ljud från fronten långt bort
-const natStart = () => ({ ...(varld.duell ? varld.duell.start : NATSTART)[NAT.vard ? 'vard' : 'gast'] });
+const natStart = () => natspel ? { ...natspel.egenStart() } : ({ ...(varld.duell ? varld.duell.start : NATSTART)[NAT.vard ? 'vard' : 'gast'] });
 const uppdrag = NAT.pa || !BY ? { text: () => NAT.pa ? 'Nätprov' : BANINFO.titel + ': fri vandring', kvar: () => [], traff() {}, explosion() {}, fallen() {}, nollstall() {} } : skapaUppdrag({ kvarIGrupp: g => soldater.kvar(g), sprang() { for (const [vant, dx, dz] of [[0, 0, 0], [0.22, 1.6, -1], [0.5, -1.8, 0.8], [0.95, 0.5, 1.6]]) forsenat.push({ t: vant, x: varld.forrad.x + dx, z: varld.forrad.z + dz }); varld.forrad.satt(false); },
   besked(text, id, allt) { hud.besked(text, allt ? 8 : 5); ljud.S.ratt(); if (id === 'kulspruta') P.bas = { x: -2.6, z: -6, riktning: 0 }; } });
 function smallar(dt) {
@@ -273,7 +273,7 @@ setInterval(() => { if (hud.gyroOppen) visaGyro(); }, 500);
 function provaGyro() { hud.besked('Provar gyrot …', 2); blick.fragaOmGyro().then(kod => { if (kod === 'ja') { hud.besked(blick.lov.text('ja'), 3); return; } if (lage === 'spel') { oppnaMeny('gyro'); visaGyro(); } }); }
 // Duellens förbindelse öppnas när sidan laddas, och stängs om spelaren väljer att spela ensam.
 function oppnaNat() { if (natspel || !NAT.pa) return; P.bas = natStart(); const grupp = FINNS_MEDSPELARE ? { ledare: ledaren(), nat: gang(), hojd: gahojd, platser: skyddsplatser, undvik: oppningar(), hus: husen(), horn: hornen() } : null;
-  natspel = skapaNatspel({ grupp, val: NAT, soldater, spelare, R, vapen, granater, K: varld.K, vidLage: natHandelse, vid: duellHandelse, bana: BANA, platser: varld.duell ? varld.duell.platser : undefined, start: varld.duell ? varld.duell.start : undefined }); natT0 = performance.now(); medVapen(); }
+  natspel = skapaNatspel({ grupp, val: NAT, soldater, spelare, R, vapen, granater, K: varld.K, vidLage: natHandelse, vid: duellHandelse, bana: BANA, platser: varld.duell ? varld.duell.platser : undefined, start: varld.duell ? varld.duell.start : undefined }); P.bas = natStart(); natT0 = performance.now(); medVapen(); }
 // ---------- ensamspelet ----------
 const ensamIgang = () => !!(ENSAM && ensam && ensam.lage().fas !== 'vila');
 // Ställningen uppe till höger: fällda i spel för två, fiender som är kvar mot datorn (js/hud.js visar den).
@@ -296,7 +296,7 @@ function regi() {
   if (ensam && ensam !== regier[slag]) ensam.sluta(); return ensam = regier[slag];
 }
 // Kartläget: när man spelar själv, och i spelet för två med de egna soldaterna. De styrs på den egna telefonen, så inget nytt behöver skickas.
-const iDuellen = { egna: () => natspel.egna() || [], kartorder: (s, o) => natspel.grupp.mina.kartorder(s, o), minne: () => natspel.grupp && natspel.grupp.pa ? [...natspel.grupp.mina.G.minne.values()] : [], motsatt: () => { const st = varld.duell ? varld.duell.start : NATSTART; return NAT.vard ? st.gast : st.vard; }, lage: () => ({ fas: natspel.duell.fas === 'slut' ? 'slut' : 'spel', omgang: natspel.duell.match }) };
+const iDuellen = { egna: () => natspel.egna() || [], kartorder: (s, o) => natspel.grupp.mina.kartorder(s, o), minne: () => natspel.grupp && natspel.grupp.pa ? [...natspel.grupp.mina.G.minne.values()] : [], motsatt: () => natspel.andraStart(), lage: () => ({ fas: natspel.duell.fas === 'slut' ? 'slut' : 'spel', omgang: natspel.duell.match }) };
 const kartregi = () => ensamIgang() ? ensam : natspel ? iDuellen : null;
 // ---------- fiender på kartan, och byte av soldat ----------
 // Uppdragen utan medspelare och duellen utan medspelare har inga lag: där görs målen här.
@@ -315,17 +315,17 @@ function bytSoldat(s, mot = null) {
 const klartByte = ({ namn, langt }) => hud.besked(`Du är ${namn}.` + (langt ? ' De andra håller sina platser.' : ''), 3.2);
 // Ny match: alla är sig själva igen, med det vapen spelaren hade valt.
 function egnaKroppen() { if (spanaren) spanaren.nollstall(); bytfraga.nollstall(); if (egetVapen && egetVapen !== vapen.id) bytTill(egetVapen); egetVapen = null; kamratvapenT = t + 8; }
-// Rutan "Miller ser en fiende": frågar om man vill byta till honom. Den visas inte mitt i spelarens egen strid, och aldrig två gånger för samma fiende.
-const BYTFRAGA = { visas: 7, paus: 6, nejPaus: 20, lugn: 3, sparr: 0.45 };   // sparr: så länge svarar knapparna inte, om rutan dyker upp just där fingret är på väg ner
+// Det lilla märket uppe till höger: en kamrat ser en fiende. Ett tryck byter till kamraten, annars försvinner det av sig själv (Fredrik 30 december). Det visas inte mitt i spelarens egen strid, och aldrig två gånger för samma fiende.
+const BYTFRAGA = { visas: 7, paus: 6, lugn: 3, sparr: 0.45 };   // sparr: så länge svarar märket inte, om det dyker upp just där fingret är på väg ner
 const bytfraga = (() => {
-  let nu = null, tid = 0, paus = 4; const nej = new Map(), el = () => $('bytruta');
+  let nu = null, tid = 0, paus = 4; const el = () => $('bytruta');
   function stang() { if (!nu) return; nu = null; el().hidden = true; paus = BYTFRAGA.paus; }
-  function visa(q) { nu = q; q.e.fragad = true; tid = BYTFRAGA.visas; const m = Math.round(Math.hypot(q.s.x - q.e.x, q.s.z - q.e.z)); $('bytnamn').textContent = q.s.namn + ' ser en fiende'; $('bytrad').textContent = `${Math.max(1, m)} m från sig. Byta till ${q.s.namn}?`; el().hidden = false; const i = $('byttid'); i.style.animation = 'none'; void i.offsetWidth; i.style.animation = `byttid ${BYTFRAGA.visas}s linear forwards`; knack(8); }
+  function visa(q) { nu = q; q.e.fragad = true; tid = BYTFRAGA.visas; $('bytnamn').textContent = q.s.namn; el().setAttribute('aria-label', `${q.s.namn} ser en fiende. Tryck för att byta till ${q.s.namn}.`); el().hidden = false; }
   const klick = (id, f) => $(id).addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (nu && tid < BYTFRAGA.visas - BYTFRAGA.sparr) f(nu); });
-  klick('bytnej', q => { nej.set(q.s, t + BYTFRAGA.nejPaus); stang(); }); klick('bytja', q => { const m = q.e.mal; stang(); kartan().bytTill(q.s, m && m.lever ? { x: m.x, y: m.y + m.oga * 0.7, z: m.z } : { x: q.e.x, y: markhojd(q.e.x, q.e.z) + 1, z: q.e.z }); });
-  return { get nu() { return nu; }, nollstall() { stang(); nej.clear(); paus = 4; }, uppdatera(dt) {
+  klick('bytruta', q => { const m = q.e.mal; stang(); kartan().bytTill(q.s, m && m.lever ? { x: m.x, y: m.y + m.oga * 0.7, z: m.z } : { x: q.e.x, y: markhojd(q.e.x, q.e.z) + 1, z: q.e.z }); });
+  return { get nu() { return nu; }, nollstall() { stang(); paus = 4; }, uppdatera(dt) {
     if (nu) { tid -= dt; if (tid <= 0 || !P.lever || !kanByta(nu.s) || !nu.e.mal.lever || nu.e.t > 3 || nu.e.jag) stang(); return; }
-    if ((paus -= dt) > 0 || !P.lever || lage !== 'spel' || P.helsikte || vapen.T.sedanSkott < BYTFRAGA.lugn || P.tid - P.senastTraff < BYTFRAGA.lugn || !minaNu() || (natspel && natspel.duell.fas !== 'spel') || (kartlage && kartlage.upptagen)) return; const q = spaning().tips(s => kanByta(s) && !((nej.get(s) || 0) > t)); if (q) visa(q); } };
+    if ((paus -= dt) > 0 || !P.lever || lage !== 'spel' || P.helsikte || vapen.T.sedanSkott < BYTFRAGA.lugn || P.tid - P.senastTraff < BYTFRAGA.lugn || !minaNu() || (natspel && natspel.duell.fas !== 'spel') || (kartlage && kartlage.upptagen)) return; const q = spaning().tips(kanByta); if (q) visa(q); } };
 })();
 function kartan() {
   if (!kartlage) { const k = varld.karta || {}; kartlage = skapaKartlage({ K: varld.K, hojd: markhojd, kart: { vagar: k.vagar || VAGAR, platser: k.platser || [], omraden: k.omraden, ytor: k.ytor, placering: k.placering }, spelare, blick, R, vapen, soldater, kamera, renderer, varld, hus: husen, oppnaFonster: id => { if (varld.vaning) varld.vaning.oppna(id, true); }, regi: kartregi, spaning, byt: bytSoldat, klartByte, handling, storlek, knack, fakta: id => FAKTA[id],
@@ -341,7 +341,7 @@ function sparfolk() {
   for (const s of soldater.lista) if (s.lever && s.omrade === 'a' && s.synlig !== false) l.push({ id: s, x: s.x, z: s.z, stallning: s.stallning, lever: true, tysk: s.sida === 1, inne: sparIHus(s.x, s.y, s.z) }); return l;
 }
 function nyOmgang() {
-  const E = regi(); if (!E || !ENSAM) return; clearTimeout(slutT); visaSlut(null); P.bas = E.startplats(ENSAM.scenario); if (spar) spar.nollstall(); if (glasrutor) glasrutor.nollstall(); if (lackage) lackage.nollstall(); bytBana(P.omrade); dodT = -1;
+  const E = regi(); if (!E || !ENSAM) return; clearTimeout(slutT); visaSlut(null); P.bas = E.startplats(ENSAM.scenario); if (spar) spar.nollstall(); if (marken) marken.rensa(); if (glasrutor) glasrutor.nollstall(); if (lackage) lackage.nollstall(); bytBana(P.omrade); dodT = -1;
   egnaKroppen(); if (!E.starta(ENSAM.scenario, ENSAM.niva)) return; const L = E.lage(); hud.besked(`${L.titel}, ${L.nivanamn.toLowerCase()}. ${L.mal}`, 6);
 }
 function ensamHandelse(typ, d) {
@@ -600,7 +600,7 @@ function duellHandelse(h) {
   else if (h.typ === 'fallde') hud.besked((h.avMig ? 'Du fällde motspelaren.' : 'Motspelaren föll.') + ` Ställning ${st}.`, 3.5);
   else if (h.typ === 'dod') { if (D.fas === 'spel') hud.besked(`Du blev fälld. Ställning ${st}. Du börjar strax om på en ny plats.`, DUELLVAL.omstartTid); }
   else if (h.typ === 'omstart' || h.typ === 'nymatch') {
-    P.bas = { ...h.plats }; if (h.typ === 'nymatch' && glasrutor) glasrutor.nollstall(); if (h.typ === 'nymatch' && lackage) lackage.nollstall(); if (h.typ === 'nymatch') { if (faglar) faglar.nollstall(); if (katt) katt.nollstall(); } if (h.typ === 'nymatch' && varld.vaning) varld.vaning.stangAlla(); if (h.typ === 'nymatch') egnaKroppen(); bytBana(P.omrade); visaSlut(null);
+    P.bas = { ...h.plats }; if (h.typ === 'nymatch' && glasrutor) glasrutor.nollstall(); if (h.typ === 'nymatch' && marken) marken.rensa(); if (h.typ === 'nymatch' && lackage) lackage.nollstall(); if (h.typ === 'nymatch') { if (faglar) faglar.nollstall(); if (katt) katt.nollstall(); } if (h.typ === 'nymatch' && varld.vaning) varld.vaning.stangAlla(); if (h.typ === 'nymatch') egnaKroppen(); bytBana(P.omrade); visaSlut(null);
     hud.besked(h.typ === 'nymatch' ? `Ny match, 0–0. Först till ${DUELLVAL.malPoang} vinner. Du står ${h.plats.namn}.` : `Du börjar om ${h.plats.namn}. Skyddad i ${DUELLVAL.skyddTid} sekunder.`, 4);
   } else if (h.typ === 'slut') visaSlut(h);
 }

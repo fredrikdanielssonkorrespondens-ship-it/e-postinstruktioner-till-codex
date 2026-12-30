@@ -227,6 +227,20 @@ export const BANLJUD = {
       kryp_vete: { filer: serie('kryp_sad_a', 4), volym: 0.12, ton: 0.06, db: 2, ref: 6 },
       kryp_vete_fort: { filer: serie('kryp_sad_fort_a', 4), volym: 0.11, ton: 0.06, db: 2, ref: 6 }
     }
+  },
+  // Huset vid bron: samma ljud som Prickskyttebanan (trägolv, säd)
+  husbro: {
+    slingor: SLINGOR,
+    grupper: {
+      steg_tra: { filer: serie('steg_tra', 5), volym: 0.09, ton: 0.05, db: 2, ref: 8 },
+      steg_trappa: { filer: serie('steg_trappa_a', 6), volym: 0.07, ton: 0.05, db: 2, ref: 8 },
+      steg_sten: { filer: serie('steg_sten', 5), volym: 0.07, ton: 0.06, db: 2, ref: 8 },
+      golv_knarrar: { filer: serie('golv_knarrar_a', 3), volym: 0.14, ton: 0.08, db: 3, ref: 5 },
+      dorr_oppna: { filer: serie('gammal_dorr_oppnas_a', 3), volym: 0.7, ton: 0.05, db: 1.5, ref: 8 },
+      dorr_stang: { filer: serie('gammal_dorr_stangs_a', 3), volym: 0.7, ton: 0.05, db: 1.5, ref: 8 },
+      kryp_vete: { filer: serie('kryp_sad_a', 4), volym: 0.12, ton: 0.06, db: 2, ref: 6 },
+      kryp_vete_fort: { filer: serie('kryp_sad_fort_a', 4), volym: 0.11, ton: 0.06, db: 2, ref: 6 }
+    }
   }
 };
 // Djuren vid vattnet (djur ovanför): sekunder mellan ropen, tysta så länge efter ett skott, och så lugnt måste det ha varit för att en smäll ska skrämma

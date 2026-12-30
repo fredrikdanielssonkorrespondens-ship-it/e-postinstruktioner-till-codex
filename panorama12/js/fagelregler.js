@@ -10,6 +10,7 @@ export const FAGLAR = {
   traffInom: 6,            // en kula som slår ner närmare än så
   granatInom: 40,          // en granat som smäller närmare än så
   narmaInom: { kraka: 7, hona: 1.6, tupp: 1.6 },   // spelaren eller en soldat närmare än så: kråkorna lyfter, hönsen går undan
+  stegFart: [[1.0, 2.5], [2.9, 6], [99, 11]],       // kråkor: [upp till den här farten i m/s, skräms inom så många meter]. Kryper man nära sitter de kvar, springer man lyfter de tidigt
   lyftDroj: 0.4,           // varje kråka lyfter 0 till 0,4 sekunder efter den förra
   flygfart: [8, 10],       // meter per sekund i luften, lägst och högst
   startfart: 2.5,          // farten framåt i själva avstampet
@@ -41,6 +42,15 @@ export const FAGLAR = {
 // Platserna är valda på väg, grus eller gata och är sedda på bild i spelet, så att fåglarna inte står gömda i högt gräs. Kråkorna har liten radie, så att de blir kvar på gruset.
 // Spelet flyttar dem till närmaste fria fläck om något står i vägen.
 export const FAGELPLATSER = {
+  // Huset vid bron: kråkorna är ledtrådar som visar att någon rör sig (platser föreslagna av ChatGPT, Ledtradar_V1). radie liten, så att de blir kvar på sin plats
+  husbro: [
+    { sort: 'krakor', x: -77, z: -134, antal: 2, radie: 1.8 }, // höjdens västra sluttning
+    { sort: 'krakor', x: 91, z: -150, antal: 3, radie: 1.8 },  // vägkröken ner från höjden
+    { sort: 'krakor', x: 76, z: 47, antal: 2, radie: 1.8 },    // östra diket vid vägen
+    { sort: 'krakor', x: 61, z: 86, antal: 3, radie: 1.8 },    // före bron
+    { sort: 'krakor', x: 57, z: 139, antal: 2, radie: 1.8 },   // mellan ån och muren
+    { sort: 'krakor', x: 33, z: 178, antal: 2, radie: 1.8 }    // bakom muren
+  ],
   falt: [
     { sort: 'hons', x: -7, z: 84.6, honor: 2, tupp: 1 },      // bygatan i söder, strax öster om startplats A
     { sort: 'krakor', x: -9.5, z: 50, antal: 3, radie: 1.8 }, // på landsvägens grus norr om södra byn, där bruksvägen tar av
@@ -52,6 +62,8 @@ export const FAGELPLATSER = {
 const mellan = (a, slump) => a[0] + (a[1] - a[0]) * slump();
 export const slumpMellan = mellan;
 // Blir en fågel av arten art skrämd av något som händer på avståndet d? sort: 'skott', 'traff', 'granat' eller 'steg' (någon kommer gående).
+// Så nära får någon komma som rör sig med farten v (m/s) innan kråkorna lyfter.
+export function stegInom(v, F = FAGLAR) { for (const [upp, d] of F.stegFart) if (v <= upp) return d; return F.narmaInom.kraka; }
 export function skramsAv(d, sort, art = 'kraka', F = FAGLAR) {
   if (!(d >= 0)) return false;
   if (sort === 'skott') return d < F.skottInom;

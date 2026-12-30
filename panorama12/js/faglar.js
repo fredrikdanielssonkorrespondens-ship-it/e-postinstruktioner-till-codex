@@ -6,7 +6,7 @@ import { hojd, normal as marknormal, stegunderlag } from './mark.js';
 import { skapaBlobbskuggor } from './bana/ljus.js';
 import { FX_V2 } from './delat/effekter_v2d_defs.js';
 import { DJURTRAFF, kulaMotDjur, fallgrad } from './djurregler.js';
-import { FAGLAR, FAGELPLATSER, skramsAv, flyktvag, flygfart, vingtakt, arBorta, inflygning, valjSynliga, vridMot, riktningTillVinkel, slumpare, slumpMellan } from './fagelregler.js';
+import { FAGLAR, FAGELPLATSER, skramsAv, flyktvag, flygfart, vingtakt, arBorta, inflygning, valjSynliga, vridMot, riktningTillVinkel, slumpare, slumpMellan, stegInom } from './fagelregler.js';
 
 // En egen kopia av en modell med skelett. (Three.js egen clone låter kopiorna dela skelett, och då rör sig alla likadant.)
 export function klona(kalla) {
@@ -200,9 +200,12 @@ export function skapaFaglar(THREE, { scen, K, modeller, bana, fro = 1944, pa = t
     if (f.lage === 'flyger' || f.lage === 'landar' || f.lage === 'borta' || f.luften) flackar.dolj(i); else { const m = MATT[f.art]; flackar.satt(i, f.x, f.y - f.lyft, f.z, m[0], m[1], f.vinkel, marknormal(f.x, f.z, nrm)); }
   }
   // Någon som går kommer nära (x, z): kråkorna lyfter, hönsen går undan.
-  function nara(x, z) {
+  const senastPlats = new Map();    // var var och en gick vid förra kollen: ger farten, så att den som kryper inte skrämmer kråkorna
+  function fartAv(vem, x, z) { const f = senastPlats.get(vem); senastPlats.set(vem, { x, z, t: tid }); if (!f || tid - f.t > 1 || tid <= f.t) return 0; const v = Math.hypot(x - f.x, z - f.z) / (tid - f.t); return v > 12 ? 0 : v; }
+  function nara(x, z, vem) {
+    const inom = stegInom(fartAv(vem, x, z));
     for (const flock of flockar) for (const f of flock.faglar) {
-      const d = Math.hypot(f.x - x, f.z - z); if (!skramsAv(d, 'steg', f.art)) continue;
+      const d = Math.hypot(f.x - x, f.z - z); if (f.art === 'kraka' ? d >= inom : !skramsAv(d, 'steg', f.art)) continue;
       if (f.art === 'kraka') { if (f.lage === 'sitter') { skram(flock, x, z); break; } } else if (f.lage === 'sta' || f.lage === 'gar' || f.lage === 'picka' || f.lage === 'hem') springUndan(f, x, z, 'undan');
     }
   }
@@ -214,12 +217,12 @@ export function skapaFaglar(THREE, { scen, K, modeller, bana, fro = 1944, pa = t
       valT = 0.4; for (let i = 0; i < lista.length; i++) { const f = lista[i]; avst[i] = f.lage === 'borta' ? Infinity : Math.hypot(f.x - px, f.z - pz); luft[i] = f.lage === 'flyger' || f.lage === 'landar'; }
       const v = valjSynliga(avst, syns, luft); for (let i = 0; i < lista.length; i++) if (v[i] !== syns[i]) { lista[i].rot.visible = v[i]; if (!v[i]) flackar.dolj(i); } syns = v;
     }
-    if ((naraT -= dt) <= 0) { naraT = 0.25; nara(px, pz); if (andra) for (const s of andra) if (gar(s)) nara(s.x, s.z); }
+    if ((naraT -= dt) <= 0) { naraT = 0.25; nara(px, pz, 'jag'); if (andra) for (const s of andra) if (gar(s)) nara(s.x, s.z, s); }
     for (let i = 0; i < lista.length; i++) { const f = lista[i]; if (f.lage === 'dod') dod(f, dt); else if (f.art === 'kraka') kraka(f, dt, px, pz); else hons(f, dt); if (syns[i]) { f.mixer.update(dt); placera(f, i); } }
   }
   function nollstall() {
     for (let i = 0; i < lista.length; i++) { const f = lista[i]; f.x = f.hx; f.z = f.hz; f.y = hojd(f.x, f.z); f.lutning = 0; f.rull = 0; f.lyft = 0; f.ror = null; f.vinkel = f.v0; f.nu = ''; f.luften = false; f.mixer.timeScale = 1; f.mixer.stopAllAction(); f.lage = f.art === 'kraka' ? 'sitter' : 'sta'; f.t = 1 + slump() * 5; spela(f, 'sta'); }
-    for (const flock of flockar) flock.senast = -99; valT = 0;
+    for (const flock of flockar) flock.senast = -99; valT = 0; senastPlats.clear();
   }
   function satt(nu) { igang = !!nu; grupp.visible = igang; }
   satt(igang);

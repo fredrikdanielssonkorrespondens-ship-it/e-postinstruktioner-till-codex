@@ -183,7 +183,7 @@ export function skapaGruppnat({ D, soldater, P, mot, ledare, nat, K, hojd, plats
   return {
     besked, ut, arMitt, tagEmot, stallUpp, egetSkott, tom, bytt, sagVapen: () => sagVapen(),
     // Medspelarna av eller på. Båda telefonerna måste ha samma (js/nat/natspel.js ser till det).
-    satt(ja) { ja = !!ja; if (ja === pa) return; pa = ja; if (pa) { gorDeras(); lag.nollstall(); for (const s of deras) lag.lagg(s.malet); lag.lagg(motMal); const st = start, langtFram = st && P.lever && D.fas === 'spel' && hyp(P.x - st.x, P.z - st.z) > 12; stallUpp(langtFram ? { x: P.x, z: P.z, riktning: ledare.riktning || 0 } : st); start = st; } else { tom(); for (const s of deras) lag.taBort(s.malet); lag.taBort(motMal); soldater.stallUpp([]); egna = []; ko = []; } },
+    satt(ja, vidEttHusStart = false) { ja = !!ja; if (ja === pa) return; pa = ja; if (pa) { gorDeras(); lag.nollstall(); for (const s of deras) lag.lagg(s.malet); lag.lagg(motMal); const st = start, langtFram = !vidEttHusStart && st && P.lever && D.fas === 'spel' && hyp(P.x - st.x, P.z - st.z) > 12; stallUpp(langtFram ? { x: P.x, z: P.z, riktning: ledare.riktning || 0 } : st); start = st; } else { tom(); for (const s of deras) lag.taBort(s.malet); lag.taBort(motMal); soldater.stallUpp([]); egna = []; ko = []; } },
     // En gång per bildruta, före soldaternas egen uppdatering. t = klockan, spelar = spelet är igång hos mig (inte startsidan eller menyn).
     uppdatera(dt, { t, spelar = true, ansluten = false }) { if (!pa) return; tid += dt; igang = spelar; derasSteg(t, ansluten); if (ansluten && D.fas === 'spel') derasPrat(dt); minaSteg(dt, spelar); },
     // Jag sköt. d kommer från vapnet: { traff, slut }. Mina soldater förstår vart jag skjuter. Ger delen jag träffade på en av hens soldater, annars null.
@@ -199,10 +199,20 @@ export function skapaGruppnat({ D, soldater, P, mot, ledare, nat, K, hojd, plats
     vems(s) { const i = egna.indexOf(s), j = deras.indexOf(s); return i >= 0 ? [1, i] : j >= 0 ? [0, j] : null; },
     vapenTaget(min, i) { const s = (min ? deras : egna)[i]; if (s && !s.lever) s.vapenTaget = true; },
     // Var jag börjar om: aldrig där någon av dem ser mig eller är nära, och helst nära mina egna. null = ingen sådan plats finns just nu.
-    nyPlats(lista) {
+    nyPlats(lista, ettHus = false) {
       if (!pa) return null; const F = lag.fiender(0).filter(m => m.lever), E = egna.filter(s => s.lever), nara = (l, p) => l.reduce((m, q) => Math.min(m, hyp(q.x - p.x, q.z - p.z)), Infinity);
       const ser = p => { const y = hojd(p.x, p.z); return F.some(m => [1.62, 0.9].some(h => K.fritt(m.x, m.y + m.oga, m.z, p.x, y + h, p.z, 'sikt'))); }, bra = lista.filter(p => nara(F, p) >= val.minstFiende && !ser(p)).map(p => ({ p, d: E.length ? nara(E, p) : 0 })).sort((a, b) => a.d - b.d);
-      if (!bra.length) return null; const n = bra.filter(k => k.d < bra[0].d + 15).length; return bra[Math.min(n, 3) > 1 ? Math.floor(slump() * Math.min(n, 3)) : 0].p;
+      if (!bra.length) {
+        // Huset vid bron har två starter. Låt inte reservvalet glömma motståndarens grupp.
+        if (ettHus && lista.length === 2) {
+          const [a, b] = lista, da = nara(F, a), db = nara(F, b);
+          // En synlig plats kan vara den enda med tillräckligt avstånd.
+          // Om båda är för nära, välj störst avstånd till närmaste levande fiende.
+          if (Math.min(da, db) < val.minstFiende && da !== db) return da > db ? a : b;
+        }
+        return null;
+      }
+      const n = bra.filter(k => k.d < bra[0].d + 15).length; return bra[Math.min(n, 3) > 1 ? Math.floor(slump() * Math.min(n, 3)) : 0].p;
     },
     kamrater: () => pa ? egna.map((s, i) => ({ roll: s.roll, lever: !!s.lever, halsa: Math.max(0, s.halsa), tillbaka: s.lever ? 0 : Math.max(0, val.tillbaka - bort[i]) })) : null,
     get egna() { return egna; }, get deras() { return deras; }, get pa() { return pa; }, get liv() { return liv; }, get mina() { return mina; }, get motMal() { return motMal; }, matt: () => ({ byte, skrap, vantande: vantande.length, ko: ko.length, ...mottagare[0].matt(tid) })

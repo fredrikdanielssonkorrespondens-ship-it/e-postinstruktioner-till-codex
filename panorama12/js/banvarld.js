@@ -4,6 +4,7 @@
 // Filerna är packade av verktyg/packa_bana.py: modellerna har bara sin form, varje bild ligger en gång i bilder/ och ytornas
 // inställningar står i material.json. Här sätts ytorna ihop igen, på samma sätt som GLTFLoader skulle ha gjort ur de
 // ursprungliga filerna. Banan ställs ut av miljöchattens egen kod (js/bana/falt_ritare.js, oförändrad).
+import { ettMark, ettSaker } from './ett.js';
 import { skapaVaningshus } from './vaningshus.js';
 import { skapaKollision } from './kollision.js';
 import { medGomstallen } from './gomstallen.js';
@@ -75,7 +76,7 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   try { scen.environment = skapaOmgivning(THREE, renderer, himmel); } catch (e) { console.warn('ingen omgivningsbild', e); }
 
   // ---------- mark och hinder ----------
-  const mark = skapaBanmark({ hojdnat, ytor: { ...ytor, ...ytorAvSaker(bana) } }); sattMark(mark);            // från och med nu räknar hela spelet på banans mark
+  const mark = skapaBanmark({ hojdnat, ytor: { ...ytor, ...ytorAvSaker(bana) } }); if (bana.ett) ettMark(mark, bana.ett); sattMark(mark);            // från och med nu räknar hela spelet på banans mark
   // Ån och ekbron på Fältet (js/aa.js, js/bro.js). Vattnet läggs i marken innan kollisionen byggs. Saknas filerna i paketet blir det ett torrt dike som förut.
   const rinner = bana.namn === 'falt' && res.a !== false ? { botten: mark.hojd, punkter: AAFALT } : null, a = rinner ? await skapaAa(THREE, { scen, laddare, hojd: rinner.botten, punkter: rinner.punkter }) : null; if (a) aMark(mark, rinner.punkter);
   const K = skapaKollision({ hojd: mark.hojd, vatten: mark.vatten, markslag: mark.markslag });
@@ -103,6 +104,7 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   // Vind i gräs, vete och löv (js/bana/vind.js). Läggs på ytorna här, innan himmelsljuset ansluts: det bygger vidare på samma shader.
   // res.vind === false: ingen vind läggs in alls, och då kostar den ingenting. bana.vindMot = dit vinden blåser, i grader (0 = norr).
   const vind = res.vind === false ? null : skapaVind(THREE, { motGrader: bana.vindMot, styrka: res.vindStyrka ?? 1, medSpar: !!res.spar }); if (vind) vind.anslut(falt.grupp);
+  if (bana.ett) await ettSaker(THREE, { scen: falt.grupp, laddare, mapp, ett: bana.ett });
   if (bro) klippGras(THREE, falt.grupp, bro);
   // Murar, väggar, tak och stenras ses ofta snett och på långt håll (kikarsiktet): sned filtrering 8, som marken redan har. Sätts här, före första bilden.
   { const an = Math.min(8, renderer.capabilities.getMaxAnisotropy()), klara = new Set(); falt.grupp.traverse(o => { const m = o.isMesh && o.material; if (!m || klara.has(m) || !/stenmur|byggdelar|tak|rassten/.test(m.name || '')) return; klara.add(m); for (const b of ['map', 'normalMap', 'roughnessMap']) if (m[b] && m[b].anisotropy < an) m[b].anisotropy = an; }); }
@@ -110,7 +112,7 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   const rok = (bana.brander || []).length ? skapaRok(THREE, bana.brander.map(([x, z, h, styrka]) => ({ x, y: mark.hojd(x, z) + h, z, styrka }))) : null; if (rok) omr.a.add(rok.grupp);      // brander: [x, z, höjd över marken, styrka]
 
   // ---------- platser: start, omstart i duellen och kartan ----------
-  const G = bana.bana, mot = (x, z, m) => Math.atan2(m[0] - x, -(m[1] - z)), namn = info.platsnamn || {};
+  const G = bana.bana, mot = (x, z, m) => Math.atan2(m[0] - x, -(m[1] - z)), namn = (bana.namn === 'husbro' && bana.platsnamn?.hojden && bana.platsnamn?.huset ? bana.platsnamn : info.platsnamn) || {};
   const start = n => { const s = bana.start[n]; return { x: s.x, z: s.z, riktning: mot(s.x, s.z, s.titta || [0, 0]) }; }, A = start('A'), B = start('B');
   const platser = (bana.platser || []).map(([id, x, z]) => { const s = [A, B].find(s => Math.hypot(s.x - x, s.z - z) < 0.5); return { id, namn: namn[id] || 'på en ny plats', x, z, riktning: s ? s.riktning : mot(x, z, [0, 0]) }; });
   const hitta = s => platser.find(p => Math.hypot(p.x - s.x, p.z - s.z) < 0.5) || { ...s, id: 'start', namn: 'vid starten' };
@@ -150,6 +152,6 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   return { scen, K, vaning, dorrar, forrad: { x: 0, y: 0, z: 0, satt() {} }, himmel, ljus, natur: null, gras: null, omr, mal: [], falt, vind, mark, bana, himmelsljus, anslutHimmelsljus, bakning, uppdatera, forSikte, efterSikte, forvarm, bytOmrade() {}, visaFormer, get omrade() { return 'a'; },
     plats: { start: hitta(A), grans: { x0: G.x0 + 0.6, x1: G.x1 - 0.6, z0: G.z0 + 0.6, z1: G.z1 - 0.6 } },
     bryn: mark.bryn(bana.vatten), duell: { platser, start: { vard: hitta(A), gast: hitta(B) } }, skyddsplatser: medGomstallen(a ? torra(data.skydd, mark) : data.skydd || null, bana.gomstallen, mark.hojd),
-    karta: { vagar: ytor.vagar || [], placering: bana.placering || [], ytor, platser: (info.karttext || []).map(([n, x, z]) => ({ namn: n, x, z, omrade: 'a' })), omraden: { a: { x0: G.x0 - 4, x1: G.x1 + 4, z0: G.z0 - 4, z1: G.z1 + 4 } } },
+    karta: { vagar: ytor.vagar || [], placering: bana.placering || [], ytor, platser: ((namn === bana.platsnamn && Array.isArray(bana.karttext) ? bana.karttext : info.karttext) || []).map(([n, x, z]) => ({ namn: n, x, z, omrade: 'a' })), omraden: { a: { x0: G.x0 - 4, x1: G.x1 + 4, z0: G.z0 - 4, z1: G.z1 + 4 } } },
     info: { modeller: falt.antal, medSlut: medSlut.length, former: K.former.length, bilder: bilder.size, ytor: Object.keys(material).length, get himmelsljus() { return himmelsljus.klar ? (anslutet ? 'på' : 'läst') : 'saknas'; } } };
 }

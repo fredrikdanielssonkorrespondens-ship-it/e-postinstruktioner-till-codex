@@ -6,7 +6,8 @@ const S = 36 / 128;      // huvudmotivets del av bilden
 export const HORISONT = {
   falt: { typ: 'kust', grader: 90, u: 0.1406, sektor: 106, hojd: 1, djup: 1, ledtrad: 'Havet ligger i öster.', marken: [{ sort: 'hav', namn: 'Havet', u: 0.1406 }, { sort: 'kyrka', namn: 'Kyrkspiran', u: 0.6855 }] },
   byn: { typ: 'stad', grader: 315, u: 0.1625, sektor: 83, hojd: 0.89, djup: 1.15, ledtrad: 'Staden med kyrktornet ligger i nordväst.', marken: [{ sort: 'torn', namn: 'Staden', u: 0.1625 }, { sort: 'kyrka', namn: 'Kyrkspiran', u: 0.6855 }] },
-  prick: { typ: 'berg', grader: 270, u: 0.148, sektor: 119, hojd: 1.12, djup: 1.32, ledtrad: 'Bergen ligger i väster.', marken: [{ sort: 'berg', namn: 'Bergen', u: 0.148 }, { sort: 'kyrka', namn: 'Kyrkspiran', u: 0.6855 }] }
+  prick: { typ: 'berg', grader: 270, u: 0.148, sektor: 119, hojd: 1.12, djup: 1.32, ledtrad: 'Bergen ligger i väster.', marken: [{ sort: 'berg', namn: 'Bergen', u: 0.148 }, { sort: 'kyrka', namn: 'Kyrkspiran', u: 0.6855 }] },
+  husbro: { typ: 'berg', grader: 270, u: 0.148, sektor: 119, hojd: 1.12, djup: 1.32, ledtrad: 'Bergen ligger i väster.', marken: [{ sort: 'berg', namn: 'Bergen', u: 0.148 }, { sort: 'kyrka', namn: 'Kyrkspiran', u: 0.6855 }] }
 };
 // Så långt från motivets mittvinkel (hav i js/landskap.js) ligger platsen u i bilden, i grader medurs.
 export const vinkelFranMitt = (u, sektor) => -sektor / 2 + (u <= S ? sektor * u / S : sektor + (360 - sektor) * (u - S) / (1 - S));

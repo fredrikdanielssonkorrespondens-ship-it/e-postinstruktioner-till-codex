@@ -63,7 +63,7 @@ for (let i = 0; i < 50; i++) { const a = sl() * 6.283, dx = Math.sin(a), dz = Ma
 
 // Platserna
 for (const [bana, platser] of Object.entries(FAGELPLATSER)) {
-  let tot = 0; for (const p of platser) { sant(p.sort === 'hons' || p.sort === 'krakor', bana + ': känd sort'); sant(Math.abs(p.x) <= 58 && Math.abs(p.z) <= 98, bana + ': platsen ligger på banan'); tot += p.sort === 'hons' ? p.honor + p.tupp : p.antal; sant((p.sort === 'hons' ? p.honor + p.tupp : p.antal) <= FAGLAR.samtidigt, bana + ': en flock är aldrig större än det som får ritas'); sant(p.radie === undefined || (p.radie >= 1.2 && p.radie <= FAGLAR.hemRadie), bana + ': en egen radie är lagom stor'); }
+  let tot = 0; for (const p of platser) { sant(p.sort === 'hons' || p.sort === 'krakor', bana + ': känd sort'); sant(Math.abs(p.x) <= (bana === 'husbro' ? 112 : 58) && Math.abs(p.z) <= (bana === 'husbro' ? 298 : 98), bana + ': platsen ligger på banan'); tot += p.sort === 'hons' ? p.honor + p.tupp : p.antal; sant((p.sort === 'hons' ? p.honor + p.tupp : p.antal) <= FAGLAR.samtidigt, bana + ': en flock är aldrig större än det som får ritas'); sant(p.radie === undefined || (p.radie >= 1.2 && p.radie <= FAGLAR.hemRadie), bana + ': en egen radie är lagom stor'); }
   sant(tot >= 3 && tot <= 24, bana + ': lagom många fåglar (' + tot + ')');
   for (let i = 0; i < platser.length; i++) for (let j = i + 1; j < platser.length; j++) sant(Math.hypot(platser[i].x - platser[j].x, platser[i].z - platser[j].z) > 2 * FAGLAR.hemRadie + 4, bana + ': flockarna står inte i varandra');
 }

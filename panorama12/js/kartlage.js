@@ -49,7 +49,7 @@ const HTML = `<div id="klTopp"><div class="klv"><button id="klAngra" type="butto
 
 // hus(): { V, husvag, fonster } på banor med hus man kan gå in i, annars null. oppnaFonster(id): skjut upp fönstret framför dig.
 // d = { hus, oppnaFonster, K, hojd, kart, spelare, blick, R, vapen, soldater, kamera, renderer, varld, regi(), handling, nollstallGyro, storlek, fakta(), knack }
-// Rutan "Miller ser en fiende" när kartan är öppen: uppe till höger om den lilla spelbilden (eller till vänster, om den är flyttad dit), aldrig mitt på kartan där man trycker.
+// Märket "en kamrat ser en fiende" när kartan är öppen: uppe till höger om den lilla spelbilden (eller till vänster, om den är flyttad dit), aldrig mitt på kartan där man trycker.
 // W = skärmens bredd, x och b = spelbildens vänsterkant och bredd. null = det finns ingen plats, fråga inte nu.
 export function bytplats(W, x, b) { const h = W - (x + b) - 16, v = x - 16, m = Math.min(258, Math.max(h, v)); return m < 150 ? null : { x: h >= v ? W - 8 - m : 8, b: m }; }
 export function skapaKartlage(d) {

@@ -17,7 +17,7 @@ const UPPDRAG = { falt: 'gruppstrid', byn: 'bystrid', prick: 'prickstrid' }[BANA
   const byt = async (p, i, ta = null) => {
     await p.tap('#kartyta'); await vanta(250); await p.evaluate(() => { __p12.kor(1, 1 / 60); });
     const q = await p.evaluate(i => { const V = __p12.kartlage.prov, u = V.U[i], r = document.getElementById('klKarta').getBoundingClientRect(); return u && u.lever ? { namn: u.namn, x: r.left + V.X(u.x), y: r.top + V.Y(u.z) } : null; }, i); if (!q) return null;
-    await p.evaluate(() => { const r = document.getElementById('bytruta'); if (r && !r.hidden && r.getClientRects().length) document.getElementById('bytnej').click(); }); await p.touchscreen.tap(q.x, q.y); await vanta(200); const vald = await p.evaluate(() => __p12.kartlage.prov.val.namn), rad = vald === q.namn ? 'kartan' : 'namnraden'; if (vald !== q.namn) { await p.locator('#klLag button').nth(i).tap(); await vanta(200); }      // står två nära varandra väljs han på namnraden i stället
+    await p.evaluate(() => { const r = document.getElementById('bytruta'); if (r) r.style.display = 'none'; }); await p.touchscreen.tap(q.x, q.y); await vanta(200); const vald = await p.evaluate(() => __p12.kartlage.prov.val.namn), rad = vald === q.namn ? 'kartan' : 'namnraden'; if (vald !== q.namn) { await p.locator('#klLag button').nth(i).tap(); await vanta(200); }      // står två nära varandra väljs han på namnraden i stället
     if (ta) await bild(p, ta); const s = await p.evaluate(i => { const u = __p12.kartlage.prov.U[i].s; return { namn: u.namn, x: u.x, z: u.z, halsa: u.halsa, vapen: u.vapen }; }, i); await p.tap('#klRuta', { position: { x: 60, y: 50 } }); await vanta(120); return { ...s, valdPa: rad };
   };
   const nara = (a, c, m) => Math.hypot(a.x - c.x, a.z - c.z) < m;

@@ -13,7 +13,8 @@ const hyp = Math.hypot, vinkel = v => Math.atan2(Math.sin(v), Math.cos(v)), mell
 export const KSPPLATSER = {
   falt: [[-13.3, -38, 3.13, 'stenbron'], [-4, -79, -2.99, 'infarten till norra byn']],
   byn: [[5, -50, -2.95, 'vägspärren'], [-8, -33, 3.01, 'torget och kyrkan']],
-  prick: [[3.1, -126, -3.06, 'infarten till norra byn'], [-7, -7, 3.05, 'vägskälet']]
+  prick: [[3.1, -126, -3.06, 'infarten till norra byn'], [-7, -7, 3.05, 'vägskälet']],
+  husbro: []      // kulsprutorna står i värnen vid basen på höjden (typ 'glugg' i skyddsplatser.json)
 };
 export const KSPVAL = {
   sektor: 0.75,            // så långt åt sidan från pipans grundriktning som paret kan vrida sig (radianer)
