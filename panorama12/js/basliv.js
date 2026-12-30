@@ -36,6 +36,7 @@ export const BASLIV = {
   langst: { skytt: 310, ksp: 380, kpist: 90 }, lugnEfter: 22, eldTyst: 25,
   tarOver: 3, riggar: 1.6,                                  // värnet är tomt minst så länge, och den nye behöver en stund innan han reser sig
   bud: { forst: [13, 18], om: [55, 90], dar: 2.6, fart: 3.4, lugnt: 8 },
+  spana: { lugnt: 0.85, strid: 0.35, uppe: [6, 9.5] },      // befälet: hur ofta han har kikaren för ögonen när han är uppe, och hur länge
   sista: 2,                                                 // så få kvar: de måste hålla utkik oftare och längre
   bryt: 50                                                  // en fiende närmare än så: vanligt försvar tar över
 };
@@ -57,10 +58,11 @@ export function skapaBasliv({ vag = (a, b) => [[b.x, b.z]], hojd = null, mot = n
   function bemanna(s) { G.ksp = s; G.tomT = 0; s.grp.roll = 'ksp'; s.kadens = val.ksp.kadens; s.felK = val.ksp.felK[niva] ?? 1; }
 
   const lag = s => s.grp.plats.typ === 'glugg' ? 'ligg' : 'kna';
-  const ner = (s, t) => { const a = s.grp; a.lage = 'nere'; a.t = t; s.stallning = lag(s); s.eldForbud = true; s.mal = s.eldMot = null; };
-  function upp(s) {
+  const ner = (s, t) => { const a = s.grp; a.lage = 'nere'; a.spanar = false; s.kikar = null; a.t = t; s.stallning = lag(s); s.eldForbud = true; s.mal = s.eldMot = null; };
+  function upp(s, pekar = false) {
     const a = s.grp, ksp = s === G.ksp; a.lage = 'uppe'; s.stallning = a.plats.eld.st || 'sta'; a.skott0 = s.skott || 0; a.skymd0 = s.skymd || 0; a.sned = (slump() - 0.5) * 1.1; s.eldForbud = !G.strid;
     a.kvar = Math.round(mellan(ksp ? val.ksp.skott : val.strid.skott, slump())); a.t = (G.strid ? mellan(ksp ? val.ksp.uppe : val.strid.uppe, slump()) : tid(val.uppe, a.roll)) * (levande().length <= val.sista ? 1.6 : 1);
+    a.spanar = !!mot && !pekar && a.roll === 'chef' && !ksp && slump() < val.spana[G.strid ? 'strid' : 'lugnt']; if (a.spanar) { a.t = mellan(val.spana.uppe, slump()); vid('bas', { vad: 'spanar', s }); }
   }
   const nertid = s => (G.strid ? mellan(s === G.ksp ? val.ksp.nere : val.strid.nere, slump()) : tid(val.nere, s.grp.roll)) * (levande().length <= val.sista ? 0.7 : 1);
   // Får han visa sig? Högst två huvuden när det är lugnt. I strid räknas inte kulspruteskytten.
@@ -87,6 +89,7 @@ export function skapaBasliv({ vag = (a, b) => [[b.x, b.z]], hojd = null, mot = n
   const TUR = ['avlosare', 'bud', 'post', 'chef'];
   function kulsprutan(dt) {
     if (G.ksp && (G.ksp.skott || 0) > (G.ksp.grp.eldSedan ?? 0)) { G.ksp.grp.eldSedan = G.ksp.skott; if (G.tid - (G.eldT ?? -1e9) > val.eldTyst) vid('bas', { vad: 'eld', s: G.ksp }); G.eldT = G.tid; }      // kulsprutan börjar skjuta efter en tyst stund
+    if (!G.visadSista && G.alla.length > 1 && levande().length === 1) { G.visadSista = true; vid('bas', { vad: 'sista', s: levande()[0] }); }
     if (!G.varn || (G.ksp && lever(G.ksp) && G.alla.includes(G.ksp))) return; if (G.ksp) { G.ksp = null; G.tomT = 0; vid('bas', { vad: 'tom' }); }
     G.tomT += dt; if (G.tomT < val.tarOver || levande().some(s => s.grp.tarKsp)) return;
     const l = levande().filter(s => !gar(s) && s.grp.tryckt <= 0).sort((a, b) => TUR.indexOf(a.grp.roll) - TUR.indexOf(b.grp.roll)), s = l[0]; if (!s || (s.grp.roll === 'chef' && levande().length > 1)) return;
@@ -102,7 +105,7 @@ export function skapaBasliv({ vag = (a, b) => [[b.x, b.z]], hojd = null, mot = n
     if (gar(b.s)) return;
     if (b.fas === 'ut') { b.fas = 'dar'; b.t = val.bud.dar; b.pekat = false; b.s.grp.t = 99; return; }
     if (b.fas === 'dar') {
-      if (c) b.s.titta = { x: c.x, z: c.z }; if (c && !b.pekat && b.t < val.bud.dar - 0.8) { b.pekat = true; if (c.grp.tryckt <= 0 && !gar(c)) { upp(c); c.grp.t = Math.max(c.grp.t, 3.4); s0(c); } vakna(); vid('bas', { vad: 'pekar', s: c }); }
+      if (c) b.s.titta = { x: c.x, z: c.z }; if (c && !b.pekat && b.t < val.bud.dar - 0.8) { b.pekat = true; if (c.grp.tryckt <= 0 && !gar(c)) { upp(c, true); c.kikar = null; c.grp.t = Math.max(c.grp.t, 3.4); s0(c); } vakna(); vid('bas', { vad: 'pekar', s: c }); }
       if (b.t <= 0) { b.fas = 'hem'; if (!ga(b.s, b.s.grp.plats)) b.s.grp.t = 1; } return;
     }
     b.fas = 'vantar'; b.s = null; b.t = mellan(val.bud.om, slump());
@@ -128,7 +131,8 @@ export function skapaBasliv({ vag = (a, b) => [[b.x, b.z]], hojd = null, mot = n
       if (a.t > 0 || a.tryckt > 0 || a.laddar > 0) return; if (!plats(s)) { a.t = 0.6 + slump() * 0.8; return; } upp(s); return;
     }
     // uppe: ser han någon skjuter han, annars tittar han ut
-    const m = G.strid ? valjMal(s) : null; s.mal = m; s.eldMot = null; s.eldForbud = !G.strid || a.blind > 2;
+    if (a.spanar) { const d = h && h.t < 10 ? h : mot; s.kikar = { x: d.x + (h ? 0 : Math.sin(G.tid * 0.45 + a.sned) * 26), y: d.y ?? 8, z: d.z }; s.titta = { x: s.kikar.x, z: s.kikar.z }; }      // kikaren sveper sakta över huset och muren
+    const m = G.strid && !a.spanar ? valjMal(s) : null; s.mal = m; s.eldMot = null; s.eldForbud = !G.strid || a.blind > 2 || a.spanar;
     if (ksp && !m && h && !h.osaker && h.t < V.trycker && (s.skott || 0) - a.skott0 < a.kvar) s.eldMot = { x: h.x, y: h.y - 0.3, z: h.z };      // målet tog skydd: några skurar till mot samma plats
     if ((s.skymd || 0) > a.skymd0 + 2) { a.blind++; return ner(s, nertid(s)); }      // vallen är i vägen för pipan. Efter tre försök tittar han bara
     const tom = (s.skott || 0) - a.skottSedan >= V.magasin;
@@ -149,6 +153,6 @@ export function skapaBasliv({ vag = (a, b) => [[b.x, b.z]], hojd = null, mot = n
   function larm(p) { if (p.x === undefined || (G.hot && !G.hot.osaker && G.hot.t < 4)) return; G.hot = { x: p.x, y: p.y ?? 8, z: p.z, t: 0, osaker: true }; G.strid = true; }
   function granat(p) { for (const s of levande()) if (hyp(s.x - p.x, s.z - p.z) < 7) { s.grp.tryckt = 4; if (uppe(s)) ner(s, 4); } }
   // Han lämnar basens rytm: js/grupp.js tar över.
-  function slapp(s) { G.alla = G.alla.filter(o => o !== s); if (G.ksp === s) G.ksp = null; s.kadens = null; s.felK = 1; s.stodFall = 0; s.framme = s.fast = s.laddar = s.kurar = false; s.order = s.titta = s.mal = s.eldMot = null; }
+  function slapp(s) { G.alla = G.alla.filter(o => o !== s); if (G.ksp === s) G.ksp = null; s.kadens = null; s.felK = 1; s.stodFall = 0; s.framme = s.fast = s.laddar = s.kurar = false; s.order = s.titta = s.mal = s.eldMot = s.kikar = null; }
   return { satt, uppdatera, larm, granat, slapp, bryt: () => nara, fallen() {}, ater() {}, get G() { return G; } };
 }

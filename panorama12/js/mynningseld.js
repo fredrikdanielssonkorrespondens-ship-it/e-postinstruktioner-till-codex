@@ -8,6 +8,7 @@ import { I } from './installningar.js';
 
 export const MYNNINGSELD = {
   egen: { sken: 0.85, stjarna: 0.8, kula: 0.3, lagor: 5, langd: 0.3, langst: 0.46, tid: 0.085, sikte: 0.8 },      // meter och sekunder. sikte = så stor del av storleken som blir kvar när man siktar
+  kikare: { storlek: 1.05, sken: 0.62, styrka: 0.3 },                                                             // andras flamma i kikarsiktets bild: storleken, och skenet runt den mindre och svagare (det syntes som en ring)
   andra: { sken: 1.5, stjarna: 1.9, kula: 0.7, langd: 1.25, tid: 0.12, storst: 6 },                               // storst = så många gånger större än i verkligheten flamman högst ritas långt bort
   rok: 0.3, rokpaus: 0.13, skur: 0.35                                                                               // rökens täthet, sekunder mellan puffarna när någon skjuter många skott i rad, och så stor del av tätheten som då blir kvar (annars skymmer den målet)
 };
@@ -16,7 +17,7 @@ const K = () => 1 / (FX_V2.storlek_skala || 1), HET = [2.3, 1.9, 1.2], ORANGE = 
 // Det som sitter i själva mynningen. f = storleken, t = tiden, a = måtten ovan.
 const karna = (a, f, rok) => {
   const k = K() * f, L = [
-    { grupp: 'glod', add: 1, antal: 1, liv: a.tid, fart: 0, kon: 0, rotvar: 0, skarmtak: 'glod', storlek: [a.sken * k, a.sken * 1.15 * k], farg0: [1.15, 0.72, 0.32, 0.62], farg1: [0.9, 0.35, 0.08, 0] },
+    { grupp: 'glod', add: 1, antal: 1, liv: a.tid, fart: 0, kon: 0, rotvar: 0, skarmtak: 'glod', storlek: [a.sken * k, a.sken * 1.15 * k], farg0: [1.15, 0.72, 0.32, 0.62 * (a.styrka ?? 1)], farg1: [0.9, 0.35, 0.08, 0] },
     { grupp: 'stjarna', add: 1, antal: 1, liv: a.tid * 0.8, fart: 0, kon: 0, rotvar: 0.5, skarmtak: 'glod', storlek: [a.stjarna * k, a.stjarna * 1.35 * k], farg0: [...HET, 1], farg1: [...ORANGE, 0] },
     { grupp: 'eldklot', add: 1, antal: 1, liv: a.tid, fart: 1.5, kon: 0, drag: 4, storlek: [a.kula * 0.7 * k, a.kula * 1.3 * k], farg0: [2, 1.6, 1, 1], farg1: [1.2, 0.45, 0.1, 0] }];
   if (rok) L.push({ grupp: 'rok', add: 0, antal: 2, min: 1, liv: 0.75, fart: 2.2, kon: 14, drag: 3.2, lyft: 0.3, vind: true, in: 0.2, storlek: [a.kula * 0.6 * k, a.kula * 2.4 * k], farg0: [...ROK, rok], farg1: [...ROK, 0] });
@@ -33,7 +34,8 @@ E.p12_laga = { id: 'p12.mynningsflamma.laga', budget: { max_partiklar: 1, draw_c
 // Hur många gånger större flamman ska ritas för att skenet ska bli minst I.flammaMinst bildpunkter. ppm = bildpunkter per meter där skytten står.
 export const forstoring = (ppm, minst, sken = MYNNINGSELD.andra.sken, storst = MYNNINGSELD.andra.storst) => Math.max(1, Math.min(storst, minst / Math.max(1e-6, ppm * sken)));
 
-export function skapaMynningseld(THREE, fx, kamera, renderer) {
+// iSiktet(pos): bildpunkter per radian när skytten syns i kikarsiktets bild, annars 0 (js/effekter.js).
+export function skapaMynningseld(THREE, fx, kamera, renderer, iSiktet = () => 0) {
   const kp = new THREE.Vector3(), v = new THREE.Vector3(), r = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), hoger = new THREE.Vector3(), upp = new THREE.Vector3(), kq = new THREE.Quaternion();
   let klocka = 0; const sist = { egen: [-9, -9], andra: [-9, -9] };      // [senaste skottet, senaste rökpuffen]
   function tathet(vem) { const s = sist[vem], M = MYNNINGSELD, skur = klocka - s[0] < 0.25; s[0] = klocka; if (klocka - s[1] <= M.rokpaus) return 0; s[1] = klocka; return M.rok * (skur ? M.skur : 1); }
@@ -51,8 +53,8 @@ export function skapaMynningseld(THREE, fx, kamera, renderer) {
       for (let i = siktar > 0.5 ? 1 : 0; i < M.lagor; i++) tunga(pos, vinkel + (i ? bas + i * 2 * Math.PI / M.lagor + (Math.random() - 0.5) * 0.5 : 0), (i ? M.langd * (0.75 + Math.random() * 0.5) : M.langst) * f, M.tid * (0.8 + Math.random() * 0.4));
       return;
     }
-    const M = MYNNINGSELD.andra, ppm = renderer.domElement.clientHeight / 2 * kamera.projectionMatrix.elements[5] / d, f = S * forstoring(ppm, I.flammaMinst), rok = tathet('andra');
-    fx.spela(d < 45 ? 'p12_flamma_nara' : 'p12_flamma_langt', { pos, riktning: r, matt: M, f, rok });
+    const M = MYNNINGSELD.andra, iS = iSiktet(pos), ppm = (iS || renderer.domElement.clientHeight / 2 * kamera.projectionMatrix.elements[5]) / d, KI = MYNNINGSELD.kikare, kik = iS && d > 45, f = S * (kik ? KI.storlek : 1) * forstoring(ppm, I.flammaMinst), rok = tathet('andra');
+    fx.spela(d < 45 ? 'p12_flamma_nara' : 'p12_flamma_langt', { pos, riktning: r, matt: kik ? { ...M, sken: M.sken * KI.sken, styrka: KI.styrka } : M, f, rok });
     if (sida > 0.25) { tunga(pos, vinkel, M.langd * f * Math.max(0.5, sida), M.tid); for (const s of [-1, 1]) tunga(pos, vinkel + s * (1.25 + Math.random() * 0.5), M.langd * f * 0.5, M.tid * 0.8); }      // från sidan: en lång låga framåt och två korta åt sidorna
     else for (let i = 0; i < 3; i++) tunga(pos, Math.PI / 2 + i * 2 * Math.PI / 3 + (Math.random() - 0.5) * 0.7, M.langd * f * 0.55, M.tid);      // rakt mot en: en stjärna
   }

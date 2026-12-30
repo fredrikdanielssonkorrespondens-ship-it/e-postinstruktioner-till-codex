@@ -11,7 +11,7 @@ export async function skapaLandskap(T,scen,bana,grans,val={}){
  const typ=["berg","by","stad","kust"].includes(val.typ)?val.typ:"stad"; const bild=val.bild||await new T.TextureLoader().loadAsync(val.url);
  bild.colorSpace=T.SRGBColorSpace;bild.wrapS=T.RepeatWrapping;
  const geo=new T.PlaneGeometry(1,1,128,3),p=geo.attributes.position;
- const mat=new T.ShaderMaterial({depthWrite:false,uniforms:{bild:{value:bild}},
+ const mat=new T.ShaderMaterial({depthWrite:false,transparent:true,uniforms:{bild:{value:bild},px:{value:1/((bild.image&&bild.image.height)||1024)}},
  vertexShader:`varying vec2 st;
  void main(){st=uv;vec3 pos=(modelMatrix*vec4(position,1.)).xyz;
  float kust=${typ==="kust"?"1.":"0."}*(1.-smoothstep(.102,.166,abs(fract(st.x+.359375)-.5)));
@@ -21,9 +21,12 @@ export async function skapaLandskap(T,scen,bana,grans,val={}){
  delta.y=mix(delta.y,position.y*djup/length(position.xz),kust);
  gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*delta,1.);
  gl_Position.z=gl_Position.w;}`,
- fragmentShader:`varying vec2 st;uniform sampler2D bild;
- void main(){vec4 c=texture2D(bild,st);if(c.a<.5)discard;
- gl_FragColor=vec4(mix(c.rgb,vec3(.54,.62,.70),.045+.145*st.y),1.);
+ fragmentShader:`varying vec2 st;uniform sampler2D bild;uniform float px;
+ void main(){vec4 c=texture2D(bild,st);if(c.a<.2)discard;
+ // Trädkronorna mot himlen hade en ljus rand från fotot: nära kanten tas färgen några bildpunkter längre ner, och kanten tonas i stället för att klippas
+ float ovan=min(texture2D(bild,st+vec2(0.,2.5*px)).a,min(texture2D(bild,st+vec2(2.*px,1.*px)).a,texture2D(bild,st+vec2(-2.*px,1.*px)).a)),kant=1.-smoothstep(.55,.98,min(ovan,c.a));
+ if(kant>.01){vec4 a=texture2D(bild,st-vec2(0.,4.*px)),b=texture2D(bild,st-vec2(0.,7.*px));vec3 u=min(a.a>.6?a.rgb:c.rgb,b.a>.6?b.rgb:c.rgb);c.rgb=mix(c.rgb,min(c.rgb,u),kant);}
+ gl_FragColor=vec4(mix(c.rgb,vec3(.54,.62,.70),.045+.145*st.y),smoothstep(.3,.72,c.a));
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`});

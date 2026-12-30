@@ -74,6 +74,8 @@ import { skapaGlimt } from './glimt.js';
 import { siktZoom, siktAndel } from './sikteniva.js';
 import { RACKVIDD } from './lag.js';
 import { skapaUtrop, LANGT } from './utrop.js';
+import { skapaSiffror } from './matchsiffror.js';
+import { SPARLJUS } from './sparljus.js';
 
 const NAT = lasNatval(), VERSION = 'Panorama 12 · ' + (NAT.pa ? NATVERSION : 'provversion 8'), PROV = new URLSearchParams(location.search).has('prov');
 const VIND_AV = new URLSearchParams(location.search).get('vind') === 'av';           // bara för jämförelse i prov: då läggs vinden inte in alls (i spelet stängs den av i menyn)
@@ -188,7 +190,8 @@ async function bygg() {
   granater = skapaGranater(THREE, { scen, kamera, K: varld.K, spelare, R, vapen, fx, ljud, vid: granatHandelse });
   if (!SPAR_AV && varld.bana && varld.bana.bana) { spar = skapaSpar(THREE, { scen, renderer, grans: varld.bana.bana, vind: varld.vind, markhojd, underlag: stegunderlag }); }
   const [laddklipp, laddDelar] = await laddfil; if (laddklipp && soldatklipp) soldatklipp.animations.push(...laddklipp.animations);
-  soldater = skapaSoldater(THREE, { laddDelar, scen, K: varld.K, spelare, gltf: soldat, gevar: kar98k, kulspruta: nastet, amerikaner, soldatvapen, extraKlipp: soldatklipp, fonsterKlipp: { tysk: fonsterTysk, usa: fonsterUsa }, hornKlipp: { tysk: hornTysk, usa: hornUsa }, fx, ljud, vid: soldatHandelse, fiender: !NAT.pa && BY }); granater.kopplaSoldater(soldater); soldater.sattGranatform(() => granater.form(true)); FINNS_MEDSPELARE = !!(amerikaner && soldatvapen); skyddsplatser = varld.skyddsplatser || byskydd || null;
+  const satKikare = async () => { const g = varld.kikare && await varld.kikare, m = g && g.scene && g.scene.getObjectByProperty('isMesh', true); if (m) { m.castShadow = false; m.position.set(0, 0, 0); m.removeFromParent(); soldater.kikare = m; } };
+  soldater = skapaSoldater(THREE, { laddDelar, scen, K: varld.K, spelare, gltf: soldat, gevar: kar98k, kulspruta: nastet, amerikaner, soldatvapen, extraKlipp: soldatklipp, fonsterKlipp: { tysk: fonsterTysk, usa: fonsterUsa }, hornKlipp: { tysk: hornTysk, usa: hornUsa }, fx, ljud, vid: soldatHandelse, fiender: !NAT.pa && BY }); granater.kopplaSoldater(soldater); soldater.sattGranatform(() => granater.form(true)); FINNS_MEDSPELARE = !!(amerikaner && soldatvapen); satKikare(); skyddsplatser = varld.skyddsplatser || byskydd || null;
   gomkansla = skapaGomkansla({ P, blick, R, gomstallen: (varld.bana || {}).gomstallen || [], lutning: LUTNING, vid: spelarHandelse,
     skymd: g => GOMKANSLA.sidor.filter(a => { const x = g.x + Math.sin(g.ut + a) * GOMKANSLA.sidorAvstand, z = g.z - Math.cos(g.ut + a) * GOMKANSLA.sidorAvstand; return !varld.K.fritt(x, markhojd(x, z) + 1.5, z, g.x, markhojd(g.x, g.z) + OGA[R.S.stallning], g.z, 'sikt'); }).length });       // antalet skymda riktningar, mätt från platsen, inte från var man råkar sitta inom den       // känslan i gömställena: siktet tar emot mot grenarna
   // hörnläget (js/horn.js): stanna före ett hushörn när man smyger längs väggen, och luta sig ut med telefonen
@@ -215,7 +218,7 @@ async function bygg() {
   if (varld.forvarm) varld.forvarm(kamera);
   // Soldaternas gångvägar och husens hörn räknas ut här, medan laddningsstapeln syns. Förut stod bilden still en stund när man tryckte Starta.
   if (NAT.pa && FINNS_MEDSPELARE) { framsteg('Förbereder soldaterna …'); await tva(); gang(); hornen().allt(); }
-  try { renderer.compile(scen, kamera); renderer.render(scen, kamera); if (spar) spar.ritad(); siktbild.rita(new THREE.Vector3(0, 0, -1), 0.1, vapen.rigg); } catch (e) { console.warn(e); }
+  try { if (varld.gallra) varld.gallra(kamera); renderer.compile(scen, kamera); renderer.render(scen, kamera); if (spar) spar.ritad(); siktbild.rita(new THREE.Vector3(0, 0, -1), 0.1, vapen.rigg); } catch (e) { console.warn(e); }
   redo = true; framsteg(); $('starta').disabled = false; $('starta').textContent = harBorjat ? 'Spela' : startNamn;
   if (laddare.fel.length) console.warn('Saknade filer:', laddare.fel);
   if (villStarta && lage === 'start') startaSpel();
@@ -344,11 +347,11 @@ function sparfolk() {
 }
 function nyOmgang() {
   const E = regi(); if (!E || !ENSAM) return; clearTimeout(slutT); visaSlut(null); P.bas = E.startplats(ENSAM.scenario); if (spar) spar.nollstall(); if (marken) marken.rensa(); if (glasrutor) glasrutor.nollstall(); if (lackage) lackage.nollstall(); bytBana(P.omrade); dodT = -1;
-  egnaKroppen(); utrop.nollstall(); if (!E.starta(ENSAM.scenario, ENSAM.niva)) return; const L = E.lage(); hud.besked(`${L.titel}, ${L.nivanamn.toLowerCase()}. ${L.mal}`, 6);
+  egnaKroppen(); utrop.nollstall(); if (!E.starta(ENSAM.scenario, ENSAM.niva)) return; siffror.nollstall(); const L = E.lage(); hud.besked(`${L.titel}, ${L.nivanamn.toLowerCase()}. ${L.mal}`, 6);
 }
 function ensamHandelse(typ, d) {
-  if (typ === 'fallen') { const vem = d.av && d.av !== 'jag' ? 'En kamrat fällde en' : d.langd > LANGT ? `Fälld på ${Math.round(d.langd)} meter` : 'Fälld'; if (d.kvar > 0) hud.besked(d.kvar === 1 ? `${vem}. En kvar.` : `${vem}. ${d.kvar} kvar.`, 2.2); }
-  else if (typ === 'kamrat') hud.besked(d.hant === 'tillbaka' ? 'Din kamrat är tillbaka.' : 'En kamrat är nere.', 2);
+  if (typ === 'fallen') { siffror.fallen(d); const vem = d.av && d.av !== 'jag' ? 'En kamrat fällde en' : d.langd > LANGT ? `Fälld på ${Math.round(d.langd)} meter` : 'Fälld'; if (d.kvar > 0) hud.besked(d.kvar === 1 ? `${vem}. En kvar.` : `${vem}. ${d.kvar} kvar.`, 2.2); }
+  else if (typ === 'kamrat') { const k = ensam.egna().find(s => s.nr === d.nr), vem = k && k.namn; hud.besked(d.hant === 'tillbaka' ? `${vem || 'Din kamrat'} är tillbaka.` : `${vem || 'En kamrat'} är nere.`, 2); }
   else if (typ === 'forstarkning') hud.besked('Fler tyskar är på väg.', 2.6);
   else if (typ === 'letar') hud.besked('De sista är inringade på kartan.', 3);
   else if (typ === 'bas') utrop.handelse(d.vad);      // något hände uppe i basen: en kamrat berättar det (js/utrop.js)
@@ -361,12 +364,13 @@ function ensamHandelse(typ, d) {
 const utrop = skapaUtrop({ visa: (text, tid) => hud.besked(text, tid) });
 function utropSteg(dt) {
   const sc = ensam.L && ensam.L.scenario; if (!sc || !sc.utrop || ensam.L.fas !== 'spel' || !P.lever) return;
-  utrop.uppdatera(dt, { platser: sc.utrop, sedda: ensam.minne(), kamrater: ensam.egna(), x: P.x, z: P.z, yaw: blick.B.yaw, iVete: (x, z) => stegunderlag(x, z) === 'vete', ledigt: hud.ledigt && lage === 'spel', lugn: ensam.L.skott > 0 });
+  utrop.uppdatera(dt, { platser: sc.utrop, sedda: ensam.minne(), kamrater: ensam.egna(), x: P.x, z: P.z, yaw: blick.B.yaw, iVete: (x, z) => stegunderlag(x, z) === 'vete', ledigt: hud.ledigt, spelar: lage === 'spel', lugn: ensam.L.skott > 0 });
 }
+const siffror = skapaSiffror({ bana: () => (ensam && ensam.L && ensam.L.scenario && ensam.L.scenario.bana) || 'by' });      // fällda, längsta skottet och rekordet, till rutan efter omgången
 function visaEnsamSlut(d) {
   if (!ENSAM || !ensam || ensam.lage().fas !== 'slut') return; const el = $('duellslut'), m = Math.floor(d.tid / 60), s = String(Math.floor(d.tid % 60)).padStart(2, '0');
   el.hidden = false; el.classList.add('ensam'); $('duellrubrik').textContent = d.slut === 'vunnet' ? 'Uppdraget klart' : 'Du blev fälld';
-  $('nymatch').hidden = false; $('duelltext').textContent = `${d.titel}, ${d.nivanamn.toLowerCase()}: ${d.fallna} av ${d.antal} fällda på ${m}:${s}`; $('nymatch').textContent = 'Ny omgång';
+  $('nymatch').hidden = false; $('duelltext').textContent = `${d.titel}, ${d.nivanamn.toLowerCase()}: ${d.fallna} av ${d.antal} fällda på ${m}:${s}`; $('duellsiffror').textContent = siffror.text(); $('nymatch').textContent = 'Ny omgång';
 }
 // En granat som kan skada spelaren visas i bilden, med en pil åt rätt håll (hud.granatnara). På kartan pekar pilen åt rätt håll på kartan.
 const GRANATNARA = { marginal: 1, egenEfter: 0.5 };      // m utanför den farliga radien, och s innan en egen kastad granat räknas
@@ -513,7 +517,7 @@ function vapenHandelse(typ, d) {
   else if (typ === 'mal') hud.malTraff(d);
   else if (typ === 'plat') hud.besked('Träff på stålplattan, ' + d.avstand + ' m.', 2);
   else if (typ === 'laddar') knack(VIB.laddar); else if (typ === 'laddat') knack(VIB.laddat);
-  else if (typ === 'skott') { knack(d.traff && d.traff.typ === 'soldat' ? VIB.traff : skottvib(vapen.id, vapen.D)); if (d.traff && d.traff.typ === 'soldat') { hud.traff(d.traff.soldat.lever === false ? 'falld' : d.traff.del === 'huvud' ? 'huvud' : 'traff'); } traffaDjur(d.slut); skramDjur(P.x, P.z, 'skott'); if (d.traff && d.slut) skramDjur(d.slut.x, d.slut.z, 'traff'); soldater.hordSkott(P.x, P.z); if (ensamIgang()) ensam.hordSkott(d.traff); if (d.traff && d.traff.form) uppdrag.traff(d.traff.form.namn); if (natspel) natspel.skott(d); }
+  else if (typ === 'skott') { if (ensamIgang()) siffror.skott(d.traff); knack(d.traff && d.traff.typ === 'soldat' ? VIB.traff : skottvib(vapen.id, vapen.D)); if (d.traff && d.traff.typ === 'soldat') { hud.traff(d.traff.soldat.lever === false ? 'falld' : d.traff.del === 'huvud' ? 'huvud' : 'traff'); } if (vapen.D.auto && (sparN[0] = (sparN[0] + 1) % SPARLJUS.var) === 1) fx.sparljus(d.mynning, d.riktning, d.langd, { sida: 0, traff: d.traff && d.traff.nx !== undefined ? d.traff : null }); traffaDjur(d.slut); skramDjur(P.x, P.z, 'skott'); if (d.traff && d.slut) skramDjur(d.slut.x, d.slut.z, 'traff'); soldater.hordSkott(P.x, P.z); if (ensamIgang()) ensam.hordSkott(d.traff); if (d.traff && d.traff.form) uppdrag.traff(d.traff.form.namn); if (natspel) natspel.skott(d); }
 }
 function granatHandelse(typ, d) {
   if (typ === 'kastad') { if (natspel) natspel.granatKastad(d, I.granatStubin); return; }
@@ -622,11 +626,13 @@ function visaSlut(h) {
 const mEv = new THREE.Vector3(), mNv = new THREE.Vector3(), mRv = new THREE.Vector3(), mKv = new THREE.Vector3();
 let ljudOmrade = '';                           // området bakgrundsljudet är ställt för
 let skrammel = 3;                              // språngsteg kvar tills utrustningen skramlar
+const sparN = [0, 0];                        // var fjärde kula ur en kulspruta lyser (js/sparljus.js): min egen och motspelarens
 const motSkurar = new Map();                 // kulsprutorna på andra sidan: soldat → var skuren hörs ifrån, vapnets ljud och när senaste skottet kom
 function motSkott(h) {
   const def = VAPEN[h.vapen] || {}, myn = soldater.styrdSkott(h.soldat, h.riktning, def.ljud || 'skott_garand', !!def.auto && !motSkurar.has(h.soldat)); if (!myn) return;
   if (def.auto) motSkurar.set(h.soldat, { p: myn.clone(), ljud: def.ljud, t });
   mEv.set(h.slut[0], h.slut[1], h.slut[2]); mRv.set(h.riktning[0], h.riktning[1], h.riktning[2]);
+  if (def.auto && (sparN[1] = (sparN[1] + 1) % SPARLJUS.var) === 1) fx.sparljus(myn, mRv, mEv.distanceTo(myn), { sida: 1, traff: h.material && h.normal ? { material: h.material, nx: h.normal[0], ny: h.normal[1], nz: h.normal[2] } : null });
   if (h.material === 'kropp') return;                                                      // kulan tog i mig: skadan kommer som en träff
   if (h.material && h.normal) { mNv.set(h.normal[0], h.normal[1], h.normal[2]); const yta = fx.traff(h.material, mEv, mNv, mRv); ljud.S.traff(h.material, mEv.clone(), { yta }); }
   kamera.getWorldPosition(mKv); const L = mEv.distanceTo(myn); if (L < 3) return;
@@ -776,12 +782,12 @@ const nivaPlats = new THREE.Vector3();
 function rita() { if (kartlage && kartlage.oppen) kartlage.rita(ritaVarld); else ritaVarld(); }
 function ritaVarld() {
   ritaSikte(); if (P.hel > 0.97 && vapen.sikte && vapen.sikte.grupp) { renderer.render(vapen.sikte.grupp, kamera); return; }
-  if (soldater) { kamera.getWorldPosition(nivaPlats); soldater.valjNivaer(nivaPlats.x, nivaPlats.y, nivaPlats.z, 1, 0); } renderer.render(scen, kamera);
+  if (soldater) { kamera.getWorldPosition(nivaPlats); soldater.valjNivaer(nivaPlats.x, nivaPlats.y, nivaPlats.z, 1, 0); } if (varld.gallra) varld.gallra(kamera); renderer.render(scen, kamera);
 }
 function ritaSikte() {
   const medNiva = !!varld.forSikte;      // också när siktDetalj är 0 (andel 0 = nivåerna som för blotta ögat): banan får veta att siktbilden ritas
-  const fore = (k, f) => { if (medNiva) varld.forSikte(k, f, siktAndel(I.siktDetalj, vapen.T.hel, varld.siktPaVapnet)); if (soldater) { k.getWorldPosition(nivaPlats); soldater.valjNivaer(nivaPlats.x, nivaPlats.y, nivaPlats.z, siktZoom(f), 1); } };
-  if (vapen.ritaSiktbild(fore) && medNiva) varld.efterSikte(kamera);
+  const fore = (k, f) => { if (medNiva) varld.forSikte(k, f, siktAndel(I.siktDetalj, vapen.T.hel, varld.siktPaVapnet)); if (soldater) { k.getWorldPosition(nivaPlats); soldater.valjNivaer(nivaPlats.x, nivaPlats.y, nivaPlats.z, siktZoom(f), 1); } if (fx) fx.forSikte(k, siktbild.bildstorlek); };
+  const ritad = vapen.ritaSiktbild(fore); if (ritad && medNiva) varld.efterSikte(kamera); if (fx) fx.efterSikte(ritad);
 }
 // Efter minst tre sekunders språng hörs flås och puls. Springer man igen tystnar de. Och den som har fallit hör världen svagt och dovt.
 let sprangT = 0;

@@ -96,6 +96,8 @@ button { font: inherit; color: inherit; touch-action: none; cursor: pointer; }
 #ensamval, #medval { display: grid; grid-template-columns: auto 1fr; gap: 6px 8px; align-items: center; } #ensamval .banord, #medval .banord { font-size: 13px; opacity: 0.8; } .valrad { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; } #ensamscen { grid-auto-columns: auto; } #ensamord[hidden], #ensamscen[hidden] { display: none; }
 .valrad button { min-height: 40px; padding: 0 4px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; font-weight: 600; }
 #duellslut.ensam p { font-size: 15px; font-weight: 600; letter-spacing: 0; max-width: 300px; }
+#duellslut.ensam { min-width: 272px; } #duellslut.ensam h2 { white-space: nowrap; } #duellslut:not(.ensam) #duellsiffror, #duellsiffror:empty { display: none; }
+#duellslut.ensam #duellsiffror { white-space: pre-line; line-height: 1.45; font-size: 14px; font-weight: 400; opacity: 0.86; margin-top: -4px; padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, 0.16); }
 /* Liggande telefon: titeln och Starta till vänster, bana och uppdrag till höger. Allt syns utan att man rullar. */
 @media (max-height: 480px) and (orientation: landscape) { #start:has(#natruta:not([hidden])) .startruta { width: min(860px, 100%); grid-template-columns: 1fr 1.25fr; column-gap: 26px; align-content: start; }
   #start:has(#natruta:not([hidden])) .startruta > * { grid-column: 1; } #start:has(#natruta:not([hidden])) .startruta > #natruta { grid-column: 2; grid-row: 1 / span 9; align-content: start; } .kortrad .bankort { flex-basis: 70px; } .kortrad .bankort i { aspect-ratio: auto; height: min(104px, 25vh); } }

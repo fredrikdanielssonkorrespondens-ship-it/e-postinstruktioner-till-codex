@@ -1,7 +1,14 @@
 // Kamraternas utrop (js/utrop.js): vad de säger, när de tiger och åt vilket håll.
 import { skapaUtrop, UTROP, RADER, hall, platsFor } from '../js/utrop.js';
 import { SCENARIER, HUSBROPLATSER } from '../js/ensam.js';
-let ok = 0, fel = 0; const prov = (namn, v) => { if (v) ok++; else { fel++; console.log('FEL', namn); } };
+let ok = 0, fel = 0; const prov = (namn, v) => { if (v) ok++; else { fel++; // "lugnt" i kön stryks när lugnet bryts innan raden blir ledig (Utrop_Kokontroll V1)
+for (const [namn, fall, vantat] of [['tyst', {}, 'lugnt'], ['gammalt minne', { sedda: [{ ...tysk(0, 5), t: 2 }] }, 'lugnt'], ['osäkert minne', { sedda: [{ ...tysk(0, 5), osaker: true }] }, 'lugnt'], ['någon syns', { sedda: [tysk(0, 5)] }, 'vete'], ['strid', { lugn: false }, undefined], ['vid muren', { sedda: [tysk(-20, 160)] }, 'muren']]) {
+  const { u } = nytt(), s = kor(43, tid => ({ ...grund, ledigt: tid > 41, ...(tid >= 40.5 ? fall : {}) }), u); prov('lugnt i kön: ' + namn, (s[0] || [])[0] === vantat); }
+// fienden är framme: det bryter ett annat besked, men inte kartan eller menyn
+{ const { u } = nytt(), s = kor(12, { ...grund, ledigt: false, sedda: [tysk(-27, 178)] }, u); prov('gården bryter', s.length === 1 && s[0][0] === 'garden'); }
+{ const { u } = nytt(), s = kor(12, { ...grund, ledigt: false, sedda: [tysk(64, 106)] }, u); prov('bron väntar', s.length === 0); }
+{ const { u } = nytt(), s = kor(12, { ...grund, spelar: false, sedda: [tysk(-27, 178)] }, u); prov('tyst med kartan framme', s.length === 0); }
+console.log('FEL', namn); } };
 const kamrater = [{ namn: 'Harris', lever: true }, { namn: 'Miller', lever: true }, { namn: 'Novak', lever: false }];
 const grund = { platser: HUSBROPLATSER, kamrater, x: -28, z: 169.75, yaw: 0, iVete: (x, z) => z > -60 && z < 80, ledigt: true, lugn: true, sedda: [] };
 function kor(sek, v, u) { const ut = []; for (let i = 0; i < sek * 10; i++) { const id = u.uppdatera(0.1, typeof v === 'function' ? v(i / 10) : v); if (id) ut.push([id, i / 10]); } return ut; }
@@ -9,7 +16,7 @@ const nytt = () => { const rader = []; let n = 0; const u = skapaUtrop({ visa: (
 const tysk = (x, z) => ({ x, z, t: 0, mal: { lever: true }, osaker: false });
 
 // raderna
-for (const [id, r] of Object.entries(RADER)) for (const rad of r.rader) { prov(`${id}: ryms (${rad.length})`, rad.length <= 44); prov(`${id}: slutar rätt`, r.hall ? /[a-zåäö]$/.test(rad) : /[.!]$/.test(rad)); prov(`${id}: inga siffror eller utländska tecken`, /^[A-Za-zÅÄÖåäö .,!]+$/.test(rad)); }
+for (const [id, r] of Object.entries(RADER)) for (const rad of r.rader) { prov(`${id}: ryms (${rad.length})`, rad.length <= 44); prov(`${id}: slutar rätt`, r.hall ? /[a-zåäö]$/.test(rad) : /[.!?]$/.test(rad)); prov(`${id}: inga siffror eller utländska tecken`, /^[A-Za-zÅÄÖåäö .,!?]+$/.test(rad)); }
 // hållet: norr är −z, höger är öster
 prov('rakt fram', hall(0, 0, 0, -50, 0) === 'rakt fram'); prov('höger', hall(0, 0, 40, -20, 0) === 'till höger'); prov('vänster', hall(0, 0, -40, -20, 0) === 'till vänster'); prov('bakom', hall(0, 0, 3, 50, 0) === 'bakom oss');
 prov('följer blicken', hall(0, 0, 50, 0, Math.PI / 2) === 'rakt fram'); prov('runt hela varvet', hall(0, 0, -1, 50, Math.PI - 0.05) === 'rakt fram');

@@ -11,7 +11,8 @@ const VADDJUP = 0.05, VATSAND = 0.35;                            // så djupt va
 export function ytorAvSaker(bana) {
   const vass = [], vall = [];
   for (const p of bana && bana.placering || []) {
-    if (/vassbuske/.test(p.modell)) vass.push([p.x, p.z, /_hog/.test(p.modell) ? 0.9 : 0.7]);
+    if (/vassbuske_stor/.test(p.modell)) { const v = (p.vridGrader || 0) * Math.PI / 180, k = p.skala || 1; for (const d of [-1.15, 0, 1.15]) vass.push([p.x + Math.cos(v) * d * k, p.z - Math.sin(v) * d * k, 0.75 * k]); }      // brett bestånd längs stranden
+    else if (/vassbuske/.test(p.modell)) vass.push([p.x, p.z, /_hog/.test(p.modell) ? 0.9 : 0.7]);
     else if (/\/rals_/.test(p.modell)) { const v = (p.vridGrader || 0) * Math.PI / 180, s = Math.sin(v), c = Math.cos(v); vall.push([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [p.x + s * 2.5 * a + c * 1.5 * b, p.z + c * 2.5 * a - s * 1.5 * b])); }      // fem meter spår, tre meter brett
   }
   return { vass, vall };

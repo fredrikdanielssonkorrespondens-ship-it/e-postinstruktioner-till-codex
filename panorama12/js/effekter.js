@@ -4,6 +4,7 @@ import { skapaEffekterV2d } from './delat/effekter_v2d.js';
 import { FX_V2 } from './delat/effekter_v2d_defs.js';
 import { I } from './installningar.js';
 import { skapaMynningseld } from './mynningseld.js';
+import { skapaSparljus } from './sparljus.js';
 import { hojd, normal as marknormal } from './mark.js';
 
 const fm = (c, a) => [c[0], c[1], c[2], a];
@@ -14,6 +15,8 @@ const sprut = (c, antal, s, fart = 3) => ({ grupp: 'markdamm', add: 0, antal, li
 const flis = (c, antal, fart, s = 0.18) => ({ grupp: 'klump', add: 0, antal, liv: 0.55, fart, kon: 38, gravity: 9.81, drag: 0.5, snurr: 6, storlek: [s, s * 0.7], farg0: fm(c, 1), farg1: fm(c, 0.3) });                          // flisor och smulor
 const gnista = (antal, fart, liv = 0.16) => ({ grupp: 'gnista', add: 1, strak: true, antal, liv, fart, kon: 34, gravity: 9.81, drag: 1.1, storlek: [0.3, 0.08], farg0: [2.4, 1.85, 0.95, 1], farg1: [1.2, 0.4, 0.08, 0] });
 
+// Färgen på dammet som hänger kvar (null = inget).
+const MULL = [0.42, 0.3, 0.17], KVAR = { sten: [0.92, 0.84, 0.7], tak: [0.46, 0.23, 0.15], tra: null, metall: null, betong: [0.88, 0.84, 0.76], sand: [0.56, 0.44, 0.26], vatten: null, sack: [0.56, 0.44, 0.26], kropp: null };
 // --- spelets egna effekter, som data i samma format som studions ---
 FX_V2.effekter.p12_traff = {
   id: 'p12.traff_kula', handelse: () => 'traff.kula', budget: { max_partiklar: 14, draw_calls: 1 }, skala: () => 1, parametrar: ['material: jord|sten|betong|tra|metall|sack|sand|vatten|tak|kropp', 'pos', 'riktning (ytans normal)'],
@@ -35,6 +38,7 @@ FX_V2.effekter.p12_traff = {
         default: return [damm(DAMM, 4, 0.7, 1.6), sprut(MORK, 2, 0.8, 3.2), flis(MORK, 3, 2.8, 0.2)];                           // jord: dammpuff och en stråle jord
       }
     })();
+    if (d.kvar && KVAR[d.material] !== null) { const c = KVAR[d.material] || MULL; L.push({ ...damm(c, 5, 1.15, 2.7, 1.5), kon: 20, drag: 2.6, lyft: 0.28, farg0: fm(c, 0.95), farg1: fm(c.map(v => v * 1.25), 0) }, { ...damm(c, 3, 1.5, 0.9, 1.9), farg0: fm(c.map(v => v * 1.15), 0.7) }); }      // sett i siktet på långt håll: ett moln som hänger kvar
     const sk = Math.max(0.3, d.storlek || 1) / (FX_V2.storlek_skala || 1); for (const e of L) { e.storlek = e.storlek.map(v => v * sk); if (!e.add) e.liv *= 1.3; }
     return L;
   } };
@@ -90,14 +94,24 @@ export function skapaEffekter(THREE, scen, kamera, renderer, atlas, kvalitet) {
     if (!I.traffEffektPa) material = 'jord';
     const m = material === 'lov' ? null : material; if (!m) return synlig;
     tr.copy(n); if (anflyg) { const d = anflyg.dot(tr); tr.multiplyScalar(1.4).addScaledVector(anflyg, 0.5).addScaledVector(n, -d * 0.5).normalize(); }      // lite åt det håll kulan studsar
-    fx.spela('p12_traff', { material: m, pos: tp.copy(p).addScaledVector(n, 0.03), riktning: tr, storlek: I.traffStorlek }); return synlig;
+    const ppr = iSiktet(p), langt = ppr ? p.distanceTo(sikte.p) : 0;      // i siktet: lika många korn som på nära håll, och dammet hänger kvar så att man hinner se var skottet tog
+    if (ppr) { const nara = langt * skarmU.value / renderer.getPixelRatio() / ppr; fx.sattTvingadLod(nara <= 60 ? 0 : nara <= 200 ? 1 : 2); }
+    fx.spela('p12_traff', { material: m, pos: tp.copy(p).addScaledVector(n, 0.03), riktning: tr, storlek: I.traffStorlek, kvar: langt > 70 }); if (ppr) fx.sattTvingadLod(null); return synlig;
   }
-  const eld = skapaMynningseld(THREE, fx, kamera, renderer), mynning = eld.mynning;      // js/mynningseld.js
+  // Kikarsiktets bild ritas av en egen kamera med stark förstoring. Partiklarna är punkter vars storlek räknas i den stora bildens bildpunkter, så i
+  // siktet blev damm, rök och flammor lika små som för blotta ögat, och man såg inte var ens egna skott tog. Medan siktets bild ritas gäller siktets mått.
+  const sikte = { pa: false, ppr: 0, tan: 0, p: new THREE.Vector3(), r: new THREE.Vector3(), v: new THREE.Vector3() }, skarmU = fx.material.uniforms.skarm; let skarmFore = 0;
+  function forSikte(kam, px) { sikte.tan = Math.tan(kam.fov * Math.PI / 360); skarmFore = skarmU.value; skarmU.value = px / (2 * sikte.tan); fx.material.uniformsNeedUpdate = true; spar.hojd(px); sikte.ppr = skarmU.value / renderer.getPixelRatio(); kam.getWorldPosition(sikte.p); kam.getWorldDirection(sikte.r); }
+  function efterSikte(ritad) { sikte.pa = !!ritad; if (!skarmFore) return; skarmU.value = skarmFore; skarmFore = 0; fx.material.uniformsNeedUpdate = true; spar.hojd(0); }
+  // Bildpunkter per radian där punkten p syns i siktets bild, eller 0 när den ligger utanför (då gäller den stora bilden).
+  function iSiktet(p) { if (!sikte.pa) return 0; const l = sikte.v.copy(p).sub(sikte.p).dot(sikte.r); return l > 1 && sikte.v.lengthSq() - l * l < (l * sikte.tan * 1.15) ** 2 ? sikte.ppr : 0; }
+  const eld = skapaMynningseld(THREE, fx, kamera, renderer, iSiktet), mynning = eld.mynning;      // js/mynningseld.js
+  const spar = skapaSparljus(THREE, scen, renderer);      // js/sparljus.js: kulsprutornas lysande kulor
   function granat(pos, underlag) { FX_V2.effekter.p12_granat.budget.max_partiklar = I.granatMaxPartiklar; fx.spela('p12_granat', { pos, underlag, tak: I.granatMaxPartiklar, storlek: I.granatStorlek }); tryckvag(pos); }
   function uppdatera(dt) {
-    fx.uppdatera(dt); eld.uppdatera(dt);
+    fx.uppdatera(dt); eld.uppdatera(dt); spar.uppdatera(dt);
     for (const v of vagor) { if (v.t > 1) continue; v.t += dt; const a = v.t / 0.42; if (a >= 1) { v.ring.visible = v.skal.visible = false; v.t = 9; continue; } const r = 0.6 + 15 * (1 - Math.pow(1 - a, 2.2)); v.ring.scale.set(r, 1, r); v.ring.material.opacity = 0.5 * (1 - a) * (1 - a); const sa = v.t / 0.14; v.skal.visible = sa < 1; if (sa < 1) { const sr = 0.5 + 7 * sa; v.skal.scale.set(sr, sr * 0.75, sr); v.skal.material.opacity = 0.1 * (1 - sa); } }
     for (const h of hylsor) { if (h.t > 2) continue; h.t += dt; if (h.t > 1.2) { h.m.visible = false; h.t = 9; continue; } h.v.y -= 9.81 * dt; h.m.position.addScaledVector(h.v, dt); const g = hojd(h.m.position.x, h.m.position.z) + 0.01; if (h.m.position.y < g) { h.m.position.y = g; if (!h.landat) { h.landat = true; h.v.multiplyScalar(0.25); h.v.y = Math.abs(h.v.y) * 0.3; } else { h.v.set(0, 0, 0); h.s.set(0, 0, 0); } } else h.landat = h.landat && h.t > 0.05; h.m.rotation.x += h.s.x * dt; h.m.rotation.y += h.s.y * dt; h.m.rotation.z += h.s.z * dt; if (h.t < dt * 1.5) h.landat = false; }
   }
-  return { fx, traff, mynning, granat, tryckvag, hylsa, uppdatera, statistik: () => fx.statistik ? fx.statistik() : null, set ytan(f) { ytan = f; }, get ytan() { return ytan; } };
+  return { fx, traff, mynning, forSikte, efterSikte, iSiktet, sparljus: spar.skjut, granat, tryckvag, hylsa, uppdatera, statistik: () => fx.statistik ? fx.statistik() : null, set ytan(f) { ytan = f; }, get ytan() { return ytan; } };
 }

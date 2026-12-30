@@ -1,5 +1,5 @@
 // Prov av vinden: vikten per hörn, vilka ytor som får vind, och att koden läggs in rätt i shadern. Kör: node tester/vind.test.mjs
-import { VIND, vindVag, vindkod, vindSort, vindvikt, skapaVind } from '../js/bana/vind.js';
+import { VIND, vindVag, vindkod, vindSort, vindvikt, skapaVind, skakkod, SKAK } from '../js/bana/vind.js';
 let ok = 0, fel = 0; const lika = (a, b, vad) => { if (JSON.stringify(a) === JSON.stringify(b)) ok++; else { fel++; console.log('FEL', vad, 'fick', String(JSON.stringify(a)).slice(0, 200), 'väntade', String(JSON.stringify(b)).slice(0, 200)); } }, sant = (v, vad) => lika(!!v, true, vad), nara = (a, b, vad, tol = 1e-5) => { if (Math.abs(a - b) <= tol) ok++; else { fel++; console.log('FEL', vad, a, b); } };
 // en liten låtsas-THREE: bara det vinden behöver
 class BufferAttribute { constructor(array, itemSize) { this.array = array; this.itemSize = itemSize; this.count = array.length / itemSize; } getY(i) { return this.array[i * this.itemSize + 1]; } }
@@ -48,6 +48,10 @@ const geo = (pos, index) => ({ attributes: { position: new BufferAttribute(new F
   const kort = { name: 'N44_vete', alphaTest: 0.4 }; V.koppla(kort, 'kort'); const sk = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>' }; kort.onBeforeCompile(sk, null); sant(sk.vertexShader.includes('attribute float vind;'), 'korten får sitt tal per hörn'); sant(!sh.vertexShader.includes('attribute float vind;'), 'löven får det inte');
   lika(kort.customProgramCacheKey(), '|vind2:kort', 'nyckel utan tidigare'); lika([V.antal.lov, V.antal.kort], [1, 1], 'räknar ytorna');
   // gräset trycks ner runt den som ligger vid ett hörn: bara kort och låga växter, och bara så länge kraften är över noll
+  // löv och vass skakar där någon rör sig, men bara på banor med spårkarta och aldrig högt upp i ett träd
+  for (const q of ['lov', 'ort']) sant(skakkod(q).includes('uDarr') && skakkod(q).includes('USE_INSTANCING') && skakkod(q).includes(String(SKAK[q])), q + ': läser var någon rör sig'); sant(SKAK.tak[1] < 4, 'kronan på ett träd rörs inte');
+  { const W = skapaVind(THREE, { medSpar: true }), ut = {}; for (const q of ['lov', 'ort', 'stam']) { const m = { name: q }; W.koppla(m, q); ut[q] = m.customProgramCacheKey(); const s = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '' }; m.onBeforeCompile(s, null); sant((q !== 'stam') === (s.uniforms.uDarr === W.Sp.uDarr && s.vertexShader.includes('texture2D( uDarr')), q + ': kopplad till darrkartan bara om det är löv eller vass'); }
+    sant(ut.lov.endsWith(':skak1') && ut.ort.endsWith(':skak1') && !ut.stam.includes('skak'), 'egen nyckel för ytor som skakar', JSON.stringify(ut)); }
   for (const s of ['kort', 'ort']) sant(/transformed\.y -= .*vNer/.test(vindkod(s)) && vindkod(s).includes('uTryck'), s + ': trycks ner'); for (const s of ['lov', 'platt', 'stam']) sant(!vindkod(s).includes('uTryck'), s + ': trycks inte ner');
   sant(sk.uniforms.uTryck === V.Ner && sh.uniforms.uTryck === V.Ner, 'platsen delas av alla ytor'); lika(V.Ner.value.w, 0, 'från början står allt gräs'); V.tryck(3, -4, 2.4, 0.5); lika([V.Ner.value.x, V.Ner.value.y, V.Ner.value.z, V.Ner.value.w], [3, -4, 2.4, 0.5], 'plats, radie och kraft');
   V.tryck(9, 9, 2.4, 0); lika([V.Ner.value.x, V.Ner.value.w], [3, 0], 'kraft noll: gräset reser sig där det var nertryckt'); V.tryck(1, 1, 0, 7); lika([V.Ner.value.z, V.Ner.value.w], [0.1, 1], 'aldrig radie noll eller mer kraft än ett'); V.tryck(1, 1, 1, NaN); lika(V.Ner.value.w, 0, 'ett trasigt tal trycker inte');

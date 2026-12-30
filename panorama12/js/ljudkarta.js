@@ -228,10 +228,19 @@ export const BANLJUD = {
       kryp_vete_fort: { filer: serie('kryp_sad_fort_a', 4), volym: 0.11, ton: 0.06, db: 2, ref: 6 }
     }
   },
-  // Huset vid bron: samma ljud som Prickskyttebanan (trägolv, säd)
+  // Huset vid bron: samma ljud som Prickskyttebanan (trägolv, säd), och åns ljud från Bron
   husbro: {
-    slingor: SLINGOR,
+    slingor: { ...SLINGOR, flod: { fil: 'an_langt_a', volym: 0.75, fran: 0.25, till: 32.25, vidVatten: 22, bort: [8, 15] }, flod_nara: { fil: 'an_nara_a', volym: 0.8, fran: 0.25, till: 26.25, vidVatten: 6 } },
     grupper: {
+      steg_trabro: { filer: serie('steg_trabro_a', 6), volym: 0.08, ton: 0.05, db: 2, ref: 9 },
+      steg_vatten: { filer: serie('steg_vatten_a', 5), volym: 0.16, ton: 0.06, db: 2, ref: 8 },
+      steg_vass: { filer: ['vass_steg_a_03', 'vass_steg_a_05', 'vass_steg_a_06', 'vass_steg_a_07'], volym: 0.11, ton: 0.07, db: 2, ref: 7 },
+      traff_vatten: { filer: serie('traff_vatten_a', 3), volym: 0.9, ton: 0.1, db: 3, ref: 36 },
+      plums: { filer: serie('granat_plums_a', 2), volym: 1.0, ton: 0.05, db: 1, ref: 14 },
+      explosion_vatten: { filer: serie('explosion_vatten_a', 2), volym: 1.8, ton: 0.04, db: 1, ref: 45 },
+      and: { filer: serie('and_snattrar_a', 3), volym: 0.7, ton: 0.05, db: 3, ref: 30 },
+      ander_lyfter: { filer: serie('ander_lyfter_a', 2), volym: 0.9, ton: 0.03, db: 2, ref: 28 },
+      groda: { filer: serie('groda_a', 4), volym: 0.7, ton: 0.06, db: 3, ref: 10 },
       steg_tra: { filer: serie('steg_tra', 5), volym: 0.09, ton: 0.05, db: 2, ref: 8 },
       steg_trappa: { filer: serie('steg_trappa_a', 6), volym: 0.07, ton: 0.05, db: 2, ref: 8 },
       steg_sten: { filer: serie('steg_sten', 5), volym: 0.07, ton: 0.06, db: 2, ref: 8 },
@@ -240,7 +249,8 @@ export const BANLJUD = {
       dorr_stang: { filer: serie('gammal_dorr_stangs_a', 3), volym: 0.7, ton: 0.05, db: 1.5, ref: 8 },
       kryp_vete: { filer: serie('kryp_sad_a', 4), volym: 0.12, ton: 0.06, db: 2, ref: 6 },
       kryp_vete_fort: { filer: serie('kryp_sad_fort_a', 4), volym: 0.11, ton: 0.06, db: 2, ref: 6 }
-    }
+    },
+    djur: [{ grupp: 'and', skrams: 'ander_lyfter', forst: [6, 20], paus: [25, 70], tysta: 30, lugnt: 60, gangerHogst: 2, hojd: [0.2, 0.4], sprid: 4 }, { grupp: 'groda', forst: [5, 15], paus: [10, 30], tysta: 30, hojd: [0.1, 0.2], sprid: 1, inom: 35 }]
   }
 };
 // Djuren vid vattnet (djur ovanför): sekunder mellan ropen, tysta så länge efter ett skott, och så lugnt måste det ha varit för att en smäll ska skrämma

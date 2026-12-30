@@ -1,6 +1,7 @@
 // Panorama 12 – motståndarna: tyska skyttar med Kar98k.
 // Kroppen rörs av färdiga klipp (se klippkarta.js). Armarna räknas ut i stället: geväret ställs dit soldaten bär eller
 // siktar, och sedan läggs båda händerna på geväret (tvåledad IK). Därför sitter greppet i alla ställningar.
+import { SPARLJUS } from './sparljus.js';
 import { I } from './installningar.js';
 import { hojd as mark, normal as marknormal, vattendjup, vadfart, LIGGDJUP } from './mark.js';
 import { FIENDER } from './karta.js';
@@ -261,6 +262,18 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     la.getWorldQuaternion(q2); q2.multiply(R.hand); q3.copy(q1).multiply(q2.invert());            // skillnad mot en rak handled
     const pr = q3.x * f.x + q3.y * f.y + q3.z * f.z; q2.set(f.x * pr, f.y * pr, f.z * pr, q3.w); if (q2.lengthSq() > 1e-8) { q2.normalize(); if (q2.w < 0) q2.set(-q2.x, -q2.y, -q2.z, -q2.w); vridVarld(la, q2, 0.55 * vikt); }
     ha.parent.getWorldQuaternion(q2); q3.copy(q2.invert()).multiply(q1); if (vikt < 1) ha.quaternion.slerp(q3, vikt); else ha.quaternion.copy(q3); ha.updateMatrixWorld(true);
+  }
+
+  // ---------- fältkikaren ----------
+  // s.kikar = { x, y, z }, dit han spanar (js/basliv.js). Båda händerna håller i kikaren framför ögonen. Så länge står geväret lutat mot vallen och syns inte.
+  const KIK = { in: 0.55, ut: 0.4, oga: 0.085, fram: 0.12, brost: -0.34, isar: 0.045, ner: 0.055, bak: 0.03 }, kH = { h: { handled: new V(), Q: new Q(), pol: new V() }, v: { handled: new V(), Q: new Q(), pol: new V() } }, kO = new V(), kF = new V(), kX = new V(), kY = new V(), kQ = new Q(), kG = new Q(), kI = new Q(), kM = new M4(); let kikmodell = null;
+  function hallKikare(s, dt) {
+    const vill = kikmodell && s.kikar && s.lever && !s.rorSig && s.sikt < 0.05 && !s.tecken; s.kikV = Math.max(0, Math.min(1, (s.kikV || 0) + (vill ? dt / KIK.in : -dt / KIK.ut))); if (!s.lever) s.kikV = 0; if (s.kikar) s.kikMal = s.kikar;
+    if (s.kikV > 0.3) { s.gevar.visible = false; s.kikDolt = true; } else if (s.kikDolt) { s.gevar.visible = s.rot.visible; s.kikDolt = false; } if (s.kikV > 0 && !s.kikNat) { s.kikNat = kikmodell.clone(); scen.add(s.kikNat); } if (s.kikNat) s.kikNat.visible = s.rot.visible && s.kikV > 0.25; if (!(s.kikV > 0) || !s.kikMal) return;
+    const k = mjukt(s.kikV), m = s.kikMal; s.B[BEN.huvud].getWorldPosition(kO); const d = Math.hypot(m.x - kO.x, m.z - kO.z) || 1, st = Math.atan2(m.y - kO.y, d); kF.set(Math.sin(s.riktning), Math.tan(Math.max(-0.7, Math.min(0.5, st))), -Math.cos(s.riktning)).normalize();
+    kX.crossVectors(UPP, kF).normalize(); kY.crossVectors(kF, kX); kQ.setFromRotationMatrix(kM.makeBasis(kX, kY, kF)); kO.addScaledVector(UPP, (KIK.brost + (KIK.oga - KIK.brost) * k) * s.sk).addScaledVector(kF, (KIK.fram + 0.06 * (1 - k)) * s.sk); s.kikNat.position.copy(kO); s.kikNat.quaternion.copy(kQ);
+    kG.setFromRotationMatrix(kM.makeBasis(kX.negate(), kY, kF.negate())); kX.negate(); kF.negate(); kI.copy(s.gq).invert();      // samma riktning som ett gevär som pekar dit han ser (pipan är −z), så att vapnets grepp passar händerna
+    for (const [sida, t] of [['h', -1], ['v', 1]]) { const G = kH[sida]; G.handled.copy(kO).addScaledVector(kX, t * (0.09 + KIK.isar)).addScaledVector(kF, 0.057 - KIK.bak).addScaledVector(kY, -KIK.ner).sub(s.gp).applyQuaternion(kI); G.Q.copy(kI).multiply(kG).multiply(s.vap.grepp[sida].Q); G.pol.copy(kX).multiplyScalar(t * 0.55).addScaledVector(UPP, -1); arm(s, sida, k, G); }
   }
 
   // Lågt läge, i figurens egna mått (x vänster, y upp, z framåt): pipans riktning, och höger hand räknad från höger axel (m).
@@ -775,6 +788,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   function skjutLag(s) {
     const v = s.vap; if (s.skal && s.skal.mynning) s.skal.mynning(a); else a.copy(v.myn).applyQuaternion(s.gq).add(s.gp); const p = lag.far(s, a); if (!p) return;
     const r = lag.skott(s, a, p), ksp = s.roll === 'ksp', kp = s.kpist, forst = !s.skur; b.set(r.r[0], r.r[1], r.r[2]); fx.mynning(a, b);
+    if (ksp && fx.sparljus && (s.sparN = (s.sparN || 0) + 1) % SPARLJUS.var === 1) fx.sparljus(a, b, r.stoppT || 600, { sida: s.sida, traff: r.tr });
     if (r.tr) { const dn = Math.hypot(r.tr.x - P.x, r.tr.z - P.z); if (dn < 60 || (dn < 130 && (!(ksp || kp) || s.skur % 2))) { c.set(r.tr.x, r.tr.y, r.tr.z); d.set(r.tr.nx, r.tr.ny, r.tr.nz); const yta = fx.traff(r.tr.material, c, d, b); if (dn < 45) ljud.S.traff(r.tr.form && r.tr.form.yta || r.tr.material, c.clone(), { yta, namn: r.tr.form && r.tr.form.namn }); } }
     for (const f of r.forbi) if (f.mal === jag && P.lever) { const np = new V().copy(a).addScaledVector(b, f.t); np.avst = f.avst; vid('nara', np); }
     const slut = (ksp || kp) && skurtakt(s, s.kadens || v.kadens || SOLDATVAPEN.mg42.kadens); if (!kp || forst) ljud.S.skott(v.ljud, a.clone(), forst, ksp || kp ? s.skurMax : 0); lag.hordes(s.malet, s.x, s.z); s.skottT = 0; if (forst) vid('skott', s);      // kulsprutepistolens korta skur är ett enda ljud
@@ -905,7 +919,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     if (!lut && s.lever && (sjunk > 0.002 || (s.styrd && (hf > 0 || s.ogaD || s.just.y || Math.abs(s.tvist) > 0.002)))) { s.ogaD -= sjunk; flyttaKropp(s, hf * (1 - hk)); s.ogaD += sjunk; }
     if (lut) siktaHoger(s, hh, hk); if (hk > 0 && s.lever && s.hnW && s.prop) riktaHorn(s, hk, dt); if (s.lever || s.ik > 0) stallGevar(s, t); const lk = s.lever && s.laddKl ? s.laddK : 0; if (lk > 0) laddGevar(s); const fg = fk * (1 - (s.laddV || 0)); if (fg > 0 && s.lever) fonsterGevar(s, fg, dt); const kind = v => laggKind(s, (s.lever ? 1 - 0.85 * (s.laddV || 0) : s.ik) * (1 - fg) * (1 - lk) * v); if (hh > 0) kind(1 - hv); if (hk > 0 && s.lever) hornGevar(s, hv);      // siktar han från höger axel läggs kinden mot kolven innan geväret blandas med klippets
     if (s.lever || s.ik > 0.001) { if (fg < 1 && hv < 1 && !hh) kind(1 - hv); if ((s.ilag || s.medspelare) && s.lever) { if (s.ilag && fg < 0.5 && hk < 0.5 && lk < 0.05) serSigOm(s, dt); serPaVapnet(s, t); } }          // en träffad soldat släpper kinden från kolven i samma takt som händerna
-    if (fg > 0 && s.lever) fonsterArmar(s, fg); else if (hk > 0 && s.lever) hornArmar(s, hv); else { const mv = magvikt(s); const ik = s.ik * (1 - lk); if (ik > 0.001) { arm(s, 'h', ik); const v = ik * (1 - s.friV) * (1 - mv); if (v > 0.001) arm(s, 'v', v); } if (mv > 0.01) hallForMagen(s, mv); }
+    if (fg > 0 && s.lever) fonsterArmar(s, fg); else if (hk > 0 && s.lever) hornArmar(s, hv); else { const mv = magvikt(s); const ik = s.ik * (1 - lk); if (ik > 0.001) { arm(s, 'h', ik); const v = ik * (1 - s.friV) * (1 - mv); if (v > 0.001) arm(s, 'v', v); } if (mv > 0.01) hallForMagen(s, mv); if (s.kikar || s.kikV > 0) hallKikare(s, dt); }
     if (!s.lever) {
       // geväret faller, och en liggande soldat sjunker ihop
       const k = Math.min(1, s.dodT / 0.5), kk = k * k; s.gevar.position.lerpVectors(s.fp0, s.fp1, k); s.gevar.position.y = s.fp0.y + (s.fp1.y - s.fp0.y) * kk; s.gevar.quaternion.slerpQuaternions(s.fq0, s.fq1, k);
@@ -966,7 +980,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     blod.rensa(); hjalmar.rensa();
     const tagna = new Set(), ut = defs.map(def => {
       const F = familjAv(def), v = variantAv(F, def); let s = ensamma.find(q => !tagna.has(q) && q.F === F && (!v || q.variant === v)); if (!s) { s = skapa(def, lista.length, 'a', false); s.ensam = true; ensamma.push(s); lista.push(s); }
-      tagna.add(s); s.def = def; s.skal = null; s.synlig = true; bytVapen(s, vapenAv(def)); aterstall(s); Object.assign(s, { order: null, framme: false, fast: false, eldForbud: false, hallLarm: false, beskjuten: 0, skott: 0, fart: 0, lyft: 0, ai: null });
+      tagna.add(s); s.def = def; s.skal = null; s.synlig = true; bytVapen(s, vapenAv(def)); aterstall(s); Object.assign(s, { order: null, framme: false, fast: false, eldForbud: false, hallLarm: false, beskjuten: 0, skott: 0, fart: 0, lyft: 0, ai: null, kikar: null, kikV: 0 });
       if (def.sida === undefined) urLaget(s); else iLaget(s, def); return s; });
     for (const s of ensamma) if (!tagna.has(s)) { urLaget(s); Object.assign(s, { synlig: false, lever: false, klar: true, order: null, larm: false }); }
     uppdatera(0.001, 0); return ut;
@@ -979,5 +993,5 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   if (fiender) FIENDER.forEach((def, i) => lista.push(skapa(def, i, 'a', false)));
   DOCKOR.forEach((def, i) => lista.push(skapa({ ...def, riktning: Math.PI, uppgift: 'vakt' }, FIENDER.length + i, 't', true)));
   uppdatera(0.001, 0);
-  return { hjalmar, sattFonster(l) { fonsterlista = l || []; }, sattHornplatser(h) { hornplatser = h; }, sattGranatform(f) { granatform = f; }, vapenVid, lugna, lista, uppdatera, valjNivaer, flackar, provgrepp: { G98: GEVAR98, POL, KIND, om() { byggGrepp(); for (const s of lista) knytHander(s.F, s.B); } }, strale, traffad, explosion, hordSkott, kvar, nollstall, larma, fall, blod, skapaStyrd, slappStyrd, styr, styrdSkott, styrdTraff, stallUpp, sattSvarighet, forbi, lag, jag, nyttLiv, nyKropp, taVapen, FAM, VM };
+  return { set kikare(m) { kikmodell = m; }, hjalmar, sattFonster(l) { fonsterlista = l || []; }, sattHornplatser(h) { hornplatser = h; }, sattGranatform(f) { granatform = f; }, vapenVid, lugna, lista, uppdatera, valjNivaer, flackar, provgrepp: { G98: GEVAR98, POL, KIND, om() { byggGrepp(); for (const s of lista) knytHander(s.F, s.B); } }, strale, traffad, explosion, hordSkott, kvar, nollstall, larma, fall, blod, skapaStyrd, slappStyrd, styr, styrdSkott, styrdTraff, stallUpp, sattSvarighet, forbi, lag, jag, nyttLiv, nyKropp, taVapen, FAM, VM };
 }

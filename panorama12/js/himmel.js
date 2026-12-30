@@ -36,6 +36,7 @@ export function skapaHimmel(THREE, val = {}) {
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
+        gl_FragColor.rgb += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.013;      // korn, så att bildens packningsrutor inte syns i den jämna blå himlen
       }`
   });
   const kupol = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), mat); kupol.scale.setScalar(2000); kupol.frustumCulled = false; kupol.renderOrder = -10; kupol.name = 'himmel';

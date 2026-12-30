@@ -134,18 +134,31 @@ const sparFrag = S => `#ifdef USE_MAP
   vec4 sampledDiffuseColor = textureGrad( map, spUv, dFdx( vMapUv ), dFdy( vMapUv ) ); diffuseColor *= sampledDiffuseColor; diffuseColor.rgb *= spMork;
 #endif`;
 
+// ---------- löv och vass som skakar där någon rör sig (js/spar.js, darrkartan) ----------
+// Bara låga växter och de nedersta metrarna av ett träd: den som smyger i en buske rör grenarna runt sig, inte kronan ovanför. Syns i allas bild, även genom kikarsiktet.
+export const SKAK = { lov: 0.1, ort: 0.12, tak: [2.6, 3.8] };      // meter som löven och stråna rör sig som mest, och höjden där det tar slut
+const SKAK_HUVUD = 'uniform sampler2D uDarr; uniform vec4 uSparR; uniform vec2 uSparT;\n';
+export const skakkod = (sort, S = SKAK) => `
+#ifdef USE_INSTANCING
+  if ( uSparT.y > 0.5 ) { vec2 sW = ( modelMatrix * instanceMatrix * vec4( position, 1.0 ) ).xz; float sH = max( position.y, 0.0 ) * length( instanceMatrix[ 1 ].xyz ), sD = sH > ${tal(S.tak[1])} ? 0.0 : texture2D( uDarr, ( sW - uSparR.xy ) * uSparR.zw ).r;
+    if ( sD > 0.02 ) { vec3 sI = instanceMatrix[ 0 ].xyz; float sF = dot( position, vec3( 1.9, 2.6, 1.6 ) ) + instanceMatrix[ 3 ].x; vec3 sV = vec3( sin( uSparT.x * 11.0 + sF ), 0.35 * sin( uSparT.x * 14.0 + sF * 1.6 ), sin( uSparT.x * 9.3 + sF * 1.2 + 1.7 ) ) * ( min( sD * 2.6, 1.0 ) * ${sort === 'ort' ? `${tal(S.ort)} * min( sH, 2.0 )` : `${tal(S.lov)} * smoothstep( 0.08, 0.8, sH )`} * ( 1.0 - smoothstep( ${tal(S.tak[0])}, ${tal(S.tak[1])}, sH ) ) );
+      transformed += ( sV * mat3( instanceMatrix ) ) / max( dot( sI, sI ), 0.000001 ); } }
+#endif
+`;
+
 // styrka: 0 = stilla, 1 = lagom. Ger { koppla(material, sort), anslut(rot), tid(t), styrka(s), U, antal }.
 export function skapaVind(THREE, { motGrader = VIND.motGrader, styrka = 1, tal: V = VIND, medSpar = false } = {}) {
   const r = motGrader * Math.PI / 180, U = { value: new THREE.Vector4(0, styrka, Math.sin(r), -Math.cos(r)) }, Ner = { value: new THREE.Vector4(0, 0, 1, 0) }, Sp = { uSpar: { value: null }, uDarr: { value: null }, uSparR: { value: new THREE.Vector4(0, 0, 0, 0) }, uSparT: { value: THREE.Vector2 ? new THREE.Vector2() : { x: 0, y: 0 } } }, antal = { kort: 0, ort: 0, lov: 0, platt: 0, stam: 0, hornMedVikt: 0, kortRaknade: 0 };
   function koppla(mat, sort, spar = false) {
+    const skak = medSpar && !spar && (sort === 'lov' || sort === 'ort');
     if (!mat || !sort || mat.vindSort) return false; const kod = vindkod(sort, V); if (!kod) return false; mat.vindSort = sort;          // märket ligger på ytan själv: clone() tar inte med kopplingen
     const forr = mat.onBeforeCompile, forrNyckel = Object.prototype.hasOwnProperty.call(mat, 'customProgramCacheKey') ? mat.customProgramCacheKey : null;
     mat.onBeforeCompile = function (s, rend) {
-      if (forr) forr.call(this, s, rend); s.uniforms.uVind = U; s.uniforms.uTryck = Ner; if (s.vertexShader.includes('vindVag(')) return;
+      if (forr) forr.call(this, s, rend); s.uniforms.uVind = U; s.uniforms.uTryck = Ner; if (s.vertexShader.includes('vindVag(')) return; if (skak) Object.assign(s.uniforms, Sp);
       if (spar && s.fragmentShader) { Object.assign(s.uniforms, Sp); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SPAR_HUVUD).replace('#include <map_fragment>', sparFrag(SPARKOD)); }
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + (sort === 'kort' || spar ? 'attribute float vind;\n' : '') + (spar ? 'attribute vec4 spA; varying vec4 spV; varying float spH; varying vec2 spP;\n' : '') + GEMENSAM).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (spar ? sparVert(sort === 'ort') : '') + kod);
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + (sort === 'kort' || spar ? 'attribute float vind;\n' : '') + (spar ? 'attribute vec4 spA; varying vec4 spV; varying float spH; varying vec2 spP;\n' : '') + (skak ? SKAK_HUVUD : '') + GEMENSAM).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (spar ? sparVert(sort === 'ort') : '') + kod + (skak ? skakkod(sort) : ''));
     };
-    mat.customProgramCacheKey = function () { return (forrNyckel ? forrNyckel.call(this) : '') + '|vind2:' + sort + (spar ? ':spar1' : ''); };
+    mat.customProgramCacheKey = function () { return (forrNyckel ? forrNyckel.call(this) : '') + '|vind2:' + sort + (spar ? ':spar1' : '') + (skak ? ':skak1' : ''); };
     mat.needsUpdate = true; antal[sort]++; return true;
   }
   // Går igenom allt under rot. Körs en gång när banan är byggd, före himmelsljusets anslutScen.

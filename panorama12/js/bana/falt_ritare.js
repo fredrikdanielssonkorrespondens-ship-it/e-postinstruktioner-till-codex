@@ -28,6 +28,19 @@ const KANT = `
    diffuseColor.a *= step( mix( 0.20 + 0.26 * ls, 0.26 + 0.16 * lg, ln ), lk ) * step( 0.02 + 0.98 * lg, smoothstep( 0.32, 0.75, ld ) ) * ( 1.0 + 0.22 * min( lniva, 4.0 ) ); }
  #endif
 `;
+// Gräs, vete och vass är platta kort. Ligger man mitt i en tuva fyllde ett enda kort hela skärmen med suddiga stora bildpunkter. Därför glesnar korten strå för strå
+// närmast ögat, räknat längs marken (NARKORT meter: inget kvar, alla kvar). Avståndet räknas i sidled, så att ett strå försvinner helt och inte klipps av på mitten.
+export const NARKORT = [0.42, 1.15];
+const NARA = [`#include <project_vertex>
+ { vec4 nP = vec4( transformed, 1.0 );
+ #ifdef USE_INSTANCING
+  nP = instanceMatrix * nP;
+ #endif
+  vNara = ( modelMatrix * nP ).xz - cameraPosition.xz; }`, `
+ #ifdef USE_MAP
+ { float nL = length( vNara ); if ( nL < ${NARKORT[1].toFixed(2)} ) { float nB = 0.06 + 0.88 * lovVarde( vec2( vMapUv.x * 46.0, 2.5 ) ); diffuseColor.a *= smoothstep( nB - 0.10, nB + 0.10, smoothstep( ${NARKORT[0].toFixed(2)}, ${NARKORT[1].toFixed(2)}, nL ) * 1.10 ); } }
+ #endif
+`];
 // Fjärrträden är två skivor i kors med samma bild. Med ljus efter var sin riktning blev den ena mörk och den andra ljus, och kronan delades av ett mörkt kryss.
 // Nu ritas bara den ena skivan, och den vrids runt stammen så att den alltid vetter mot kameran. Hälften av träden visar bilden spegelvänd, så att de inte ser lika ut.
 // Rundningen i kronan ligger i normalbilden, och räknas därför alltid från det håll man tittar. Löven på det runda trädet pekar åt alla håll och fångar ljus även mot solen: därför lutas normalen uppåt, mest när solen står framför kameran.
@@ -58,17 +71,21 @@ function tona(m) {
 export const GOMVAXT = /tuvor|vete|gras|vass|ormbunke|nassla|bjornbar|buske|(^|\/)hack_/;
 const GRAS_KORT = typeof location !== 'undefined' && new URLSearchParams(location.search).get('gras') === 'kort';
 export function mattaLov(m) {
-  const forr = m.onBeforeCompile, lov = /N44_lov(2|trad)/.test(m.name) && !/platt/.test(m.name), platt = /platt/.test(m.name);
+  const forr = m.onBeforeCompile, lov = /N44_lov(2|trad)/.test(m.name) && !/platt|vass/.test(m.name), platt = /platt/.test(m.name), kort = m.alphaTest > 0 && !lov && !platt && /tuva|gras|vete|akerkant|skogsvaxt|vass/.test(m.name);
+  const vass = kort && /vass/.test(m.name), VAND = '#include <normal_fragment_begin>\n #ifdef DOUBLE_SIDED\n normal *= faceDirection;\n #ifdef USE_NORMALMAP_TANGENTSPACE\n tbn[2] = normal;\n #endif\n nonPerturbedNormal = normal;\n #endif';
   m.onBeforeCompile = function (s, r) {
     forr?.call(this, s, r); let f = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularF90 = 0.0;');
     if (lov) f = f.replace('#include <common>', '#include <common>' + LOVBRUS).replace('#include <alphatest_fragment>', KANT + '#include <alphatest_fragment>')
       // normalerna pekar ut från kronan på båda sidor av kortet: vänd tillbaka det som Three.js vänder på baksidan
-      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n #ifdef DOUBLE_SIDED\n normal *= faceDirection;\n #ifdef USE_NORMALMAP_TANGENTSPACE\n tbn[2] = normal;\n #endif\n nonPerturbedNormal = normal;\n #endif');
+      .replace('#include <normal_fragment_begin>', VAND);
+    // vassen: samma sak med normalerna, och de smala stråna tunnas inte ut på håll
+    if (vass) f = f.replace('#include <normal_fragment_begin>', VAND).replace('#include <alphatest_fragment>', '\n#ifdef USE_MAP\n { vec2 vq = fwidth( vMapUv ) * vec2( textureSize( map, 0 ) ); diffuseColor.a *= 1.0 + 0.30 * clamp( 0.5 * log2( max( dot( vq, vq ), 1.0 ) ), 0.0, 4.0 ); }\n#endif\n#include <alphatest_fragment>');
+    if (kort) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vNara;').replace('#include <project_vertex>', NARA[0]); f = f.replace('#include <common>', '#include <common>\nvarying vec2 vNara;' + LOVBRUS).replace('#include <alphatest_fragment>', NARA[1] + '#include <alphatest_fragment>'); }
     // de platta fjärrträden: en enda skiva som vänder sig mot kameran (se PLATT)
     if (platt) { f = f.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= vec3( 0.97, 1.02, 0.92 );').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n \n#if NUM_DIR_LIGHTS > 0\n normal = normalize( normal + viewMatrix[ 1 ].xyz * mix( 1.3, 0.2, smoothstep( - 0.8, 0.7, directionalLights[ 0 ].direction.z ) ) );\n#endif');
       s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + PLATT[0]).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + PLATT[1]); }
     s.fragmentShader = f; };
-  m.customProgramCacheKey = () => lov ? 'mattaLov5m' : platt ? 'mattaLov4p' : 'mattaLov1'; return m;
+  m.customProgramCacheKey = () => lov ? 'mattaLov5m' : platt ? 'mattaLov4p' : vass ? 'mattaLov1kv' : kort ? 'mattaLov1k' : 'mattaLov1'; return m;
 }
 export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45, marginal = 1.5 }) {
   // bana.skuggmodell = namn som har en gemensam enkel skuggform (rutan med skuggmodell: true) och därför inte kastar skugga själva
