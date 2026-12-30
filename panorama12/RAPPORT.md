@@ -1,7 +1,64 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4k)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4l)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 4l – en man med ammunition, och småfåglar
+
+Byggt och utlagt på eftermiddagen den 30 december 2026, bara i mappen `panorama12/prov/`. Kod `main` 2f81939, sidan `gh-pages` 7b7c092. Samma provlänk och samma nyckel. Version 7, Duell 1 och flygspelets mapp är orörda.
+Det här är samordningschattens fjärde omgång av Huset vid bron. **Inget av detta är godkänt som färdigt.** Lådbäraren, småfåglarna och lastbilen är samordningschattens egna förslag.
+**Förbindelsens version är 27** (26 i 4k), så båda spelarna måste ladda om sidan.
+
+### Nytt på Huset vid bron
+
+- **En man bär fram en ammunitionslåda** till kulsprutan i basen, bara när man spelar ensam. Stoppas han får kulsprutan dubbelt så långa pauser i 45 sekunder. Lådan faller i backen.
+- **Småfåglar** lyfter ur vete, vass och buskar när någon rör sig nära. Den som kryper kommer förbi. Ibland lyfter en flock av sig själv.
+- **Dagsljus** genom fönster och dörrar inne i huset.
+- **Kvistar** i träd och buskar på nära håll, jord under vetet, köksland, hönshus och bikupor.
+- **Männen i lastbilens hytt** kliver ner på fotsteget. En ny omgång lämnar inga osynliga hinder efter lastbilen.
+
+På alla banor är himlen i kikarsiktet jämn, utan rutor.
+
+### Vikt
+
+Räknat från startplatsen, på den låsta sidan:
+
+| Bana | Trianglar 4k | Trianglar 4l | Ritanrop 4k | Ritanrop 4l | Bildminne 4k | Bildminne 4l |
+|---|---|---|---|---|---|---|
+| Huset vid bron | 366 000 | 361 000 | 234 | 242 | 277 MB | **300 MB** |
+| Fältet | 298 000 | 300 000 | 125 | 127 | 256 MB | 256 MB |
+| Byn | 275 000 | 273 000 | 147 | 146 | 255 MB | 255 MB |
+| Prickskyttebanan | 203 000 | 203 000 | 109 | 109 | 249 MB | 249 MB |
+
+### FUNGERAR (provat här, i dator, på den låsta sidan om inget annat sägs)
+
+- **38 prov i webbläsaren, alla gröna.** Bland dem hela matcher ensam och för två på Huset vid bron, ny omgång, byte av soldat, kartan, lastbilen och alla fyra banornas start. Två av proven, striderna vid hörn, körs på koden innan den byggs.
+- **Lådan:** mannen går hela vägen med båda händerna om lådan. Den når fram, eller faller om han fälls. Ny omgång lämnar ingen låda kvar.
+- **Småfåglarna:** tolv flockar. De lyfter vid skott och spring, inte för den som kryper, och landar på en ny plats.
+- **Inga stenar på vägen:** 1 454 kontrollerade på Huset vid bron, ingen låg på vägen.
+- **Storlek:** hela sidan är 144,8 MB (142,3 i 4k). Huset vid bron är 30 MB och hämtas bara när den väljs.
+- **Enhetsproven:** 74 filer gröna. Den röda är de fyra banorna som väntar på Fredriks ja och inte finns här.
+
+### FUNGERAR INTE eller är svagt
+
+- **Bildminnet på Huset vid bron ökar för varje omgång:** 270 i 4j, 277 i 4k och 300 MB nu. Riktmärket är 200. Det mesta av ökningen är tre bilder i 1024 punkter till åkerjorden och hönshuset, som går att halvera.
+- **Huset vid bron är över riktmärket** 300 000 trianglar och 150 ritanrop. Det kan hacka på telefonen.
+- I spelet för två väljer varje telefon själv vart en flock flyger. Fåglarna kan därför synas på olika ställen.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon:** bildflyt, minne, laddtid, gyro och två riktiga telefoner mot varandra.
+- Ingen har spelat en hel match för hand. Svår nivå har samordningschatten provat i sin kopia, inte jag på den låsta sidan.
+- De fyra banorna som väntar på Fredriks ja är inte provade med den nya koden.
+
+### Inställningar som är nya
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| När lådan bärs första gången | efter 38–50 sekunder, sedan var 70–110:e | `ammo` i `BASLIV` i `js/basliv.js` |
+| Hur länge kulsprutan sparar på skotten | 45 sekunder, dubbla pauser | `snalt` och `paus` i `ammo` |
+| Antal flockar per omgång | 12 | `flockar` i `SMAFAGLAR` i `js/smafaglar.js` |
+| Hur nära man skrämmer dem | kryper 1,4 m, hukar 2,8 m, går 4,5 m, springer 8 m | `inom` i `SMAFAGLAR` |
 
 ## Provversion 4k – en lastbil med förstärkning
 
