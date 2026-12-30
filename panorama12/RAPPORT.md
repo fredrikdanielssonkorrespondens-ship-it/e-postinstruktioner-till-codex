@@ -11,7 +11,7 @@ Det här är samordningschattens fjärde omgång av Huset vid bron. **Inget av d
 
 ### Nytt på Huset vid bron
 
-- **En man bär fram en ammunitionslåda** till kulsprutan i basen, bara när man spelar ensam. Stoppas han får kulsprutan dubbelt så långa pauser i 45 sekunder. Lådan faller i backen.
+- **En man bär fram en ammunitionslåda** till kulsprutan i basen, bara när man spelar ensam. Stoppas bäraren får kulsprutan dubbelt så långa pauser i 45 sekunder. Lådan faller i backen.
 - **Småfåglar** lyfter ur vete, vass och buskar när någon rör sig nära. Den som kryper kommer förbi. Ibland lyfter en flock av sig själv.
 - **Dagsljus** genom fönster och dörrar inne i huset.
 - **Kvistar** i träd och buskar på nära håll, jord under vetet, köksland, hönshus och bikupor.
@@ -33,7 +33,7 @@ Räknat från startplatsen, på den låsta sidan:
 ### FUNGERAR (provat här, i dator, på den låsta sidan om inget annat sägs)
 
 - **38 prov i webbläsaren, alla gröna.** Bland dem hela matcher ensam och för två på Huset vid bron, ny omgång, byte av soldat, kartan, lastbilen och alla fyra banornas start. Två av proven, striderna vid hörn, körs på koden innan den byggs.
-- **Lådan:** mannen går hela vägen med båda händerna om lådan. Den når fram, eller faller om han fälls. Ny omgång lämnar ingen låda kvar.
+- **Lådan:** mannen går hela vägen med båda händerna om lådan. Den når fram, eller faller om bäraren fälls. Ny omgång lämnar ingen låda kvar.
 - **Småfåglarna:** tolv flockar. De lyfter vid skott och spring, inte för den som kryper, och landar på en ny plats.
 - **Inga stenar på vägen:** 1 454 kontrollerade på Huset vid bron, ingen låg på vägen.
 - **Storlek:** hela sidan är 144,8 MB (142,3 i 4k). Huset vid bron är 30 MB och hämtas bara när den väljs.
