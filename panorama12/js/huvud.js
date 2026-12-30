@@ -351,7 +351,7 @@ function nyOmgang() {
 }
 function ensamHandelse(typ, d) {
   if (typ === 'fallen') { siffror.fallen(d); const vem = d.av && d.av !== 'jag' ? 'En kamrat fällde en' : d.langd > LANGT ? `Fälld på ${Math.round(d.langd)} meter` : 'Fälld'; if (d.kvar > 0) hud.besked(d.kvar === 1 ? `${vem}. En kvar.` : `${vem}. ${d.kvar} kvar.`, 2.2); }
-  else if (typ === 'kamrat') { const k = ensam.egna().find(s => s.nr === d.nr), vem = k && k.namn; hud.besked(d.hant === 'tillbaka' ? `${vem || 'Din kamrat'} är tillbaka.` : `${vem || 'En kamrat'} är nere.`, 2); }
+  else if (typ === 'kamrat') { const k = (minaNu() || []).find(s => s.nr === d.nr), vem = k && k.namn; hud.besked(d.hant === 'tillbaka' ? `${vem || 'Din kamrat'} är tillbaka.` : `${vem || 'En kamrat'} är nere.`, 2); }
   else if (typ === 'forstarkning') hud.besked('Fler tyskar är på väg.', 2.6);
   else if (typ === 'letar') hud.besked('De sista är inringade på kartan.', 3);
   else if (typ === 'bas') utrop.handelse(d.vad);      // något hände uppe i basen: en kamrat berättar det (js/utrop.js)
