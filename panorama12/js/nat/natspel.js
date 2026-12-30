@@ -102,8 +102,9 @@ export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu
   // Allt som kommer från motspelaren kontrolleras innan det används.
   vag.vid.besked = m => {
     if (!m || typeof m !== 'object') return;
-    if (m.t === 'hej') { versionsfel = m.v === protokoll ? '' : 'ni har olika versioner. Ladda om sidan på båda telefonerna.';
-      const b = typeof m.b === 'string' && /^[a-z0-9_]{1,20}$/.test(m.b) ? m.b : 'by'; banfel = versionsfel || b === bana ? '' : b;
+    if (m.t === 'hej') { const b = typeof m.b === 'string' && /^[a-z0-9_]{1,20}$/.test(m.b) ? m.b : 'by', bas = v => String(v).split('-')[0];
+      // En bana kan ha ett eget tillägg i versionen (Huset vid bron). Står vi på olika banor jämförs bara spelets version: gästen måste först följa med till värdens bana.
+      versionsfel = (b === bana ? m.v === protokoll : bas(m.v) === bas(protokoll)) ? '' : 'ni har olika versioner. Ladda om sidan på båda telefonerna.'; banfel = versionsfel || b === bana ? '' : b;
       motHarGrupp = m.g === 1; sattGrupp(motHarGrupp && (val.grupp || !val.vard));         // båda måste ha medspelare, och värden bestämmer
       if (banfel && !val.vard) vid({ typ: 'bytbana', bana: b }); if (!versionsfel && !banfel) { if (K.vaning) fonster(K.vaning.oppnaLista()); if (G) G.sagVapen(); }
       if (avslutad && !versionsfel && !banfel) { avslutad = false; D.nyMatch(); } return; }                // hen avslutade men är tillbaka på samma bana: en ny match, 0–0
