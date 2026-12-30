@@ -1,7 +1,72 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4i)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4j)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 4j – lättare att rita, och vatten i ån
+
+Byggt och utlagt mitt på dagen den 30 december 2026, bara i mappen `panorama12/prov/`. Kod `main` fbe2b29, sidan `gh-pages` 3df980b. Samma provlänk och samma nyckel. Version 7, Duell 1 och flygspelets mapp är orörda.
+Det här är samordningschattens andra omgång, efter Fredriks synpunkter på morgonen samma dag och efter varningen i 4i om att banan var tung. **Inget av detta är godkänt som färdigt.**
+**Förbindelsens version är 25** (24 i 4i), så båda spelarna måste ladda om sidan.
+
+### Lättare att rita
+
+Bara det gräs som syns i bilden ritas. Räknat i trianglar från startplatsen, på den låsta sidan:
+
+| Bana | 4i | 4j | 4j när man siktar |
+|---|---|---|---|
+| Huset vid bron | 595 000 | 518 000 | 513 000 (682 000 i 4i) |
+| Fältet | 387 000 | 297 000 | 297 000 |
+| Byn | 351 000 | 265 000 | 265 000 |
+| Prickskyttebanan | 290 000 | 203 000 | 203 000 |
+
+### Nytt på Huset vid bron
+
+- **Ån är riktigt vatten.** Det rinner, speglar himlen och går att vada i, med plask, vass längs stranden och ljud av änder och grodor.
+- **Vetet öppnar sig** runt den som står i det, och rutmönstret som syntes från höjden är borta.
+- **Officeren i basen** spanar ibland med kikare.
+- **Kamraterna** har fler rader, och beskedet säger vem som är nere.
+
+### Nytt på alla banor
+
+- **Mjuka kanter** på löv, gräs och vass. De var taggiga förut.
+- **Buskar och vass skakar** där någon rör sig.
+- **Var fjärde kula ur en kulspruta lyser,** så att man ser varifrån elden kommer.
+- **Damm, rök och flammor** har rätt storlek i kikarsiktet, så att man ser var skottet tog.
+- **Siffror efter omgången:** hur många man fällde, hur långt bort, eget rekord och hur många skott som träffade. Rekordet sparas bara på den egna telefonen.
+
+### FUNGERAR (provat här, i dator, på den låsta sidan om inget annat sägs)
+
+- **36 prov i webbläsare,** varav åtta med två fönster mot varandra. 35 var gröna direkt. Ett hittade ett riktigt fel, som är rättat och omprovat: **i spelet för två gav beskedet om en fallen kamrat ett fel i koden,** så att beskedet uteblev. Felet kom med 4j och har aldrig legat ute. Nu står det till exempel "Miller är nere." Efter rättningen byggdes sidan om. Därefter kördes bara det som rättningen berör om: spelet för två med tre var på Prickskyttebanan och på Huset vid bron, och beskedet i Spela ensam.
+- **Vada:** soldaten går ner i ån, över botten på 0,7 meters djup och upp på andra sidan utan att fastna eller skadas.
+- **Skjuta från muren mot basen:** någon soldat däruppe gick att träffa i 178 av 180 stickprov, 286–319 meter bort.
+- **Stenar på vägen:** inga på Huset vid bron.
+- **På den riktiga nätadressen:** alla 22 filer är lika med bygget, och startsidan, Fältet och Huset vid bron startar utan fel.
+- **Storlek:** hela sidan är 140,8 MB (138,6 i 4i). Huset vid bron är 26 MB och hämtas bara när den väljs.
+- **Enhetsproven:** 70 filer gröna. Den röda är de fyra banorna som väntar på Fredriks ja och inte finns här.
+
+### FUNGERAR INTE eller är svagt
+
+- **Huset vid bron är fortfarande tung:** 518 000 trianglar och 254 ritanrop, mot riktmärket 300 000 och 150. **Det kan fortfarande hacka på telefonen.**
+- **Bildminnet** är 270 MB på Huset vid bron (266 i 4i). Alla banor är över riktmärket 200.
+- **En ljus, rund fläck i vattnet** syns nära fötterna när man står i ån och tittar ner.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon:** bildflyt, minne, laddtid, gyro och två riktiga telefoner mot varandra.
+- Närstrid uppe i basen. Ingen har spelat en hel match för hand.
+- Hur ljuden från ån låter. De är inlagda men ingen har lyssnat på dem i spelet.
+
+### Inställningar som är nya
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Hur ofta en kula ur en kulspruta lyser | var fjärde | `var` i `js/sparljus.js` |
+| Hur mycket löv och vass rör sig när någon går där | 0,10 och 0,12 meter | `SKAK` i `js/bana/vind.js` |
+| Hur fort ån rinner | 0,34 meter i sekunden | `FLOD` i `js/flod.js` |
+| Kortaste träff som räknas som rekord | 25 meter | `SIFFROR` i `js/matchsiffror.js` |
+| Hur ofta officeren spanar, lugnt / strid | 85 / 35 procent | `spana` i `js/basliv.js` |
+| Gamla taggiga kanter, för jämförelse | av | lägg till `kant=hard` efter frågetecknet i adressen |
 
 ## Provversion 4i – Huset vid bron, snyggare och roligare
 

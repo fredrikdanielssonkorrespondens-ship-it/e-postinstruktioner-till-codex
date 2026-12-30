@@ -230,6 +230,7 @@ Fredriks leverans "Ekbron V2 med rinnande å", gjord med ChatGPT, mejl 27 decemb
 Banan är byggd av samordningschatten, 29–30 december 2026.
 
 - **Huset** (`Maison_12_V3`), **basens byggnad** (`stab/`), **granitstenarna** (`sten/`), **brons träbild** (`texturer/aa/ek.webp`) och **gårdssakerna** (`gard/`): Fredriks leveranser, gjorda med ChatGPT. Fredrik skrev 27 december om sina leveranser: "Rättigheterna är okej så använd det som jag gjort". Jag har inte sett något licensbevis.
+- **Nytt i 4j:** vassen (Vass V2), ängsväxterna i version 2 och fältkikaren (Kikare V1), gjorda med ChatGPT, bara för internt bruk enligt leveransen. Ljuden från ån (vatten, änder, grodor, steg i vatten och vass) är samma filer som på banan Bron, se ljudlistan. De väntar på godkännande.
 - **Nytt i 4i:** hövolmarna, åkerkanterna, ängsväxterna, kamouflagenätet, antennmasten, skyttegravarna, bron och ån. Framtagna för spelet med ChatGPT, bara för internt bruk enligt leveransen.
 - **Träden:** gjorda med EZ-Tree (MIT). Licenstexten följer med sidan i `LICENSER.txt`.
 - **Resten** (mark, vete, häckar, vass, höstack, stenröse, uthus, ljud): samma material som på de andra banorna, CC0 eller eget arbete enligt samordningschatten.
