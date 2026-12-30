@@ -1,0 +1,2 @@
+kalla.bin är spelets källkod, låst med samma nyckel som i länken.
+Format: 4 byte 'FLY2', 12 byte iv, resten AES-GCM. Innehållet är en tar.gz. Börja med front/NOTES.md.
