@@ -195,7 +195,7 @@ gard/ och bilder/N44_gard_*: egna modeller för spelet (Normandie innergård V3)
 
 BANAN HUSBRO
 
-Träden är gjorda med EZ-Tree (MIT, texten nedan). Stridsvagnsvraket sherman_vrak_a: "M4 Sherman" by barking_dogo, https://sketchfab.com/3d-models/m4-sherman-8766b7d04637437e884c511f89126a98, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified. Huset, stabsplatsen, granitstenarna och gårdssakerna: se de sista raderna. Allt annat är CC0 eller eget arbete.
+Träden är gjorda med EZ-Tree (MIT, texten nedan). Stridsvagnsvraket sherman_vrak_a: "M4 Sherman" by barking_dogo, https://sketchfab.com/3d-models/m4-sherman-8766b7d04637437e884c511f89126a98, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified. Huset, stabsplatsen, stenarna, gårdssakerna, växterna i åkern och nätet: se de sista raderna. Allt annat är CC0 eller eget arbete.
 
 ===== kyrkby_saker/LICENS_SHERMAN.txt =====
 sherman_vrak_a: "M4 Sherman" by barking_dogo, https://sketchfab.com/3d-models/m4-sherman-8766b7d04637437e884c511f89126a98, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified.
@@ -224,7 +224,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-Maison_12_V3_*, stab/, sten/, texturer/aa/ek.webp, gard/ och bilder/N44_gard_*: egna modeller och bilder för spelet, gjorda med ChatGPT och omgjorda till spelets format.
+===== Huset vid bron =====
+Framtaget för spelet med ChatGPT, internt bruk: hövolmarna (Hovolm V1), åkerkanterna (Akerkant V1), ängsväxterna (Angstuvor V1), kamouflagenätet (Kamouflagenat V1), antennmasten (Antennmast V1), stabsstugan med skyttegravarna, bron och ån.
+Maison_12_V3_*, stab/, gard/, bilder/N44_gard_* och texturer/aa/ek.webp: egna modeller och bilder för spelet, gjorda med ChatGPT och omgjorda till spelets format.
 
 BANAN PRICK
 
