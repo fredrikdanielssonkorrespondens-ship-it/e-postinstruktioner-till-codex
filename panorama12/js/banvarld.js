@@ -4,7 +4,7 @@
 // Filerna är packade av verktyg/packa_bana.py: modellerna har bara sin form, varje bild ligger en gång i bilder/ och ytornas
 // inställningar står i material.json. Här sätts ytorna ihop igen, på samma sätt som GLTFLoader skulle ha gjort ur de
 // ursprungliga filerna. Banan ställs ut av miljöchattens egen kod (js/bana/falt_ritare.js, oförändrad).
-import { ettMark, ettSaker } from './ett.js';
+import { ettMark, ettSaker, rumsljus } from './ett.js';
 import { skapaVaningshus } from './vaningshus.js';
 import { skapaKollision } from './kollision.js';
 import { medGomstallen } from './gomstallen.js';
@@ -76,6 +76,7 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   const { data, laddare, info } = res, { bana, hojdnat, kollision, ytor, material } = data, mapp = info.mapp;
   const scen = new THREE.Scene(), himmel = skapaHimmel(THREE, BANLJUS); scen.add(himmel.kupol);
   { const h = res.fotohimmel && FOTOHIMMEL[res.fotohimmel], b = h && await laddare.textur('texturer/himmel/' + res.fotohimmel + '.webp'); if (b && b.image && b.image.width > 8) himmel.foto(b, h); }      // före omgivningsbilden, så att metall och glas speglar samma himmel
+  const smafagel = (bana.extrafiler || []).includes('modeller/smafagel.glb') ? laddare.glb(mapp + 'modeller/smafagel.glb').catch(() => null) : null;      // flockar som sitter dolda i vetet (js/smafaglar.js)
   const kikfil = (bana.extrafiler || []).includes('modeller/kikare.glb') ? laddare.glb(mapp + 'modeller/kikare.glb') : null;      // befälets fältkikare (js/soldat.js hallKikare)
   const fjarrfiler = bana.fjarran ? await laddaFjarran(laddare, mapp) : null;          // det riktiga landskapet utanför banan (js/fjarran.js)
   scen.fog = new THREE.Fog(BANLJUS.dis[0], ...(fjarrfiler ? fjarrfiler.info.dis : bana.dis || BANLJUS.dis.slice(1)));      // bana.dis = [börjar, tätt] i meter, för banor med långa avstånd
@@ -115,6 +116,9 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   // lastbilen med förstärkning (js/lastbil.js): tre nivåer. Saknas någon av dem kommer förstärkningen till fots som förut.
   const lastbil = (bana.extrafiler || []).includes('modeller/lastbil_lod0.glb') ? await Promise.all([0, 1, 2].map(i => ladda('modeller/lastbil_lod' + i + '.glb'))).catch(e => { console.warn('lastbilen', e); return null; }) : null;
   if (lastbil && (bana.extrafiler || []).includes('modeller/lastbil_rorelser.glb')) lastbil.klipp = await ladda('modeller/lastbil_rorelser.glb').then(g => g.animations).catch(e => { console.warn('lastbilens rörelser', e); return null; });      // sitta, köra och kliva av
+  // basens rörelser och ammunitionslådan (js/basliv.js). Saknas de bär ingen fram ammunition.
+  const har = f => (bana.extrafiler || []).includes('modeller/' + f), hamta = f => ladda('modeller/' + f).catch(e => { console.warn(f, e); return null; });
+  const [basfil, ladfil] = har('bas_rorelser.glb') && har('ammolada.glb') ? await Promise.all([hamta('bas_rorelser.glb'), hamta('ammolada.glb')]) : [], basklipp = basfil && ladfil ? { klipp: basfil.animations, lada: ladfil.scene } : null;
   if (bana.ett) await ettSaker(THREE, { scen: falt.grupp, laddare, mapp, ett: bana.ett, himmel, grans: bana.bana });
   if (bro) klippGras(THREE, falt.grupp, bro);
   // Murar, väggar, tak och stenras ses ofta snett och på långt håll (kikarsiktet): sned filtrering 8, som marken redan har. Sätts här, före första bilden.
@@ -144,7 +148,7 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   // ---------- mjukt himmelsljus: mörkare under kronor, vid väggfoten och i hörn ----------
   // Byggmetodens himmelsljus (js/bana/ljus.js, oförändrad). Det räknas ut i förväg med verktyg/baka_himmel.sh och ligger i <namn>_himmel.bin,
   // så att telefonen slipper räkna när banan laddas. Saknas filen ser banan ut som utan himmelsljus.
-  const himmelsljus = skapaHimmelsljus(THREE, { golv: BANLJUS.golv }); let anslutet = false;
+  const himmelsljus = skapaHimmelsljus(THREE, { golv: BANLJUS.golv, rum: bana.ett ? rumsljus(bana.ett) : null }); let anslutet = false;
   if (res.himmel !== false) { const buf = await laddare.buffert(mapp + bana.namn + '_himmel.bin'); if (buf) { try { himmelsljus.ladda(buf); } catch (e) { console.warn('himmelsljuset gick inte att läsa', e); } } }
   // Körs sist, när vapen och soldater finns i scenen. pa = false släcker det i bilden (kostar lika mycket: ladda om för att mäta utan).
   function anslutHimmelsljus(pa = true) { if (!himmelsljus.klar) return false; if (pa && !anslutet) { himmelsljus.anslutScen(scen); anslutet = true; } himmelsljus.visa(pa); return anslutet; }
@@ -174,7 +178,7 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   function efterSikte(kamera) { if (gras) gras.sikta(null, kamera.position); if (lantTillSikte) { lantTillSikte = false; falt.uppdatera(kamera); if (fjarran) fjarran.valj(kamera); } }
   // Före första bilden: alla modeller visas en gång och alla bilder lämnas till grafikkortet. Annars hackar det första gången man vänder sig om.
   function forvarm(kamera) { falt.allaINiva(0); try { for (const t of bilder.values()) renderer.initTexture(t); renderer.compile(scen, kamera); } catch (e) { console.warn(e); } falt.uppdatera(kamera, true); if (fjarran) fjarran.valj(null); }
-  return { scen, K, vaning, dorrar, kikare: kikfil, lastbil, forrad: { x: 0, y: 0, z: 0, satt() {} }, himmel, ljus, natur: null, gras, fjarran, omr, mal: [], falt, vind, mark, bana, himmelsljus, anslutHimmelsljus, bakning, uppdatera, forSikte, efterSikte, forvarm, bytOmrade() {}, visaFormer, gallra(kamera) { if (gras) gras.gallra(kamera); }, get omrade() { return 'a'; },
+  return { scen, K, vaning, dorrar, kikare: kikfil, basklipp, smafagel, lastbil, forrad: { x: 0, y: 0, z: 0, satt() {} }, himmel, ljus, natur: null, gras, fjarran, omr, mal: [], falt, vind, mark, bana, himmelsljus, anslutHimmelsljus, bakning, uppdatera, forSikte, efterSikte, forvarm, bytOmrade() {}, visaFormer, gallra(kamera) { if (gras) gras.gallra(kamera); }, get omrade() { return 'a'; },
     plats: { start: hitta(A), grans: { x0: G.x0 + 0.6, x1: G.x1 - 0.6, z0: G.z0 + 0.6, z1: G.z1 - 0.6 } },
     bryn: mark.bryn(bana.vatten), duell: { platser, start: { vard: hitta(A), gast: hitta(B) } }, skyddsplatser: medGomstallen(a ? torra(data.skydd, mark) : data.skydd || null, bana.gomstallen, mark.hojd),
     karta: { vagar: ytor.vagar || [], placering: bana.placering || [], ytor, platser: ((namn === bana.platsnamn && Array.isArray(bana.karttext) ? bana.karttext : info.karttext) || []).map(([n, x, z]) => ({ namn: n, x, z, omrade: 'a' })), omraden: { a: { x0: G.x0 - 4, x1: G.x1 + 4, z0: G.z0 - 4, z1: G.z1 + 4 } } },

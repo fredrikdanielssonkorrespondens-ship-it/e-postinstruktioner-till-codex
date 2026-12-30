@@ -206,6 +206,7 @@ export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = n
   }
   let axen = null; const vrutor = new Set(); if (vete && vetelappar.length) {
     for (const p of vetelappar) { const a = Math.floor(p.x / 4), b = Math.floor(p.z / 4); for (let i = -2; i < 3; i++) for (let j = -2; j < 3; j++) vrutor.add((a + i) * 4096 + b + j); }
+    // den som ligger ner tittar upp längs stråna: enstaka ax intill ögat stod då som antenner långt över vetet, så där lämnas en öppning
     const axlager = fin => { const HALV = fin ? AXFIN : AXHALV, n = Math.round(antal * 0.075 * (fin ? 1.25 * (AXFIN / AXHALV) ** 2 : 1)), g = axtuva(THREE, fin), plats = new Float32Array(n * 3); let s = fin ? 5813 : 4711; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
     for (let i = 0; i < n * 3; i++) plats[i] = r() * (i % 3 === 2 ? 1 : HALV * 2);
     const m = new THREE.MeshStandardMaterial({ name: 'narax', side: THREE.DoubleSide, roughness: 1, metalness: 0 });
@@ -217,12 +218,12 @@ export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = n
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3( 0.0, 1.0, 0.0 );')
         .replace('#include <begin_vertex>', `
           vec2 rel = mod( plats.xy - uMitt.xz + ${HALV.toFixed(1)}, ${(HALV * 2).toFixed(1)} ) - ${HALV.toFixed(1)}, w = uMitt.xz + rel; float av = length( rel ), oga = length( w - uOga.xz ); vec2 u = ( w - uOmr.xy ) * uOmr.zw;
-          float v = textureLod( tVete, u, 0.0 ).r, sk = step( fract( plats.z * 17.3 ), v * 1.2 - 0.12 ) * smoothstep( ${HALV.toFixed(1)}, ${(HALV * (fin ? 0.86 : 0.75)).toFixed(2)}, av ) * ${fin ? 'smoothstep( 0.30, 0.55, oga )' : 'smoothstep( ' + (AXFIN * 0.84).toFixed(2) + ', ' + (AXFIN * 0.98).toFixed(2) + ', oga )'};
+          float v = textureLod( tVete, u, 0.0 ).r, sk = step( fract( plats.z * 17.3 ), v * 1.2 - 0.12 ) * smoothstep( ${HALV.toFixed(1)}, ${(HALV * (fin ? 0.86 : 0.75)).toFixed(2)}, av ) * ${fin ? 'smoothstep( 0.30, 0.55, oga ) * mix( smoothstep( 1.75, 2.30, oga + 0.7 * ( fract( plats.z * 41.7 ) - 0.5 ) ), 1.0, smoothstep( 0.50, 0.85, uOga.y - gH( w ) ) )' : 'smoothstep( ' + (AXFIN * 0.84).toFixed(2) + ', ' + (AXFIN * 0.98).toFixed(2) + ', oga )'};
           float rv = ( fract( plats.z * 7.1 ) - 0.5 ) * 1.6, cr = cos( rv ), sr = sin( rv ); vec3 lok = position; lok.xz = vec2( lok.x * cr - lok.z * sr, lok.x * sr + lok.z * cr ); float vb = sin( uTid * 1.5 + w.x * 0.33 + w.y * 0.25 ) + 0.4 * sin( uTid * 3.7 + w.x * 1.8 - w.y * 1.5 + plats.z * 6.0 );
           lok *= sk; lok.y *= 0.90 + 0.20 * fract( plats.z * 29.3 ); lok.xz += vec2( 0.030, 0.018 ) * vb * strad.x * strad.x * sk; vec3 transformed = vec3( w.x + lok.x, gH( w ) + lok.y, w.y + lok.z );
           vGras = mix( vec3( 0.36, 0.275, 0.115 ), vec3( 0.60, 0.42, 0.175 ), smoothstep( 0.3, 1.1, strad.x ) ) * ( 0.78 + 0.42 * fract( strad.y * 7.7 + plats.z * 11.3 ) ) * mix( 0.55, 1.0, smoothstep( 0.2, 0.85, strad.x ) );`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGras;').replace('#include <color_fragment>', 'diffuseColor.rgb = vGras;').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal; float faceDirection = 1.0;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularF90 = 0.0; material.specularColor *= 0.2;');
-    }; m.customProgramCacheKey = () => 'narax3' + (fin ? 'f' : '');
+    }; m.customProgramCacheKey = () => 'narax4' + (fin ? 'f' : '');
     const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.receiveShadow = true; o.castShadow = false; o.name = 'narax' + (fin ? '_fin' : ''); o.raycast = () => {}; o.userData.roll = 'effekt'; grupp.add(o); gallring.lagg(o, plats, HALV, 1.2); return o; }; axen = [axlager(false), axlager(true)];
   }
   let halm = null; const sparU = { uSpar: { value: null }, uSparR: { value: new THREE.Vector4() }, uSparO: { value: new THREE.Vector4(0, 0, 0, 1) }, uSparT: { value: new THREE.Vector2() } }; if (axen) {

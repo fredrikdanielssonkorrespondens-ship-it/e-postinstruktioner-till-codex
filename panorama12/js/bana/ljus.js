@@ -403,12 +403,24 @@ export function skapaHimmelsljus(THREE, opt = {}) {
   }
 
   // ---------- koppla in i material ----------
+  // Ett rum med tak (opt.rum): där är kartans rutor för stora. Ljuset räknas i stället ut för varje bildpunkt, från fönster och dörrar: starkt intill dem, svagt i hörnen.
+  // rum = { x, y, z, rot, hx, hz, y0, y1 (rummets halva mått och golv till tak, från husets mitt), vagg (en mellanvägg på det här x-värdet), oppningar: [[x, y, z, m²]] (i väggarna framåt och bakåt), botten, styrka }.
+  const rum = opt.rum || null;
+  function rumsglsl(r) {
+    const f = v => { const t = String(+v.toFixed(4)); return /[.e]/.test(t) ? t : t + '.0'; }, c = f(Math.cos(r.rot)), s = f(Math.sin(r.rot));
+    return `float rumsljus( vec3 p, vec3 n, float h ) { vec3 d = p - vec3( ${f(r.x)}, ${f(r.y)}, ${f(r.z)} ), q = vec3( d.x * ${c} - d.z * ${s}, d.y, d.x * ${s} + d.z * ${c} );
+ if ( abs( q.x ) > ${f(r.hx)} || abs( q.z ) > ${f(r.hz)} || q.y < ${f(r.y0)} || q.y > ${f(r.y1)} ) return h;
+ vec3 m = vec3( n.x * ${c} - n.z * ${s}, n.y, n.x * ${s} + n.z * ${c} ), v; float l = ${f(r.botten)}, a, b;
+${r.oppningar.map(o => ` v = vec3( ${f(o[0])}, ${f(o[1])}, ${f(o[2])} ) - q; a = dot( v, v ) + 0.35; v *= inversesqrt( a ); b = ${f(o[3] * r.styrka / Math.PI)} * abs( v.z ) * max( 0.0, dot( m, v ) * 0.8 + 0.2 ) / a; l += ${r.vagg === undefined ? 'b' : `( q.x ${o[0] < r.vagg ? '<' : '>'} ${f(r.vagg)} ? b : b * 0.12 )`};
+`).join('')} return min( 1.0, l ); }
+`;
+  }
   const glsl = {
     varying: 'varying vec3 vHimmelPos;',
     vertex: '{ vec4 hp = vec4( transformed, 1.0 );\n#ifdef USE_BATCHING\n hp = batchingMatrix * hp;\n#endif\n#ifdef USE_INSTANCING\n hp = instanceMatrix * hp;\n#endif\n vHimmelPos = ( modelMatrix * hp ).xyz; }',
     uniforms: 'uniform lowp sampler3D himmelKartaP; uniform lowp sampler3D himmelKartaN; uniform vec3 himmelMin; uniform vec3 himmelInv; uniform vec3 himmelGolv; uniform float himmelSpegel; uniform float himmelForskjut; uniform sampler2D himmelMark; uniform vec4 himmelMarkRuta; uniform float himmelMarkSol; uniform float himmelPa;',
     // himmel( världsposition, världsnormal ) ger 0–1. Använd i egna shaders (ShaderMaterial) tillsammans med uniforms ovan.
-    funktion: 'float himmel( vec3 p, vec3 n ) { vec3 q = ( p + n * himmelForskjut - himmelMin ) * himmelInv; return mix( 1.0, dot( n * n, mix( texture( himmelKartaN, q ).rgb, texture( himmelKartaP, q ).rgb, step( 0.0, n ) ) ), himmelPa ); }',
+    funktion: (rum ? rumsglsl(rum) : '') + 'float himmel( vec3 p, vec3 n ) { vec3 q = ( p + n * himmelForskjut - himmelMin ) * himmelInv; float h = dot( n * n, mix( texture( himmelKartaN, q ).rgb, texture( himmelKartaP, q ).rgb, step( 0.0, n ) ) ); ' + (rum ? 'h = rumsljus( p, n, h ); ' : '') + 'return mix( 1.0, h, himmelPa ); }',
     fragment: '{ float hV = himmel( vHimmelPos, inverseTransformDirection( normal, viewMatrix ) );\n reflectedLight.indirectDiffuse *= mix( himmelGolv, vec3( 1.0 ), hV );\n reflectedLight.indirectSpecular *= mix( himmelSpegel, 1.0, hV );\n#ifdef HIMMEL_MARK\n float hM = mix( 1.0, texture2D( himmelMark, ( vHimmelPos.xz - himmelMarkRuta.xy ) * himmelMarkRuta.zw ).r, himmelPa );\n reflectedLight.indirectDiffuse *= hM; reflectedLight.directDiffuse *= mix( 1.0, hM, himmelMarkSol );\n#endif\n }'
   };
   // Sitter himmelsljusets ändring kvar i materialets kedja av onBeforeCompile? Varje led som ljus.js och material.js lägger på
@@ -440,7 +452,7 @@ export function skapaHimmelsljus(THREE, opt = {}) {
     };
     // Nyckeln avgör vilka material som får dela shaderprogram, så den ska skilja på olika kedjor. Har materialet en egen nyckel gäller den.
     // Är den nyckeln vår egen från förra gången, men ledet under oss spelets, läggs spelets kod till.
-    const nyckel = function () { return (egenNyckel ? egenNyckel.call(this) : '') + (tidigare && !tidigare.krigsbana && (!egenNyckel || egenNyckel.krigsbana) ? tidigare.toString() : '') + '|himmelsljus4'; };
+    const nyckel = function () { return (egenNyckel ? egenNyckel.call(this) : '') + (tidigare && !tidigare.krigsbana && (!egenNyckel || egenNyckel.krigsbana) ? tidigare.toString() : '') + '|himmelsljus4' + (rum ? 'rum' : ''); };
     patch.krigsbana = nyckel.krigsbana = 'himmel'; patch.under = tidigare;
     mat.onBeforeCompile = patch; mat.customProgramCacheKey = nyckel;
     // Märket ligger på materialet självt, inte i userData: material.clone() kopierar userData men inte kopplingen, och då ska märket inte följa med.

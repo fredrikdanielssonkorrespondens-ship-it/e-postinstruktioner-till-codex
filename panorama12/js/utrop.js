@@ -30,11 +30,14 @@ export const RADER = {
   pekar: { prio: 1, igen: 70, rader: ['Officeren pekar ut oss. Byt plats!', 'Officeren har sett oss. Flytta på dig.'] },
   spanar: { prio: 1, igen: 110, rader: ['Officeren spanar med kikare.', 'Officeren letar efter oss med kikaren.'] },
   bud: { prio: 1, igen: 90, rader: ['Någon springer uppe i skyttegraven.', 'En man springer på krönet.', 'Ser du budet där uppe?', 'Någon springer längs höjden.'] },
+  lada: { prio: 2, igen: 60, rader: ['En av dem bär en låda till kulsprutan.', 'De bär fram ammunition. Stoppa honom!', 'Ammunition på väg till kulsprutan!'] },
+  ladfall: { prio: 2, igen: 30, rader: ['Lådan kom aldrig fram. Bra skjutet!', 'Nu får kulsprutan spara på skotten.', 'Lådan ligger kvar. Snyggt!'] },
   sista: { prio: 2, igen: 600, rader: ['Bara en kvar där uppe.', 'De har en man kvar på höjden.'] },
   garden: { prio: 4, hall: true, rader: ['De är inne på gården', 'Tyskar på gården', 'De är inpå huset'] },
   muren: { prio: 4, hall: true, rader: ['De är framme vid muren', 'Tyskar vid muren', 'Nu har de nått muren'] },
   bron: { prio: 3, rader: ['De är vid bron!', 'Tyskar på bron!', 'Nu är de ute på bron!', 'Jag ser dem på bron.'] },
   vete: { prio: 2, hall: true, rader: ['Det rör sig i vetet', 'Tyskar i vetet', 'Strån böjer sig i vetet', 'Något rör sig i vetet'] },
+  faglar: { prio: 2, igen: 55, hall: true, rader: ['Fåglar lyfter', 'En flock skräms upp', 'Något skrämde fåglarna', 'Där flyger fåglar upp'] },      // js/smafaglar.js
   bas: { prio: 1, igen: 100, rader: ['Jag ser huvuden uppe på krönet.', 'Där uppe, i skyttegraven. Hjälmar.', 'Ett huvud över kanten, på krönet.', 'Någon tittar upp ur graven däruppe.', 'Där stack någon upp huvudet, på krönet.'] },
   // lastbilen med förstärkning (js/lastbil.js)
   motorljud: { prio: 2, igen: 600, rader: ['Jag hör en motor.', 'Hör ni? En motor, uppifrån vägen.'] },

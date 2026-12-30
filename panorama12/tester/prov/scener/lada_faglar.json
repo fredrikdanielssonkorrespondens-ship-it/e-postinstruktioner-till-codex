@@ -1,0 +1,50 @@
+{
+ "w": 390,
+ "h": 844,
+ "dpr": 1,
+ "fraga": "&nat=1&vag=lokal&bana=husbro&ensam=husbrostrid",
+ "steg": [
+  {
+   "namn": "en man går med ammunitionslådan mot kulsprutan",
+   "gor": "const E=G.ensam,S=G.soldater;G.I.ododlig=true;\nwindow.H={bas:()=>E.L.grupper.find(o=>o.bas).G.G,man:()=>H.bas().ammo.s,lada:()=>E.L.alla.map(s=>s.ladNat).filter(l=>l&&l.visible),\n start(){const P=G.spelare.P;E.starta('husbrostrid','normal');window.S0=[P.x,P.z];G.stega(30);for(const s of E.egna()){s.eldForbud=true;s.nastaSkott=99;}},\n bar(max=130){let t=0;while(H.bas().ammo.fas!=='ut'&&t<max){G.stega(30);t+=0.5;}return t;},\n vid(s,d=6,sid=3){const r=s.riktning||0,x=s.x+Math.sin(r)*d+Math.cos(r)*sid,z=s.z-Math.cos(r)*d+Math.sin(r)*sid;G.stall(x,z,Math.atan2(s.x-x,-(s.z-z)),-0.08);}};\nH.start();const finns=S.harLada,t=H.bar(),m=H.man();if(!m)return {OK:false,finns,vantade:t,fas:H.bas().ammo.fas};G.stega(60);const p=[m.x,m.z];G.stega(60);const f=Math.hypot(m.x-p[0],m.z-p[1]),l=H.lada();return {finns,vantade:t,fart:+f.toFixed(2),klipp:m.bas,lador:l.length,hojd:l[0]&&+(l[0].position.y-m.y).toFixed(2),gevar:m.gevar.visible,OK:finns&&t<130&&m.bas==='barLada'&&l.length===1&&f>0.6&&f<2&&!m.gevar.visible}"
+  },
+  {
+   "namn": "på nära håll",
+   "gor": "H.start();H.bar();G.stega(75);const m=H.man();H.vid(m,3.2,1.6);G.stega(3);return {bar:m.bar}",
+   "kor": 1,
+   "bild": "2_bar"
+  },
+  {
+   "namn": "han fälls: lådan faller i backen och kulsprutan får längre pauser",
+   "gor": "G.stall(S0[0],S0[1],0,0);let v=0;const b=H.bas();H.start();const t=H.bar();G.stega(90);const B=H.bas(),m=H.man();if(!m)return {OK:false,t};const p0=B.ksp.kadens.paus[0];window.MM=m;G.soldater.fall(m);G.stega(90);const l=m.ladNat,h=l?+(l.position.y-G.markhojd(l.position.x,l.position.z)).toFixed(2):null;return {vantade:t,snalt:+B.ammo.snalt.toFixed(0),pausFore:p0,pausEfter:B.ksp&&B.ksp.kadens.paus[0],ladaSyns:l&&l.visible,overMark:h,OK:B.ammo.snalt>0&&B.ksp.kadens.paus[0]>p0*1.5&&l&&l.visible&&h<0.4}"
+  },
+  {
+   "namn": "lådan på marken",
+   "gor": "const l=MM.ladNat.position,P=G.spelare.P;const x=l.x+2.2,z=l.z+1.2;G.stall(x,z,Math.atan2(l.x-x,-(l.z-z)),-0.5);G.stega(2);return 1",
+   "kor": 1,
+   "bild": "4_mark"
+  },
+  {
+   "namn": "ny omgång: ingen låda ligger kvar",
+   "gor": "H.start();G.stega(60);return {lador:H.lada().length,fas:H.bas().ammo.fas,snalt:H.bas().ammo.snalt,OK:H.lada().length===0&&H.bas().ammo.fas==='vantar'}"
+  },
+  {
+   "namn": "lådan kommer fram",
+   "gor": "const t=H.bar(),B=H.bas(),m=H.man();let k=0;while(B.ammo.fas==='ut'&&k<60){G.stega(30);k+=0.5;}const f=B.ammo.fas;let u=0;while(B.ammo.fas!=='vantar'&&u<60){G.stega(30);u+=0.5;}return {vantade:t,gick:k,sedan:f,hemma:u,snalt:B.ammo.snalt,barKvar:!!m.bar,OK:f==='dar'&&u<60&&!(B.ammo.snalt>0)&&!m.bar}"
+  },
+  {
+   "namn": "småfåglar: en flock lyfter när man springer nära",
+   "gor": "const F=G.smafaglar;if(!F||!F.R)return {OK:false,saknas:true};const f=F.R.flockar.find(q=>q.lage==='sitter'&&q.art===0)||F.R.flockar[0];window.FF=f;G.stall(f.x+14,f.z,-1.57,0.05);G.stega(4);F.small(f.x,f.z,'skott');const l=f.lage;G.stega(70);const n=F.nat.reduce((a,o)=>a+o.m.count,0);return {flockar:F.R.flockar.length,lage:l,ritas:n,av:f.med.length,OK:F.R.flockar.length>=8&&l==='flyger'&&n>0}",
+   "kor": 1,
+   "bild": "8_faglar"
+  },
+  {
+   "namn": "flocken landar och en ny omgång ger nya platser",
+   "gor": "const F=G.smafaglar;let t=0;while(FF.lage==='flyger'&&t<25){G.stega(30);t+=0.5;}const n=F.nat.reduce((a,o)=>a+o.m.count,0),k=F.R.flockar.map(f=>f.plats).join(),l=FF.lage;F.nollstall(4711);return {landade:t,ritasEfter:n,OK:l==='sitter'&&t<25&&F.R.flockar.map(f=>f.plats).join()!==k}"
+  },
+  {
+   "namn": "den som kryper förbi får inte upp flocken",
+   "gor": "const F=G.smafaglar;F.nollstall(12);const f=F.R.flockar[0];F.R.nara([{x:f.x+1.8,z:f.z,v:0.5}]);const a=f.lage;F.R.nara([{x:f.x+7,z:f.z,v:5,vem:'jag'}]);return {kryper:a,springer:f.lage,OK:a==='sitter'&&f.lage==='flyger'}"
+  }
+ ]
+}

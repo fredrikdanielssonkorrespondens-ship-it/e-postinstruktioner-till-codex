@@ -28,6 +28,8 @@ export const KLIPP = {
   laddaGarandSta: ['N44_C03_Garand_Sta'], laddaGarandKna: ['N44_C03_Garand_Kna'], laddaGarandLigg: ['N44_C03_Garand_Ligg'],
   // i och ut ur lastbilen (banans modeller/lastbil_rorelser.glb, se js/lastbil.js). V = åt vänster, spegelvänt
   bilSitter: ['sitter_flak_a'], bilSitter2: ['sitter_flak_b'], bilForare: ['forare'], bilTraffad: ['forare_traffad'], bilAv: ['kliver_av'], bilAvV: ['kliver_av_v'],
+  // i den tyska basen (banans modeller/bas_rorelser.glb, se js/basliv.js): bär en låda, pekar med höger arm och ropar. Båda utan gevär i händerna
+  barLada: ['bar_lada'], pekarRopar: ['pekar_ropar'],
   teckenFramKna: ['Signal_Forward_Kneel'], teckenDarKna: ['Signal_There_Kneel'], teckenHaltKna: ['Signal_Halt_Kneel']
 };
 // Samma fem rörelser vid ett hörn till vänster (V), på knä (Kna) och liggande (Ligg), till exempel hornTittaKnaV: ['horn_titta_kna_v'].
@@ -35,7 +37,7 @@ export const KLIPP = {
 export const HORNVARIANTER = {};
 for (const st of ['', 'Kna', 'Ligg']) for (const sida of ['', 'V']) if (st || sida) for (const n of ['Sta', 'Titta', 'Sikta', 'Skott', 'Kast']) HORNVARIANTER['horn' + n + st + sida] = ['horn_' + n.toLowerCase() + (st && '_' + st.toLowerCase()) + (sida && '_v')];
 // Klipp som spelas en gång och stannar på sista bilden.
-export const EN_GANG = new Set(['bilTraffad', 'bilAv', 'bilAvV', 'fonsterNer', 'fonsterUpp', 'fonsterKnaNer', 'fonsterKnaUpp', 'fonsterSkott', 'fonsterKnaSkott', 'fonsterOppna', 'traffad', 'traffadKna', 'traffadLigg', 'dyk', 'faller', 'fallerSnabbt', 'fallerFram', 'fallerV', 'fallerH', 'sjunkerMotMur', 'teckenFram', 'teckenDar', 'teckenHalt', 'teckenFramKna', 'teckenDarKna', 'teckenHaltKna']);
+export const EN_GANG = new Set(['pekarRopar', 'bilTraffad', 'bilAv', 'bilAvV', 'fonsterNer', 'fonsterUpp', 'fonsterKnaNer', 'fonsterKnaUpp', 'fonsterSkott', 'fonsterKnaSkott', 'fonsterOppna', 'traffad', 'traffadKna', 'traffadLigg', 'dyk', 'faller', 'fallerSnabbt', 'fallerFram', 'fallerV', 'fallerH', 'sjunkerMotMur', 'teckenFram', 'teckenDar', 'teckenHalt', 'teckenFramKna', 'teckenDarKna', 'teckenHaltKna']);
 // Dyket: farten går från språng till stilla på så här lång tid (s), och sträckan är hälften av farten gånger tiden (4,3 m/s ger 1,3 m).
 export const DYK = { broms: 0.6, langd: 0.96 };
 // Den som redan sitter på knä börjar en bit in i fallet (s), där höfterna är ungefär lika lågt.
@@ -54,7 +56,7 @@ export const FONSTERKLIPP = { bak: 0.65, vanster: 0.23, brada: 0.91, led: 'Prop_
 // Hur fort figuren rör sig i klippet, meter per sekund. Används när en soldat följer en annan spelare: stegen spelas
 // fortare eller långsammare så att fötterna inte glider. Mätt på fötternas rörelse i klippen med tester/prov/klippfart.js.
 // Gång och hukad gång är jämna klipp och värdena är säkra. Springklippet är ojämnt (4–6 m/s), så där är värdet ungefärligt.
-export const KLIPPFART = { ga: 1.3, spring: 5, springLag: 5, knaGa: 0.7, kryp: 0.6 };
+export const KLIPPFART = { ga: 1.3, spring: 5, springLag: 5, knaGa: 0.7, kryp: 0.6, barLada: 1.3 };
 // Klipp som ska stå stilla på en bestämd bild (andel av klippets längd) – armarna och geväret sköts ändå av spelet.
 export const FRYS = { kna: 0.25, ligg: 0.3 };
 // Skelettets leder. Familj C: gevärssoldaten med 63 leder. I viloläget tittar figuren mot +z och vänster arm ligger längs +x.

@@ -4,6 +4,9 @@
 // och går ner igen, en man springer med bud till befälet, och kulsprutan skjuter korta skurar mot den som syns vid muren eller på fältet.
 // Faller kulspruteskytten är värnet tomt en stund. Sedan springer någon annan dit, synlig hela vägen.
 //
+// Ibland bär en man en ammunitionslåda till kulsprutan. Han går, med båda händerna upptagna, och syns hela vägen. Når lådan inte fram får
+// kulsprutan spara på skotten en stund.
+//
 // Posterna är platser i banans skyddsplatser.json. Ingen behöver gå för att visa sig: på knä är han dold av vallen, stående syns huvudet. I värnen
 // (typ 'glugg') är vallen låg, och där lägger han sig i stället.
 // Samma yta som grupperna i js/grupp.js och js/fonster.js, så att js/gruppstrid.js kan behandla dem lika. Kommer en fiende nära basen svarar
@@ -36,26 +39,30 @@ export const BASLIV = {
   langst: { skytt: 310, ksp: 380, kpist: 90 }, lugnEfter: 22, eldTyst: 25,
   tarOver: 3, riggar: 1.6,                                  // värnet är tomt minst så länge, och den nye behöver en stund innan han reser sig
   bud: { forst: [13, 18], om: [55, 90], dar: 2.6, fart: 3.4, lugnt: 8 },
+  // lådan: när den bärs första gången och sedan, gångfart, hur nära värnet han stannar, och vad det kostar kulsprutan om den inte kommer fram
+  ammo: { forst: [38, 50], om: [70, 110], fart: 1.3, hem: 3.4, kort: 1.9, dar: 2.2, lugnt: 5, snalt: 45, paus: 2 },
   spana: { lugnt: 0.85, strid: 0.35, uppe: [6, 9.5] },      // befälet: hur ofta han har kikaren för ögonen när han är uppe, och hur länge
   sista: 2,                                                 // så få kvar: de måste hålla utkik oftare och längre
   bryt: 50                                                  // en fiende närmare än så: vanligt försvar tar över
 };
 
-export function skapaBasliv({ vag = (a, b) => [[b.x, b.z]], hojd = null, mot = null, taKsp = () => {}, niva = 'normal', slump = Math.random, vid = () => {}, val = BASLIV } = {}) {
-  const G = { alla: [], strid: false, hot: null, tid: 0, ropT: 0, narT: -99, ksp: null, varn: null, tomT: 0, bud: { fas: 'vantar', t: 0, s: null } }; let nara = false, naraT = 0;
+export function skapaBasliv({ vag = (a, b) => [[b.x, b.z]], hojd = null, mot = null, taKsp = () => {}, niva = 'normal', slump = Math.random, vid = () => {}, val = BASLIV, kanBara = () => false } = {}) {
+  const G = { alla: [], strid: false, hot: null, tid: 0, ropT: 0, narT: -99, ksp: null, varn: null, tomT: 0, bud: { fas: 'vantar', t: 0, s: null }, ammo: { fas: 'vantar', t: 0, s: null, snalt: 0 } }; let nara = false, naraT = 0;
   const levande = () => G.alla.filter(lever), av = roll => levande().find(s => s.grp.roll === roll) || null, tid = (v, roll) => mellan(v[roll] || v.ovriga, slump());
   const gar = s => s.grp.lage === 'gar', uppe = s => s.grp.lage === 'uppe';
   const ut = (w, sned = 0) => ({ x: w.eld.x + Math.sin(w.riktning + sned) * 60, z: w.eld.z - Math.cos(w.riktning + sned) * 60 });
 
   function satt(par) {
-    G.alla = par.map(p => p[0]); G.bud.t = mellan(val.bud.forst, slump());
+    G.alla = par.map(p => p[0]); G.bud.t = mellan(val.bud.forst, slump()); G.ammo.t = mellan(val.ammo.forst, slump());
     par.forEach(([s, w], i) => {
       Object.assign(s, { x: w.eld.x, z: w.eld.z, riktning: w.riktning, stallning: w.typ === 'glugg' ? 'ligg' : 'kna', eldForbud: true, order: null, framme: false, fast: false });
       s.grp = { lage: 'nere', roll: w.roll, plats: w, t: (val.forsta[i] ?? 20) + slump(), sett: s.beskjuten || 0, tryckt: 0, narT: -99, laddar: 0, skottSedan: s.skott || 0, skott0: 0, skymd0: 0, kvar: 0, blind: 0, sned: 0, miss: 0 };
       if (w.roll === 'ksp') { G.varn = w; bemanna(s); }
     });
   }
-  function bemanna(s) { G.ksp = s; G.tomT = 0; s.grp.roll = 'ksp'; s.kadens = val.ksp.kadens; s.felK = val.ksp.felK[niva] ?? 1; }
+  function bemanna(s) { G.ksp = s; G.tomT = 0; s.grp.roll = 'ksp'; s.kadens = takt(); s.felK = val.ksp.felK[niva] ?? 1; }
+
+  const takt = () => { const k = val.ksp.kadens, n = G.ammo.snalt > 0 ? val.ammo.paus : 1; return n === 1 ? k : { ...k, paus: k.paus.map(v => v * n), vila: k.vila.map(v => v * n) }; };      // med ont om ammunition: längre mellan skurarna
 
   const lag = s => s.grp.plats.typ === 'glugg' ? 'ligg' : 'kna';
   const ner = (s, t) => { const a = s.grp; a.lage = 'nere'; a.spanar = false; s.kikar = null; a.t = t; s.stallning = lag(s); s.eldForbud = true; s.mal = s.eldMot = null; };
@@ -78,7 +85,7 @@ export function skapaBasliv({ vag = (a, b) => [[b.x, b.z]], hojd = null, mot = n
     if (kort) v = v.filter(p => hyp(p[0] - till.x, p[1] - till.z) > kort); else if (!varn(till)) v = v.concat([[till.eld.x, till.eld.z]]); if (!v.length) return false; bitar.push({ vag: v, fart }); if (!kort && varn(till)) bitar.push(over(till.eld.x, till.eld.z));
     a.lage = 'gar'; a.till = till; a.opt = { fart, kort, da }; a.bitar = bitar; s.eldForbud = true; s.mal = s.eldMot = null; s.kurar = false; nasta(s); return true;
   }
-  function nasta(s) { const b = s.grp.bitar.shift(); s.grp.fri = !!b.fri; s.framme = s.fast = false; s.order = { vag: b.vag, i: 0, satt: b.fri ? 'ga' : 'spring', fart: b.fart, fri: !!b.fri }; }
+  function nasta(s) { const b = s.grp.bitar.shift(); s.grp.fri = !!b.fri; s.framme = s.fast = false; s.order = { vag: b.vag, i: 0, satt: b.fri || s.bar ? 'ga' : 'spring', fart: b.fart, fri: !!b.fri }; }
   function gang(s) {
     const a = s.grp; if (s.framme) { if (s.order && s.order.fri || a.fri) { s.golv = undefined; if (hojd) s.y = hojd(s.x, s.z); } s.framme = false; s.order = null; if (a.bitar.length) return nasta(s); a.miss = 0; ner(s, 1); if (a.opt.da) a.opt.da(s); return; }
     if (s.fast || !s.order) { s.fast = false; if (++a.miss > 3 || !ga(s, a.till, a.opt)) { a.miss = 0; a.tarKsp = false; s.order = null; ner(s, 2); } }
@@ -101,7 +108,7 @@ export function skapaBasliv({ vag = (a, b) => [[b.x, b.z]], hojd = null, mot = n
   function budet(dt) {
     const b = G.bud, c = av('chef'); b.t -= dt;
     if (b.fas !== 'vantar' && (!lever(b.s) || b.s.grp.tarKsp || b.s === G.ksp)) { b.fas = 'vantar'; b.s = null; b.t = mellan(val.bud.om, slump()); return; }
-    if (b.fas === 'vantar') { if (b.t > 0) return; const s = av('bud'); if (!s || !c || gar(s) || s.grp.tryckt > 0 || !G.ksp || G.tid - G.narT < val.bud.lugnt || levande().some(gar) || !ga(s, c.grp.plats, { kort: 1.7 })) { b.t = 4; return; } b.s = s; b.fas = 'ut'; vid('bas', { vad: 'bud', s }); return; }
+    if (b.fas === 'vantar') { if (b.t > 0) return; const s = av('bud'); if (!s || !c || gar(s) || s.grp.tryckt > 0 || !G.ksp || G.tid - G.narT < val.bud.lugnt || levande().some(gar) || G.ammo.fas !== 'vantar' || !ga(s, c.grp.plats, { kort: 1.7 })) { b.t = 4; return; } b.s = s; b.fas = 'ut'; vid('bas', { vad: 'bud', s }); return; }
     if (gar(b.s)) return;
     if (b.fas === 'ut') { b.fas = 'dar'; b.t = val.bud.dar; b.pekat = false; b.s.grp.t = 99; return; }
     if (b.fas === 'dar') {
@@ -110,8 +117,25 @@ export function skapaBasliv({ vag = (a, b) => [[b.x, b.z]], hojd = null, mot = n
     }
     b.fas = 'vantar'; b.s = null; b.t = mellan(val.bud.om, slump());
   }
-  const s0 = c => { if (mot) { c.titta = { x: mot.x, z: mot.z }; c.vinka = { vad: 'dar', mot: { x: mot.x, z: mot.z } }; } };
+  const s0 = c => { if (mot) { c.titta = { x: mot.x, z: mot.z }; c.vinka = { vad: 'pekar', mot: { x: mot.x, z: mot.z } }; } };
   function vakna() { if (!mot || (G.hot && !G.hot.osaker)) return; G.hot = { x: mot.x, y: mot.y ?? 8, z: mot.z, t: 0, osaker: true }; G.strid = true; }
+
+  // ---------- ammunitionen ----------
+  function ammon(dt) {
+    const m = G.ammo, A = val.ammo, s = m.s; if (m.snalt > 0 && (m.snalt -= dt) <= 0 && G.ksp) G.ksp.kadens = takt(); if (!kanBara()) return; m.t -= dt;
+    const klar = () => { m.fas = 'vantar'; m.s = null; m.t = mellan(A.om, slump()); }, tappad = () => { s.bar = false; m.snalt = A.snalt; if (G.ksp) G.ksp.kadens = takt(); vid('bas', { vad: 'ladfall', s }); };
+    if (m.fas === 'vantar') {
+      if (m.t > 0) return; const w = av('bud') || av('post'); if (!w || gar(w) || w === G.ksp || w.grp.tryckt > 0 || w.grp.laddar > 0 || !G.ksp || G.bud.fas !== 'vantar' || G.tid - G.narT < A.lugnt || levande().some(gar)) { m.t = 4; return; }
+      w.bar = true; if (!ga(w, G.varn, { kort: A.kort, fart: A.fart })) { w.bar = false; m.t = 8; return; } m.s = w; m.fas = 'ut'; vid('bas', { vad: 'lada', s: w }); return;
+    }
+    if (!lever(s)) { if (m.fas === 'ut') tappad(); return klar(); } if (s === G.ksp || s.grp.tarKsp) { s.bar = false; return klar(); }
+    if (m.fas === 'ut') {
+      if (s.grp.tryckt > 0) { tappad(); m.fas = 'hem'; if (!ga(s, s.grp.plats, { fart: 3.8 })) s.grp.t = 1; return; }      // en kula intill: han släpper lådan och springer hem
+      if (gar(s)) return; m.fas = 'dar'; m.t = A.dar; s.bar = false; s.grp.t = 99; vid('bas', { vad: 'ladframme', s }); return;
+    }
+    if (m.fas === 'dar') { if (m.t > 0) return; m.fas = 'hem'; if (!ga(s, s.grp.plats, { fart: A.hem })) s.grp.t = 1; return; }
+    if (!gar(s)) klar();
+  }
 
   // ---------- var och en ----------
   function valjMal(s) {
@@ -124,7 +148,7 @@ export function skapaBasliv({ vag = (a, b) => [[b.x, b.z]], hojd = null, mot = n
     if (nytt > 0) { const igen = nytt > 1 || G.tid - a.narT < val.dubbel; a.narT = G.tid; a.tryckt = Math.max(a.tryckt, mellan(igen ? val.dubbelNere : val.tryckt, slump())); s.duckar = 0.7; } else if (a.tryckt > 0) a.tryckt -= dt; if (s.duckar > 0) s.duckar -= dt;
     const sikte = s.mal || s.eldMot || mot; if (ksp && sikte) s.stodFall = Math.max(0, Math.min(0.5, (s.y - (sikte.y ?? 0)) / (hyp(sikte.x - s.x, sikte.z - s.z) || 1)));      // han skjuter nedåt: vapnet läggs högre på sandsäckarna (js/gangnat.js stodhojd)
     if (a.laddar > 0 && (a.laddar -= dt) <= 0) { s.laddar = false; a.skottSedan = s.skott || 0; }
-    if (gar(s)) return gang(s); if (G.bud.fas === 'dar' && G.bud.s === s) { s.stallning = 'kna'; s.eldForbud = true; return; }
+    if (gar(s)) return gang(s); if ((G.bud.fas === 'dar' && G.bud.s === s) || (G.ammo.fas === 'dar' && G.ammo.s === s)) { s.stallning = 'kna'; s.eldForbud = true; return; }
     s.titta = h && h.t < 10 ? { x: h.x, z: h.z } : ut(a.plats, a.sned); s.kurar = a.lage === 'nere' && !s.laddar && a.tryckt > 0.5 && lag(s) === 'kna';
     if (a.lage === 'nere') {
       s.eldForbud = true; s.stallning = lag(s); if (a.laddar <= 0 && (s.skott || 0) - a.skottSedan >= V.magasin) { a.laddar = V.ladda; s.laddar = true; s.laddTid = V.ladda; }
@@ -147,12 +171,12 @@ export function skapaBasliv({ vag = (a, b) => [[b.x, b.z]], hojd = null, mot = n
     }
     if (nyss) { G.strid = true; G.narT = G.tid; } if (G.strid && !nyss && (!G.hot || G.hot.t > val.lugnEfter)) { G.strid = false; G.hot = null; }
     if ((naraT -= dt) <= 0) { naraT = 0.5; if (fiender.some(m => m.lever && levande().some(s => hyp(m.x - s.x, m.z - s.z) < val.bryt))) nara = true; }
-    kulsprutan(dt); budet(dt); for (const s of G.alla) if (lever(s)) styr(s, dt);
+    kulsprutan(dt); budet(dt); ammon(dt); for (const s of G.alla) if (lever(s)) styr(s, dt);
   }
   // Ett skott hördes: titta dit. En granat i graven: ner, eller undan om han redan är nere.
   function larm(p) { if (p.x === undefined || (G.hot && !G.hot.osaker && G.hot.t < 4)) return; G.hot = { x: p.x, y: p.y ?? 8, z: p.z, t: 0, osaker: true }; G.strid = true; }
   function granat(p) { for (const s of levande()) if (hyp(s.x - p.x, s.z - p.z) < 7) { s.grp.tryckt = 4; if (uppe(s)) ner(s, 4); } }
   // Han lämnar basens rytm: js/grupp.js tar över.
-  function slapp(s) { G.alla = G.alla.filter(o => o !== s); if (G.ksp === s) G.ksp = null; s.kadens = null; s.felK = 1; s.stodFall = 0; s.framme = s.fast = s.laddar = s.kurar = false; s.order = s.titta = s.mal = s.eldMot = s.kikar = null; }
+  function slapp(s) { G.alla = G.alla.filter(o => o !== s); if (G.ksp === s) G.ksp = null; s.kadens = null; s.felK = 1; s.stodFall = 0; s.framme = s.fast = s.laddar = s.kurar = s.bar = false; s.order = s.titta = s.mal = s.eldMot = s.kikar = null; }
   return { satt, uppdatera, larm, granat, slapp, bryt: () => nara, fallen() {}, ater() {}, get G() { return G; } };
 }

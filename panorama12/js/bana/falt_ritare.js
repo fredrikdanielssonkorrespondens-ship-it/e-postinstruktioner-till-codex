@@ -72,7 +72,7 @@ export const GOMVAXT = /tuvor|vete|gras|vass|ormbunke|nassla|bjornbar|buske|(^|\
 const GRAS_KORT = typeof location !== 'undefined' && new URLSearchParams(location.search).get('gras') === 'kort';
 export function mattaLov(m) {
   const forr = m.onBeforeCompile, lov = /N44_lov(2|trad)/.test(m.name) && !/platt|vass/.test(m.name), platt = /platt/.test(m.name), kort = m.alphaTest > 0 && !lov && !platt && /tuva|gras|vete|akerkant|skogsvaxt|vass/.test(m.name);
-  const vass = kort && /vass/.test(m.name), tuva = kort && /grastuva/.test(m.name), VAND = '#include <normal_fragment_begin>\n #ifdef DOUBLE_SIDED\n normal *= faceDirection;\n #ifdef USE_NORMALMAP_TANGENTSPACE\n tbn[2] = normal;\n #endif\n nonPerturbedNormal = normal;\n #endif';
+  const vass = kort && /vass/.test(m.name), tuva = kort && /grastuva/.test(m.name), blom = kort && /akerkant/.test(m.name), VAND = '#include <normal_fragment_begin>\n #ifdef DOUBLE_SIDED\n normal *= faceDirection;\n #ifdef USE_NORMALMAP_TANGENTSPACE\n tbn[2] = normal;\n #endif\n nonPerturbedNormal = normal;\n #endif';
   m.onBeforeCompile = function (s, r) {
     forr?.call(this, s, r); let f = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularF90 = 0.0;');
     if (lov) f = f.replace('#include <common>', '#include <common>' + LOVBRUS).replace('#include <alphatest_fragment>', KANT + '#include <alphatest_fragment>')
@@ -80,13 +80,15 @@ export function mattaLov(m) {
       .replace('#include <normal_fragment_begin>', VAND);
     // vassen: samma sak med normalerna, och de smala stråna tunnas inte ut på håll
     if (vass) f = f.replace('#include <normal_fragment_begin>', VAND).replace('#include <alphatest_fragment>', '\n#ifdef USE_MAP\n { vec2 vq = fwidth( vMapUv ) * vec2( textureSize( map, 0 ) ); diffuseColor.a *= 1.0 + 0.30 * clamp( 0.5 * log2( max( dot( vq, vq ), 1.0 ) ), 0.0, 4.0 ); }\n#endif\n#include <alphatest_fragment>');
-    if (tuva) f = f.replace('#include <normal_fragment_begin>', VAND);      // tuvor som ritas från båda sidor: samma ljus fram och bak
+    if (tuva || blom) f = f.replace('#include <normal_fragment_begin>', VAND);
+    // åkerkantens blommor: himlens glans gjorde bladen bleka, och de smala stråna tunnas inte ut på håll
+    if (blom) f = f.replace('material.specularF90 = 0.0;', 'material.specularF90 = 0.0;\n material.specularColor = vec3( 0.0 );').replace('#include <alphatest_fragment>', '\n#ifdef USE_MAP\n { vec2 vq = fwidth( vMapUv ) * vec2( textureSize( map, 0 ) ); diffuseColor.a *= 1.0 + 0.34 * clamp( 0.5 * log2( max( dot( vq, vq ), 1.0 ) ), 0.0, 4.0 ); }\n#endif\n#include <alphatest_fragment>');      // tuvor som ritas från båda sidor: samma ljus fram och bak
     if (kort) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vNara;').replace('#include <project_vertex>', NARA[0]); f = f.replace('#include <common>', '#include <common>\nvarying vec2 vNara;' + LOVBRUS).replace('#include <alphatest_fragment>', NARA[1] + '#include <alphatest_fragment>'); }
     // de platta fjärrträden: en enda skiva som vänder sig mot kameran (se PLATT)
     if (platt) { f = f.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= vec3( 0.97, 1.02, 0.92 );').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n \n#if NUM_DIR_LIGHTS > 0\n normal = normalize( normal + viewMatrix[ 1 ].xyz * mix( 1.3, 0.2, smoothstep( - 0.8, 0.7, directionalLights[ 0 ].direction.z ) ) );\n#endif');
       s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + PLATT[0]).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + PLATT[1]); }
     s.fragmentShader = f; };
-  m.customProgramCacheKey = () => lov ? 'mattaLov5m' : platt ? 'mattaLov4p' : vass ? 'mattaLov1kv' : tuva ? 'mattaLov1kt' : kort ? 'mattaLov1k' : 'mattaLov1'; return m;
+  m.customProgramCacheKey = () => lov ? 'mattaLov5m' : platt ? 'mattaLov4p' : vass ? 'mattaLov1kv' : tuva ? 'mattaLov1kt' : blom ? 'mattaLov1kb' : kort ? 'mattaLov1k' : 'mattaLov1'; return m;
 }
 export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45, marginal = 1.5 }) {
   // bana.skuggmodell = namn som har en gemensam enkel skuggform (rutan med skuggmodell: true) och därför inte kastar skugga själva
@@ -150,7 +152,7 @@ export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45
       const rot = await fil(`${namn}_lod${i}.glb`), attr = new THREE.InstancedBufferAttribute(new Float32Array(q.antal * 16), 16); attr.setUsage(THREE.DynamicDrawUsage); const meshar = [], ton = /^(trad|skog|hack)\//.test(namn) ? new THREE.InstancedBufferAttribute(new Float32Array(q.antal * 3), 3) : null; ton?.setUsage(THREE.DynamicDrawUsage); const toner = new THREE.InstancedBufferAttribute(new Float32Array(q.antal).fill(1), 1); toner.setUsage(THREE.DynamicDrawUsage);
       rot.traverse(o => {
         if (!o.isMesh) return; o.geometry.setAttribute('aTona', toner); tona(o.material); const m = new THREE.InstancedMesh(o.geometry, o.material, 0); m.instanceMatrix = attr; if (ton) m.instanceColor = ton; m.count = 0; m.visible = false; m.frustumCulled = false; m.name = `${namn}_lod${i}`;
-        m.userData.kastar = m.castShadow = i < 2 && kastar(namn) && !(i && /byggdelar/.test(o.material.name)); m.receiveShadow = true; m.userData.roll = 'fast'; m.userData.himmelTathet = /vetegras/.test(namn) ? 0 : /buske|hack_norm|ormbunke|nassla|bjornbar/.test(namn) ? 0.4 : namn.startsWith('trad/') ? bana.lovTathet || 0.5 : 1; grupp.add(m); meshar.push(m);
+        m.userData.kastar = m.castShadow = i < 2 && kastar(namn) && !(i && /byggdelar/.test(o.material.name)); m.receiveShadow = true; m.userData.roll = 'fast'; m.userData.himmelTathet = /vetegras|kvist_/.test(namn) ? 0 : /buske|hack_norm|ormbunke|nassla|bjornbar/.test(namn) ? 0.4 : namn.startsWith('trad/') ? bana.lovTathet || 0.5 : 1; grupp.add(m); meshar.push(m);
       });
       if (!meshar.length) throw Error(`falt_ritare: ${namn}_lod${i}.glb gav inget att rita`);
       q.niva[i] = { attr, ton, toner, meshar, n: 0, rot }; const r = new THREE.Box3().setFromObject(rot).getBoundingSphere(new THREE.Sphere()); if (r.radius > q.sfar.radius) q.sfar.copy(r);

@@ -20,7 +20,12 @@ export function skapaHimmel(THREE, val = {}) {
         c += uSolFarg * (pow(sd, 6.0) * 0.16 + pow(sd, 48.0) * 0.28);            // varmt sken runt solen
         if (uHar > 0.5) {                                                          // fotograferad himmel: solen sitter mitt i bilden, 30 grader upp, och bilden driver sakta
           float a = atan(r.x * uSol.z - r.z * uSol.x, r.x * uSol.x + r.z * uSol.z) / 6.2831853;
-          vec3 f = texture2D(uFoto, vec2(0.5 + a + 0.012 * sin(uTid * 0.0045), clamp(asin(clamp(y, 0.0, 1.0)) / 1.5707963, 0.002, 0.998))).rgb;
+          vec2 fp = vec2(0.5 + a + 0.012 * sin(uTid * 0.0045), clamp(asin(clamp(y, 0.0, 1.0)) / 1.5707963, 0.002, 0.998)); vec3 f = textureLod(uFoto, fp, 0.0).rgb;
+          // i kikarsiktet syns bildens packningsrutor i den jämna himlen. Där det nästan inte finns någon skillnad mellan grannarna tas medelvärdet runt om, men molnens kanter lämnas i fred
+          if (length(dFdx(r)) < 0.0005) {
+            vec3 g = f; for (int i = 0; i < 14; i++) { float v = float(i) * 2.39996, d = 2.2 + 0.95 * float(i); g += textureLod(uFoto, fp + vec2(cos(v) / 4096.0, sin(v) / 1024.0) * d, 0.0).rgb; } g /= 15.0;
+            f = mix(g, f, smoothstep(0.022, 0.07, dot(abs(f - g), vec3(1.0))));
+          }
           f = f * f * 4.0 * uFotoK.rgb; f = mix(vec3(dot(f, vec3(0.3, 0.59, 0.11))), f, 0.8); f = mix(f, uHorisont, 0.12);      // dämpad: lite mindre färg och kontrast än fotot
           f /= 1.0 + 0.32 * max(0.0, max(f.r, f.g) - 0.75);
           c = mix(c, f, smoothstep(0.0, uFotoK.a, y));

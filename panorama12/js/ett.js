@@ -14,6 +14,8 @@ export function ettMark(mark, ett) {
   const vd = mark.vattendjup; mark.vattendjup = (x, z) => pa(x, z) ? 0 : vd(x, z);
   const su = mark.stegunderlag; mark.stegunderlag = (x, z) => { const g = pa(x, z); return g ? (g.namn === 'bro' ? 'trabro' : 'tra') : su(x, z); };
 }
+// Dagsljuset inne i Maison 12: fyra fönster och två dörrar, och en mellanvägg (js/bana/ljus.js, opt.rum). Måtten är husets egna.
+export const rumsljus = ett => ({ x: ett.hus.x, y: ett.hus.y, z: ett.hus.z, rot: ett.hus.rot, hx: 4.32, hz: 2.84, y0: -0.2, y1: 2.95, vagg: 1.35, botten: 0.1, styrka: 3.4, oppningar: [[-2.65, 1.55, -2.85, 1.6], [2.85, 1.55, -2.85, 1.6], [-2.65, 1.55, 2.85, 1.6], [2.85, 1.55, 2.85, 1.6], [0, 1.1, -2.85, 2.4], [0, 1.1, 2.85, 2.4]] });
 export async function ettSaker(THREE, { scen, laddare, mapp, ett, himmel = null, grans = null }) {
   const g = ett.gang[0], tex = await laddare.textur('texturer/aa/ek.webp'); tex.colorSpace = THREE.SRGBColorSpace;
   const bro = new THREE.Mesh(byggBro(THREE, 20.196, 5), new THREE.MeshStandardMaterial({ name: 'ekbro', map: tex, vertexColors: true, roughness: .92, side: THREE.DoubleSide }));

@@ -4,7 +4,7 @@
 // Häckarna följer sin linje: från sidan syns hela längden, från kortänden bara en buske i bredd.
 import { YTRAKNING } from './nargras.js';
 const TRAD_VS = `
-  attribute vec4 plats; attribute vec4 ruta; attribute vec4 mer; varying vec2 vUv2; varying float vTon; varying vec4 vAnde; uniform vec3 uSol; uniform float uT;
+  attribute vec4 plats; attribute vec4 ruta; attribute vec4 mer; varying vec2 vUv2; varying float vTon; varying float vTopp; varying vec4 vAnde; uniform vec3 uSol; uniform float uT;
   #include <common>
   #include <fog_pars_vertex>
   void main() {
@@ -16,17 +16,18 @@ const TRAD_VS = `
     if ( mer.x >= 0.0 ) p.y += plats.w * position.x * mer.y * ( h.x * cos( mer.x ) + h.y * sin( mer.x ) < 0.0 ? - 1.0 : 1.0 );      // häcken följer markens lutning
     vAnde = mer.x < 0.0 ? vec4( 0.0, 1000.0, 0.0, 0.0 ) : vec4( position.x * 2.0, del * mer.y * 0.5, position.y * mer.z, plats.x * 0.37 + plats.z * 0.23 );
     float gung = sin( uT * 1.1 + plats.x * 0.21 + plats.z * 0.13 ) * 0.006 * mer.z * position.y * position.y; p.xz += h * gung;
-    vUv2 = vec2( ruta.x + ruta.z * ( 0.5 + bx * vand ), ruta.y + ruta.w * position.y );
+    vUv2 = vec2( ruta.x + ruta.z * ( 0.5 + bx * vand ), ruta.y + ruta.w * position.y ); vTopp = ruta.w * ( 1.0 - position.y );
     vTon = mer.w * mix( 1.06, 0.60, smoothstep( -0.45, 0.95, sol ) );
     vec4 mvPosition = viewMatrix * vec4( p, 1.0 ); gl_Position = projectionMatrix * mvPosition;
     #include <fog_vertex>
   }`;
 const TRAD_FS = `
-  uniform sampler2D uBild; uniform vec3 uFarg; varying vec2 vUv2; varying float vTon; varying vec4 vAnde;
+  uniform sampler2D uBild; uniform vec3 uFarg; varying vec2 vUv2; varying float vTon; varying float vTopp; varying vec4 vAnde;
   #include <common>
   #include <fog_pars_fragment>
   void main() {
     vec4 c = texture2D( uBild, vUv2 ); vec2 q = fwidth( vUv2 ) * vec2( textureSize( uBild, 0 ) ); float niva = clamp( 0.5 * log2( max( dot( q, q ), 1.0 ) ), 0.0, 5.0 );
+    c.a *= smoothstep( 0.6, 1.6, vTopp * float( textureSize( uBild, 0 ).y ) / exp2( niva ) );      // bilderna ligger tätt i arket: på håll blandas foten av bilden ovanför in i överkanten och blir streck i himlen
     float a = clamp( c.a * ( 1.0 + 0.16 * niva ), 0.0, 1.0 ); 
     if ( vAnde.y < 900.0 ) {                                                                        // häcken slutar i ett rundat buskage, inte i ett rakt snitt
       float fran = ( 1.0 - abs( vAnde.x ) ) * vAnde.y, y = vAnde.z, s = vAnde.w + ( vAnde.x > 0.0 ? 4.1 : 0.0 );

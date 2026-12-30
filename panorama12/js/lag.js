@@ -100,6 +100,9 @@ export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
   // Någon sköt: de soldater på andra sidan som ser honom riktar in sig fortare (mynningsflamman), och alla hör det.
   function hordes(av, x, z, langst = 240) { if (av) av.skotT = L.tid; for (const m of lista) { const s = m.soldat; if (!s || !m.lever || s.styrd || m.sida === av.sida) continue; const d = hyp(m.x - x, m.z - z); if (d > langst) continue; if (s.mal === av && s.serNu) egetSkott(s.inr); s.vaksam = 10; s.hort = { x, z, t: L.tid, d }; } }
 
+  // Fåglar lyfter: de på sidan sida som är i närheten och inte har något mål tittar ditåt en stund. Ett skott de nyss hörde är viktigare.
+  function uppmarksam(sida, x, z, langst = 75) { let n = 0; for (const m of lista) { const s = m.soldat; if (!s || !m.lever || s.styrd || m.sida !== sida || s.mal) continue; const d = hyp(m.x - x, m.z - z); if (d > langst || (s.vaksam > 0 && s.hort && L.tid - s.hort.t < 5)) continue; s.vaksam = Math.max(s.vaksam || 0, 4.5); s.hort = { x, z, t: L.tid, d }; n++; } return n; }
+
   // ---------- skjuta ----------
   // Går linjen från a till b förbi alla egna? (inte skytten själv, och bara dem som står före målet)
   function friFranEgna(s, a, b) {
@@ -148,5 +151,5 @@ export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
   }
   // Spelarens egen kula: vilka soldater går den nära? (De egna bryr sig inte.)
   function forbi(sida, o, r, tmax) { for (const m of lista) { const s = m.soldat; if (!s || !m.lever || s.styrd || m.sida === sida) continue; const cx = m.x - o.x, cy = m.y + m.oga * 0.55 - o.y, cz = m.z - o.z, tm = cx * r.x + cy * r.y + cz * r.z; if (tm < 2 || tm > tmax + 1.2) continue; if (cx * cx + cy * cy + cz * cz - tm * tm < val.forbi * val.forbi) s.beskjuten = (s.beskjuten || 0) + 1; } }
-  return { lista, lagg, taBort, fiender, egna, uppdatera, nollstall, bytMal, se, serNu, rikta, far, skott, forbi, hordes, friFranEgna, tur, L, val };
+  return { lista, lagg, taBort, fiender, egna, uppdatera, nollstall, bytMal, se, serNu, rikta, far, skott, forbi, hordes, uppmarksam, friFranEgna, tur, L, val };
 }

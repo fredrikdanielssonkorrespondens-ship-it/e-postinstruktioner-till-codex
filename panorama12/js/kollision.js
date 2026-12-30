@@ -6,14 +6,30 @@ const CELL = 8, STEG_UPP = 0.3;               // hinder lägre än så här kliv
 export function skapaKollision({ hojd, vatten = null, markslag = null }) {
   const former = [], rutnat = new Map(); let stampel = 0;
   const nyckel = (i, j) => (i + 4096) * 8192 + (j + 4096);
-  function lagg(f) {
-    f.id = former.length; f.st = 0; f.gles = f.material === 'lov' && !f.ga && !!f.sikt; former.push(f);        // gles = löv att krypa in i: skymmer, men stoppar varken kroppen eller kulan
+  function lagg(f, tidigare) {
+    // Bara egna, avaktiverade gånglådor får ersättas. Låt alla andra id ligga kvar.
+    if (tidigare) {
+      const t = tidigare;
+      if (former[t.id] !== t || t.typ !== 'lada' || t.ga || t.sikt || t.kula) throw Error('Ogiltig gånglåda');
+      for (let i = Math.floor(t.ax0 / CELL); i <= Math.floor(t.ax1 / CELL); i++) {
+        for (let j = Math.floor(t.az0 / CELL); j <= Math.floor(t.az1 / CELL); j++) {
+          const k = nyckel(i, j), a = rutnat.get(k), n = a.indexOf(t);
+          if (n < 0) throw Error('Gånglåda saknas i rutan');
+          a.splice(n, 1);
+          if (!a.length) rutnat.delete(k);
+        }
+      }
+    }
+    f.id = tidigare ? tidigare.id : former.length;
+    f.st = 0; f.gles = f.material === 'lov' && !f.ga && !!f.sikt;
+    former[f.id] = f;
     for (let i = Math.floor(f.ax0 / CELL); i <= Math.floor(f.ax1 / CELL); i++) for (let j = Math.floor(f.az0 / CELL); j <= Math.floor(f.az1 / CELL); j++) { const k = nyckel(i, j); let a = rutnat.get(k); if (!a) rutnat.set(k, a = []); a.push(f); }
     return f;
   }
   const bas = o => ({ material: 'sten', ga: true, kula: true, sikt: true, namn: '', ...o });
   // Låda: mitt (x, z), halva bredden bx (längs lådans egen x) och bz, vridning rot kring y, höjd y0–y1 (över havet).
-  function laggLada(o) { const f = bas(o); f.typ = 'lada'; f.rot = o.rot || 0; f.c = Math.cos(f.rot); f.s = Math.sin(f.rot); const ex = Math.abs(f.c) * f.bx + Math.abs(f.s) * f.bz, ez = Math.abs(f.s) * f.bx + Math.abs(f.c) * f.bz; f.ax0 = f.x - ex; f.ax1 = f.x + ex; f.az0 = f.z - ez; f.az1 = f.z + ez; return lagg(f); }
+  function laggLada(o) { return nyLada(o); }
+  function nyLada(o, tidigare) { const f = bas(o); f.typ = 'lada'; f.rot = o.rot || 0; f.c = Math.cos(f.rot); f.s = Math.sin(f.rot); const ex = Math.abs(f.c) * f.bx + Math.abs(f.s) * f.bz, ez = Math.abs(f.s) * f.bx + Math.abs(f.c) * f.bz; f.ax0 = f.x - ex; f.ax1 = f.x + ex; f.az0 = f.z - ez; f.az1 = f.z + ez; return lagg(f, tidigare); }
   function laggCylinder(o) { const f = bas(o); f.typ = 'cyl'; f.ax0 = f.x - f.r; f.ax1 = f.x + f.r; f.az0 = f.z - f.r; f.az1 = f.z + f.r; return lagg(f); }
   // Lådans egna koordinater: lx längs lådans x-axel. Vridning rot kring y (samma som Three: x' = x·cos + z·sin).
   const tillLokal = (f, x, z) => { const dx = x - f.x, dz = z - f.z; return [dx * f.c - dz * f.s, dx * f.s + dz * f.c]; };
@@ -123,5 +139,5 @@ export function skapaKollision({ hojd, vatten = null, markslag = null }) {
     if (vatten !== null && filter === 'kula' && dy < 0 && ay > vatten) { const tv = (ay - vatten) / -dy; if (tv < tmax && hojd(ax + dx * tv, az + dz * tv) < vatten) return false; }
     return true;
   }
-  return { former, laggLada, laggCylinder, oppna, flytta, blockerad, strale, fritt, STEG_UPP, vatten };
+  return { former, laggLada, bytGanglada: nyLada, laggCylinder, oppna, flytta, blockerad, strale, fritt, STEG_UPP, vatten };
 }
