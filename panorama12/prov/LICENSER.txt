@@ -226,7 +226,7 @@ SOFTWARE.
 
 ===== Huset vid bron =====
 Framtaget för spelet med ChatGPT, internt bruk i Fredriks privata projekt (inte fritt material, ska inte ligga öppet):
-- Maison_12_V3_L0.glb, _L1, _L2: huset som går att gå in i
+- Maison_12_V3_L0.glb, _L1, _L2: huset som går att gå in i (kalkputsen på innerväggarna är egen)
 - stab/ (stab_a, kamouflagenat = Kamouflagenat V1, antennmast = Antennmast V1), bilder/N44_stab_*, bilder/Nat_V1.webp: stabsstugan, skyttegravarna, nätet och masten
 - husbro/husbro_skans_*.glb, husbro/husbro_stabmark_*.glb: värn och mark runt stabsstugan
 - gard/ och bilder/N44_gard_*: gårdssakerna
@@ -234,6 +234,10 @@ Framtaget för spelet med ChatGPT, internt bruk i Fredriks privata projekt (inte
 - modeller/lastbil_rorelser.glb: männens rörelser vid lastbilen (Rorelser_Lastbil V1, omarbetade)
 - ljud/lastbil_*.mp3: lastbilens ljud (Lastbil_Ljud V1, omarbetade)
 - modeller/kikare.glb: fältkikaren (Kikare V1)
+- modeller/smafagel.glb: småfåglarna (Talgoxe V1, omarbetad)
+- gardar/honshus_b, bikupa_a, bikupa_b och bilder/N44_Gardssaker_*: hönshuset och bikuporna (Honshus_Bikupor V1)
+- bilder/Akerjord_*: jorden under vetet (Akerjord V1)
+- modeller/bas_rorelser.glb: mannen som bär ammunition och officerens arm (Rorelser_Bas V1, omarbetade)
 - bilder/Hovolm_V1.webp, akerkant.webp, angstuvor.webp, N44_vass_v2.webp: hövolmar, åkerkanter, ängsväxter (Angstuvor V1 och V2) och vass (Vass V2)
 - husbro/husbro_berg.glb och banans plan (terräng, bro och å)
 - texturer/aa/ i spelets egen mapp (ek.webp med flera): brons ekvirke och ån
