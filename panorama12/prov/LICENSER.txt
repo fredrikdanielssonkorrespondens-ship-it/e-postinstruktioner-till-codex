@@ -225,8 +225,18 @@ SOFTWARE.
 
 
 ===== Huset vid bron =====
-Framtaget för spelet med ChatGPT, internt bruk (inte fritt material): huset som går att gå in i, hövolmarna (Hovolm V1), åkerkanterna (Akerkant V1), ängsväxterna (Angstuvor V1 och V2), vassen (Vass V2), fältkikaren (Kikare V1), kamouflagenätet (Kamouflagenat V1), antennmasten (Antennmast V1), stabsstugan med skyttegravarna, bron och ån.
-Maison_12_V3_*, stab/, gard/, bilder/N44_gard_* och texturer/aa/ek.webp: egna modeller och bilder för spelet, gjorda med ChatGPT och omgjorda till spelets format.
+Framtaget för spelet med ChatGPT, internt bruk i Fredriks privata projekt (inte fritt material, ska inte ligga öppet):
+- Maison_12_V3_L0.glb, _L1, _L2: huset som går att gå in i
+- stab/ (stab_a, kamouflagenat = Kamouflagenat V1, antennmast = Antennmast V1), bilder/N44_stab_*, bilder/Nat_V1.webp: stabsstugan, skyttegravarna, nätet och masten
+- husbro/husbro_skans_*.glb, husbro/husbro_stabmark_*.glb: värn och mark runt stabsstugan
+- gard/ och bilder/N44_gard_*: gårdssakerna
+- modeller/lastbil_lod0.glb, _lod1, _lod2 och bilder/N44_Lastbil_*: lastbilen (Lastbil V1)
+- modeller/lastbil_rorelser.glb: männens rörelser vid lastbilen (Rorelser_Lastbil V1, omarbetade)
+- ljud/lastbil_*.mp3: lastbilens ljud (Lastbil_Ljud V1, omarbetade)
+- modeller/kikare.glb: fältkikaren (Kikare V1)
+- bilder/Hovolm_V1.webp, akerkant.webp, angstuvor.webp, N44_vass_v2.webp: hövolmar, åkerkanter, ängsväxter (Angstuvor V1 och V2) och vass (Vass V2)
+- husbro/husbro_berg.glb och banans plan (terräng, bro och å)
+- texturer/aa/ i spelets egen mapp (ek.webp med flera): brons ekvirke och ån
 
 BANAN PRICK
 
