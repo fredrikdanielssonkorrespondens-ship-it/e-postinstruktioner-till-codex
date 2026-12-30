@@ -161,5 +161,5 @@ export function skapaVind(THREE, { motGrader = VIND.motGrader, styrka = 1, tal: 
   function tryck(x, z, radie, kraft) { const v = Ner.value; v.w = Math.min(1, Math.max(0, +kraft || 0)); if (v.w > 0) { v.x = x; v.y = z; v.z = Math.max(0.1, radie); } }
   // Kopplar in spårkartan: { karta, darr (texturer), grans }. Ger { tid(s), pa(ja) }.
   function spar({ karta, darr, grans: g }) { Sp.uSpar.value = karta; Sp.uDarr.value = darr; Sp.uSparR.value.set(g.x0, g.z0, 1 / (g.x1 - g.x0), 1 / (g.z1 - g.z0)); Sp.uSparT.value.y = 1; return { tid(t) { Sp.uSparT.value.x = t; }, pa(ja) { Sp.uSparT.value.y = ja ? 1 : 0; } }; }
-  return { U, Ner, antal, spar, koppla, anslut, tryck, tid(t) { U.value.x = t % 3600; }, styrka(s) { U.value.y = Math.max(0, +s || 0); }, get riktning() { return [U.value.z, U.value.w]; } };
+  return { U, Ner, Sp, antal, spar, koppla, anslut, tryck, tid(t) { U.value.x = t % 3600; }, styrka(s) { U.value.y = Math.max(0, +s || 0); }, get riktning() { return [U.value.z, U.value.w]; } };
 }

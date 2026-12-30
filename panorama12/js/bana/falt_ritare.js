@@ -42,6 +42,19 @@ const PLATT = [`
 `, `
  transformed = pVisa * ( pR * position + ( transformed - position ) );          // det som vinden har flyttat följer med
 `];
+// Mjuka byten mellan detaljnivåer: när en modell byter nivå ritas båda nivåerna i MJUKTID sekunder, den ena tonas ut medan den andra tonas in. Då syns inget hopp.
+// Bytet styrs av tiden och inte av avståndet, så att inget står kvar halvtonat när man står still. TROG = så mycket närmare måste man komma innan nivån byts tillbaka.
+// tona(material) läggs på ytorna till de modeller som ritas som instanser. aTona: 1 = hela, 0–1 = så stor del av nivån finns kvar, under 0 = nivån tonas in i det som är kvar.
+const MJUKTID = 0.4, TROG = 0.93, tonade = new WeakSet();
+function tona(m) {
+  if (tonade.has(m)) return; tonade.add(m); const forr = m.onBeforeCompile, nyckel = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey : null;
+  m.onBeforeCompile = function (s, r) {
+    if (forr) forr.call(this, s, r);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n#ifdef USE_INSTANCING\n attribute float aTona;\n#endif\n varying float vTona;').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n vTona = aTona;\n#else\n vTona = 1.0;\n#endif');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n varying float vTona;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n if ( vTona < 1.0 ) { float tH = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ); if ( vTona >= 0.0 ? tH > vTona : tH <= - vTona ) discard; }');
+  };
+  m.customProgramCacheKey = function () { return (nyckel ? nyckel.call(this) : '') + '|tona1'; }; m.needsUpdate = true;
+}
 export const GOMVAXT = /tuvor|vete|gras|vass|ormbunke|nassla|bjornbar|buske|(^|\/)hack_/;
 const GRAS_KORT = typeof location !== 'undefined' && new URLSearchParams(location.search).get('gras') === 'kort';
 export function mattaLov(m) {
@@ -71,7 +84,7 @@ export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45
         delade.set(k, s); bilder.set(m.name, s); m.dispose(); o.material = s; o.renderOrder = 1; return; }
       if (d && /slitage/.test(m.name)) o.renderOrder = 1;
       if (!d) { delade.set(k, m); if (!f) bilder.set(m.name, m); else for (const b of KARTOR) if (m[b] && f[b] && m[b] !== f[b]) { m[b].dispose(); m[b] = f[b]; }
-        if (m.alphaTest > 0 ? !/grus/.test(m.name) : /mark_gras/.test(m.name)) mattaLov(m); if (/mark_(grus|lov)|lovskrap|N44_pol/.test(m.name)) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -8; }       // gruset ligger 2 cm ovanpå marken: utan det här flimrar det på långt håll
+        if (m.alphaTest > 0 ? !/grus/.test(m.name) : /mark_gras/.test(m.name)) mattaLov(m); if (/mark_(grus|lov|stubb)|N44_berg$|lovskrap|N44_pol/.test(m.name)) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -8; }       // gruset ligger 2 cm ovanpå marken: utan det här flimrar det på långt håll
         if (m.name.includes('mark')) for (const b of ['map', 'normalMap', 'roughnessMap']) if (m[b]) m[b].anisotropy = 8;
         if (/N44_lov2$/.test(m.name) && m.map) m.map.anisotropy = 4; }                         // skarpa löv även på kort som lutar bort från kameran
       else if (d !== m) { for (const b of KARTOR) if (m[b] && m[b] !== d[b]) m[b].dispose(); m.dispose(); o.material = d; }
@@ -116,22 +129,34 @@ export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45
   for (const [namn, q] of sorter) {
     q.niva = []; q.sfar = new THREE.Sphere();
     for (const i of q.nivaer) {
-      const rot = await fil(`${namn}_lod${i}.glb`), attr = new THREE.InstancedBufferAttribute(new Float32Array(q.antal * 16), 16); attr.setUsage(THREE.DynamicDrawUsage); const meshar = [], ton = /^(trad|skog|hack)\//.test(namn) ? new THREE.InstancedBufferAttribute(new Float32Array(q.antal * 3), 3) : null; ton?.setUsage(THREE.DynamicDrawUsage);
+      const rot = await fil(`${namn}_lod${i}.glb`), attr = new THREE.InstancedBufferAttribute(new Float32Array(q.antal * 16), 16); attr.setUsage(THREE.DynamicDrawUsage); const meshar = [], ton = /^(trad|skog|hack)\//.test(namn) ? new THREE.InstancedBufferAttribute(new Float32Array(q.antal * 3), 3) : null; ton?.setUsage(THREE.DynamicDrawUsage); const toner = new THREE.InstancedBufferAttribute(new Float32Array(q.antal).fill(1), 1); toner.setUsage(THREE.DynamicDrawUsage);
       rot.traverse(o => {
-        if (!o.isMesh) return; const m = new THREE.InstancedMesh(o.geometry, o.material, 0); m.instanceMatrix = attr; if (ton) m.instanceColor = ton; m.count = 0; m.visible = false; m.frustumCulled = false; m.name = `${namn}_lod${i}`;
+        if (!o.isMesh) return; o.geometry.setAttribute('aTona', toner); tona(o.material); const m = new THREE.InstancedMesh(o.geometry, o.material, 0); m.instanceMatrix = attr; if (ton) m.instanceColor = ton; m.count = 0; m.visible = false; m.frustumCulled = false; m.name = `${namn}_lod${i}`;
         m.userData.kastar = m.castShadow = i < 2 && kastar(namn) && !(i && /byggdelar/.test(o.material.name)); m.receiveShadow = true; m.userData.roll = 'fast'; m.userData.himmelTathet = /vetegras/.test(namn) ? 0 : /buske|hack_norm|ormbunke|nassla|bjornbar/.test(namn) ? 0.4 : namn.startsWith('trad/') ? bana.lovTathet || 0.5 : 1; grupp.add(m); meshar.push(m);
       });
       if (!meshar.length) throw Error(`falt_ritare: ${namn}_lod${i}.glb gav inget att rita`);
-      q.niva[i] = { attr, ton, meshar, n: 0, rot }; const r = new THREE.Box3().setFromObject(rot).getBoundingSphere(new THREE.Sphere()); if (r.radius > q.sfar.radius) q.sfar.copy(r);
+      q.niva[i] = { attr, ton, toner, meshar, n: 0, rot }; const r = new THREE.Box3().setFromObject(rot).getBoundingSphere(new THREE.Sphere()); if (r.radius > q.sfar.radius) q.sfar.copy(r);
     }
   }
   for (const s of saker) { s.q = sorter.get(s.sort); s.mitt = s.q.sfar.center.clone().applyMatrix4(s.M); s.r = s.q.sfar.radius * s.s; }
   const fr = new THREE.Frustum(), PM = new THREE.Matrix4(), sf = new THREE.Sphere(), fore = new Float32Array(18);
-  function fyll(valj) {
-    for (const q of sorter.values()) for (const n of q.niva) if (n) { n.n = 0; n.nara = !valj.avstand; }
-    for (const s of saker) { const i = valj(s); if (i < 0) continue; const n = s.q.niva[i]; if (n.ton) n.ton.array.set(s.ton, n.n * 3); s.M.toArray(n.attr.array, n.n++ * 16); if (valj.avstand && valj.avstand(s) < skugga + s.r) n.nara = true; }
-    for (const q of sorter.values()) for (const n of q.niva) if (n) { n.attr.needsUpdate = true; if (n.ton) n.ton.needsUpdate = true; for (const m of n.meshar) { m.count = n.n; m.visible = n.n > 0; m.castShadow = m.userData.kastar && n.nara; } }
+  const fyllEn = (n, s, t) => { if (n.ton) n.ton.array.set(s.ton, n.n * 3); n.toner.array[n.n] = t; s.M.toArray(n.attr.array, n.n++ * 16); };
+  // L = det som en kamera minns (vilken nivå varje sak hade och när den byttes). nu = tiden i sekunder. hopp = kameran flyttades långt på en gång, då byts allt direkt.
+  // valj ger nivån, -1 = utanför bilden, -2 = för långt bort för att ritas.
+  function fyll(valj, L = null, nu = 0, hopp = false) {
+    for (const q of sorter.values()) for (const n of q.niva) if (n) { n.n = 0; n.nara = !valj.avstand; } if (L) L.aktiv = false;
+    for (let k = 0; k < saker.length; k++) {
+      const s = saker[k], fore = L ? L.niva[k] : -1, i = valj(s, fore), Q = s.q.niva; let kvar = 0, fran = -1;
+      if (L) {
+        if (i !== fore) { L.niva[k] = i; if (fore !== -1 && i !== -1 && !hopp) { L.fran[k] = fore; L.t0[k] = nu; } else L.fran[k] = -1; }
+        fran = L.fran[k]; if (fran !== -1) { kvar = 1 - (nu - L.t0[k]) / MJUKTID; if (kvar > 0 && kvar <= 1) L.aktiv = true; else { kvar = 0; fran = L.fran[k] = -1; } }
+      }
+      const n = i >= 0 ? Q[i] : null, fo = fran >= 0 ? Q[fran] : null; if (n) fyllEn(n, s, fran !== -1 ? -kvar - 0.0001 : 1); if (fo && fo !== n && fo.n < s.q.antal) fyllEn(fo, s, kvar);
+      if (n && valj.avstand && valj.avstand(s) < skugga + s.r) n.nara = true;
+    }
+    for (const q of sorter.values()) for (const n of q.niva) if (n) { n.attr.needsUpdate = n.toner.needsUpdate = true; if (n.ton) n.ton.needsUpdate = true; for (const m of n.meshar) { m.count = n.n; m.visible = n.n > 0; m.castShadow = m.userData.kastar && n.nara; } }
   }
+  const minnen = new WeakMap(), klocka = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
   // Väljer nivå och vad som syns. Räknar bara om när kameran har rört sig.
   // zoom = kikarsiktets förstoring (1 till 12). Då väljs nivån som om allt stod så många gånger närmare, och gräset försvinner så många gånger längre bort.
   // Ritas världen två gånger per bildruta: uppdatera(kamera) före vanliga bilden och uppdatera(siktkamera, false, zoom) före siktets. Bara det som syns i den kameran tas med.
@@ -139,15 +164,16 @@ export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45
     kamera.updateMatrixWorld(); PM.multiplyMatrices(kamera.projectionMatrix, kamera.matrixWorldInverse); const e = kamera.matrixWorld.elements, p = kamera.projectionMatrix.elements; let andrad = tvinga;
     for (let i = 0; i < 17; i++) { const v = i < 16 ? e[i] : p[5]; if (Math.abs(v - fore[i]) > (i > 11 && i < 15 ? 0.15 : 0.004)) andrad = true; }
     if (Math.abs(zoom / (fore[17] || 1) - 1) > 0.03) andrad = true;
-    if (!andrad) return; fore[17] = zoom; for (let i = 0; i < 17; i++) fore[i] = i < 16 ? e[i] : p[5];
-    fr.setFromProjectionMatrix(PM); const kx = e[12], ky = e[13], kz = e[14];
+    let L = minnen.get(kamera); if (!L) minnen.set(kamera, L = { niva: new Int8Array(saker.length).fill(-1), fran: new Int8Array(saker.length).fill(-1), t0: new Float64Array(saker.length), aktiv: false, x: 0, z: 0, zoom: 1, senast: -9 });
+    if (!andrad && !L.aktiv) return; fore[17] = zoom; for (let i = 0; i < 17; i++) fore[i] = i < 16 ? e[i] : p[5];
+    fr.setFromProjectionMatrix(PM); const kx = e[12], ky = e[13], kz = e[14], nu = klocka(), hopp = tvinga || Math.hypot(kx - L.x, kz - L.z) > 3 || Math.abs(Math.log(zoom / L.zoom)) > 0.35 || nu - L.senast > 0.5; L.x = kx; L.z = kz; L.zoom = zoom; L.senast = nu;
     for (const l of lodar) { const d = Math.hypot(l.position.x - kx, l.position.y - ky, l.position.z - kz) / zoom; let i = 0; while (i + 1 < l.levels.length && d >= l.levels[i + 1].distance) i++; l.levels.forEach((q, j) => { q.object.visible = j === i; }); }
-    const valj = s => {
+    const valj = (s, fore) => {
       const d = Math.hypot(s.x - kx, s.y - ky, s.z - kz), inne = fr.intersectsSphere((sf.center.copy(s.mitt), sf.radius = s.r + marginal, sf)); if (!inne && d > s.nara) return -1;     // det som står nära men utanför bilden ritas ändå, för skuggans skull, och aldrig finare än på sitt riktiga avstånd
-      const dz = inne ? d / zoom : d; if (dz > s.dolj) return -1;
-      let i = s.min; while (i + 1 < s.avstand.length && dz >= s.avstand[i + 1]) i++; return i;
+      const dz = inne ? d / zoom : d; if (dz > s.dolj) return -2;
+      let i = s.min; while (i + 1 < s.avstand.length && dz >= s.avstand[i + 1] * (fore > i ? TROG : 1)) i++; return i;
     };
-    valj.avstand = s => Math.hypot(s.x - kx, s.z - kz); fyll(valj);      // en modell som bara står långt bort ritas inte i skuggan
+    valj.avstand = s => Math.hypot(s.x - kx, s.z - kz); fyll(valj, L, nu, hopp);      // en modell som bara står långt bort ritas inte i skuggan
   }
   return { grupp, uppdatera, antal: saker.length,
     // alla fasta saker på banan i nivå 1, till bakningen av himmelsljuset. Kör uppdatera(kamera, true) efteråt.

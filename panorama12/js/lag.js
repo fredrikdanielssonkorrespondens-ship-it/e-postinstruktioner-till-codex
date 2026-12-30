@@ -129,7 +129,7 @@ export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
     const m = p.mal, ksp = s.roll === 'ksp', foljd = !!s.kpist && s.skur > 0, dx = p.x - a.x, dy = p.y - a.y, dz = p.z - a.z, d = hyp(dx, dy, dz) || 1, r = [dx / d, dy / d, dz / d], h = hyp(r[0], r[2]) || 1, sx = -r[2] / h, sz = r[0] / h; let rf = null, sida = 0, upp = 0;
     if (m) {
       const R = m.arSpelare ? INRIKTNING : val.motSoldat; rf = riktfel(s.inr, { avstand: d }, slump, R); if (!foljd) s.skurVarn = rf.varning; else if (s.skurVarn && !rf.varning) rf = { varning: true, forbi: R.varning[1] * (0.75 + slump() * 0.5) };      // en kort skur går som sitt första skott
-      const fel = (foljd ? 1.5 : 1) * grundfel({ forsta: s.forstaSkott, fart: m.fart, skadad: s.halsa < 60, ksp, traff: L.traff[s.sida] * (s.traffMot ? s.traffMot(m) : 1) * (m.arSpelare ? 1 : L.motSoldat[s.sida]) }) * (rf.varning ? 0.35 : rf.faktor);
+      const fel = (foljd ? 1.5 : 1) * grundfel({ forsta: s.forstaSkott, fart: m.fart, skadad: s.halsa < 60, ksp, traff: L.traff[s.sida] * (s.traffMot ? s.traffMot(m) : 1) * (m.arSpelare ? 1 : L.motSoldat[s.sida]) }) * (rf.varning ? 0.35 : rf.faktor) * (s.felK || 1);      // felK: kulsprutan i basen står på stöd (js/basliv.js)
       if (rf.varning) { sida = (slump() < 0.5 ? -1 : 1) * varningssida(rf, gauss() * fel * 2 * d); upp = slump() * 0.7 - 0.15 + gauss() * fel * 1.4 * d; } else { sida = gauss() * fel * 2 * d; upp = gauss() * fel * 1.4 * d; } if (!foljd) { lardeAvSkott(s.inr); s.forstaSkott = false; }
       if (!ksp && !foljd) tur.set(m.id, mellan(m.arSpelare ? val.tur.spelare : val.tur.soldat, slump()) * L.takt[s.sida]);
     } else { sida = (slump() < 0.5 ? -1 : 1) * mellan(val.tryck, slump()); upp = slump() * 0.8 - 0.3; }

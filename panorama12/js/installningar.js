@@ -108,7 +108,7 @@ export const SCHEMA = [
   { id: 'glasPa', grupp: 'Bild och ljud', namn: 'Glasrutor som går sönder (banor med glas)', varde: true, typ: 'bool' },
   { id: 'siktDetalj', grupp: 'Bild och ljud', namn: 'Detaljer långt bort i kikarsiktet. 1 = lika fint som på nära håll, 0 = som utan sikte', varde: 1, min: 0, max: 1, steg: 0.1, enhet: '×' },
   { id: 'synfaltUppratt', grupp: 'Bild och ljud', namn: 'Synfält med telefonen upprätt (på höjden). Större = man ser mer åt sidorna', varde: 84, min: 68, max: 96, steg: 2, enhet: '°' },
-  { id: 'fingerSkak', grupp: 'Sikte', namn: 'Skakning i siktet när man vrider med fingret (0 = ingen)', varde: 1.6, min: 0, max: 5, steg: 0.2, enhet: 'mrad' },
+  { id: 'fingerSkak', grupp: 'Sikte', namn: 'Skakning i siktet när man vrider med fingret (0 = ingen)', varde: 0.4, min: 0, max: 5, steg: 0.2, enhet: 'mrad' },
   { id: 'volym', grupp: 'Bild och ljud', namn: 'Ljudvolym', varde: 0.8, min: 0, max: 1, steg: 0.05, enhet: '×' },
   { id: 'bakgrund', grupp: 'Bild och ljud', namn: 'Bakgrundsljud: vind, fåglar och strid långt bort', varde: 1, min: 0, max: 2, steg: 0.1, enhet: '×' },
   { id: 'nyaLjud', grupp: 'Bild och ljud', namn: 'Nya ljud (av = de förra)', varde: true, typ: 'bool' },
@@ -129,7 +129,11 @@ export function las() {
   I.visaFormer = false;                         // provlägen startar alltid avstängda
   return I;
 }
-export function spara() { try { const ut = {}; for (const s of SCHEMA) if (I[s.id] !== s.varde) ut[s.id] = I[s.id]; localStorage.setItem(NYCKEL, JSON.stringify(ut)); } catch (e) { /* lagring avstängd */ } }
+// En bana kan ha ett vapen som passar bäst (js/bana.js). Det lånas ut tills spelaren själv har valt ett, och sparas inte som spelarens val.
+const VALT = 'panorama12:vapenvalt'; let lant = null;
+export function lanaVapen(id) { try { if (localStorage.getItem(VALT) || 'vapen' in JSON.parse(localStorage.getItem(NYCKEL) || '{}')) return false; } catch (e) { /* lagring avstängd */ } lant = id; I.vapen = id; return true; }
+export function valtSjalv() { lant = null; try { localStorage.setItem(VALT, '1'); } catch (e) { /* lagring avstängd */ } }
+export function spara() { try { const ut = {}; for (const s of SCHEMA) if (I[s.id] !== s.varde && !(lant && s.id === 'vapen' && I.vapen === lant)) ut[s.id] = I[s.id]; localStorage.setItem(NYCKEL, JSON.stringify(ut)); } catch (e) { /* lagring avstängd */ } }
 export function satt(id, v) { const s = SCHEMA.find(a => a.id === id); if (!s) return; I[id] = begransa(s, v); spara(); for (const f of lyssnare) f(id, I[id]); }
 export function aterstall() { Object.assign(I, STANDARD); spara(); for (const f of lyssnare) f(null, null); }
 export function vidAndring(f) { lyssnare.add(f); return () => lyssnare.delete(f); }

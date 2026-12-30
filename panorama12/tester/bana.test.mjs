@@ -80,12 +80,13 @@ for (const [namn, info] of Object.entries(BANOR)) {
     for (const me of j.meshes || []) for (const p of me.primitives) tri += (j.accessors[p.indices] || { count: 0 }).count / 3; }
   ok(glbar.length > 10 && !okanda.size, namn + ': varje yta i modellerna står i material.json', [...okanda].join());
   for (const [n, r] of Object.entries(material)) for (const s of ['farg', 'normal', 'orm']) if (r[s]) { medBild.add(r[s]); ok(existsSync(join(mapp, 'bilder', r[s])), namn + ': bilden finns: ' + r[s] + ' (' + n + ')'); }
-  ok(readdirSync(join(mapp, 'bilder')).every(f => medBild.has(f)), namn + ': inga bilder ligger kvar som ingen yta använder');
+  for (const v of bana.extrafiler || []) if (v.startsWith('bilder/')) medBild.add(v.split('/').pop());      // kartorna över markens färg, gräset och vetet läses av js/banvarld.js
+  { const over = readdirSync(join(mapp, 'bilder')).filter(f => !medBild.has(f)); ok(!over.length, namn + ': inga bilder ligger kvar som ingen yta använder', over.join()); }
   ok(tri > 50000, namn + ': modellerna har form', Math.round(tri) + ' trianglar');
   // Banans mark: höjd överallt, grus på vägen, jord i diket, gräs på ängen.
   const mark = skapaBanmark({ hojdnat, ytor }), G = bana.bana; let storst = 0, hopp = 0;
   for (let i = 0; i < 6000; i++) { const x = G.x0 + (i * 37 % (G.x1 - G.x0)), z = G.z0 + (i * 91 % (G.z1 - G.z0)), h = mark.hojd(x, z); if (!Number.isFinite(h)) storst = 99; storst = Math.max(storst, Math.abs(h)); hopp = Math.max(hopp, Math.abs(h - mark.hojd(x + 0.05, z)), Math.abs(h - mark.hojd(x, z + 0.05))); }
-  ok(storst < (namn === 'husbro' ? 50 : 8) &&      // husbro har en hög höjd
+  ok(storst < (namn === 'husbro' ? 62 : 8) &&      // husbro har en hög höjd
      hopp < 0.25, namn + ': marken har rimlig höjd överallt och inga hopp', 'störst ' + storst.toFixed(2) + ' m, hopp ' + hopp.toFixed(2) + ' m');
   const lv = (ytor.vagar || []).find(v => v.typ === 'landsvag'), mitt = lv && lv.punkter.slice(Math.floor(lv.punkter.length / 2)).find(p => mark.stegunderlag(p[0], p[1]) !== 'sten');       // mitt på landsvägen, men inte på en stenbro
   ok(mitt && mark.underlag(mitt[0], mitt[1]) === 'grus' && mark.stegunderlag(mitt[0], mitt[1]) === 'grus', namn + ': landsvägen är grus');

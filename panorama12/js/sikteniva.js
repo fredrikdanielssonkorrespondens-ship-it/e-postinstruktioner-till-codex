@@ -3,7 +3,7 @@
 // Används av Fältet (banvarld.js), Byn (varld.js och natur.js) och soldaterna (huvud.js), så att alla räknar likadant.
 export const SIKTNIVA = {
   marginal: 1.1,   // 10 % finare än avståndet delat med förstoringen, så att det som ligger precis vid en gräns inte ser grövre ut i siktet än för ögat
-  max: 16,         // högsta förstoring som räknas (starkaste siktet går till 20 gånger, men finare än så syns inte)
+  max: 28,         // högsta förstoring som räknas (starkaste siktet går till 40 gånger på riktigt, men finare än så syns inte)
   paVapnet: 0.55,  // när siktet sitter på vapnet är linsen ungefär hälften så stor på skärmen som i helskärm (479 mot 932 bildpunkter på en iPhone), så där räknas drygt halva förstoringen
   paVapnetBy: 0.55, // samma sak i byn, som är tyngst att rita (ställs i varld.js: siktPaVapnet)
   grasHojd: 0.9    // byns gräs är som högst 0,8 meter. Kommer siktets strålar inte närmare marken än så inom gräsets radie ritas gräset inte i siktbilden

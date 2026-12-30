@@ -10,6 +10,8 @@ import { HORN } from './horn.js';
 import { skapaVapenhander, hindersank, LADDA_NY } from './vapenhander.js';
 
 // Helskärmssikte: ett tryck på kikarsiktet när man siktar gör att siktbilden fyller skärmen. andel = linsens radie som del av skärmens kortaste sida.
+export const FORSTORING = 2;      // så många gånger mer förstorar siktena på riktigt än vad siffran vid ratten säger (Fredrik 30 december: dubbelt mot förut, siffran får stå kvar)
+export const verklig = z => z > 1 ? z * FORSTORING : 1;
 export const HELSIKTE = { andel: 0.485, bild: 1280 };              // bild = siktbildens största skärpa i helskärm (bildpunkter). Världen runt om ritas inte då, så det ryms
 const POSE = {     // gevärets läge i kamerans mått: [x, y, z, lutning upp, vridning vänster, rollning]
   hoft: [0.105, -0.238, -0.62, 0.03, 0.07, -0.05], ligg: [0.078, -0.226, -0.6, 0.02, 0.05, -0.15], sikta: [0, 0, 0, 0, 0, 0],            // sikta räknas ut från vapnets riktlinje
@@ -230,7 +232,7 @@ export function skapaVapen(THREE, o) {
     if (!harKikare() || !T.sikta || !P.lever) T.helVill = false; T.hel = !!T.helVill && villAds && T.ads > 0.9; P.helsikte = T.hel;
     // hur mycket vapnet måste förstoras för att linsen ska fylla skärmen
     if (harKikare()) { const w = globalThis.innerWidth || 400, h = Math.max(1, globalThis.innerHeight || 400); P.helSkala = HELSIKTE.andel * Math.min(w, h) / (h / 2) * Math.tan(kamera.fov * Math.PI / 360) * (D.oga[2] - D.lins[0]) / D.lins[1]; }
-    P.jarnZoom = sikte.zoomId ? 1 : 1 + (I.jarnZoom - 1) * T.ads; P.zoomNu = sikte.zoomId ? 1 + (I[sikte.zoomId] - 1) * T.ads : P.jarnZoom;      // spelaren behöver veta vapnet för svaj och skakning
+    P.jarnZoom = sikte.zoomId ? 1 : 1 + (verklig(I.jarnZoom) - 1) * T.ads; P.zoomNu = sikte.zoomId ? 1 + (verklig(I[sikte.zoomId]) - 1) * T.ads : P.jarnZoom;      // spelaren behöver veta vapnet för svaj och skakning
     T.spring += ((st === 'sta' && R.S.vaxel === 4 && P.fartNu > 2.4 ? 1 : 0) - T.spring) * (1 - Math.exp(-dt / 0.14)); T.liggK += ((ligg ? 1 : 0) - T.liggK) * (1 - Math.exp(-dt / 0.16)); T.knaK += ((st === 'kna' ? 1 : 0) - T.knaK) * (1 - Math.exp(-dt / 0.16));
     // --- sammanvägd ställning ---
     if (nya.pa && D.laddaHall) { const i = (globalThis.innerHeight || 1) >= (globalThis.innerWidth || 1) ? 0 : 1; POSE.ladda = D.laddaHall[i]; POSE.laddaLigg = !i && D.laddaHall[2] || D.laddaHall[1]; if (D.hall) { POSE.hoft = D.hall[i]; if (!D.lagen) POSE.kna = D.hall[i]; if (D.hall[i + 2]) POSE.ligg = D.hall[i + 2]; } }       // hållningen beror på om telefonen är upprätt
@@ -251,10 +253,12 @@ export function skapaVapen(THREE, o) {
     const sv = 1 + (1 - a) * 1.6; eul.set(P.svajY * sv, -P.svajX * sv, 0, 'YXZ'); qSvaj.setFromEuler(eul);
     // rekyl i vapnet
     T.kick *= Math.exp(-dt * (D.rekylTakt || 15)); const kick = T.kick * (D.auto ? 1 : Math.min(1.25, D.rekyl || 1)) * (I.rekylPa ? I.rekylStyrka : 0.35);
+    // I ett starkt sikte skulle samma lyft kasta målet ur bild just när kulan träffar. Över tio gångers förstoring minskar det därför lika mycket som bilden växer.
+    const kastISikte = sikte.zoomId ? 1 - a * (1 - Math.min(1, 10 / Math.max(1, P.zoomNu))) : 1;
     // vapnet vilar på en kant (js/stod.js): det sätter sig lite när det landar, och rekylen lyfter pipan mindre
     const vilar = P.stod && !ligg, landar = vilar ? Math.exp(-P.stodT * 14) * Math.sin(Math.min(1, P.stodT * 9) * Math.PI) : 0;
-    eul.set(pose[3] + kick * 0.03 * (1 - a * 0.6) * (vilar ? 0.5 : 1) + T.hindVinkel - landar * 0.006, pose[4], pose[5], 'YXZ'); qPose.setFromEuler(eul);
-    vm.position.set(pose[0], pose[1] + kick * 0.004 + T.hindLyft * (1 - a) - landar * 0.004, pose[2] + kick * 0.042 + T.hindDrag);
+    eul.set(pose[3] + kick * 0.03 * (1 - a * 0.6) * (vilar ? 0.5 : 1) * kastISikte + T.hindVinkel - landar * 0.006, pose[4], pose[5], 'YXZ'); qPose.setFromEuler(eul);
+    vm.position.set(pose[0], pose[1] + kick * 0.004 * kastISikte + T.hindLyft * (1 - a) - landar * 0.004, pose[2] + kick * 0.042 + T.hindDrag);
     if (Math.abs(T.hindVinkel) > 0.001) { v1.set(...D.bakpunkt); v2.copy(v1).applyQuaternion(q1.setFromEuler(eul.set(pose[3], pose[4], pose[5], 'YXZ'))); v3.copy(v1).applyQuaternion(qPose); vm.position.add(v2).sub(v3); vm.position.y -= Math.abs(T.hindVinkel) * 0.05 + (nya.pa ? hindersank(T.hindDrag, T.hindVinkel, ligg) * 0.3 : 0); vm.position.z += Math.abs(T.hindVinkel) * 0.08; }
     vm.position.applyQuaternion(qSvaj); vm.quaternion.copy(qSvaj).multiply(qPose);
     // slutstycket: far bak vid skott, står kvar bak när klammern är slut
@@ -298,7 +302,7 @@ export function skapaVapen(THREE, o) {
   }
   // Bilden i siktet: ritas bara när man siktar genom ett sikte med lins.
   const sikV = new V();
-  function ritaSiktbild(fore = null) { if (!D.lins || T.ads < 0.75) return false; if (D.bild) siktbild.storlek(T.hel ? helBild() : D.bild); const z = I[sikte.zoomId], f = 1 + (z - 1) * T.ads, avst = D.oga[2] - D.lins[0]; siktbild.rita(siktRiktning(sikV), D.lins[1] * P.vapenSkala / avst / f, rigg, fore ? k => fore(k, f) : null); return true; }      // fore(siktkamera, förstoring): se siktbild.js
+  function ritaSiktbild(fore = null) { if (!D.lins || T.ads < 0.75) return false; if (D.bild) siktbild.storlek(T.hel ? helBild() : D.bild); const z = verklig(I[sikte.zoomId]), f = 1 + (z - 1) * T.ads, avst = D.oga[2] - D.lins[0]; siktbild.rita(siktRiktning(sikV), D.lins[1] * P.vapenSkala / avst / f, rigg, fore ? k => fore(k, f) : null); return true; }      // fore(siktkamera, förstoring): se siktbild.js
   function zooma(klick) { if (!sikte.zoomId) return false; const fore = I[sikte.zoomId]; satt(sikte.zoomId, Math.round((fore + klick * (D.sikte.startsWith('kikare') ? 0.2 : 0.1)) * 10) / 10); return I[sikte.zoomId] !== fore; }
   const zoomtext = () => sikte.zoomId ? `Zoom ${I[sikte.zoomId].toFixed(1).replace('.', ',')}×` : '';
   // helskärmssikte: bara för kikarsikten, och bara medan man siktar

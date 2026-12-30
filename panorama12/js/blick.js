@@ -7,11 +7,12 @@ import { skarmGrader, lyssnaSkarm, provFranEvent } from './delat/sensor.js';
 import { I } from './installningar.js';
 import { skapaGyrolov } from './gyrolov.js';
 import { rullning } from './horn.js';
+import { skapaAxel } from './stadga.js';
 
 const BRANT = 1.05;      // radianer (60 grader): brantare än så räknas telefonens riktning på ett annat sätt, se vidProv
 export function skapaBlick(THREE) {
   const zee = new THREE.Vector3(0, 0, 1), eul = new THREE.Euler(), q = new THREE.Quaternion(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), fram = new THREE.Vector3(), uppat = new THREE.Vector3(), D = Math.PI / 180;
-  const B = { yaw: 0, kropp: 0, pitch: 0, fri: false, gar: false, gyro: false, harFragat: false, svar: '', pitchMin: -1.25, pitchMax: 1.3 }, lov = skapaGyrolov();
+  const B = { yaw: 0, kropp: 0, pitch: 0, fri: false, gar: false, forstoring: 1, stodd: 0, gyro: false, harFragat: false, svar: '', pitchMin: -1.25, pitchMax: 1.3 }, lov = skapaGyrolov(), axS = skapaAxel(), axH = skapaAxel(true);      // forstoring och stodd (0–1) sätts av huvud.js: siktet dämpar handens darr (js/stadga.js)
   let senast = -1e9, antalProv = 0, forraYaw = null, yawAck = 0, enhPitch = 0, yaw0 = 0, pitch0 = 0, overP = 0, basYaw = 0, fYaw = 0, fPitch = 0, lada = null, villNolla = true, lyssnar = false, sekt = null;
   let luta = 0, forraLuta = null, vidLuta = null, lasP = null, lasY = null, offP = 0, offY = 0, kvarY = 0, kvarP = 0, rulle = 0, kvitt = 0, titt = 0, vidVrid = null, vridSida = 1, vridFran = null; const qVrid = new THREE.Quaternion(), hornet = new THREE.Vector3(), overst = new THREE.Vector3(), tvar = new THREE.Vector3(); let forraTvar = 0, hojdAck = 0, forraEnh = null, forraVinkLuta = 0;      // luta = telefonens lutning runt sin egen tvärled, utan hopp förbi lodrätt
   function vidProv(e) {
@@ -48,7 +49,7 @@ export function skapaBlick(THREE) {
   }
   // Nollställ: den riktning telefonen har nu blir "rakt fram", och i höjdled blir det vågrätt. Kroppen vänds dit man tittar.
   // Är blicken fri och man går ändras inte vägen: då glider blicken i stället tillbaka till dit man går.
-  function nolla() { kvarY = kvarP = kvitt = titt = 0; const foljer = B.fri && B.gar, mal = foljer ? B.kropp : B.yaw; offP = overP = 0; offY = foljer ? Math.atan2(Math.sin(B.yaw - mal), Math.cos(B.yaw - mal)) : 0; basYaw = B.kropp = mal; fYaw = 0; yaw0 = yawAck; pitch0 = enhPitch; fPitch = 0; }
+  function nolla() { kvarY = kvarP = kvitt = titt = 0; const foljer = B.fri && B.gar, mal = foljer ? B.kropp : B.yaw; offP = overP = 0; offY = foljer ? Math.atan2(Math.sin(B.yaw - mal), Math.cos(B.yaw - mal)) : 0; basYaw = B.kropp = mal; fYaw = 0; yaw0 = yawAck; pitch0 = enhPitch; fPitch = 0; axS.noll(); axH.noll(); }
   const raSida = () => (yawAck - yaw0) / D, raHojd = () => (enhPitch - pitch0) / D;
   function uppdatera(dt) {
     if (B.gyro && performance.now() - senast > 3000) B.gyro = false;        // sensorn tystnade (t.ex. fliken i bakgrunden)
@@ -59,6 +60,7 @@ export function skapaBlick(THREE) {
       if (villNolla) { villNolla = false; nolla(); }
       const rs = raSida(), rh = raHojd();
       sida = lada ? lada.koppla('sida', rs * D, rs, dt) : rs * D; hojdV = lada ? lada.koppla('hojd', rh * D, rh, dt) : rh * D;
+      sida = axS.steg(sida, dt, B.forstoring, B.stodd); hojdV = axH.steg(hojdV, dt, B.forstoring, B.stodd);
     }
     // Låst vy (granatkastet): bilden står still fast telefonen svingas. När låset släpps glider bilden mjukt tillbaka till telefonens riktning.
     let av = sida - kvitt + titt; if (!B.fri) { kvitt += av; basYaw += av; av = 0; } else { const m = I.blickMest * D, over = av > m ? av - m : av < -m ? av + m : 0; if (over) { kvitt += over; av -= over; if (!B.gar) basYaw += over; } }
@@ -86,7 +88,7 @@ export function skapaBlick(THREE) {
   function las(hojd, sida) { lasP = hojd ? (lasP ?? B.pitch) : null; lasY = sida ? (lasY ?? B.yaw) : null; }
   // Vrider blicken (draget i kartlägets lilla ruta). Är blicken fri gäller samma gräns som för telefonen, annars följer kroppen med.
   function titta(rad) { titt += rad; B.yaw += rad; }
-  function sattRiktning(yaw, pitch = 0) { kvarY = kvarP = kvitt = titt = 0; offP = offY = overP = 0; if (lasP !== null) lasP = pitch; if (lasY !== null) lasY = yaw; basYaw = yaw; fYaw = 0; fPitch = pitch; yaw0 = yawAck; pitch0 = enhPitch; B.yaw = B.kropp = yaw; B.pitch = pitch; }
+  function sattRiktning(yaw, pitch = 0) { kvarY = kvarP = kvitt = titt = 0; offP = offY = overP = 0; if (lasP !== null) lasP = pitch; if (lasY !== null) lasY = yaw; basYaw = yaw; fYaw = 0; fPitch = pitch; yaw0 = yawAck; pitch0 = enhPitch; axS.noll(); axH.noll(); B.yaw = B.kropp = yaw; B.pitch = pitch; }
   return { B, lov, fragaOmGyro, lyssna, nolla, uppdatera, finger, vrid, titta, vandKropp, las, sattRiktning, get luta() { return luta; }, rulle: () => B.gyro ? rulle : 0, vidLutning(f) { vidLuta = f; },
     foljVridning(sida, f) { vidVrid = sida ? f : null; vridSida = sida || 1; vridFran = sida && antalProv && performance.now() - senast < 300 ? q.clone().invert() : null; },      // sida = 1 eller -1, 0 = sluta följa
     raSida, raHojd, vidProv, kopplaLada(l) { lada = l; }, begransa(min, max) { B.pitchMin = min; B.pitchMax = max; }, sektor(o) { sekt = o; } };

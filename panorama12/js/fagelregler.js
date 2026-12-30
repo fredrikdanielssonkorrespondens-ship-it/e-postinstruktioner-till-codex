@@ -49,7 +49,8 @@ export const FAGELPLATSER = {
     { sort: 'krakor', x: 76, z: 47, antal: 2, radie: 1.8 },    // östra diket vid vägen
     { sort: 'krakor', x: 61, z: 86, antal: 3, radie: 1.8 },    // före bron
     { sort: 'krakor', x: 57, z: 139, antal: 2, radie: 1.8 },   // mellan ån och muren
-    { sort: 'krakor', x: 33, z: 178, antal: 2, radie: 1.8 }    // bakom muren
+    { sort: 'krakor', x: 33, z: 178, antal: 2, radie: 1.8 },   // bakom muren
+    { sort: 'hons', x: -61.5, z: 190.5, honor: 4, tupp: 1 }    // vid hönshuset på gården
   ],
   falt: [
     { sort: 'hons', x: -7, z: 84.6, honor: 2, tupp: 1 },      // bygatan i söder, strax öster om startplats A

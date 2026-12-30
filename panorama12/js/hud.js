@@ -159,5 +159,5 @@ export function skapaHud(o) {
   function visaKanter() { hud.classList.remove('kantvisa'); void hud.offsetWidth; hud.classList.add('kantvisa'); }
   function visa(pa) { hud.hidden = !pa; }
   function fel(text) { const f = $('fel'); f.textContent = text; f.hidden = false; }
-  return { visa, traff, besked, rensaBesked, handling, valtVapen, vapenStatus, bilder, uppdatera, granatnara, angra, kamratmarken, ratt, helsikte, malTraff, skada, blixt, oppnaMeny, stangMeny, fel, gyro, visaKanter, get menyOppen() { return !meny.hidden; }, get gyroOppen() { return !meny.hidden && !delar.gyro.hidden; }, get natOppen() { return !meny.hidden && !delar.nat.hidden; }, get vapenOppen() { return !meny.hidden && !delar.vapen.hidden; }, rensaKikare() { kikTraffar.clear(); kik.hidden = true; } };
+  return { visa, traff, besked, rensaBesked, handling, valtVapen, vapenStatus, bilder, uppdatera, granatnara, angra, kamratmarken, ratt, helsikte, malTraff, skada, blixt, oppnaMeny, stangMeny, fel, gyro, visaKanter, get ledigt() { return beskedT <= 0; }, get menyOppen() { return !meny.hidden; }, get gyroOppen() { return !meny.hidden && !delar.gyro.hidden; }, get natOppen() { return !meny.hidden && !delar.nat.hidden; }, get vapenOppen() { return !meny.hidden && !delar.vapen.hidden; }, rensaKikare() { kikTraffar.clear(); kik.hidden = true; } };
 }

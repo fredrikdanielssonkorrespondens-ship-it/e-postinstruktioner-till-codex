@@ -18,16 +18,18 @@ const SKAK = { sta: 2.4, kna: 1.0, ligg: 0 };                     // gevär: sna
 const VILA_STILLA = 1.6, VILA_LAGT = 2;                          // orken kommer så här många gånger fortare tillbaka när man står still (1,6) och när man sitter på knä eller ligger still (2)
 const KSP_SVAJ = { sta: 5.5, kna: 3.0, ligg: 0.4 };               // kulspruta: långsamt svaj
 const KSP_SKAK = { sta: 7.0, kna: 3.5, ligg: 0.6 };               // kulspruta: snabb skakning
-const LUGN = 0.35;                                                // allt svaj och all skakning gånger detta: Fredrik ville ha hälften i alla lägen (26 december) och lite till (29 december: från 0,5 till 0,35). Efter en rusning, med hög puls, skakar det mer: se RUSAT
-const RUSAT = { svaj: 4.6, skak: 3.6 };                          // så mycket mer strax efter en rusning, när pulsen är hög (P.trott 1). Går över på nio sekunder
+const LUGN = 0.16;                                                // allt svaj och all skakning gånger detta: Fredrik ville ha hälften i alla lägen (26 december) och lite till (29 december: från 0,5 till 0,35; 30 december: 0,16, nästan ingen skakning alls). Efter en rusning, med hög puls, skakar det mer: se RUSAT
+const RUSAT = { svaj: 2.4, skak: 2 };                          // så mycket mer strax efter en rusning, när pulsen är hög (P.trott 1). Går över på nio sekunder
 const SVAJ_KRYPER = 0.42;                                         // svaj medan man kryper (ligger man still är det noll)
 const BRADA = { over: 0.2, hogst: 0.6 };                         // ögat över fönsterbrädan när geväret ligger på den, och hur högt man får resa sig och ändå ha stöd
 // Håller man andan: så stor del av svajet och skakningen är kvar. Stående och på knä bara lite (sänkt en gång till den 28 december). Liggande och med stöd står siktet helt stilla. (Fredriks önskemål 27 december.)
 const ANDAN = { svaj: 0.05, skak: 0.1, tid: 0.09 };                // tid: så mjukt går det över (sekunder)
-const SVAJ_STOD = 0.15, ANDNING_STOD = 0.2;                       // med stöd mot en mur: andel av svajet och andningen som är kvar (förut 0,3 och 0,45)
-const SKAK_STOD = 0.12;                                           // andel av skakningen som är kvar när vapnet vilar mot ett stöd
+const SVAJ_STOD = 0.06, ANDNING_STOD = 0.08;                       // med stöd mot en mur: andel av svajet och andningen som är kvar (förut 0,15 och 0,2)
+const SKAK_STOD = 0;                                           // andel av skakningen som är kvar när vapnet vilar mot ett stöd
 
 // plats (frivilligt): { start: { x, z, riktning }, grans: { x0, x1, z0, z1 } } för en annan bana än byn (se banvarld.js).
+// I ett starkt sikte syns varje rörelse så många gånger större. Därför minskar svaj, rekyl och skakning av smällar med förstoringen, så att de ser ungefär lika små ut i alla sikten.
+const iSikte = (zoom, k) => 1 / (1 + k * (Math.max(1, zoom || 1) - 1));
 const LOVFART = 0.6;              // farten inne i en buske eller en gles häck
 export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats = null) {
   const HEM = plats ? plats.start : START, GRANS = plats ? plats.grans : { x0: -KANT, x1: KANT, z0: -KANT, z1: KANT + 3 };
@@ -56,7 +58,7 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
   }
   const ner = () => stallning(R.S.stallning === 'sta' ? 'kna' : 'ligg'), upp = () => stallning(R.S.stallning === 'ligg' ? 'kna' : 'sta');
   function hallAndan(pa) { if (pa && P.luft > 0.2 && I.andningPa) P.hallerAndan = true; else P.hallerAndan = false; }
-  function rekyl(styrka = 1) { if (!I.rekylPa) return; const s = styrka * I.rekylStyrka; rk.vp += 0.55 * s; rk.vy += (Math.random() - 0.5) * 0.3 * s; }
+  function rekyl(styrka = 1) { if (!I.rekylPa) return; const s = styrka * I.rekylStyrka * iSikte(P.zoomNu, 0.15); rk.vp += 0.55 * s; rk.vy += (Math.random() - 0.5) * 0.3 * s; }
   function skaka(styrka) { if (I.rekylPa) P.skak = Math.max(P.skak, styrka * I.rekylStyrka); }
   // kula: en träff av ett vapen (js/traffregler.js). Två kulor i samma ögonblick räknas som en.
   function skada(n, fran, kula = false) { if (P.skyddad || (kula && P.lever && !traffRaknas(P, n, P.tid, 'spelare'))) return; if (!P.lever || (I.ododlig && !P.duell)) { vid('traffad', fran); return; }        // skyddad: nyss startad i en duell. Provläget gäller inte mot en annan spelare.
@@ -65,6 +67,7 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
   function uppdatera(dt, t) {
     P.tid = t; const st = R.S.stallning; R.tick(klocka()); P.sar = P.lever ? sartak(P.halsa) : 1; R.S.sarTak = P.sar < 1 ? Math.max(...farter('sta').filter(v => v <= P.sar * I.maxFart + 1e-6)) : Infinity; const S = R.uppdatera(dt);       // fingrarnas tider mäts med webbläsarens klocka, inte med speltiden
     // i ett gömställe tar löven emot uppåt och neråt (js/gomkansla.js)
+    P.stodd = (P.stodd || 0) + ((P.stod ? 1 : st === 'kna' ? 0.45 : 0) - (P.stodd || 0)) * (1 - Math.exp(-dt / 0.2)); blick.B.forstoring = P.zoomNu || 1; blick.B.stodd = P.stodd;      // handens darr dämpas i siktet (js/stadga.js)
     blick.begransa(...(P.gom ? P.gom.lutning : LUTNING[st])); blick.B.fri = !!(R.led && P.lever); if (blick.B.fri) blick.vandKropp(R.led.yaw, dt); blick.B.gar = P.lever && Math.hypot(S.v, S.vs) > 0.02; const b = blick.uppdatera(dt), sy = Math.sin(b.yaw), cy = Math.cos(b.yaw);
     // Man går alltid dit man tittar: både fingret och telefonen styr. Går kartläget åt spelaren (R.led) följs dess riktning exakt, och då är blicken fri.
     const gr = R.led ? R.led.yaw : b.kropp, sg = Math.sin(gr), cg = Math.cos(gr);
@@ -113,11 +116,11 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
     P.fingerT = Math.max(0, (P.fingerT || 0) - dt);
     P.andK = (P.andK || 0) + ((P.hallerAndan ? 1 : 0) - (P.andK || 0)) * (1 - Math.exp(-dt / ANDAN.tid)); if (P.andK < 0.002) P.andK = 0; else if (P.hallerAndan && P.andK > 0.995) P.andK = 1; const still = P.stod || st === 'ligg' ? 0 : 1, kvar = del => 1 + (del * still - 1) * P.andK;
     const svaj0 = (P.ksp ? KSP_SVAJ : SVAJ)[st] + (st === 'ligg' && !P.ksp && P.fartNu > 0.02 ? SVAJ_KRYPER : 0);
-    const rorelse = 1 + Math.min(6, P.fartNu * (st === 'ligg' ? 14 : 2.6)), bas = svaj0 * (P.stod && st !== 'ligg' ? (P.ksp ? STOD.kspSvaj : SVAJ_STOD) : 1) * rorelse * (1 + P.trott * RUSAT.svaj + P.andfadd * 1.4) * kvar(ANDAN.svaj) * LUGN;
-    const a1 = t * 1.15, a2 = t * 0.83 + 1.7, andning = I.andningPa ? (1 - P.andK) * Math.sin(t * (1.45 + P.trott * 2.2 + P.andfadd * 1.5)) * (st === 'ligg' ? (P.ksp ? 0.2 : 0) : P.stod ? ANDNING_STOD : 1.25) * (1 + P.trott) * LUGN : 0;
+    const zk = iSikte(P.zoomNu, 0.09), rorelse = 1 + Math.min(3, P.fartNu * (st === 'ligg' ? 10 : 1.6)), bas = svaj0 * (P.stod && st !== 'ligg' ? (P.ksp ? STOD.kspSvaj : SVAJ_STOD) : 1) * rorelse * (1 + P.trott * RUSAT.svaj + P.andfadd * 1.4) * kvar(ANDAN.svaj) * LUGN * zk;
+    const a1 = t * 1.15, a2 = t * 0.83 + 1.7, andning = I.andningPa ? (1 - P.andK) * Math.sin(t * (1.45 + P.trott * 2.2 + P.andfadd * 1.5)) * (st === 'ligg' ? (P.ksp ? 0.2 : 0) : P.stod ? ANDNING_STOD : 1.25) * (1 + P.trott) * LUGN * zk : 0;
     // skakningen blir mindre i ett kikarsikte (delas med roten ur förstoringen), annars vore det omöjligt att sikta stående med stark förstoring
     const skak = LUGN * ((P.ksp ? KSP_SKAK : SKAK)[st] * (P.stod && st !== 'ligg' ? (P.ksp ? STOD.kspSkak : SKAK_STOD) : 1) * (1 + P.trott * RUSAT.skak + P.andfadd) * kvar(ANDAN.skak) / Math.sqrt(P.zoomNu || 1) * (0.85 + 0.3 * Math.sin(t * 0.7 + 1))
-      + I.fingerSkak * Math.min(1, P.fingerT / 0.3) / Math.sqrt(P.zoomNu || 1) * kvar(1));       // fingret är mindre stadigt än att vrida telefonen: lite skak medan man drar och en kort stund efter
+      + I.fingerSkak * Math.min(1, P.fingerT / 0.3) / Math.sqrt(P.zoomNu || 1) * kvar(1) * (P.stod ? 0 : 1));       // fingret är mindre stadigt än att vrida telefonen: lite skak medan man drar och en kort stund efter
     P.svajFaktor = bas / SVAJ.sta;
     P.svajX = ((Math.sin(a1 + 0.6 * Math.sin(a2 * 0.37)) * 0.7 + Math.sin(a1 * 2.3 + 1) * 0.3) * bas + (Math.sin(t * 17.3 + Math.sin(t * 3.1) * 1.2) * 0.6 + Math.sin(t * 26.9 + 1.3) * 0.4) * skak) * 0.001;
     P.svajY = ((Math.sin(a2) * 0.6 + Math.sin(a2 * 2.1 + 2) * 0.25) * bas + andning + (Math.sin(t * 19.7 + 0.7 + Math.sin(t * 2.3) * 1.1) * 0.6 + Math.sin(t * 31.3 + 2.1) * 0.4) * skak) * 0.001;
@@ -125,7 +128,7 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
     if (P.utanSvaj) P.svajX = P.svajY = 0;                    // bara för prov: helt stilla sikte
     // --- rekyl och skakning (fjäder tillbaka) ---
     rk.vp += (-rk.p * 190 - rk.vp * 21) * dt; rk.vy += (-rk.y * 190 - rk.vy * 21) * dt; rk.p += rk.vp * dt; rk.y += rk.vy * dt; P.rekylP = rk.p; P.rekylY = rk.y;
-    let skx = 0, sky = 0; if (P.skak > 0.001) { skx = (Math.random() - 0.5) * 0.05 * P.skak; sky = (Math.random() - 0.5) * 0.05 * P.skak; P.skak *= Math.exp(-dt * 7); }
+    let skx = 0, sky = 0; if (P.skak > 0.001) { const k = 0.05 * P.skak * iSikte(P.zoomNu, 0.25) * (P.stod && P.zoomNu > 1.5 ? 0.5 : 1); skx = (Math.random() - 0.5) * k; sky = (Math.random() - 0.5) * k; P.skak *= Math.exp(-dt * 7); }
     if (P.lever && P.halsa < 100 && t - P.senastTraff > 5) P.halsa = Math.min(100, P.halsa + dt * 9);
     // --- kameran ---
     const dod = P.lever ? 0 : Math.min(1, (P.dodT = (P.dodT || 0) + dt) / 0.9);

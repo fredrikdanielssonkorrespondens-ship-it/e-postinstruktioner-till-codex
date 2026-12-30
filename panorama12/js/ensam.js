@@ -20,11 +20,17 @@
 // traff: träffsäkerhet (större = träffar oftare).  upptackt: hur fort de upptäcker.  takt: tid mellan skotten (större = långsammare).
 // nedtryckt: sekunder i skydd efter en kula nära.  uppe / nere: sekunder uppe vid eldplatsen och nere i skyddet.
 // stopp: så nära spelaren rycker de som närmast (m).  extra: fler soldater i anfallet.  paus: sekunder mellan rycken.  skott: skott per gång uppe.
-// Huset vid bron: tre vägar från höjden, över bron och in genom muröppningen (föreslagna av ChatGPT, Beteende_V4). Vägsökningen räcker inte 400 m i ett stycke.
+// Huset vid bron: vägarna fram till huset, punkt för punkt, för vägsökningen räcker inte 400 m i ett stycke. Muren har en öppning vid x -0,75 och grinden vid x 63.
+// vete: genom vetet på vår sida av höjden, över bron och in genom öppningen.  hojd: från höjden, ner för västra sluttningen, rakt genom åkrarna och
+// över ån till öppningen.  vag: längs vägen, över bron och in genom grinden.  dike: västra diket och bron.
+const HUSBROBRON = [[66.2, 96.3], [62, 116], [60.9, 124.7]], HUSBROOPPNING = [[-0.75, 162], [-0.75, 174]], HUSBROGRIND = [[61.3, 139.6], [63.1, 153.1], [63.6, 171]];
+// Platser som kamraterna kan namnge i sina utrop (js/utrop.js). Den första som stämmer gäller; resten av vetet känns igen på underlaget.
+export const HUSBROPLATSER = [{ id: 'bas', x0: -88, x1: 32, z0: -178, z1: -98 }, { id: 'bron', x0: 51, x1: 77, z0: 93, z1: 119 }, { id: 'garden', x0: -78, x1: 62, z0: 169.6, z1: 232 }, { id: 'muren', x0: -78, x1: 62, z0: 146, z1: 169.6 }];
 const HUSBROLED = {
-  vete: [[-65, -123], [-68.5, -101.1], [-71, -79], [-33, -45], [-20, -21], [-9.4, -8.7], [2, 3], [10, 10], [20, 12], [27, 27], [39, 53], [51, 79], [66.2, 96.3], [62, 116.0], [60.9, 124.7], [61.3, 139.6], [63.1, 153.1], [63.8, 167.3], [63.6, 171]],
-  dike: [[-81.5, -110.5], [-90, -98], [-94.9, -92.4], [-95.5, -70.6], [-68, -50], [-67, -33.1], [-64.1, -13.6], [-65.5, 6.0], [-69.1, 25.5], [-44, 25], [-19, 20], [0, 12], [20, 12], [46, 7], [57.4, 5.9], [70.4, 3.7], [81, 1], [82.3, 16.5], [80.7, 27.5], [77.7, 38.9], [74.1, 50.6], [70.3, 62.8], [65.7, 75.8], [66.2, 96.3], [62, 116.0], [60.9, 124.7], [61.3, 139.6], [63.1, 153.1], [63.8, 167.3], [63.6, 171]],
-  vag: [[-65, -211], [-66, -230], [-60, -248], [-35.1, -246.8], [-9, -247], [17.5, -247.6], [42.4, -249.1], [58, -251], [71.4, -248], [83.6, -240.4], [92.7, -226.4], [98, -205], [93.9, -178.9], [95.1, -152.8], [95.8, -125.4], [90, -95], [92.7, -65], [89.6, -34.7], [85.9, -5.9], [87, 20], [80.7, 46.2], [71.6, 74.2], [66.6, 95.3], [62, 116.0], [60.9, 124.7], [61.3, 139.6], [63.1, 153.1], [63.8, 167.3], [63.6, 171]]
+  vete: [[55, 14], [57, 44], [61, 74], ...HUSBROBRON, [30, 148], ...HUSBROOPPNING],
+  hojd: [[-73, -112], [-60, -84], [-52, -52], [-40, -25], [-25, 10], [-10, 45], [0, 84], [-2, 140], ...HUSBROOPPNING],
+  vag: [[86, 0], [82, 40], [70, 84], ...HUSBROBRON, ...HUSBROGRIND],
+  dike: [[-68, -108], [-52, -78], [-58, -46], [-66.4, -29.6], [-64.5, -2.2], [-68.9, 23.9], [-69.1, 49.9], [-64.8, 77.3], [-54, 89], [-4, 89], [46, 86], ...HUSBROBRON, ...HUSBROGRIND]
 };
 export const SVARIGHET = {
   latt: { namn: 'Lätt', traff: 0.55, inrikt: 0.65, upptackt: 0.6, takt: 1.5, nedtryckt: 6, uppe: [3.5, 5], nere: [4, 7], stopp: 32, extra: 0, skott: [1, 1], paus: [5, 9] },
@@ -43,6 +49,7 @@ export const SCENARIER = {
   //   fiender: hur många tyskar på varje svårighet.  samtidigt: högst så många levande på en gång (telefonen ska orka).
   //   tillbaka: sekunder tills en fälld medspelare kommer tillbaka.  grupper: samlingsplats, uppgift och från vilket håll de kommer.
   //   vantar: gruppen kommer först när så många har fallit, eller efter så många sekunder.
+  //   borja: spelaren och kamraterna börjar här i stället för på banans startplats. Den gäller fortfarande som platsen anfallet går mot.
   gruppstrid: { namn: 'gruppstrid', titel: 'Gruppstrid', bana: 'falt', grupp: true, start: 'A', rad: 'Du och tre kamrater mot flera tyska grupper. Kamraterna följer dig, tar skydd och täcker dig. En av dem har kulspruta.', mal: 'Fäll alla. Dina tre kamrater följer dig.',
     fiender: { latt: 8, normal: 10, svar: 16 }, fonster: { latt: 1, normal: 2, svar: 3 }, samtidigt: 12, tillbaka: { latt: 20, normal: 30, svar: 45 },
     grupper: [{ x: 18, z: -62, sida: 1, lage: 'anfall' }, { x: -30, z: -45, sida: -1, lage: 'anfall' }, { x: 9, z: 2, sida: 0, lage: 'forsvar' }, { x: 2, z: -84, sida: 1, lage: 'anfall', vantar: { fallna: 5, tid: 100 } }] },
@@ -52,9 +59,9 @@ export const SCENARIER = {
   prickstrid: { namn: 'prickstrid', titel: 'Strid över fältet', bana: 'prick', grupp: true, start: 'A', rad: 'Du och tre kamrater mot tyska grupper i andra byn. 250 meter öppen säd emellan: skjut på långt håll, eller kryp fram i säden.', mal: 'Fäll alla. De finns i norra byn och i säden.',
     fiender: { latt: 8, normal: 10, svar: 16 }, fonster: { latt: 1, normal: 2, svar: 3 }, samtidigt: 12, tillbaka: { latt: 20, normal: 30, svar: 45 },
     grupper: [{ x: 10, z: -40, sida: 1, lage: 'anfall' }, { x: -7, z: -118, sida: 0, lage: 'anfall' }, { x: -33, z: -50, sida: -1, lage: 'anfall', vantar: { fallna: 4, tid: 120 } }, { x: 30, z: -90, sida: 1, lage: 'anfall', vantar: { fallna: 6, tid: 220 } }] },
-  husbrostrid: { namn: 'husbrostrid', titel: 'Huset vid bron', bana: 'husbro', grupp: true, basen: true, start: 'B', rad: 'Du och tre kamrater håller huset. Tyskarna kommer ner från basen på höjden, genom åkrarna och över bron.', mal: 'Stoppa anfallet och ta sedan basen på höjden. Där väntar kulsprutan.',
-    fiender: { latt: 8, normal: 10, svar: 16 }, gluggar: { latt: 1, normal: 2, svar: 2 }, fonster: { latt: 0, normal: 0, svar: 0 }, samtidigt: 12, tillbaka: { latt: 20, normal: 30, svar: 45 },
-    grupper: [{ x: -76, z: -184, sida: -1, lage: 'anfall', led: HUSBROLED.vete }, { x: -29, z: -110, sida: 0, lage: 'forsvar' }, { x: -63, z: -192, sida: 0, lage: 'anfall', led: HUSBROLED.dike, vantar: { fallna: 2, tid: 30 } }, { x: -48, z: -198, sida: 1, lage: 'anfall', led: HUSBROLED.vag, vantar: { fallna: 5, tid: 60 } }] },
+  husbrostrid: { namn: 'husbrostrid', titel: 'Huset vid bron', bana: 'husbro', grupp: true, basen: true, start: 'B', utrop: HUSBROPLATSER, borja: { x: -28, z: 169.75, riktning: -0.02, egna: [[-33.6, 169.9], [-22.6, 169.9], [-30.4, 172.6]] }, rad: 'Du och tre kamrater ligger vid muren framför huset. Tyskarna anfaller genom vetet och över bron, och från basen på höjden skjuter en kulspruta.', mal: 'Stoppa anfallet och slå ut basen på höjden. Faller kulspruteskytten springer en annan dit.',
+    fiender: { latt: 10, normal: 14, svar: 20 }, basliv: { latt: 4, normal: 5, svar: 6 }, samtidigt: 12, tillbaka: { latt: 20, normal: 30, svar: 45 },      // basliv: så många håller basen från början (js/basliv.js)
+    grupper: [{ x: 44, z: -10, sida: 0, lage: 'anfall', antal: { latt: 3, normal: 3, svar: 3 }, led: HUSBROLED.vete }, { x: -56, z: -146, sida: -1, lage: 'anfall', antal: { latt: 3, normal: 3, svar: 3 }, led: HUSBROLED.hojd, vilar: { fallna: 2, tid: 40 } }, { x: 91, z: -28, sida: 1, lage: 'anfall', antal: { normal: 3, svar: 4 }, led: HUSBROLED.vag, vantar: { fallna: 3, tid: 100 } }, { x: -62, z: -137, sida: -1, lage: 'anfall', antal: { svar: 4 }, led: HUSBROLED.dike, vantar: { fallna: 7, tid: 160 } }] },
   skogsstrid: { namn: 'skogsstrid', titel: 'Skogsstrid', bana: 'skog', grupp: true, start: 'A', rad: 'Du och tre kamrater mot tyska grupper i skogen, på ängen och vid gården. Korta håll bland stammarna, långa över ängen.', mal: 'Fäll alla. De finns i skogen, vid gården och på andra sidan ängen.',
     fiender: { latt: 8, normal: 10, svar: 16 }, fonster: { latt: 1, normal: 2, svar: 3 }, skarpa: { svar: 1.35 }, samtidigt: 12, tillbaka: { latt: 20, normal: 30, svar: 45 },
     grupper: [{ x: 4, z: -60, sida: 1, lage: 'anfall' }, { x: -35, z: -40, sida: -1, lage: 'anfall' }, { x: 40, z: 3, sida: 0, lage: 'forsvar' }, { x: -5, z: -82, sida: 1, lage: 'anfall', vantar: { fallna: 5, tid: 100 } }] },

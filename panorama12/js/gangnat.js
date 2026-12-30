@@ -17,7 +17,8 @@ export const MYNNING_KSP = { sta: [1.0, 1.0], kna: [0.9, 1.2], ligg: [0.36, 1.7]
 export const mynningAv = s => (s.roll === 'ksp' ? MYNNING_KSP : MYNNING)[s.stallning];
 // Står en mur framför den stående kulspruteskytten lägger han vapnet på kanten. Så högt över marken måste pipan då ligga: 0 = höften räcker, null = kanten är för hög.
 const STOD = [1.0, 1.1, 1.2, 1.3, 1.4];
-export function stodhojd(K, x, y, z, fx, fz) { for (const h of STOD) if (K.fritt(x + fx * 0.15, y + h - 0.06, z + fz * 0.15, x + fx * 1.25, y + h - 0.06, z + fz * 1.25, 'kula')) return h === STOD[0] ? 0 : h; return null; }
+// fall: så brant nedåt han skjuter (meter per meter). Från höjden måste vapnet upp mer för att skotten ska gå fria från kanten, för pipan lutar och mynningen hamnar lägre. Då håller han det en decimeter över kanten, med kolven i axeln, så att vapnet och flamman syns.
+export function stodhojd(K, x, y, z, fx, fz, fall = 0) { for (const h of STOD) if (K.fritt(x + fx * 0.15, y + h - 0.06 - fall * 1.25, z + fz * 0.15, x + fx * 1.25, y + h - 0.06 - fall * 2.35, z + fz * 1.25, 'kula')) return fall ? Math.min(1.42, h + 0.12) : h === STOD[0] ? 0 : h; return null; }
 const DOLD = { kna: [0.5, 1.0], ligg: [0.3] };           // höjder på kroppen som ska vara skymda för att soldaten ska räknas som dold
 const DI = [1, 0, -1, 0, 1, -1, -1, 1], DJ = [0, 1, 0, -1, 1, 1, -1, -1], ROT2 = Math.SQRT2;
 

@@ -9,7 +9,7 @@ lika(siktZoom(10), 11, '10 gånger ger 11 (10 % marginal)');
 lika(siktZoom(4), 4.4, '4 gånger ger 4,4');
 lika(siktZoom(1), 1, 'utan förstoring väljs nivåerna som för ögat');
 lika(siktZoom(0.5), 1, 'aldrig grövre än för ögat');
-lika(siktZoom(20), SIKTNIVA.max * SIKTNIVA.marginal, 'taket är 12 gånger plus marginalen');
+lika(siktZoom(60), SIKTNIVA.max * SIKTNIVA.marginal, 'taket plus marginalen');
 
 // Andelen av förstoringen: hela i helskärm, drygt hälften på vapnet
 lika(siktAndel(1, true), 1, 'helskärm med full inställning: hela förstoringen');

@@ -274,7 +274,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   const UPPRATT = lage3([0.13, -0.33, 0.2], [0.1, 0.95, 0.28]);
   // Kulspruteskytten som står vid en mur lägger vapnet på kanten. Ger kolvens höjd då, eller 0 när höften räcker. Mäts några gånger i sekunden.
   function stodlyft(s, t) {
-    if (!(t < s.stodT) || s.stodT - t > 1) { s.stodT = t + 0.2; s.stodH = s.rorSig ? 0 : stodhojd(K, s.x, s.y, s.z, Math.sin(s.riktning), -Math.cos(s.riktning)) || 0; }
+    if (!(t < s.stodT) || s.stodT - t > 1) { s.stodT = t + 0.2; s.stodH = s.rorSig ? 0 : stodhojd(K, s.x, s.y, s.z, Math.sin(s.riktning), -Math.cos(s.riktning), s.stodFall || 0) || 0; }
     const kk = 1 - Math.exp(-Math.max(0, Math.min(0.1, t - (s.stodSist ?? t))) * 7); s.stodSist = t; s.stodNu = (s.stodNu || 0) + ((s.stodH ? 1 : 0) - (s.stodNu || 0)) * kk; if (s.stodH) s.stodVid = s.stodH;
     if (s.stodNu < 0.01) return 0; const lag = s.B[BEN.backen].getWorldPosition(b).y + HOFTLAGE.over * s.sk, hog = s.y + s.stodVid + (s.vap.kolv.y - s.vap.myn.y) + 0.02; return lag + (Math.max(lag, hog) - lag) * s.stodNu;
   }
@@ -705,7 +705,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   // s.eldForbud, s.mal (målet), s.eldMot (en punkt att hålla nere) och s.titta (dit han håller utkik). Här går, vänder, siktar och skjuter kroppen.
   const lag = skapaLag({ K, hojd }), jag = lag.lagg(malAvSpelare(P, { id: 'jag', sida: 0, skada: (m, o) => spelare.skada(m, o.fran, true) }));
   const vridMot = (s, p) => Math.atan2(p.x - s.x, -(p.z - s.z));
-  function nollaLag(s) { Object.assign(s, { order: null, framme: false, fast: false, eldForbud: true, hallLarm: false, fart: 0, lyft: 0, skymd: 0, synliga: [], mal: null, eldMot: null, titta: null, hort: null, syn: null, inr: null, inrMal: undefined, inrMinne: null, minnsMal: false, laddar: false, kurar: false, laddT: -1, bultT: -1, laddV: 0, kuraV: 0, sidled: 0, duckar: 0, falldAv: null, fk: null, dold: false, skottT: 9, flinchT: 0, stT: 0, stigJ: 0, svJ: 0, benNer: false, stF: s.stallning, lagB: s.stallning === 'kna' ? 1 : 0, seT: 0, seMal: 0, seUpp: 0, seNu: 0, seUppNu: 0 }); }
+  function nollaLag(s) { Object.assign(s, { order: null, framme: false, fast: false, eldForbud: true, hallLarm: false, fart: 0, lyft: 0, skymd: 0, synliga: [], mal: null, eldMot: null, titta: null, hort: null, syn: null, inr: null, inrMal: undefined, inrMinne: null, minnsMal: false, laddar: false, kurar: false, laddT: -1, bultT: -1, laddV: 0, kuraV: 0, sidled: 0, duckar: 0, falldAv: null, fk: null, dold: false, skottT: 9, flinchT: 0, stT: 0, stigJ: 0, svJ: 0, benNer: false, kadens: null, felK: 1, stodFall: 0, stF: s.stallning, lagB: s.stallning === 'kna' ? 1 : 0, seT: 0, seMal: 0, seUpp: 0, seNu: 0, seUppNu: 0 }); }
   function iLaget(s, def) {
     Object.assign(s, { ilag: true, sida: def.sida, roll: def.roll || 'skytt', chef: !!def.chef, vapen: def.vapen, traffMot: def.sida === 1 ? m => m.arSpelare ? Math.max(0, I.fiendeTraff) : 1 : null }); nollaLag(s); s.hornklipp = !!s.prop && s.roll !== 'ksp' && !s.vap.ksp ? (h, st = 'sta') => skjuterVid(h) && harHornklipp(h, st, s.F.klipp) : null; s.fonsterklipp = !!s.F.klipp.fonsterSta && !!s.prop && s.roll !== 'ksp' && !s.vap.ksp && !s.kpist && !/^(colt|p38)$/.test(s.vap.namn);
     s.malet = s.malet || malAvSoldat(s, { id: 's' + s.i, skada: (m, o) => skadaLag(s, m, o) }); lag.lagg(s.malet);
@@ -715,6 +715,8 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   function nyttLiv(s, p) { s.skal = null; s.def = { ...s.def, golv: p.golv, x: p.x, z: p.z, riktning: p.riktning || 0, stallning: p.stallning || 'sta' }; aterstall(s); nollaLag(s); lag.lagg(s.malet); }
   // Spelaren lämnar sin kropp och datorn tar över den (js/kroppsbyte.js): samma soldat ställs där spelaren stod, med spelarens vapen, ställning och hälsa.
   function nyKropp(s, q) { const v = VM[q.vapen] ? q.vapen : s.vapen, ksp = !!(VM[v] || {}).ksp; s.def = { ...s.def, x: q.x, z: q.z, golv: q.golv, riktning: q.riktning, stallning: q.stallning, vapen: v, roll: ksp ? 'ksp' : 'skytt' }; bytVapen(s, vapenAv(s.def)); aterstall(s); iLaget(s, s.def); s.halsa = q.halsa; s.synliga = []; }
+  // Han tar ett annat vapen där han sitter: kulsprutan i värnet när skytten har fallit (js/basliv.js).
+  function taVapen(s, namn) { const v = VM[namn]; if (!v) return; s.vapen = namn; s.roll = v.ksp ? 'ksp' : 'skytt'; s.def = { ...s.def, vapen: namn, roll: s.roll }; bytVapen(s, v); s.skur = 0; s.hornklipp = null; s.fonsterklipp = false; s.nastaSkott = Math.max(s.nastaSkott, 1.2); }
   // av = vem som sköt, del = var kulan tog, fran = varifrån, sedd = träffen syns redan (spelarens egen kula)
   function skadaLag(s, mangd, { av, del = 'kropp', fran = null, sedd = false }) {
     if (!s.lever) return; if (!sedd) traffbild(s, del, fran); if (!traffRaknas(s, mangd, tid)) return; s.halsa -= mangd; if (s.halsa <= 0) { s.falldAv = av; s.order = null; s.mal = s.eldMot = null; fall(s, fran, del); return; }
@@ -775,7 +777,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     const r = lag.skott(s, a, p), ksp = s.roll === 'ksp', kp = s.kpist, forst = !s.skur; b.set(r.r[0], r.r[1], r.r[2]); fx.mynning(a, b);
     if (r.tr) { const dn = Math.hypot(r.tr.x - P.x, r.tr.z - P.z); if (dn < 60 || (dn < 130 && (!(ksp || kp) || s.skur % 2))) { c.set(r.tr.x, r.tr.y, r.tr.z); d.set(r.tr.nx, r.tr.ny, r.tr.nz); const yta = fx.traff(r.tr.material, c, d, b); if (dn < 45) ljud.S.traff(r.tr.form && r.tr.form.yta || r.tr.material, c.clone(), { yta, namn: r.tr.form && r.tr.form.namn }); } }
     for (const f of r.forbi) if (f.mal === jag && P.lever) { const np = new V().copy(a).addScaledVector(b, f.t); np.avst = f.avst; vid('nara', np); }
-    const slut = (ksp || kp) && skurtakt(s, v.kadens || SOLDATVAPEN.mg42.kadens); if (!kp || forst) ljud.S.skott(v.ljud, a.clone(), forst, ksp || kp ? s.skurMax : 0); lag.hordes(s.malet, s.x, s.z); s.skottT = 0; if (forst) vid('skott', s);      // kulsprutepistolens korta skur är ett enda ljud
+    const slut = (ksp || kp) && skurtakt(s, s.kadens || v.kadens || SOLDATVAPEN.mg42.kadens); if (!kp || forst) ljud.S.skott(v.ljud, a.clone(), forst, ksp || kp ? s.skurMax : 0); lag.hordes(s.malet, s.x, s.z); s.skottT = 0; if (forst) vid('skott', s);      // kulsprutepistolens korta skur är ett enda ljud
     if (s.sida === 0) vid('egetskott', { s, m: a, r: r.r, langd: r.stoppT, tr: r.tr || (r.traff ? { x: a.x + b.x * r.stoppT, y: a.y + b.y * r.stoppT, z: a.z + b.z * r.stoppT, material: 'kropp' } : null) });      // till motspelarens telefon
     if (kp) s.rekyl = 0.5; else if (ksp) { s.rekyl = 0.35; if (slut) ljud.S.skurSlut(a.clone(), v.ljud); }
     else { if (s.fk) s.fk.skottT = 0; if (s.hn) s.hn.skottT = 0; s.rekyl = 1; s.nastaSkott = GEVARSTAKT[0] + (GEVARSTAKT[1] - GEVARSTAKT[0]) * Math.random(); if (v.bult) { s.bult = 0.55 + Math.random() * 0.2; s.bultT = 0; } }
@@ -977,5 +979,5 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   if (fiender) FIENDER.forEach((def, i) => lista.push(skapa(def, i, 'a', false)));
   DOCKOR.forEach((def, i) => lista.push(skapa({ ...def, riktning: Math.PI, uppgift: 'vakt' }, FIENDER.length + i, 't', true)));
   uppdatera(0.001, 0);
-  return { hjalmar, sattFonster(l) { fonsterlista = l || []; }, sattHornplatser(h) { hornplatser = h; }, sattGranatform(f) { granatform = f; }, vapenVid, lugna, lista, uppdatera, valjNivaer, flackar, provgrepp: { G98: GEVAR98, POL, KIND, om() { byggGrepp(); for (const s of lista) knytHander(s.F, s.B); } }, strale, traffad, explosion, hordSkott, kvar, nollstall, larma, fall, blod, skapaStyrd, slappStyrd, styr, styrdSkott, styrdTraff, stallUpp, sattSvarighet, forbi, lag, jag, nyttLiv, nyKropp, FAM, VM };
+  return { hjalmar, sattFonster(l) { fonsterlista = l || []; }, sattHornplatser(h) { hornplatser = h; }, sattGranatform(f) { granatform = f; }, vapenVid, lugna, lista, uppdatera, valjNivaer, flackar, provgrepp: { G98: GEVAR98, POL, KIND, om() { byggGrepp(); for (const s of lista) knytHander(s.F, s.B); } }, strale, traffad, explosion, hordSkott, kvar, nollstall, larma, fall, blod, skapaStyrd, slappStyrd, styr, styrdSkott, styrdTraff, stallUpp, sattSvarighet, forbi, lag, jag, nyttLiv, nyKropp, taVapen, FAM, VM };
 }
