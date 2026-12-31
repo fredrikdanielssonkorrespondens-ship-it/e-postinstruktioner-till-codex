@@ -5,6 +5,8 @@
 // skapaBomgang är ren räkning och provas i tester/vagbom.test.mjs.
 export const BOM = { vinkel: 80 * Math.PI / 180, upp: 2.1, ner: 2.9, vanta: 1.0, nara: 34, fri: 5.2, gung: 0.022, ga: 0.35 };      // s, s, s innan den går ner, m: så nära måste bilen vara för att den ska öppnas, m: så långt förbi måste bilen vara. Över ga (andel uppe) går det att gå under den
 
+export const BOMLJUD = ['bom_upp', 'bom_ner', 'bom_duns', 'bom_kedja'];      // knarr upp (2,1 s) och ner (2,9 s), dunsen mot stödet och kedjan (Spelstudions AQ V1). Ligger i banans paket
+
 // av(): hur långt bilen är från bommen i meter, eller null när ingen bil kör. Har bilen stannat under bommen står den kvar uppe.
 export function skapaBomgang(av) {
   const T = { u: 0, fas: 'nere', t: 0, minst: Infinity, klar: false };      // klar: bilen har passerat, och bommen öppnas inte igen för samma bil medan den kör därifrån
@@ -33,8 +35,8 @@ export function skapaVagbom(THREE, { grupp, nivaer, bom, K = null }) {
   rot.update = kam => { const d = p1.setFromMatrixPosition(kam.matrixWorld).distanceTo(p2.setFromMatrixPosition(rot.matrixWorld)) * Math.tan((kam.fov || 60) * Math.PI / 360) / 0.577, n = Math.min(rot.levels.length - 1, d > 60 ? 2 : d > 25 ? 1 : 0); rot.levels.forEach((l, i) => { l.object.visible = i === n; }); };
   grupp.add(rot); const lada = K && bom.lada ? K.laggLada({ namn: 'bom', ...bom.lada }) : null, hel = lada && { ga: lada.ga, kula: lada.kula, sikt: lada.sikt };
   const G = skapaBomgang(() => { const b = B.bil && B.bil(); if (!b) return null; const d = Math.hypot(b.x - bom.x, b.z - bom.z); return b.fas === 'kor' || (b.fas === 'star' && d < BOM.fri) ? d : null; }), stall = () => { rot.rotation.z = G.vinkel() + (bom.lut || 0) * (1 - G.T.u); if (lada) { const uppe = G.T.u > BOM.ga; lada.ga = hel.ga && !uppe; lada.kula = hel.kula && !uppe; } };
-  const lat = (namn, volym) => { if (B.ljud && B.ljud.spela) B.ljud.spela(namn, { pos: p2.set(bom.x, bom.y, bom.z).clone(), ref: 6, volym, slump: 0.06, vag: 'andra' }); };
-  function steg(dt) { const h = G.steg(dt); if (h === 'slag') lat('lastbil_baklam', 0.5); if (G.T.fas !== 'nere' || G.T.t < 1.5) stall(); }
+  const lat = (namn, volym, vanta = 0) => { if (B.ljud && B.ljud.spela) B.ljud.spela(namn, { pos: p2.set(bom.x, bom.y, bom.z).clone(), ref: 7, volym, slump: 0.03, fordrojning: vanta, vag: 'andra' }); };
+  function steg(dt) { const h = G.steg(dt); if (h === 'upp' && G.T.u < 0.3) { lat('bom_kedja', 0.6); lat('bom_upp', 1.7, 0.05); } if (h === 'ner') lat('bom_ner', 1.7); if (h === 'slag') { lat('bom_duns', 1.3); lat('bom_kedja', 0.45, 0.1); } if (G.T.fas !== 'nere' || G.T.t < 1.5) stall(); }
   function nollstall() { G.nollstall(); stall(); }
   stall(); return Object.assign(B, { steg, nollstall, rot, G, lada });
 }

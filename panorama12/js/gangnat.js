@@ -28,11 +28,12 @@ const DOLD = { kna: [0.5, 1.0], ligg: [0.3] };           // höjder på kroppen 
 const DI = [1, 0, -1, 0, 1, -1, -1, 1], DJ = [0, 1, 0, -1, 1, 1, -1, -1], ROT2 = Math.SQRT2;
 
 // Flyttar en soldat ett steg längs en väg, med spelets vanliga förflyttning (han glider längs det han stöter i).
-// order = { vag: [[x, z], ...], i: 0, fri: true om han är inne i ett hus, där golvet inte är marken och hinderkartan inte gäller }. Ger 'gar', 'framme' eller 'fast' (han har inte kommit framåt på en sekund).
+// order = { vag: [[x, z], ...], i: 0, fri: true om han är inne i ett hus, där golvet inte är marken och hinderkartan inte gäller }. Ger 'gar', 'framme', 'fast' (han har inte kommit framåt på en sekund)
+// eller 'over' (nästa punkt ligger på andra sidan en mur, js/murover.js: han står där han ska börja klättra).
 export function stegaVag(s, order, fart, dt, K, hojd) {
   let kvar = fart * dt, gick = 0; order.i = order.i || 0;
   while (kvar > 1e-6 && order.i < order.vag.length) {
-    const p = order.vag[order.i], dx = p[0] - s.x, dz = p[1] - s.z, L = Math.hypot(dx, dz); if (L < 0.12) { order.i++; continue; }
+    const p = order.vag[order.i]; if (p.over) { s.fart = dt > 0 ? gick / dt : 0; order.trog = 0; return 'over'; } const dx = p[0] - s.x, dz = p[1] - s.z, L = Math.hypot(dx, dz); if (L < 0.12) { order.i++; continue; }
     const steg = Math.min(L, kvar), nx = s.x + dx / L * steg, nz = s.z + dz / L * steg, r = order.fri ? { x: nx, z: nz } : K.flytta(s.x, s.z, nx, nz, 0.3, s.y, KROPP), g = Math.hypot(r.x - s.x, r.z - s.z);
     s.x = r.x; s.z = r.z; if (!order.fri) s.y = hojd(s.x, s.z); else if (p[2] !== undefined) s.golv = s.y += (p[2] - s.y) * steg / L; s.malR = Math.atan2(dx, -dz); gick += g; kvar -= steg; if (g < steg * 0.5) break;       // stötte i något
   }
@@ -47,6 +48,12 @@ export const VAGGSTEG = { fran: 1.1, fart: 2 };          // så långt från pla
 // Den sista metern in bakom ett skydd på håll (js/gomlage.js): han saktar in och hukar sig in, i stället för att tvärstanna ur full fart.
 export const INSTEG = { fran: 1.0, fart: 1.75 };
 export const inISkydd = s => !!(s.vana && s.order && (s.order.slut === 'kna' || s.order.slut === 'sta') && s.grp && s.grp.plats && !s.grp.plats.oppen) && kvarAvVagen(s) < INSTEG.fran;
+// Språnget på håll (klippen Sprang_Start och Sprang_In i modeller/gomrorelser.glb): upp ur huket och iväg, och broms ner i huk vid skyddet. punkter = [tid i klippet (s), väg (m), fart (m/s)],
+// mätta i klippen så att fötterna inte glider. acc: så fort ökar och minskar farten däremellan (m/s²). blick: så lång tid ser han sig om innan han reser sig, vinkel: så rakt på skyddet måste han komma (rad).
+export const SPRANGSTEG = { acc: 7, minst: 3.5, blick: 0.4, vinkel: 1.05, start: { langd: 1.2, punkter: [[0, 0, 0], [0.4, 0, 0], [0.8, 0.46, 1.55], [1.2, 1.12, 1.7]] }, in: { langd: 1, fran: 1.12, fart: 1.7, punkter: [[0, 0, 1.7], [0.367, 0.58, 1.5], [0.8, 1.12, 0], [1, 1.12, 0]] } };
+export function sprangfart(punkter, t) { let i = 0; while (i < punkter.length - 2 && t > punkter[i + 1][0]) i++; const [t0, p0, v0] = punkter[i], [t1, p1, v1] = punkter[i + 1], h = t1 - t0, u = Math.max(0, Math.min(1, (t - t0) / h)); return Math.max(0, (6 * u * u - 6 * u) * (p0 - p1) / h + (3 * u * u - 4 * u + 1) * v0 + (3 * u * u - 2 * u) * v1); }
+// Så fort får han högst springa om han ska hinna ner till farten slut när det är fran meter kvar.
+export const bromsfart = (kvar, slut, fran, acc = SPRANGSTEG.acc) => Math.sqrt(slut * slut + 2 * acc * Math.max(0, kvar - fran));
 export const vidVagg = s => !!(s.order && s.grp && s.grp.plats && s.grp.plats.horn) && kvarAvVagen(s) < VAGGSTEG.fran;
 
 export function skapaGangnat({ K, hojd, grans, ruta = RUTA, iHus = null }) {
@@ -82,6 +89,15 @@ export function skapaGangnat({ K, hojd, grans, ruta = RUTA, iHus = null }) {
     return bast;
   }
 
+  // Den som står tätt intill en tunn vägg kan ha sin närmaste fria ruta på andra sidan. Då gäller den närmaste på samma sida i stället. Annars går han rakt mot väggen
+  // för alltid (Spelstudions prov C16: en medspelare fastnade vid en fönsterbänk).
+  const fritt = (ax, az, bx, bz) => K.fritt(ax, hojd(ax, az) + 0.55, az, bx, hojd(bx, bz) + 0.55, bz, 'ga');
+  function narmastHar(x, z, max = 6) {
+    const c0 = narmast(x, z, max); if (c0 < 0 || fritt(x, z, mx(c0 % nx), mz((c0 / nx) | 0))) return c0; const i0 = c0 % nx, j0 = (c0 / nx) | 0, R = Math.min(8, Math.ceil(3.5 / ruta)), l = [];
+    for (let j = Math.max(0, j0 - R); j <= Math.min(nz - 1, j0 + R); j++) for (let i = Math.max(0, i0 - R); i <= Math.min(nx - 1, i0 + R); i++) { const c = j * nx + i, d = Math.hypot(mx(i) - x, mz(j) - z); if (fri[c] && d < 3.5) l.push([d, c]); }
+    l.sort((p, q) => p[0] - q[0]); for (const [, c] of l) if (fritt(x, z, mx(c % nx), mz((c / nx) | 0))) return c; return c0;
+  }
+
   // ---------- kortaste vägen (A*) ----------
   // Mindre rutor än en meter blir fler på samma yta. Då får sökningen gå igenom fler, och den dras hårdare mot målet: vägen kan bli några procent
   // längre än den kortaste, men sökningen blir flera gånger snabbare.
@@ -93,7 +109,7 @@ export function skapaGangnat({ K, hojd, grans, ruta = RUTA, iHus = null }) {
   //        undvik: [[x, z, radie], …] ställen där någon står i vägen just nu, till exempel spelaren i en grind }
   const forbi = (U, a, b) => U.every(([x, z, r]) => { const dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L2)); return Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z) >= Math.min(r * 0.9, Math.hypot(a[0] - x, a[1] - z), Math.hypot(b[0] - x, b[1] - z)) - 0.02; });
   function vag(ax, az, bx, bz, val = {}) {
-    const a = narmast(ax, az), b = narmast(bx, bz); if (a < 0 || b < 0) return null; if (a === b) return [[bx, bz]];
+    const a = narmastHar(ax, az), b = narmastHar(bx, bz); if (a < 0 || b < 0) return null; if (a === b) return fritt(ax, az, bx, bz) ? [[bx, bz]] : [plats(a), [bx, bz]];
     const bi = b % nx, bj = (b / nx) | 0, max = (val.max || 30000) * FLER, langst = val.langst || Infinity, h = c => { const di = Math.abs(c % nx - bi), dj = Math.abs(((c / nx) | 0) - bj); return (Math.max(di, dj) + (ROT2 - 1) * Math.min(di, dj)) * ruta * DRAG; };
     nu++; const U = val.undvik && val.undvik.length ? val.undvik : null; if (U) for (const [ux, uz, r] of U) { const i0 = Math.floor((ux - x0) / ruta), j0 = Math.floor((uz - z0) / ruta), q = Math.ceil(r / ruta); for (let j = Math.max(0, j0 - q); j <= Math.min(nz - 1, j0 + q); j++) for (let i = Math.max(0, i0 - q); i <= Math.min(nx - 1, i0 + q); i++) if (Math.hypot(mx(i) - ux, mz(j) - uz) < r) sparr[j * nx + i] = nu; }
     hog.length = 0; g[a] = 0; fran[a] = -1; stampel[a] = nu; hog.push([h(a), a]); let sokta = 0, hittad = false;
@@ -105,7 +121,7 @@ export function skapaGangnat({ K, hojd, grans, ruta = RUTA, iHus = null }) {
     }
     senast = { rutor: sokta, langd: hittad ? g[b] : 0 }; if (!hittad) return null;
     const rutor = []; for (let c = b; c >= 0; c = fran[c]) rutor.push(c); rutor.reverse();
-    const p = rutor.map(plats); p[0] = [ax, az]; if (rakt(p[p.length - 1][0], p[p.length - 1][1], bx, bz) && rutaVid(bx, bz) === b) p[p.length - 1] = [bx, bz];
+    const p = rutor.map(plats); if (rutaVid(ax, az) === a || fritt(ax, az, p[1][0], p[1][1])) p[0] = [ax, az]; else p.unshift([ax, az]); if (rakt(p[p.length - 1][0], p[p.length - 1][1], bx, bz) && rutaVid(bx, bz) === b) p[p.length - 1] = [bx, bz];
     if (val.rak === false) return p.slice(1);
     // uträtning: hoppa över alla punkter som går att nå rakt
     const ut = []; let i = 0;

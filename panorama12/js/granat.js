@@ -82,17 +82,18 @@ export function skapaGranater(THREE, o) {
     // skada: bara om det är fri väg mellan explosionen och kroppen (skydd fungerar)
     const R0 = I.granatRadie, fran = { x: pos.x, y: pos.y + 0.35, z: pos.z };
     let skadaSpelare = 0, skyddad = false;
-    if (avst < R0 * 1.6) { const fritt = K.fritt(fran.x, fran.y, fran.z, d.x, d.y - 0.1, d.z, 'kula') || K.fritt(fran.x, fran.y, fran.z, P.x, P.y + Math.max(0.2, P.oga * 0.5), P.z, 'kula'); if (fritt) { const k = Math.max(0, 1 - avst / R0); skadaSpelare = 170 * k * k * (R.S.stallning === 'ligg' ? 0.55 : 1); } else skyddad = avst < R0; }
+    if (avst < R0 * 1.6) { const fritt = K.fritt(fran.x, fran.y, fran.z, d.x, d.y - 0.1, d.z, 'kula') || K.fritt(fran.x, fran.y, fran.z, P.x, P.y + Math.max(0.2, P.oga * 0.5), P.z, 'kula'); if (fritt) { const k = Math.max(0, 1 - avst / R0); skadaSpelare = 170 * k * k * (R.S.stallning === 'ligg' ? 0.55 : 1) * (g.kraft || 1); } else skyddad = avst < R0; }
     const tid = avst / 343;
     setTimeout(() => { spelare.skaka(Math.min(2.2, 9 / (avst + 2.5))); if (skadaSpelare > 1) spelare.skada(skadaSpelare, pos); }, Math.min(800, tid * 1000));
-    const antal = soldater ? soldater.explosion(pos, R0, fran, g.frammande ? 0 : 1) : 0, fallna = g.frammande ? 0 : antal;      // motspelarens granat skadar mina soldater, min egen skadar aldrig dem
+    const antal = soldater ? soldater.explosion(pos, R0, fran, g.frammande ? 0 : 1) : 0, fallna = g.tappad && soldater ? soldater.explosion(pos, R0, fran, 1) : g.frammande ? 0 : antal;      // motspelarens granat skadar mina soldater, min egen skadar aldrig dem
     vid('explosion', { pos, avstand: avst, skyddad, fallna, underlag: ul, id: g.id, frammande: !!g.frammande });
   }
   // En granat som motspelaren har kastat (nätspel). Den flyger och studsar här på samma sätt, men smäller när motspelarens
   // telefon säger till, och då på den plats som den telefonen anger. Kommer inget besked smäller den själv strax efter stubintiden.
   // vanta = så länge dröjer det innan den syns (s): vid ett hushörn öppnar figuren handen en stund efter att beskedet har kommit.
-  function frammande(id, p, v, stubin, vanta = 0) {
-    const m = form(true), g = { id, frammande: true, stubin: Math.min(12, Math.max(0.5, stubin || I.granatStubin)) + 1.2, p: new V(p[0], p[1], p[2]), v: new V(v[0], v[1], v[2]), m, t: 0, vila: false, snurr: new V(9, 3, 11), studs: null, vanta };
+  // o: fiendens granat i ensamspelet (js/fiendekast.js): { fiende: true, stubin: exakt tid (s), kraft: så mycket av skadan spelaren får, tappad: den som skulle kasta föll av mitt skott, och den skadar hans egna }.
+  function frammande(id, p, v, stubin, vanta = 0, o = null) {
+    const m = form(true), g = { id, frammande: true, stubin: Math.min(12, Math.max(0.5, stubin || I.granatStubin)) + 1.2, p: new V(p[0], p[1], p[2]), v: new V(v[0], v[1], v[2]), m, t: 0, vila: false, snurr: new V(9, 3, 11), studs: null, vanta }; if (o) Object.assign(g, o);
     m.position.copy(g.p); m.visible = !(vanta > 0); scen.add(m); lista.push(g); return g;
   }
   function small(id, p) {
@@ -109,5 +110,7 @@ export function skapaGranater(THREE, o) {
     if (vapen.granatVald() && vapen.T.hallerIn && !vapen.T.medTelefon && vapen.T.kast > 0.2) visaBana(true); else if (bana.visible) visaBana(false);
   }
   vapen.T.kastKlar = kasta;
-  return { uppdatera, visaBana, kasta, frammande, small, lista, form, kopplaSoldater(s) { soldater = s; }, rensa() { for (const g of lista) scen.remove(g.m); lista.length = 0; egnaUte(); visaBana(false); } };
+  // Provar ett kast från p = [x, y, z] med farten v = [x, y, z]: var blir granaten liggande? Ger [x, z].
+  const prova = (p, v) => provflyg(p, v);
+  return { uppdatera, visaBana, kasta, prova, frammande, small, lista, form, kopplaSoldater(s) { soldater = s; }, rensa() { for (const g of lista) scen.remove(g.m); lista.length = 0; egnaUte(); visaBana(false); } };
 }

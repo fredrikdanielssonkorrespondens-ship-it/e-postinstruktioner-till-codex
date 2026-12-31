@@ -5,6 +5,12 @@ export const HJALM = { huvud: 0.75, annars: 0.3, topp: 1.775, minst: 60, liv: 45
 
 import { skapaHar } from './har.js';
 
+// Nätet på hjälmen: bara knutet nät, med löv eller med strån (Spelstudions Hjalmnat_V1, modeller/hjalmnat.glb). Delarna är gjorda på hjälmen i viloläget och sätts på huvudets led
+// med ledens bindmatris. Den finaste figuren får den fina delen, nästa den enkla och den grövsta ingen: där ligger hjässan lägre. topp, sida, bak = hjälmen de är gjorda för (m).
+export const HJALMNAT = { delar: ['Nat', 'Nat_Lov', 'Nat_Stra'], andel: [0.16, 0.36, 0.24], matt: { x: [-0.1199, 0.1247], y1: 1.8325, z: [-0.1643, 0.1186] }, fel: 0.004 };
+export const passarNat = (min, max, val = HJALMNAT) => [min.x - val.matt.x[0], max.x - val.matt.x[1], max.y - val.matt.y1, min.z - val.matt.z[0], max.z - val.matt.z[1]].every(d => Math.abs(d) < val.fel);
+export function valjNat(slump, val = HJALMNAT) { let r = slump(); for (let i = 0; i < val.andel.length; i++) if ((r -= val.andel[i]) < 0) return i; return -1; }
+
 // Trianglarna som är hjälm: [index till resten, index till hjälmen] eller null. huvud = numret på huvudets led.
 export function delaNat(pos, skinI, skinW, index, huvud) {
   const n = pos.count, id = new Int32Array(n), far = new Int32Array(n), nyckel = new Map(); for (let i = 0; i < n; i++) { const k = `${Math.round(pos.getX(i) * 2e4)},${Math.round(pos.getY(i) * 2e4)},${Math.round(pos.getZ(i) * 2e4)}`; if (!nyckel.has(k)) nyckel.set(k, i); id[i] = nyckel.get(k); far[i] = i; }
@@ -36,13 +42,23 @@ export function skapaHjalmar(THREE, { scen, hojd, ljud = () => {} }) {
     if (s.utanHjalm || !s.nivaer) return false; const nat = s.nivaer.map(delar), d = nat[0]; if (!d) return false; s.utanHjalm = nat; s.nivaer.forEach((m, i) => { if (nat[i]) m.geometry = nat[i].utan; });
     const n0 = s.nivaer[0], hb = n0.skeleton.bones.findIndex(l => l.name === 'Head'), M = new THREE.Matrix4().multiplyMatrices(n0.skeleton.bones[hb].matrixWorld, n0.skeleton.boneInverses[hb]), m = new THREE.Mesh(d.los, n0.material); m.castShadow = true;
     { const h = s.har || (s.har = new THREE.Mesh((d.form || har.form('tysk')).under, har.botten(s.i || 0)).add(new THREE.Mesh((d.form || har.form('tysk')).geo, har.material(s.i || 0)))); n0.skeleton.boneInverses[hb].decompose(h.position, h.quaternion, h.scale); n0.skeleton.bones[hb].add(h); h.visible = true; if (d.panna && h.children.length < 2) h.add(new THREE.Mesh(d.panna, n0.material)); }
+    if (s.natm && s.natval >= 0 && natdelar) { const k = new THREE.Mesh(natdelar[s.natval][0].geo, natdelar[s.natval][0].mat); k.position.copy(d.mitt).negate(); m.add(k); } niva(s);
     M.decompose(m.position, m.quaternion, m.scale); m.position.copy(v.copy(d.mitt).applyMatrix4(M)); scen.add(m); const f = hart ? 2.4 : 0.9;
     luft.push({ m, v: new V(r.x * f + (Math.random() - 0.5) * 0.8, hart ? 2.6 : 1.3, r.z * f + (Math.random() - 0.5) * 0.8), snurr: new V(Math.random() - 0.5, (Math.random() - 0.5) * 0.6, Math.random() - 0.5).normalize(), w: hart ? 11 : 6, t: 0, golv: s.golv ?? null, ligger: false }); if (luft.length > HJALM.flest) bort(0); return true;
   }
   function bort(i) { const [h] = luft.splice(i, 1); scen.remove(h.m); }
+  // ---------- nätet på hjälmen ----------
+  let natdelar = null; const v2 = new V();
+  function sattNat(fil) { const hitta = n => { const o = fil.scene.getObjectByName(n); return o && (o.isMesh ? o : o.getObjectByProperty('isMesh', true)); }, l = HJALMNAT.delar.map(n => [0, 1].map(i => hitta(n + '_lod' + i))); if (l.some(d => d.some(m => !m))) return; const mat = l[0][0].material; mat.envMapIntensity = 0.45; natdelar = l.map(d => d.map(m => { m.updateMatrixWorld(true); const g = m.geometry.clone().applyMatrix4(m.matrixWorld); g.computeBoundingSphere(); return { geo: g, mat }; })); }
+  // Ny soldat eller nytt liv: vilket nät får han? Mössorna och de andra hjälmarna får inget.
+  function kla(s, slump = Math.random) {
+    if (!natdelar || !s.nivaer) return; const d = s.utanHjalm ? s.utanHjalm[0] : delar(s.nivaer[0]); if (!d) return; if (d.passar === undefined) { const b = d.los.boundingBox; d.passar = passarNat(v.copy(b.min).add(d.mitt), v2.copy(b.max).add(d.mitt)); } if (!d.passar) return; s.natval = valjNat(slump);
+    if (s.natval >= 0 && !s.natm) { const n0 = s.nivaer[0], hb = n0.skeleton.bones.findIndex(l => l.name === 'Head'), m = s.natm = new THREE.Mesh(natdelar[0][0].geo, natdelar[0][0].mat); m.name = 'hjalmnat'; m.matrixAutoUpdate = false; m.matrix.copy(n0.skeleton.boneInverses[hb]); n0.skeleton.bones[hb].add(m); } niva(s);
+  }
+  function niva(s) { if (!s.natm) return; const n = s.visad || 0, pa = s.natval >= 0 && !s.utanHjalm && n < 2; s.natm.visible = pa; if (pa) s.natm.geometry = natdelar[s.natval][n].geo; }
   return {
-    delar, tappa, get antal() { return luft.length; }, lista: luft,
-    aterstall(s) { if (!s.utanHjalm) return; s.nivaer.forEach((m, i) => { if (s.utanHjalm[i]) m.geometry = s.utanHjalm[i].hel; }); s.utanHjalm = null; if (s.har && s.har.parent) s.har.parent.remove(s.har); },
+    delar, tappa, kla, niva, set nat(fil) { sattNat(fil); }, get harNat() { return !!natdelar; }, get antal() { return luft.length; }, lista: luft,
+    aterstall(s) { if (!s.utanHjalm) return; s.nivaer.forEach((m, i) => { if (s.utanHjalm[i]) m.geometry = s.utanHjalm[i].hel; }); s.utanHjalm = null; if (s.har && s.har.parent) s.har.parent.remove(s.har); niva(s); },
     rensa() { while (luft.length) bort(0); },
     steg(dt) {
       for (let i = luft.length - 1; i >= 0; i--) {

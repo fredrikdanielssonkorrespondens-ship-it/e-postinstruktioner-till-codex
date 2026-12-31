@@ -5,7 +5,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { skapaBanmark } from '../js/banmark.js';
 import { skapaKollision } from '../js/kollision.js';
-import { skapaGangnat, RADIE, KROPP, OGA } from '../js/gangnat.js';
+import { skapaGangnat, stegaVag, RADIE, KROPP, OGA } from '../js/gangnat.js';
 let fel = 0, antal = 0; const ok = (v, text, info = '') => { antal++; if (!v) { fel++; console.log('FEL:', text, info); } };
 const rot = join(dirname(fileURLToPath(import.meta.url)), '..'), las = n => JSON.parse(readFileSync(join(rot, 'banor/falt', n), 'utf8'));
 const bana = las('falt_bana.json'), kol = las('falt_kollision.json'), mark = skapaBanmark({ hojdnat: las('falt_hojd.json'), ytor: las('falt_ytor.json') });
@@ -92,5 +92,14 @@ const hot = { x: -8.6, y: mark.hojd(-8.6, 55) + 1.5, z: 55 };
 { const x = -40, z = 20, h = mark.hojd(x, z), o = { x: -40, y: mark.hojd(-40, 50) + 1.6, z: 50 };
   ok(!K.fritt(o.x, o.y, o.z, x, h + 0.3, z, 'sikt') && K.fritt(o.x, o.y, o.z, x, h + 1.6, z, 'sikt'), 'den som ligger i vetet är skymd, den som står syns');
   ok(K.fritt(o.x, o.y, o.z, x, h + 0.3, z, 'kula'), 'men vetet stoppar inga kulor'); }
+
+// ---------- den som står tätt intill en tunn vägg ----------
+// Ett rum med tunna väggar och dörr åt norr. Innanför östra väggen står ett bord, så att den närmaste fria rutan för den som står där ligger utanför väggen.
+{ const plan = () => 0, K2 = skapaKollision({ hojd: plan }), vagg = (x, z, bx, bz, namn) => K2.laggLada({ x, z, bx, bz, rot: 0, y0: 0, y1: 2.6, material: 'sten', namn });
+  vagg(0, 3, 3, 0.12, 'söder'); vagg(-3, 0, 0.12, 3, 'väster'); vagg(3, 0, 0.12, 3, 'fönstervägg'); vagg(-1.9, -3, 1.1, 0.12, 'norr'); vagg(1.9, -3, 1.1, 0.12, 'norr'); K2.laggLada({ x: 1.6, z: 0.2, bx: 0.62, bz: 1.1, rot: 0, y0: 0, y1: 0.8, material: 'tra', namn: 'bord' });
+  const n2 = skapaGangnat({ K: K2, hojd: plan, grans: { x0: -12, x1: 12, z0: -12, z1: 12 } }), inne = [2.52, 0.2], ute = [3.5, 0.5];
+  for (const [namn, a, b] of [['in', ute, inne], ['ut', inne, ute]]) { const v = n2.vag(a[0], a[1], b[0], b[1]); ok(v && v.some(q => q[1] < -2), 'vägen ' + namn + ' går genom dörren, inte mot väggen', JSON.stringify(v)); if (!v) continue;
+    const s = { x: a[0], z: a[1], y: 0, stallning: 'sta' }, o = { vag: v.map(q => q.slice()), i: 0 }; let r = 'gar', t = 0; while (r === 'gar' && t < 40) { r = stegaVag(s, o, 2, 1 / 30, K2, plan); t += 1 / 30; } ok(r === 'framme' && Math.hypot(s.x - b[0], s.z - b[1]) < 1.6 && (s.x < 3) === (b[0] < 3), 'och han kommer fram ' + namn, `${r} ${s.x.toFixed(2)},${s.z.toFixed(2)} efter ${t.toFixed(1)} s`); }
+  ok(n2.vag(-2, -2, 1, -2).length === 1, 'fria korta vägar är fortfarande raka'); }
 
 console.log(fel ? `GÅNGNÄT: ${fel} FEL av ${antal}` : `GÅNGNÄT: alla ${antal} prov godkända`, `| nätet byggdes på ${tBygg.toFixed(0)} ms`); process.exit(fel ? 1 : 0);

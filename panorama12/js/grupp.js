@@ -25,7 +25,7 @@ import { skapaHusfolje } from './husfolje.js';
 import { RACKVIDD } from './lag.js';
 import { GOMVAL, provaGom } from './gomstallen.js';
 import { HORNPLATS, hornhall, hornhojd, provaHorn } from './hornplats.js';
-import { skapaGomlage } from './gomlage.js';
+import { skapaGomlage, vidSidan } from './gomlage.js';
 
 export const GRUPPVAL = {
   // var var och en går när det är lugnt: [meter åt höger, meter framåt] från ledaren. Kulsprutan får den tredje.
@@ -75,7 +75,7 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
     const v = dt > 0 ? d / dt : 0; led.fart += (v - led.fart) * (1 - Math.exp(-dt / 0.3));
     if (v > 0.25) { const k = 1 - Math.exp(-dt / 0.8); led.kx += (dx / d - led.kx) * k; led.kz += (dz / d - led.kz) * k; led.kurs = Math.atan2(led.kx, -led.kz); }
     led.stilla = led.fart < 0.3 ? led.stilla + dt : 0;
-    const p = led.spar[led.spar.length - 1]; if (hyp(L.x - p[0], L.z - p[1]) > 0.9) { led.spar.push([L.x, L.z]); if (led.spar.length > 60) led.spar.shift(); }
+    const p = led.spar[led.spar.length - 1]; if (hyp(L.x - p[0], L.z - p[1]) > 0.9) { led.spar.push(nat.over && !nat.rakt(p[0], p[1], L.x, L.z) ? Object.assign([L.x, L.z], { mur: true }) : [L.x, L.z]); if (led.spar.length > 60) led.spar.shift(); }      // mur: hit kom ledaren över en mur (js/murover.js)
   }
   // Så långt vid sidan av ledarens skottlinje ligger punkten (meter). Bara framför honom, annars oändligt långt.
   function sidaAvLinjen(x, z) { const r = L.riktning || 0, fx = Math.sin(r), fz = -Math.cos(r), dx = x - L.x, dz = z - L.z, fram = dx * fx + dz * fz; return fram < 0.6 || fram > 45 ? Infinity : Math.abs(dx * fz - dz * fx); }
@@ -87,7 +87,8 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
   // ---------- vad gruppen vet om fienden ----------
   function minns(id, x, y, z, mal, osaker = false) { const m = G.minne.get(id); if (m) Object.assign(m, { x, y, z, t: 0, mal, osaker }); else G.minne.set(id, { id, x, y, z, t: 0, mal, osaker, sedanFlytt: 0, x0: x, z0: z }); }
   // Den som får syn på någon handlar själv direkt. De andra får veta det först när han har ropat, och faller han innan dess får de inte veta något (bara på håll: js/gomlage.js).
-  function hunnitRopa(s, m) { const k = G.minne.get(m.id); if (k && k.t < 8) return true; let r = G.rapporter.get(m.id); if (!r) G.rapporter.set(m.id, r = { s, klar: G.tid + (levande().length > 1 ? GL.rapport() : 0) }); if (G.tid < r.klar) return false; G.rapporter.delete(m.id); rop(r.s, 'kontakt', 20); return true; }
+  // Tittar han redan över en kant reser han sig halvt, ropar och pekar: då ser också spelaren vem det var.
+  function hunnitRopa(s, m) { const k = G.minne.get(m.id); if (k && k.t < 8) return true; let r = G.rapporter.get(m.id); if (!r) { const a = s.grp, fler = levande().length > 1, pekar = fler && a.gomG && a.gomG.typ === 'over' && a.lage === 'spanar' && !s.order && !(a.tryckt > 0); G.rapporter.set(m.id, r = { s, klar: G.tid + (pekar ? GL.val.rop.ord : fler ? GL.rapport() : 0) }); if (pekar) a.ropar = a.t = GL.val.rop.tid; } if (G.tid < r.klar) return false; G.rapporter.delete(m.id); rop(r.s, 'kontakt', 20); return true; }
   // Var och en uppfattar det nya i sin egen takt, så att inte alla huvuden vrids på samma gång. Den som själv ser honom vet med en gång.
   function trott(s, dt) {
     const a = s.grp, n = G.hot && G.hot.t < 12 ? G.hot : L.sprang.mal; if (!GL) return n; const q = a.tror; if (!q || n === q || (n.x === q.x && n.z === q.z) || hyp(n.x - q.x, n.z - q.z) < 2 || (s.synliga || []).some(m => m.lever && !m.skyddad)) { a.fattar = null; return a.tror = n; }
@@ -197,10 +198,10 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
     const a = s.grp, p = a.plats; a.gomG = null; if (!GL || !h || !p || p.oppen || p.horn || !s.gomklipp || s.hus || s.kart || avst(s, h) < GL.val.fran) return null;
     if (a.lage === 'nere' && (!p.gom || GL.gammal(p.gom, p, h)) && hyp(p.x - s.x, p.z - s.z) < 0.7 && pott.ta()) {
       const b = p.gomBas || (p.gomBas = { x: p.x, z: p.z }), g = p.gom = GL.mat({ x: b.x, z: b.z, eld: p.eld }, h, p.typ);
-      if (g.typ) { const q = g.typ === 'sida' ? g.sida : g; p.x = q.x; p.z = q.z; p.lag = gomSt(g); a.tecken = null; if (hyp(p.x - s.x, p.z - s.z) > 0.14) { a.lage = 'tillbaka'; ga(s, [[p.x, p.z]], p.typ === 'trad' ? 'ga' : 'huka', 1); mothot(s); } } }
+      if (g.typ) { const q = vidSidan(g) ? g.sida : g; p.x = q.x; p.z = q.z; p.lag = gomSt(g); a.tecken = null; if (hyp(p.x - s.x, p.z - s.z) > 0.14) { a.lage = 'tillbaka'; ga(s, [[p.x, p.z]], p.typ === 'trad' ? 'ga' : 'huka', 1); mothot(s); } } }
     return a.gomG = p.gom && p.gom.typ ? p.gom : null;
   }
-  const gomSt = g => g.typ === 'sida' ? 'sta' : 'kna';
+  const gomSt = g => vidSidan(g) ? 'sta' : 'kna';
   function gomNer(s) { const a = s.grp, p = a.plats, q = GL.ner(p.gom, a.tryckt > 0); if (s.vana) q.t *= s.vana.talamod; a.lage = 'nere'; a.gomUppe = false; s.eldForbud = true; s.mal = s.eldMot = null; a.tecken = q.tecken; s.stallning = p.lag; a.t = Math.max(q.t, a.tryckt); }
   // genast: en kamrat springer eller behöver hjälp. Då hoppar han över spaningen.
   function gomUpp(s, g, genast = false) { const a = s.grp; a.tecken = null; s.stallning = gomSt(g); if (!genast) { a.lage = 'spanar'; a.t = GL.spanatid() * (s.vana ? 0.5 + 0.5 * s.vana.talamod : 1); s.eldForbud = true; return; } a.lage = 'uppe'; a.gomUppe = true; a.kvarSkott = GL.skott(); a.t = 3 + a.kvarSkott * 3.4; a.tomt = 0; a.skott0 = s.skott || 0; a.skymd0 = s.skymd || 0; a.sag = false; a.gangerUppe++; s.eldForbud = false; s.skurVila = false; }
@@ -209,11 +210,11 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
   // Uppe med geväret i gömläget. Ger true när läget är hanterat här: pipan tog i något (högre upp nästa gång), eller han har inget att skjuta på.
   function gomEld(s, dt) {
     const a = s.grp, g = a.plats && a.plats.gom; if (!a.gomUppe) return false; if (!a.gomG) { gomNer(s); return true; }
-    if ((s.skymd || 0) > a.skymd0) { g.hinder = (g.hinder || 0) + 1; if (g.hinder > 3) { g.typ = null; a.plats.eld = null; a.utan++; } else if (g.typ === 'over') g.over.dy = Math.min(GL.val.hojd[1], g.over.dy + 0.08); else { a.plats.x += Math.cos(g.r) * 0.08; a.plats.z += Math.sin(g.r) * 0.08; } if (g.typ) gomNer(s); else { a.gomUppe = false; a.lage = 'nere'; a.t = 0.5; s.eldForbud = true; s.mal = s.eldMot = null; } return true; }
+    if ((s.skymd || 0) > a.skymd0) { g.hinder = (g.hinder || 0) + 1; if (g.hinder > 3) { g.typ = null; a.plats.eld = null; a.utan++; } else if (g.typ === 'over') g.over.dy = Math.min(GL.val.hojd[1], g.over.dy + 0.08); else if (g.typ === 'lag') g.lag.sikta = Math.min(GL.val.hojd[1], g.lag.sikta + 0.08); else { a.plats.x += Math.cos(g.r) * 0.08 * g.sida.sd; a.plats.z += Math.sin(g.r) * 0.08 * g.sida.sd; } if (g.typ) gomNer(s); else { a.gomUppe = false; a.lage = 'nere'; a.t = 0.5; s.eldForbud = true; s.mal = s.eldMot = null; } return true; }
     a.tomt = s.mal || s.eldMot ? 0 : (a.tomt || 0) + dt; if (a.tomt > 3.2) { gomNer(s); return true; } return false;
   }
   // Det figuren ska visa (js/soldat.js, stegaGom)
-  function gomVisa(s) { const a = s.grp, g = a.gomG; if (!g || !g.typ || s.order || !(a.lage === 'spanar' || (a.lage === 'uppe' && a.gomUppe) || a.lage === 'nere' || a.lage === 'sneglar')) { s.gom = null; return; } s.gom = GL.visa(g, a.lage === 'nere' ? a.tecken || 'nere' : a.lage === 'spanar' ? 'spana' : a.lage === 'sneglar' ? 'snegla' : 'sikta', s.gomUt || (s.gomUt = {})); s.gom.mot = a.lage === 'sneglar' ? a.nasta : null; }
+  function gomVisa(s, dt = 0) { const a = s.grp, g = a.gomG; if (a.ropar > 0) a.ropar = a.lage === 'spanar' ? a.ropar - dt : 0; if (!g || !g.typ || s.order || !(a.lage === 'spanar' || (a.lage === 'uppe' && a.gomUppe) || a.lage === 'nere' || a.lage === 'sneglar')) { s.gom = null; return; } s.gom = GL.visa(g, a.lage === 'nere' ? a.tecken || 'nere' : a.lage === 'spanar' ? (a.ropar > 0 ? 'ropar' : 'spana') : a.lage === 'sneglar' ? 'snegla' : 'sikta', s.gomUt || (s.gomUt = {})); s.gom.mot = a.lage === 'sneglar' ? a.nasta : null; }
 
   // Inget skydd inom räckhåll: han lägger sig eller går ner på knä där han står och skjuter därifrån, och söker igen om en stund.
   // På nära håll: så lågt som möjligt, men inte lägre än att han ser fienden. Den som lägger sig bakom sandsäckar med någon alldeles ovanför sig skjuter bara i säckarna.
@@ -281,7 +282,7 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
     const v = s.order && s.order.vag[Math.min(s.order.i, s.order.vag.length - 1)]; if (!v) return false; const d = hyp(v[0] - s.x, v[1] - s.z) || 1, fx = (v[0] - s.x) / d, fz = (v[1] - s.z) / d;
     return G.alla.some(o => { if (o === s || !o.order || !lever(o)) return false; const dx = o.x - s.x, dz = o.z - s.z, q = hyp(dx, dz); if (q > 1.7) return false; const fram = dx * fx + dz * fz; return fram > 0.25 || (fram > -0.25 && o.grp.plats0 < s.grp.plats0); });
   }
-  function iSparet(s) { let bast = -1, bd = 1e9; led.spar.forEach((p, i) => { const d = hyp(p[0] - s.x, p[1] - s.z); if (d < bd) { bd = d; bast = i; } }); if (bast < 0) return null; const v = led.spar.slice(bast, Math.max(bast + 1, led.spar.length - 2 - s.grp.plats0 * 2)).map(p => [p[0], p[1]]); if (bd > 3 || !v.length || !nat.rakt(s.x, s.z, v[0][0], v[0][1])) { const till = v[0] || [L.x, L.z], w = nat.vag(s.x, s.z, till[0], till[1], { max: 9000 }); return w ? [...w, ...v.slice(1)] : null; } return v; }
+  function iSparet(s) { if (nat.over && led.spar.some(p => p.mur)) { const p = led.spar[led.spar.length - 1]; return nat.vag(s.x, s.z, p[0], p[1], { max: 9000 }); } let bast = -1, bd = 1e9; led.spar.forEach((p, i) => { const d = hyp(p[0] - s.x, p[1] - s.z); if (d < bd) { bd = d; bast = i; } }); if (bast < 0) return null; const v = led.spar.slice(bast, Math.max(bast + 1, led.spar.length - 2 - s.grp.plats0 * 2)).map(p => [p[0], p[1]]); if (bd > 3 || !v.length || !nat.rakt(s.x, s.z, v[0][0], v[0][1])) { const till = v[0] || [L.x, L.z], w = nat.vag(s.x, s.z, till[0], till[1], { max: 9000 }); return w ? [...w, ...v.slice(1)] : null; } return v; }
   // Håll utkik åt sitt håll: var och en har sin del av varvet, och blicken flyttar sig lugnt.
   function utkik(s, dt) {
     const a = s.grp; if ((a.tittT -= dt) <= 0) { a.tittT = mellan(val.vila.utkik, slump()); const n = Math.max(1, levande().length), del = [-0.75, 0.75, Math.PI, -2.1, 2.1][a.plats0 % 5]; a.tittV = (n === 1 ? 0 : del) + (slump() - 0.5) * 1.1; }
@@ -387,7 +388,7 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
         else if (s.fast || !s.order) { if (!far(s)) break; s.fast = false; a.miss++; a.fastT++; const p = a.plats, w = p && a.miss <= 2 ? vagTill(s, p.x, p.z, { max: 6000 }) : null; if (w) ga(s, w, a.lage === 'gar' ? 'spring' : 'huka'); else { a.miss = 0; a.lage = 'lugn'; a.plats = null; } }
         break;
       case 'spanar': gomSpana(s, gomma(s, h), nytt); break;
-      case 'sneglar': { const g = gomma(s, h), p = a.nasta; s.eldForbud = true; if (g && nytt > 0 && slump() < GL.val.angrar) { a.nasta = null; gomNer(s); break; } if (a.t > 0 && g) break; a.nasta = null; if (!p) { a.lage = 'nere'; a.t = 0.5; break; } tillSkydd(s, p, 'spring'); a.blind = 0; a.fastT = 0; a.sprHalsa = s.halsa; break; }
+      case 'sneglar': { const g = gomma(s, h), p = a.nasta; s.eldForbud = true; if (g && nytt > 0 && slump() < GL.val.angrar) { a.nasta = null; gomNer(s); break; } if (a.t > 0 && g) break; a.nasta = null; if (!p) { a.lage = 'nere'; a.t = 0.5; break; } tillSkydd(s, p, 'spring'); s.order.blick = true; a.blind = 0; a.fastT = 0; a.sprHalsa = s.halsa; break; }
       case 'nere': {
         const g = gomma(s, h); if (a.lage !== 'nere') break; s.eldForbud = true; if (a.plats) s.stallning = a.plats.lag; if (a.laddar > 0) { a.laddar -= dt; if (a.laddar <= 0) { s.laddar = false; a.skottSedan = s.skott || 0; } } else if ((s.skott || 0) - a.skottSedan >= v.magasin) { a.laddar = v.ladda; s.laddar = true; s.laddTid = v.ladda; rop(s, 'laddar'); }
         if (a.tvekar > G.tid && a.t < 0.4) a.t = 0.4; const tacker = kamratFlyttar(s); if (tacker && a.t > 0.6 && a.tryckt <= 0 && a.laddar <= 0 && !(a.tackt > G.tid)) { a.t = 0.15 + slump() * 0.45; a.tackt = G.tid + 6; }      // kamraterna springer: upp och ge eld
@@ -521,8 +522,8 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
     if (G.strid) { G.stridT += dt; if (ser || nyss) G.lugnT = 0; else G.lugnT += dt;
       if (!G.hot || G.lugnT > val.strid.lugnEfter || (G.lugnT > 5 && led.fart > 1 && G.hot.t > 5)) { G.strid = false; G.flank = null; G.minne.clear(); G.hot = null; G.eldFri = !tyst; if (!L.sprang) for (const s of l) { const a = s.grp; a.lage = 'lugn'; a.plats = null; a.satt = false; a.vill = null; a.laddar = 0; s.laddar = false; a.vagT = slump() * 0.6; a.reagera = -1; s.eldForbud = true; s.mal = null; s.eldMot = null; s.larm = false; } if (l.length) rop(l[0], 'klart', 45); } }
     if (G.strid && !G.visat && G.stridT > 1.2 && G.hot && !G.hot.osaker) { G.visat = true; vinka('dar', 6); } stegaVink(dt, l);
-    if (G.strid) { if (!L.sprang) samordna(dt); prata(); sorja(); } for (const s of l) { if (granatNara(s, dt)) continue; if (s.kart) kartsteg(s, dt); else if (L.sprang) framryck(s, dt); else if (G.strid) styr(s, dt); else gaMed(s, dt); if (GL) { if (s.kart || (!G.strid && !L.sprang)) { s.grp.gomG = null; s.grp.gomUppe = false; } gomVisa(s); } }
-    for (const s of l) { isar(s, dt); if (!s.kart && !L.sprang) hjalpEfter(s, fiender); }      // den som anfaller i språng (js/sprangvis.js) flyttas aldrig: två i gruppen kastades 80 m bakåt när paren hade kommit långt isär
+    if (G.strid) { if (!L.sprang) samordna(dt); prata(); sorja(); } for (const s of l) { if (s.klattrar || s.kastar) { s.grp.sett = s.beskjuten || 0; continue; } if (granatNara(s, dt)) continue; if (s.kart) kartsteg(s, dt); else if (L.sprang) framryck(s, dt); else if (G.strid) styr(s, dt); else gaMed(s, dt); if (GL) { if (s.kart || (!G.strid && !L.sprang)) { s.grp.gomG = null; s.grp.gomUppe = false; } gomVisa(s, dt); } }
+    for (const s of l) { if (s.klattrar || s.kastar) continue; isar(s, dt); if (!s.kart && !L.sprang) hjalpEfter(s, fiender); }      // den som anfaller i språng (js/sprangvis.js) flyttas aldrig: två i gruppen kastades 80 m bakåt när paren hade kommit långt isär
     if (horn) { horn.forbered(L.x, L.z); for (const s of G.alla) vidHorn(s); }
   }
   return { satt, uppdatera, larm, granat, ater, nyKropp, kartorder, vinka, sprang, omstartsplats, snyggt() { rop(levande().sort((a, b) => avst(a, L) - avst(b, L))[0], 'snyggt', 14); }, fallen(s) { if (L.sprang) L.sprang.fallen(s); rop(levande().sort((a, b) => avst(a, s) - avst(b, s))[0], 'fallen', 5); }, get G() { return G; }, get led() { return led; }, lage: () => ({ strid: G.strid, levande: levande().length, hot: G.hot && { x: G.hot.x, z: G.hot.z, t: G.hot.t } }) };

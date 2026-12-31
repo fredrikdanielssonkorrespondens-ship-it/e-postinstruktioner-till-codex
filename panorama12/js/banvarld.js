@@ -43,11 +43,17 @@ export async function laddaBandata(laddare, info) {
   const skydd = info.skydd ? await laddare.json(m + info.skydd) : null;            // färdiga skyddsplatser för de datorstyrda. Utan dem letar de själva (js/gangnat.js)
   return { bana, hojdnat, kollision, ytor, material: material.material, skydd };
 }
+// Växternas bilder får inte börja om i höjdled: på håll blandades stammarnas mörka nederkant in som en rand ovanför varje topp, och vetet såg ut som tegel.
+// Marken och häckvallarna upprepar sina bilder och lämnas som de är.
+export function utanRand(material) {
+  const ja = new Set(), nej = new Set(); for (const [namn, r] of Object.entries(material)) if (r && r.farg) (r.urklipp > 0 && !/mark_|hackvall/.test(namn) ? ja : nej).add(r.farg);
+  for (const f of nej) ja.delete(f); return ja;
+}
 // Varje bild hämtas en gång och delas av alla modeller. halva = sänk upplösningen på ytkartorna (låg bildkvalitet: sparar minne).
 async function laddaBilder(THREE, laddare, mapp, material, halva, halvFarg = false) {
-  const slag = new Map(), ut = new Map(); for (const rad of Object.values(material)) for (const s of BILDSLAG) if (rad[s]) slag.set(rad[s], s);
+  const slag = new Map(), ut = new Map(), klam = utanRand(material); for (const rad of Object.values(material)) for (const s of BILDSLAG) if (rad[s]) slag.set(rad[s], s);
   await Promise.all([...slag].map(async ([fil, s]) => {
-    const t = await laddare.textur(mapp + 'bilder/' + fil); t.name = fil; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = s === 'farg' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    const t = await laddare.textur(mapp + 'bilder/' + fil); t.name = fil; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; if (klam.has(fil)) t.wrapT = THREE.ClampToEdgeWrapping; t.colorSpace = s === 'farg' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     const b = t.image, liten = s === 'farg' ? halvFarg && !/\.webp$/i.test(fil) : halva;       // genomskinliga bilder (webp) halveras aldrig: kanterna blir mörka
     if (liten && b && b.width > 512 && typeof document !== 'undefined') { const c = document.createElement('canvas'); c.width = b.width >> 1; c.height = b.height >> 1; c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); t.image = c; }
     t.needsUpdate = true; ut.set(fil, t);

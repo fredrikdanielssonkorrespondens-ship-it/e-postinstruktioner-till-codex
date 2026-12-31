@@ -202,6 +202,8 @@ export function skapaLjud(laddare, { bana = '' } = {}) {
     mekanik() { if (tid() - laddT < 0.3) return; spela('slutstycke_stang_b', { volym: 0.4, slump: 0.08, reserv: () => puff({ frekvens: 1900, langd: 0.06, volym: 0.4, q: 3 }) }); },
     fiendeBult(pos) { if (pos && avstand(pos) > MIX.bultLangst) return; grupp('fiende_bult', { pos }); },
     kastarSig(underlag, pos) { if (pos && avstand(pos) > 25) return; grupp('kastar_sig_' + yta(underlag), { pos }); },
+    // En fiende tar sig över en stenmur (js/murover.js): utrustningen mot stenen, och sedan båda stövlarna i marken
+    overMur(pos, landar) { if (avstand(pos) > 34) return; if (!landar) { grupp('kompis_skrammel', { pos, volym: 1.8, ref: 9 }); return; } const u = yta(mark && mark(pos.x, pos.z)); for (const om of [0, 0.07]) grupp(GRUPPER['steg_' + u] ? 'steg_' + u : 'steg_gras', { pos, volym: 3.2, ref: 9, fordrojning: om }); },
     kompisSkrammel(pos) { if (pos && avstand(pos) > KOMPISSTEG.langst) return; grupp('kompis_skrammel', { pos }); },
     hylsa() { if (egenSkur) return; const u = mark && mark(lyss.x, lyss.z); if (u && u !== 'grus' && ny('hylsa_' + hard(u), { fordrojning: 0.35 })) return; grupp('hylsa', { fordrojning: 0.35 }); },
     utrustning(styrka = 1) { grupp('utrustning', { volym: styrka }); },

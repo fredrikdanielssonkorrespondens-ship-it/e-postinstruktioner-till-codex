@@ -4,13 +4,15 @@
 //
 // soldater måste ha:  lag (js/lag.js, med spelaren och alla soldater som mål), stallUpp(defs) och nyttLiv(s, { x, z, riktning }).
 //   defs: { x, z, riktning, stallning, sida, roll: 'skytt'|'ksp', vapen: 'garand'|'kar98k'|'bar'|'mg42', figur, grupp }
-// ledare: se ledareAvSpelare i js/grupp.js.  fonster: från oppnaFonster i js/fonster.js. Då börjar några av tyskarna i husens fönster.
+// klattrar: soldaterna har klippet för att ta sig över en mur.  granater: { prova(p, v), slapp(p, v, o) } när fienderna kan kasta granat (js/fiendekast.js), i uppdrag med granater: true.  ledare: se ledareAvSpelare i js/grupp.js.  fonster: från oppnaFonster i js/fonster.js. Då börjar några av tyskarna i husens fönster.
 import { laddarplats, skapaKspgrupp, valjKspplats } from './ksppost.js';
 import { skapaGrupp, skapaAnforare, skapaPott } from './grupp.js';
 import { SVARIGHET, SCENARIER } from './ensam.js';
 import { valjFonster, valjGluggar, skapaFonstergrupp, STILLA } from './fonster.js';
 import { basposter, skapaBasliv } from './basliv.js';
 import { skapaSprangled, skyddslista } from './sprangvis.js';
+import { MUROVER, skapaMurover } from './murover.js';
+import { skapaFiendekast } from './fiendekast.js';
 
 export const MEDSPELARE = [{ roll: 'skytt', vapen: 'garand', figur: 'usa_a' }, { roll: 'skytt', vapen: 'garand', figur: 'usa_c' }, { roll: 'ksp', vapen: 'bar', figur: 'usa_b' }];
 // Namnen följer kroppen: byter spelaren till Miller heter hen Miller, och soldaten som blir kvar är Walker (js/kroppsbyte.js).
@@ -26,7 +28,7 @@ export const TYSK_GRUPP = [{ roll: 'skytt', vapen: 'mp40', figur: 'tysk_e', chef
 export const GRUPPUPPDRAG = Object.fromEntries(Object.entries(SCENARIER).filter(([, sc]) => sc.grupp));
 const hyp = Math.hypot, lever = s => s.lever && s.synlig !== false;
 
-export function skapaGruppstrid({ soldater, spelare, ledare, nat, K, hojd, start, platser = null, undvik = [], fonster = [], hus = null, horn = null, ksp = null, lastbil = null, vid = () => {}, slump = Math.random, uppdrag = GRUPPUPPDRAG }) {
+export function skapaGruppstrid({ soldater, spelare, ledare, nat, K, hojd, start, platser = null, undvik = [], fonster = [], hus = null, horn = null, ksp = null, lastbil = null, klattrar = false, granater = null, vid = () => {}, slump = Math.random, uppdrag = GRUPPUPPDRAG }) {
   const P = spelare.P, lag = soldater.lag, pott = skapaPott(1), L = { scenario: null, niva: null, N: null, fas: 'vila', tid: 0, alla: [], egna: [], grupper: [], reserv: [], fallna: 0, skott: 0, omgang: 0, slut: null, antal: 0, mina: null };
   const syns = (x, z) => { const y = hojd(x, z); return hyp(P.x - x, P.z - z) < 14 || [0.4, 1.6].some(h => K.fritt(P.x, P.y + Math.max(0.6, P.oga), P.z, x, y + h, z, 'sikt')); };
 
@@ -36,7 +38,7 @@ export function skapaGruppstrid({ soldater, spelare, ledare, nat, K, hojd, start
   }
   function starta(namn, niva = 'normal') {
     const sc = uppdrag[namn]; if (!sc) return false; niva = SVARIGHET[niva] ? niva : 'normal'; const N = SVARIGHET[niva], st = start[sc.start] || start.A, vill = sc.fiender[niva];
-    Object.assign(L, { scenario: sc, niva, N, fas: 'spel', tid: 0, fallna: 0, skott: 0, slut: null, omgang: L.omgang + 1, grupper: [], reserv: [], antal: vill, tystT: 0, dodN: 0, dodT: 0, letarT: 0, visadSista: false });
+    Object.assign(L, { scenario: sc, niva, N, fas: 'spel', tid: 0, fallna: 0, skott: 0, slut: null, omgang: L.omgang + 1, kast: granater && sc.granater ? skapaFiendekast({ K, hojd, prova: granater.prova, niva, slump }) : null, grupper: [], reserv: [], antal: vill, tystT: 0, dodN: 0, dodT: 0, letarT: 0, visadSista: false });
     if (lastbil) lastbil.nollstall(sc.grupper.some(g => g.lastbil));
     const har = sc.borja || st; Object.assign(P, { x: har.x, z: har.z, y: hojd(har.x, har.z) }); P.bas = { x: har.x, z: har.z, riktning: har.riktning || 0 }; const upptaget = [[har.x, har.z]], defs = [], delar = [];
     // medspelarna bredvid och bakom spelaren
@@ -65,11 +67,14 @@ export function skapaGruppstrid({ soldater, spelare, ledare, nat, K, hojd, start
   let skydden = null; const motpunkt = () => { const b = L.scenario.borja || start[L.scenario.start] || start.A; return { x: b.x, y: hojd(b.x, b.z) + 1.4, z: b.z }; };      // dit tyskarna vet att vi finns
   const NARA_OSS = 60, framme = o => { const m = narmaste(o.A.x, o.A.z); return !!m && m.d < NARA_OSS; };
   const stannar = o => !!(L.scenario && L.scenario.basen && (o.A === STILLA || o.g.lage === 'forsvar')) || (!!o.A.paLed && !framme(o));
+  // De som anfaller från skydd till skydd tar sig över stenmurarna när de har kommit ända fram (js/murover.js): alltid mot oss, aldrig rakt i famnen på någon, och två gör det aldrig på samma ställe.
+  let murar = null; const nara = (x, z) => { const m = narmaste(x, z); return m ? m.d : Infinity; }, murnat = () => (murar ||= skapaMurover({ K, hojd, nat, klocka: () => L.tid,
+    duger: q => { const d = nara(q.bx, q.bz); return d > MUROVER.avstand[L.niva] && d < nara(q.ax, q.az) + 0.5; }, upptagen: (q, s) => nara(q.bx, q.bz) < 3 || L.alla.some(o => o !== s && lever(o) && (hyp(o.x - q.bx, o.z - q.bz) < 0.9 || (o.klattrar && hyp(o.klattrar.q.x - q.x, o.klattrar.q.z - q.z) < MUROVER.isar))) })).nat;
   function nyGrupp(g, gi, l) {
     let cx = 0, cz = 0; for (const s of l) { cx += s.x / l.length; cz += s.z / l.length; } if (lastbil && lastbil.tur.nara(cx, cz, 5)) { cx = l[0].x; cz = l[0].z; } const p = nat.narmast(cx, cz, 6) || [cx, cz], N = L.N, st = L.scenario.start === 'B' ? start.B : start.A;
-    const vanlig = (x, z, q = {}) => skapaAnforare({ nat, hojd, x, z, mal: [st.x, st.z], lage: g.lage, sida: g.sida, slump, stopp: N.stopp, paus: [N.paus[0] + 2, N.paus[1] + 3], narmaste, ...q });
+    const over = klattrar && g.sprang && g.led ? murnat() : nat, vanlig = (x, z, q = {}) => skapaAnforare({ nat: over, hojd, x, z, mal: [st.x, st.z], lage: g.lage, sida: g.sida, slump, stopp: N.stopp, paus: [N.paus[0] + 2, N.paus[1] + 3], narmaste, ...q });
     const sp = g.sprang && g.led ? skapaSprangled({ led: g.led, skydd: skydden ||= skyddslista({ K, platser: (platser || {}).platser, matt: (platser || {}).sprang, nara: (platser || {}).sprangNara }), nat, K, hojd, x: p[0], z: p[1], mot: motpunkt(), niva: L.niva, narmaste, slump, vidare: (x, z) => { const q = nat.narmast(x, z, 6) || [x, z]; return vanlig(q[0], q[1], { stopp: N.stopp * STORM, paus: [N.paus[0] + 1, N.paus[1] + 2] }); } }) : null;      // från skydd till skydd, i par (js/sprangvis.js)
-    const A = sp || skapaAnforare({ nat, hojd, x: p[0], z: p[1], mal: g.lage === 'forsvar' ? [p] : [...(g.led || []).map(q => nat.narmast(q[0], q[1], 6)).filter(Boolean), [st.x, st.z]], led: !!g.led, lage: g.lage, sida: g.sida, slump, stopp: N.stopp, paus: [N.paus[0] + 2, N.paus[1] + 3], narmaste }), G = skapaGrupp({ horn, gom: L.scenario.gomlage ? L.niva : null, sida: 1, ledare: A, nat, K, hojd, platser, undvik, slump, pott, vid, narmast: N.stopp * (sp ? STORM * 0.5 : 0.55) }); G.satt(l); L.grupper.push({ G, A, g, gi, l, vilar: L.tid < 1 && g.vilar || null });
+    const A = sp || skapaAnforare({ nat, hojd, x: p[0], z: p[1], mal: g.lage === 'forsvar' ? [p] : [...(g.led || []).map(q => nat.narmast(q[0], q[1], 6)).filter(Boolean), [st.x, st.z]], led: !!g.led, lage: g.lage, sida: g.sida, slump, stopp: N.stopp, paus: [N.paus[0] + 2, N.paus[1] + 3], narmaste }), G = skapaGrupp({ horn, gom: L.scenario.gomlage ? L.niva : null, sida: 1, ledare: A, nat: over, K, hojd, platser, undvik, slump, pott, vid, narmast: N.stopp * (sp ? STORM * 0.5 : 0.55) }); G.satt(l); L.grupper.push({ G, A, g, gi, l, vilar: L.tid < 1 && g.vilar || null });
   }
   // Fönsterskyttarna lämnar husen när de är ensamma kvar eller när det har varit tyst länge: ut på baksidan, dit ingen av oss ser, och sedan är de
   // vanliga soldater som letar upp spelaren. Bara den som står dold bredvid fönstret kan gå, så ingen försvinner mitt framför ögonen på någon.
@@ -99,6 +104,7 @@ export function skapaGruppstrid({ soldater, spelare, ledare, nat, K, hojd, start
   function uppdatera(dt) {
     if (L.fas !== 'spel') return; L.tid += dt; pott.ny(dt); const fiender = lag.fiender(0), egna = lag.egna(0);
     L.mina.uppdatera(dt, { fiender, egna }); for (const o of L.grupper) { if (!o.G.G.alla.some(lever)) continue; if (o.vilar && (L.tid > o.vilar.tid || L.fallna >= o.vilar.fallna || o.G.G.strid)) { o.vilar = null; vid('anfaller', lage()); } if (!o.vilar) o.A.uppdatera(dt, o.G); o.G.uppdatera(dt, { fiender: egna, egna: fiender }); }      // vilar: huvudanfallet väntar bakom krönet
+    if (L.kast && P.lever) { const q = L.kast.valj(dt, L.alla.slice(3), s => s.grp && (s.grp.tror || (gruppen(s) || {}).hot)); if (q) soldater.kastaGranat(q.s, q, (p, av) => granater.slapp(p, av ? [0, 0, 0] : q.v, { fiende: true, stubin: av ? 3.2 : q.stubin, kraft: q.kraft, tappad: av === 'jag' })); }      // någon gömmer sig nära: då kommer en granat
     for (const o of L.grupper) if (o.bas && o.G.bryt()) { const l = o.G.G.alla.filter(lever); for (const s of l) o.G.slapp(s); if (l.length) nyGrupp({ ...o.g }, -1, l); }      // någon har kommit ända fram till basen: då försvarar de sig som vanligt
     for (const o of L.grupper) if (o.ksp && o.G.bryt()) { const l = o.G.G.alla.filter(lever); for (const s of l) { ksp.figur.lamna(s); o.G.slapp(s); s.stallning = 'kna'; } if (l.length) nyGrupp({ ...o.g, lage: 'anfall', sida: slump() < 0.5 ? 1 : -1 }, -1, l); }      // skytten är borta, eller någon kom in från sidan
     for (const s of L.alla) { if (lever(s)) { s.levde = true; s.bort = 0; continue; } s.bort += dt; if (!s.levde) continue; s.levde = false;
@@ -115,6 +121,7 @@ export function skapaGruppstrid({ soldater, spelare, ledare, nat, K, hojd, start
     if (L.mina.G.hot && L.mina.G.hot.t < 6) L.letarT = 0; else L.letarT += dt; if (!L.visadSista && sista().length) { L.visadSista = true; vid('letar', lage()); }
     const kvar = kvarNu(); if (!kvar) { L.fas = 'slut'; L.slut = 'vunnet'; vid('vunnet', lage()); } else if (!P.lever) { L.fas = 'slut'; L.slut = 'forlorat'; vid('forlorat', lage()); }
   }
+  const gruppen = s => { for (const o of L.grupper) if (o.G && o.G.G && o.G.G.alla.includes(s)) return o.G.G; return null; };
   const kvarNu = () => L.alla.slice(3).filter(lever).length + L.reserv.reduce((n, q) => n + q.n, 0);
   const sista = () => L.fas !== 'spel' || L.letarT < 30 || kvarNu() > 2 ? [] : L.alla.slice(3).filter(lever).map(s => ({ x: Math.round((s.x + Math.sin(s.i * 2.4) * 4) / 3) * 3, z: Math.round((s.z + Math.cos(s.i * 2.4) * 4) / 3) * 3, r: 9 }));
   // Spelaren sköt. traff: { x, y, z } där kulan tog (eller en punkt i skottets riktning): medspelarna förstår vart han skjuter.

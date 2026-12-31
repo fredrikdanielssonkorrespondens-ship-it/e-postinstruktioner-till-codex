@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { skapaVarld, fro, hyp } from './stridsim.mjs';
 import { skapaKollision } from '../js/kollision.js';
 import { skapaGangnat } from '../js/gangnat.js';
-import { GOMLAGE, skapaGomlage } from '../js/gomlage.js';
+import { GOMLAGE, skapaGomlage, vidSidan } from '../js/gomlage.js';
+import { SPRANGSTEG, sprangfart, bromsfart } from '../js/gangnat.js';
 import { skapaSprangled, skyddslista } from '../js/sprangvis.js';
 const plan = () => 5, FI = x => ({ x, y: 6.6, z: 200 });
 const mur = (K, x, z, h, b = 3) => K.laggLada({ x, z, bx: b, bz: 0.4, rot: 0, y0: 4.9, y1: 5 + h, material: 'sten', namn: 'mur', ga: true, kula: true, sikt: true });
@@ -12,12 +13,17 @@ const mur = (K, x, z, h, b = 3) => K.laggLada({ x, z, bx: b, bz: 0.4, rot: 0, y0
 { const K = skapaKollision({ hojd: plan }); mur(K, 0, 0, 1.1); mur(K, 20, 0, 0.6); mur(K, 40, 0, 0.2); K.laggCylinder({ x: 60, z: 0, r: 0.3, y0: 4.9, y1: 9.3, material: 'tra', namn: 'trädstam', ga: true, kula: true, sikt: true });
   const G = skapaGomlage({ K, hojd: plan, slump: fro(1) });
   const a = G.mat({ x: 0, z: -0.7 }, FI(0), 'mur'); assert.equal(a.typ, 'over', 'bakom en midjehög mur ser han över'); assert.ok(Math.abs(a.over.dy) < 0.12, 'klippen är gjorda för en 1,1 m hög kant: ' + a.over.dy); assert.ok(!a.lagt);
-  const b = G.mat({ x: 20, z: -0.7 }, FI(20), 'mur'); assert.equal(b.typ, 'over'); assert.ok(b.lagt && b.over.dy < -0.35, 'bakom en låg kant hukar han djupare: ' + b.over.dy); assert.ok(!b.sko && !b.axel, 'så lågt sitter han inte med ryggen mot skyddet');
+  const b = G.mat({ x: 20, z: -0.7 }, FI(20), 'mur'); assert.equal(b.typ, 'lag', 'bakom en låg kant ligger han på knä tätt mot marken'); assert.ok(b.lagt && GOMLAGE.lag.hjassa + G.visa(b, 'nere').dy < b.kant, 'när han vilar syns inte hjälmen: ' + JSON.stringify(b.lag)); assert.ok(GOMLAGE.hojder.lag.spana[0] + G.visa(b, 'spana').dy > b.kant, 'när han tittar är ögat över kanten'); assert.ok(GOMLAGE.hojder.lag.mynning[0] + G.visa(b, 'sikta').dy > b.kant, 'och geväret går fritt'); assert.ok(!b.sko && !b.axel, 'så lågt sitter han inte med ryggen mot skyddet');
   assert.equal(G.mat({ x: 40, z: -0.7 }, FI(40), 'mur').typ, null, 'ett par decimeter är inget skydd');
-  const t = G.mat({ x: 60, z: -0.7 }, FI(60), 'trad'); assert.equal(t.typ, 'sida', 'vid en stam lutar han sig ut'); assert.ok(Math.abs(t.sida.x - 60) < 0.06 && t.sida.z < -1.1, 'gömd står han mitt bakom stammen'); const huvud = t.sida.dx - 0.55; assert.ok(huvud < -0.35 && huvud > -0.8, 'i klippet lutar han sig 0,55 m åt höger (västerut, för han tittar åt söder): huvudet kommer precis utanför stammen: ' + huvud);
+  const sidor = { sida: 0, sidaV: 0 }; let t = null; for (let i = 0; i < 200; i++) { const q = G.mat({ x: 60, z: -0.7 }, FI(60), 'trad'); sidor[q.typ]++; if (q.typ === 'sida') t = q; else { assert.ok(vidSidan(q) && q.sida.sd === -1); assert.ok(q.sida.dx + 0.42 > 0.42 && q.sida.dx + 0.42 < 0.7, 'åt vänster kommer huvudet ut på andra sidan stammen: ' + q.sida.dx); } } assert.ok(sidor.sidaV > 50 && sidor.sida > 80, 'han använder båda sidorna, höger oftast: ' + JSON.stringify(sidor)); assert.ok(Math.abs(t.sida.x - 60) < 0.06 && t.sida.z < -1.1, 'gömd står han mitt bakom stammen'); const huvud = t.sida.dx - 0.55; assert.ok(huvud < -0.35 && huvud > -0.8, 'i klippet lutar han sig 0,55 m åt höger (västerut, för han tittar åt söder): huvudet kommer precis utanför stammen: ' + huvud);
   assert.equal(G.mat({ x: 90, z: 0 }, FI(90), 'buske').typ, null, 'ute i det fria går det inte att gömma sig');
-  for (const m of [a, b, t]) for (const vill of ['nere', 'spana', 'snegla', 'sikta']) { const v = G.visa(m, vill); assert.equal(v.typ, m.typ); assert.ok(Number.isFinite(v.dy + v.dx + v.dz)); }
+  { const K2 = skapaKollision({ hojd: plan }); K2.laggCylinder({ x: 0, z: 0, r: 0.3, y0: 4.9, y1: 9.3, material: 'tra', namn: 'trädstam', ga: true, kula: true, sikt: true }); mur(K2, -1.6, 0.2, 2.6, 1.2); const G2 = skapaGomlage({ K: K2, hojd: plan, slump: fro(2) }); for (let i = 0; i < 20; i++) assert.equal(G2.mat({ x: 0, z: -0.7 }, FI(0), 'trad').typ, 'sidaV', 'är det tätt på höger sida tar han den vänstra'); }
+  for (const m of [a, b, t]) for (const vill of ['nere', 'spana', 'snegla', 'ropar', 'sikta']) { const v = G.visa(m, vill); assert.equal(v.typ, m.typ); assert.ok(Number.isFinite(v.dy + v.dx + v.dz)); }
   if (a.sko) assert.equal(G.visa(a, 'sko').typ, 'sitt'); }
+
+// ---------- språnget: farten i klippen, och bromsen ----------
+{ const vag = P => { let x = 0; for (let t = 0; t < P[P.length - 1][0]; t += 0.001) x += sprangfart(P, t) * 0.001; return x; }; for (const k of ['start', 'in']) { const P = SPRANGSTEG[k].punkter; assert.ok(Math.abs(vag(P) - 1.12) < 0.01, k + ': vägen är lika lång som i klippet: ' + vag(P)); for (const [t, , v] of P) assert.ok(Math.abs(sprangfart(P, t) - v) < 0.02, k + ' vid ' + t); }
+  assert.ok(sprangfart(SPRANGSTEG.start.punkter, 0.2) === 0, 'först ser han sig om'); let x = 3, v = 4.3, t = 0; while (x > SPRANGSTEG.in.fran && t < 5) { v = Math.min(v, bromsfart(x, SPRANGSTEG.in.fart, SPRANGSTEG.in.fran)); x -= v * 0.01; t += 0.01; } assert.ok(Math.abs(v - 1.7) < 0.25 && t < 1, 'han hinner bromsa: ' + v); }
 
 // ---------- tiderna: på nivå 3 (normal) söker han av i ungefär fem sekunder ----------
 { const K = skapaKollision({ hojd: plan }), medel = (niva, f) => { const G = skapaGomlage({ K, hojd: plan, niva, slump: fro(3) }); let s = 0; for (let i = 0; i < 400; i++) s += f(G); return s / 400; };

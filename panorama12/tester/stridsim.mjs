@@ -3,7 +3,7 @@
 // Används av tester/lag.test.mjs, tester/grupp.test.mjs och tester/nat/gruppnat.test.mjs.
 import { medGomstallen } from '../js/gomstallen.js';
 import { SOLDATVAPEN, skurtakt } from '../js/soldatvapen.js';
-import { GOMLAGE } from '../js/gomlage.js';
+import { vidSidan, GOMLAGE } from '../js/gomlage.js';
 import { skapaHornplatser, stegaHornplats, hornSkjuter, hornoga, HORNPLATS } from '../js/hornplats.js';
 import { skjuterVid } from '../js/hornfigur.js';
 import { readFileSync } from 'node:fs';
@@ -43,7 +43,7 @@ export function skapaVarld(B, { slump = Math.random, platser = null } = {}) {
   }
   // I gömläget på håll (js/gomlage.js) är det klippet som bestämmer var ögat och mynningen är.
   const gomPunkt = (s, vad) => { const g = s.gom, [h, f, ho] = GOMLAGE.hojder[g.typ][vad], sr = Math.sin(s.riktning), cr = Math.cos(s.riktning); return { x: s.x + g.dx + sr * f + cr * ho, y: s.y + h + g.dy, z: s.z + g.dz - cr * f + sr * ho }; };
-  function stegaGom(s, dt) { const g = s.gomklipp && !s.order ? s.gom : null; if (!g) { if (s.gomU !== undefined) { s.gomU = undefined; s.huvud = null; s.dold = false; } return null; } const uppe = g.typ !== 'sitt' && g.vill !== 'nere'; s.gomU = Math.max(0, Math.min(1, (s.gomU || 0) + (uppe ? dt / 0.85 : -dt / 0.5))); s.dold = g.typ !== 'sida' && s.gomU < 0.5; s.huvud = s.gomU > 0.6 && uppe ? gomPunkt(s, g.vill === 'sikta' ? 'sikta' : 'spana') : null; return g; }
+  function stegaGom(s, dt) { const g = s.gomklipp && !s.order ? s.gom : null; if (!g) { if (s.gomU !== undefined) { s.gomU = undefined; s.huvud = null; s.dold = false; } return null; } const uppe = g.typ !== 'sitt' && g.vill !== 'nere'; s.gomU = Math.max(0, Math.min(1, (s.gomU || 0) + (uppe ? dt / 0.85 : -dt / 0.5))); s.dold = !vidSidan(g) && s.gomU < 0.5; s.huvud = s.gomU > 0.6 && uppe ? gomPunkt(s, g.vill === 'sikta' ? 'sikta' : 'spana') : null; return g; }
   const mynning = s => { if (s.gomU !== undefined && s.gom && s.gom.vill === 'sikta') return gomPunkt(s, 'mynning'); if (s.horn && s.huvud) { const st = HORNPLATS.mynning[s.stallning] ? s.stallning : 'sta', o = hornoga(s.horn, s.hornU, s.y, {}, st), [fr, ner] = HORNPLATS.mynning[st]; return { x: o.x + Math.sin(s.riktning) * fr, y: o.y - ner, z: o.z - Math.cos(s.riktning) * fr }; } const m = mynningAv(s), fx = Math.sin(s.riktning), fz = -Math.cos(s.riktning), stod = s.roll === 'ksp' && s.stallning === 'sta' ? stodhojd(K, s.x, s.y, s.z, fx, fz, s.stodFall || 0) : 0; return { x: s.x + fx * m[1], y: s.y + (stod || m[0]), z: s.z + fz * m[1] }; };      // samma höjder som i spelet
   function kropp(s, dt) {
     if (s.styrd) return; if (!s.lever) { s.dodT += dt; return; }
