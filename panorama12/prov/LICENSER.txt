@@ -251,6 +251,11 @@ Framtaget för spelet med ChatGPT, internt bruk i Fredriks privata projekt (inte
 - husbro/husbro_berg.glb och banans plan (terräng, bro och å)
 - texturer/aa/ i spelets egen mapp (ek.webp med flera): brons ekvirke och ån
 
+Eget arbete av Claude, ritat i 3D för spelet utan utomstående bilder eller modeller:
+- bilder/N44_vete_v3_farg.webp, N44_grastuva_v3_farg.webp, N44_grastuva_v4_farg.webp, N44_sval.webp, N44_svaltopp.webp, N44_skogsvaxt_v2_farg.webp, N44_lov3_farg.webp, N44_lov3_normal.webp: vete, gräs, ormbunkar och löv (barkremsan i lövbilden är spelets gamla)
+- falt/hostack_*.glb, bilder/N44_hostra_farg.webp: höstackarna och hövolmarna
+- husbro/husbro_kron_latt.glb: murens krönstenar
+
 Fritt material (CC0 1.0), klippt för spelet (Gardsljud V1):
 - ljud/bin_kupa.mp3: Beehive, derjuli, https://freesound.org/people/derjuli/sounds/467224/
 - ljud/hons_lugn_01-04.mp3: Chickens, mrspivey, https://freesound.org/people/mrspivey/sounds/805157/
