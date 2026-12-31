@@ -993,7 +993,8 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     }
   }
   // Kulan i repris (js/repris.js): bara de här soldaterna, blodet och hjälmarna rör sig. Resten av världen står still.
-  function filma(l, dt, t) { tid += dt; blod.steg(dt); hjalmar.steg(dt); for (const s of l) { if (s.klar) continue; s.rot.visible = s.gevar.visible = true; if (s.vapenTaget) s.gevar.visible = false; uppdateraEn(s, dt, t); } }
+  function filma(l, dt, t) { tid += dt; for (const s of lista) if (s.styrd && !l.includes(s)) s.sarTid += dt;      // motspelaren väntar utanför filmen: hur hen träffades ska inte hinna glömmas bort (se nyss i styr)
+    blod.steg(dt); hjalmar.steg(dt); for (const s of l) { if (s.klar) continue; s.rot.visible = s.gevar.visible = true; if (s.vapenTaget) s.gevar.visible = false; uppdateraEn(s, dt, t); } }
   // Väljer detaljnivå för varje soldat efter avståndet till kameran delat med förstoringen. Anropas före varje ritning (js/huvud.js):
   // vy 0 = den vanliga bilden, vy 1 = kikarsiktets bild. De minns sin nivå var för sig, så att marginalen fungerar i båda.
   function valjNivaer(kx, ky, kz, zoom = 1, vy = 0) {
