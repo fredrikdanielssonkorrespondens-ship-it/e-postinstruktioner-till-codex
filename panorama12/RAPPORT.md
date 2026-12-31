@@ -1,7 +1,61 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4o)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4p)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 4p – anfallet når fram, och banan är lättare att rita
+
+Byggt och utlagt mitt på dagen den 31 december 2026, bara i mappen `panorama12/prov/`. Kod `main` 45f610b, sidan `gh-pages` b8ec2a5. Samma provlänk och samma nyckel. Version 7, Duell 1 och flygspelets mapp är orörda.
+Det här är samordningschattens tolfte leverans. Den rättar tre svagheter i 4o. **Inget av detta är godkänt som färdigt.**
+**Förbindelsens version är 31** (30 i 4o), så båda spelarna måste ladda om sidan.
+
+### Nytt, på Huset vid bron
+
+- **Anfallet når fram igen.** Fienden går från skydd till skydd ända till muren. Det finns fler skydd på ängen: hökupor, en fallen ek, två stenrösen och fyra äppelträd.
+- **Kamraterna träffar sämre på långt håll**, så att spelaren med kikaren gör skillnad.
+- **Banan är lättare att rita.** Det som står nära men utanför bilden ritas bara i skuggan.
+- **Nytt gräs, vete, löv och ormbunkar.** Vetet öppnar sig runt den som ligger i det.
+- **I kikaren** tonas löv alldeles intill ögat bort.
+
+### Vikt
+
+Räknat från startplatsen, på den låsta sidan:
+
+| Bana | Trianglar 4o | Trianglar 4p | Ritanrop 4o | Ritanrop 4p | Bildminne 4o | Bildminne 4p |
+|---|---|---|---|---|---|---|
+| Huset vid bron | 404 000 | 302 000 | 276 | 187 | 272 MB | 261 MB |
+| Fältet | 297 000 | 294 000 | 124 | 124 | 251 MB | 251 MB |
+| Byn | 273 000 | 247 000 | 145 | 124 | 250 MB | 250 MB |
+| Prickskyttebanan | 205 000 | 187 000 | 111 | 86 | 244 MB | 244 MB |
+
+### FUNGERAR (provat här, i dator)
+
+- **27 av 27 prov på den låsta sidan.** Urvalet gäller Huset vid bron, vikten på alla banor och spel för två.
+- **Anfallet:** i två körningar var fienden innanför muren efter sex och sju minuter.
+- **Stenrösena** står långt från grus och väg.
+- **Den utlagda sidan:** 22 av 22 filer lika med bygget. Huset vid bron och Fältet startar utan fel.
+- **Storlek:** 149,6 MB (147,2 i 4o).
+- **Enhetsproven:** 85 filer gröna. Den röda är de fyra banorna som väntar på Fredriks ja.
+
+### FUNGERAR INTE eller är svagt
+
+- **Huset vid bron** ligger strax över riktmärket 300 000 trianglar och över 150 ritanrop.
+- **Bildminnet** är över riktmärket 200 MB på alla banor.
+- **Vägbommen** har ingen vakt och inget eget ljud än.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon.**
+- Om svårigheten känns lagom för en spelare.
+- Hela provrundan på Fältet, Byn och Prickskyttebanan. Den kördes på 4o.
+
+### Inställningar som är nya
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Hur nära anfallarna går mot förut | 0,45 | `STORM` i `js/gruppstrid.js` |
+| Kamraternas träffar på långt håll | sämre från 20 meter, 40 procent vid 110 meter | `EGNA.langt` i `js/gruppstrid.js` |
+| Löv nära ögat i kikaren tonas bort | inom 1,1 meter | `LANGST` i `js/bana/siktnara.js` |
 
 ## Provversion 4o – ny bas, nytt landskap och soldater som gömmer sig
 
