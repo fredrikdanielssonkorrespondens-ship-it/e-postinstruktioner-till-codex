@@ -240,6 +240,14 @@ Framtaget för spelet med ChatGPT, internt bruk i Fredriks privata projekt (inte
 - bilder/Akerjord_*: jorden under vetet (Akerjord V1)
 - modeller/bas_rorelser.glb: mannen som bär ammunition och officerens arm (Rorelser_Bas V1, omarbetade)
 - bilder/akerkant.webp, angstuvor.webp, N44_vass_v2.webp: åkerkanter, ängsväxter (Angstuvor V1 och V2) och vass (Vass V2)
+- stab/taggtrad_*.glb, stab/vagbom_*.glb och bilder/N44_Taggtrad.webp, N44_Vagbom.webp: taggtråden och vägbommen (Taggtrad V1, Vagbom V1)
+- vin/vinrad_*.glb och bilder/N44_Vinrader.webp: vinrankorna (Vinrader V1 och V2, omarbetade)
+- fjarran/fjarrbyar.glb: byarna i öster (Fjarrbyar V1)
+- fjarran/kust.glb: fyren och fartygen (Kust V1)
+- fjarran/kapell.glb: kapellruinen i väster (Vastberg V1, bara murverket)
+- ginst/*.glb och bilder/N44_Arttorne.webp, N44_Slan.webp, N44_Ginst_fjarr*.webp: ärttörne och slån (Ginst V1)
+- bilder/N44_jute_vav*.webp: sandsäckarnas väv (Sandsack_yta V2, beskuren)
+- modeller/gomrorelser.glb: soldaternas rörelser bakom skydd (Gomrorelser V1, omarbetade)
 - husbro/husbro_berg.glb och banans plan (terräng, bro och å)
 - texturer/aa/ i spelets egen mapp (ek.webp med flera): brons ekvirke och ån
 
