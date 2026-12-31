@@ -233,14 +233,23 @@ Framtaget för spelet med ChatGPT, internt bruk i Fredriks privata projekt (inte
 - modeller/lastbil_lod0.glb, _lod1, _lod2 och bilder/N44_Lastbil_*: lastbilen (Lastbil V1)
 - modeller/lastbil_rorelser.glb: männens rörelser vid lastbilen (Rorelser_Lastbil V1, omarbetade)
 - ljud/lastbil_*.mp3: lastbilens ljud (Lastbil_Ljud V1, omarbetade)
+- berg/hall_*.glb: kalkstenshällarna (Berghallar V1)
 - modeller/kikare.glb: fältkikaren (Kikare V1)
 - modeller/smafagel.glb: småfåglarna (Talgoxe V1, omarbetad)
 - gardar/honshus_b, bikupa_a, bikupa_b och bilder/N44_Gardssaker_*: hönshuset och bikuporna (Honshus_Bikupor V1)
 - bilder/Akerjord_*: jorden under vetet (Akerjord V1)
 - modeller/bas_rorelser.glb: mannen som bär ammunition och officerens arm (Rorelser_Bas V1, omarbetade)
-- bilder/Hovolm_V1.webp, akerkant.webp, angstuvor.webp, N44_vass_v2.webp: hövolmar, åkerkanter, ängsväxter (Angstuvor V1 och V2) och vass (Vass V2)
+- bilder/akerkant.webp, angstuvor.webp, N44_vass_v2.webp: åkerkanter, ängsväxter (Angstuvor V1 och V2) och vass (Vass V2)
 - husbro/husbro_berg.glb och banans plan (terräng, bro och å)
 - texturer/aa/ i spelets egen mapp (ek.webp med flera): brons ekvirke och ån
+
+Fritt material (CC0 1.0), klippt för spelet (Gardsljud V1):
+- ljud/bin_kupa.mp3: Beehive, derjuli, https://freesound.org/people/derjuli/sounds/467224/
+- ljud/hons_lugn_01-04.mp3: Chickens, mrspivey, https://freesound.org/people/mrspivey/sounds/805157/
+- ljud/hons_larm_01-02.mp3: Chicken Alarm Call full with Occasional bird sound, Rudmer_Rotteveel, https://freesound.org/people/Rudmer_Rotteveel/sounds/316921/
+- ljud/tupp_01-02.mp3: Rooster crows, jsbarrett, https://freesound.org/people/jsbarrett/sounds/200334/
+- ljud/grashoppor.mp3: Grasshoppers, miklovan, https://freesound.org/people/miklovan/sounds/198277/
+- ljud/mast_rep.mp3: Halyard, Tomkin90, https://freesound.org/people/Tomkin90/sounds/585388/
 
 BANAN PRICK
 
