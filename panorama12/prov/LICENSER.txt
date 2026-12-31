@@ -247,7 +247,9 @@ Framtaget för spelet med ChatGPT, internt bruk i Fredriks privata projekt (inte
 - fjarran/kapell.glb: kapellruinen i väster (Vastberg V1, bara murverket)
 - ginst/*.glb och bilder/N44_Arttorne.webp, N44_Slan.webp, N44_Ginst_fjarr*.webp: ärttörne och slån (Ginst V1)
 - bilder/N44_jute_vav*.webp: sandsäckarnas väv (Sandsack_yta V2, beskuren)
-- modeller/gomrorelser.glb: soldaternas rörelser bakom skydd (Gomrorelser V1, omarbetade)
+- modeller/gomrorelser.glb: soldaternas rörelser bakom skydd, i språng, över stenmuren och granatkastet (Gomrorelser V1, Lagrorelser V1, TradSmal V1, Sprang V1, Stenmuren V1, omarbetade)
+- modeller/hjalmnat.glb: nät och löv på hjälmarna (Hjalmnat V1, omarbetat). Nätet är format efter hjälmen på Tactical_Gamers tyska soldat, CC BY 4.0
+- vin/redskap_*.glb och bilder/N44_Vingard.webp: handkärran, kopparsprutan, hackan, störarna och vattentunnan i vingården (Vingarden V1)
 - husbro/husbro_berg.glb och banans plan (terräng, bro och å)
 - texturer/aa/ i spelets egen mapp (ek.webp med flera): brons ekvirke och ån
 
@@ -263,6 +265,10 @@ Fritt material (CC0 1.0), klippt för spelet (Gardsljud V1):
 - ljud/tupp_01-02.mp3: Rooster crows, jsbarrett, https://freesound.org/people/jsbarrett/sounds/200334/
 - ljud/grashoppor.mp3: Grasshoppers, miklovan, https://freesound.org/people/miklovan/sounds/198277/
 - ljud/mast_rep.mp3: Halyard, Tomkin90, https://freesound.org/people/Tomkin90/sounds/585388/
+- ljud/hav.mp3: beach_waves.mp3, 3bagbrew, https://freesound.org/people/3bagbrew/sounds/59564/ (Bom och kust V1, liksom de fyra nästa raderna)
+- ljud/mas_01-03.mp3: Seagull on beach, squashy555, https://freesound.org/people/squashy555/sounds/353416/
+- ljud/bom_upp.mp3, bom_ner.mp3: ship_creak.mp3, Walter_Odington, https://freesound.org/people/Walter_Odington/sounds/31574/ och RPG Sound Pack, artisticdude, https://opengameart.org/content/rpg-sound-pack
+- ljud/bom_duns.mp3, bom_kedja.mp3: RPG Sound Pack, artisticdude, https://opengameart.org/content/rpg-sound-pack
 
 BANAN PRICK
 
