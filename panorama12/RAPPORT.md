@@ -30,7 +30,7 @@ Räknat från startplatsen, på den låsta sidan. Bara Huset vid bron har fått 
 
 ### FUNGERAR (provat här, i dator)
 
-- **33 prov på den låsta sidan, alla gröna till slut.** 29 var gröna direkt. Två prov kände inte till kuriren och rättades. Två blev gröna vid omkörning: siktesknappen på Fältet och granaterna.
+- **33 prov på den låsta sidan, alla gröna till slut.** 28 var gröna direkt. Tre prov rättades och kördes om: två kände inte till kuriren, och det nya kurirprovet hade en för hög fartgräns. Två blev gröna vid omkörning utan ändring: siktesknappen på Fältet och granaterna. Vägprovet flaggar som förut stenhon vid pumpen, som inte står på vägen.
 - **Kuriren** (`tester/prov/scener/kurir.json`): kommer fram, stoppas, springer vidare, och ny omgång mitt i färden.
 - **Anfallet:** i två långa körningar var fienden innanför muren efter sju minuter.
 - **Den utlagda sidan:** 22 av 22 filer lika med bygget. Huset vid bron och Fältet startar utan fel.
