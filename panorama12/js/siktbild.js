@@ -1,5 +1,6 @@
 // Panorama 12 – bilden inne i ett sikte. Världen ritas en gång till med smalare synfält och visas bara på siktets lins.
 // Då förstoras det man ser genom siktet, medan allt runtomkring är som vanligt. Kan användas till vilket sikte som helst.
+import { SIKTNARA, naraFor } from './bana/siktnara.js';
 export function skapaSiktbild(THREE, { renderer, scen, kamera }) {
   const rt = new THREE.WebGLRenderTarget(256, 256, { type: THREE.HalfFloatType, samples: 2, stencilBuffer: false }), kam = new THREE.PerspectiveCamera(20, 1, 0.3, kamera.far), fram = new THREE.Vector3(0, 0, -1), q = new THREE.Quaternion();
   rt.texture.generateMipmaps = false; let anrop = 0, trianglar = 0;
@@ -15,10 +16,10 @@ export function skapaSiktbild(THREE, { renderer, scen, kamera }) {
   // maska(true) ger fienderna sina färger och svarar med en funktion från färg till soldat, maska(false) ger tillbaka deras vanliga utseende. radie = så många av bildens punkter från mitten som räknas.
   function under(rikt, tanHalv, dolj, maska, radie) {
     stall(rikt, tanHalv); const W = rt.width, syntes = dolj.visible, skugga = renderer.shadowMap.autoUpdate, R = Math.min((RUTA - 1) / 2, Math.max(1, radie)); let bast = null, bd = 1e9; dolj.visible = false; renderer.shadowMap.autoUpdate = false;
-    const vem = maska(true); try {
+    const vem = maska(true); SIKTNARA.value = naraFor(tanHalv); try {
       kam.setViewOffset(W, W, (W - RUTA) / 2, (W - RUTA) / 2, RUTA, RUTA); renderer.info.render.frame++; renderer.setRenderTarget(provrt); renderer.render(scen, kam); renderer.readRenderTargetPixels(provrt, 0, 0, RUTA, RUTA, prov);
       for (let j = 0; j < RUTA; j++) for (let i = 0; i < RUTA; i++) { const d = Math.hypot(i - (RUTA - 1) / 2, j - (RUTA - 1) / 2); if (d > R + 0.01 || d >= bd) continue; const k = (j * RUTA + i) * 4, s = vem(prov[k], prov[k + 1], prov[k + 2]); if (s) { bd = d; bast = s; } }
-    } finally { renderer.setRenderTarget(null); kam.clearViewOffset(); maska(false); dolj.visible = syntes; renderer.shadowMap.autoUpdate = skugga; }
+    } finally { SIKTNARA.value = 0; renderer.setRenderTarget(null); kam.clearViewOffset(); maska(false); dolj.visible = syntes; renderer.shadowMap.autoUpdate = skugga; }
     return bast;
   }
   return {
@@ -33,7 +34,7 @@ export function skapaSiktbild(THREE, { renderer, scen, kamera }) {
       // gör att numret redan stämmer när siktets bild ritas, och då ritades soldaters kroppar här med förra bildrutans hållning
       // (geväret, som inte har leder, var rätt). Stega numret, så räknas lederna om också för den här bilden.
       renderer.info.render.frame++; if (fore) fore(kam);
-      renderer.setRenderTarget(rt); renderer.render(scen, kam); anrop = renderer.info.render.calls; trianglar = renderer.info.render.triangles; renderer.setRenderTarget(null); dolj.visible = syntes; renderer.shadowMap.autoUpdate = skugga;
+      SIKTNARA.value = naraFor(tanHalv); renderer.setRenderTarget(rt); renderer.render(scen, kam); SIKTNARA.value = 0; anrop = renderer.info.render.calls; trianglar = renderer.info.render.triangles; renderer.setRenderTarget(null); dolj.visible = syntes; renderer.shadowMap.autoUpdate = skugga;
     }
   };
 }

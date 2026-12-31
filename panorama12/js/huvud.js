@@ -138,7 +138,7 @@ const nyaVapen = hamtaNya(laddare, I.vapen);       // vapenchattens gevär och h
 const banfiler = BY ? Promise.resolve(null) : laddaBandata(laddare, BANINFO); banfiler.catch(() => {});      // felet tas om hand i bygg()
 // Fåglarna på Fältet (kråka, höna, tupp). Saknas en fil blir det inga fåglar, och spelet går som vanligt.
 const fagelfiler = BANA === 'falt' || BANA === 'husbro' ? Promise.all(['kraka_a', 'hona_a', 'tupp_a'].map(n => laddare.glb('modeller/faglar/' + n + '.glb').catch(() => null))) : Promise.resolve(null);
-const kspfil = KSPPLATSER[BANA] && (!NAT.pa || NAT.vard) ? laddare.glb('modeller/ksp_duo.glb').catch(() => null) : Promise.resolve(null);      // kulsprutepaketet i ensamspelet. Saknas filen blir det en vanlig kulspruteskytt
+const kspfil = (KSPPLATSER[BANA] || []).length && (!NAT.pa || NAT.vard) ? laddare.glb('modeller/ksp_duo.glb').catch(() => null) : Promise.resolve(null);      // kulsprutepaketet i ensamspelet. Saknas filen blir det en vanlig kulspruteskytt
 const fallfil = laddare.glb('modeller/soldatfall.glb').catch(() => null);      // de nya fallen (js/fallen.js). Saknas filen faller soldaterna som förut
 const gomfil = KANENSAM ? laddare.glb('modeller/gomrorelser.glb').catch(() => null) : Promise.resolve(null);      // gömläget på håll (js/gomlage.js). Saknas filen gömmer de sig som förut
 const laddfil = Promise.all([laddare.glb('modeller/klipp_ladda.glb'), laddare.glb('modeller/ladd_garand.glb')]).catch(() => [null, null]);      // omladdningen med hela kroppen. Saknas filerna gäller den uträknade handrörelsen

@@ -2,12 +2,13 @@
 // Anpassat till spelet: träbilden läses av laddaren, planken och räcket stoppar kulor, och man kan inte gå eller krypa in under bron
 // (där är det bara en meter fritt, och då hamnade man plötsligt uppe på planken).
 let T=null;const V=(...a)=>new T.Vector3(...a);
-export function byggBro(THREE,L=5.4,W=1.88){
+// grov = samma bro på långt håll: raka plankor utan fasade kanter, bultar och järn (slumpen är densamma, så allt ligger på samma plats)
+export function byggBro(THREE,L=5.4,W=1.88,grov=false){
  T=THREE;
  const P=[],C=[],UV=[],I=[];let seed=71;const r=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  function bolt(x,y,z,axis,radius,length){
  const org=V(x,y,z),d=V(...axis),a=Math.abs(d.y)>.9?V(1,0,0):V(0,1,0),b=d.clone().cross(a);
- const n=6,k=P.length/3,phi=r()*.9;
+ const n=6,k=P.length/3,phi=r()*.9;if(grov)return;
  for(let j=0;j<2;j++)for(let i=0;i<n;i++){
  let ang=phi+i*Math.PI/3,p=org.clone().addScaledVector(d,j*length).addScaledVector(a,Math.cos(ang)*radius).addScaledVector(b,Math.sin(ang)*radius);
  P.push(...p.toArray());UV.push(.53+.015*Math.cos(ang),.93+.014*Math.sin(ang));C.push(...(j?[.24,.15,.105]:[.052,.035,.02]))}
@@ -34,6 +35,7 @@ export function byggBro(THREE,L=5.4,W=1.88){
  if(len>1.3&&Math.abs(d.z)>.8)k*=.85+.14*Math.sin(Math.PI*us[i]);
  C.push(...(iron?[.22,.14,.085]:[k*(1-.66*moss),k*(.99-.34*moss),k*(.94-.64*moss)]))});
  I.push(j,j+1,j+2,j,j+2,j+3)}
+ if(grov){if(!iron)for(const j of [0,2,4,6])face([rings[0][j],rings[0][j+1],rings[n][j+1],rings[n][j]],[0,0,1,1],[0,1,1,0],j===2?.54:j===6?1:.9);return}
  for(let i=0;i<n;i++)for(let j=0;j<8;j++){
  const k=(j+1)%8;
  face([rings[i][j],rings[i][k],rings[i+1][k],rings[i+1][j]],[i/n,i/n,(i+1)/n,(i+1)/n],[0,1,1,0],j===2?.54:j===6?1:j%2?1.12:.9)}

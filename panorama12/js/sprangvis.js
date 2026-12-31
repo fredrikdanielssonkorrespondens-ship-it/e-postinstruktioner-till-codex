@@ -23,21 +23,24 @@ export const SPRANG = {
   poang: { trad: 5, buske: 5, sten: 4.8, mur: 4.2, vall: 3.8, gard: 4, vete: 0.8 },
   ser: 3.5,                                         // så mycket hellre väljer han ett skydd med fri sikt mot oss
   fil: [-7, 3, 7, -3],                              // var och en håller sin fil, så många meter vid sidan av leden: då korsar de inte varandras väg
-  vila: { latt: [8.5, 13], normal: [5.2, 9], svar: [3.6, 6.2] }, fa: 1.6,       // sekunder i skydden mellan varven. fa: så mycket längre när bara två är kvar
+  vila: { latt: [8, 12.5], normal: [4.4, 7.6], svar: [3, 5.4] }, fa: 1.25,       // sekunder i skydden mellan varven. fa: så mycket längre när bara två är kvar
+  fore: [15, 21], utom: 1.9,                        // så långt före den främste får nästa man springa (nära, långt bort), och så mycket längre får språnget vara när inget skydd finns närmare: hellre rakt över bäcken än ner i den
   mellan: [1.3, 2.8], efter: [0.4, 1.5], langst: 14,        // från det att första paret är framme, mellan de två i paret, och så länge väntar de på den som inte kommer fram
   tryckt: 0.35,                                     // så fort går klockan när halva gruppen ligger under eld
-  slut: 16, oss: 46                                 // meter kvar av leden, eller till närmaste av oss: vanlig strid
+  ihop: 30,                                         // så långt före det bakre paret får det främre vara innan det väntar
+  slut: 7, oss: 27                                  // meter kvar av leden, eller till närmaste av oss: vanlig strid
 };
 
 // Alla skydd på banan: { typ, x, z, r, h } för träd och buskar, { typ, x, z, p } för platserna i skyddsplatser.json.
 // matt: uppmätta skydd [typ, x, z, lag, uppst, nere syns, uppe syns, sida] (skyddsplatser.json, "sprang"). De är mätta i spelets egna bilder från muren: så stor del av
 // honom syns när han ligger i skydd och när han reser sig. 'sten' är platser som bara finns där: bakom block, hällar och kanter. Utan mått gäller kollisionen.
-export function skyddslista({ K, platser = [], matt = null }) {
+// nara: närmare muren än den linjen (z) är inget uppmätt. Där är vyn enkel och kollisionen räcker, så trädens, buskarnas och häckarnas platser gäller som de är.
+export function skyddslista({ K, platser = [], matt = null, nara = Infinity }) {
   const ut = []; for (const f of K.former) if (f && f.typ === 'cyl') { const h = f.y1 - f.y0; if (f.material === 'tra' && f.ga && f.r >= 0.16 && h > 2) ut.push({ typ: 'trad', x: f.x, z: f.z, r: f.r, h }); else if (f.material === 'lov' && f.sikt && !f.ga && h > 0.95 && f.namn !== 'krona') ut.push({ typ: 'buske', x: f.x, z: f.z, r: f.r, h }); }
   const n = ut.length; for (const p of platser) { if (!SPRANG.poang[p.typ] || !p.eld || p.typ === 'trad') continue; if (p.typ === 'buske' && ut.slice(0, n).some(q => q.typ === 'buske' && hyp(q.x - p.x, q.z - p.z) < 1.8)) continue; ut.push({ typ: p.typ, x: p.x, z: p.z, p }); }
   if (!matt || !matt.length) return ut;
   const M = new Map(); for (const m of matt) if (m[0] !== 'sten') M.set(m[0] + ' ' + m[1].toFixed(1) + ' ' + m[2].toFixed(1), m); const val = [];
-  for (const q of ut) { if (q.typ === 'vete') { val.push(q); continue; } const m = M.get(q.typ + ' ' + q.x.toFixed(1) + ' ' + q.z.toFixed(1)); if (m) val.push({ ...q, ner: m[5], upp: m[6], sd: m[7] }); }
+  for (const q of ut) { if (q.typ === 'vete') { val.push(q); continue; } const m = M.get(q.typ + ' ' + q.x.toFixed(1) + ' ' + q.z.toFixed(1)); if (m) val.push({ ...q, ner: m[5], upp: m[6], sd: m[7] }); else if (q.z > nara) val.push(q); }
   for (const m of matt) if (m[0] === 'sten') val.push({ typ: 'sten', x: m[1], z: m[2], lag: m[3], st: m[4], ner: m[5], upp: m[6], sd: 1 }); return val;
 }
 
@@ -70,7 +73,7 @@ export function skapaSprangled({ led, skydd, nat, K, hojd, mot, niva = 'normal',
   const serUt = (p, h) => { const e = p.eld, y = hojd(e.x, e.z) + (e.st === 'sta' ? 1.5 : e.st === 'kna' ? 0.98 : 0.36); return syns(h, e.x, y, e.z, 'sikt'); };
   // Nätet kan sluta på fel sida om en vall. Då går sista biten inte att gå, och platsen räknas inte (annars står han och trampar intill den).
   const gorGa = (ax, az, x, z) => { const L = hyp(x - ax, z - az), n = Math.max(1, Math.ceil(L / 0.15)); let p = { x: ax, z: az }; for (let i = 1; i <= n; i++) p = K.flytta(p.x, p.z, ax + (x - ax) * i / n, az + (z - az) * i / n, 0.3, hojd(p.x, p.z), 1.7); return hyp(p.x - x, p.z - z) < 0.2; };
-  const vagen = (s, x, z, d) => { const v = nat.vag(s.x, s.z, x, z, { max: 7000, langst: d * 1.8 + 9 }); if (!v) return null; const e = v[v.length - 1] || [s.x, s.z]; if (hyp(e[0] - x, e[1] - z) > 0.12) { if (!gorGa(e[0], e[1], x, z)) return null; v.push([x, z]); } return v; };
+  const vagen = (s, x, z, d, lang = false) => { const v = nat.vag(s.x, s.z, x, z, lang ? { max: 24000, langst: d * 1.8 + 70 } : { max: 7000, langst: d * 1.8 + 9 }); if (!v) return null; const e = v[v.length - 1] || [s.x, s.z]; if (hyp(e[0] - x, e[1] - z) > 0.12) { if (!gorGa(e[0], e[1], x, z)) return null; v.push([x, z]); } return v; };
   // Platsen får inte ligga inne i stammen eller en mur: skjuts han undan där han ställer sig gäller den platsen i stället.
   const ratta = p => { const f = q => { const r = K.flytta(q.x, q.z, q.x, q.z, 0.3, hojd(q.x, q.z), 1.7); return hyp(r.x - q.x, r.z - q.z) < 0.6 ? { ...q, x: r.x, z: r.z } : null; }, a = f(p), e = a && f(p.eld); return a && { ...a, eld: e || { x: a.x, z: a.z, st: p.eld.st } }; };
 
@@ -79,20 +82,25 @@ export function skapaSprangled({ led, skydd, nat, K, hojd, mot, niva = 'normal',
   // Nästa skydd för den här mannen: framåt längs leden, inte för långt, gömt, och lagom nära kamraten i paret.
   function nasta(s, G, van) {
     const h = hot(G), dh = hyp(h.x - s.x, h.z - s.z), sar = sartak(s.halsa ?? 100) < 1, m = sar ? val.sar : dh < val.grans ? val.nara : val.langt, har = linje.vid(s.x, s.z).s, tagna = upptagna(G, s), fram = Math.max(har, ...G.alla.filter(o => o !== s && lever(o)).map(o => { const p = o.grp && o.grp.lage === 'gar' && o.grp.plats || o; return linje.vid(p.x, p.z).s; }));
-    const tak = Math.min(har + m[1] + 3, Math.max(fram + 15, har + m[0] + 8)), kand = [];
+    const leta = m1 => { const tak = Math.min(har + m1 + 3, Math.max(fram + val.fore[dh < val.grans ? 0 : 1], har + m[0] + 8, m1 > m[1] ? har + m1 : 0)), kand = [];
     for (const k of lista) {
-      if (k.s < har + m[0] * 0.6) continue; if (k.s > tak) break; const d = hyp(k.q.x - s.x, k.q.z - s.z); if (d < m[0] * 0.7 || d > m[1]) continue; if (k.q.p && Math.abs(vink(k.q.p.riktning - hall(k.q.x, k.q.z, h.x, h.z))) > 1.1) continue;
+      if (k.s < har + m[0] * 0.6) continue; if (k.s > tak) break; const d = hyp(k.q.x - s.x, k.q.z - s.z); if (d < m[0] * 0.7 || d > m1) continue; if (k.q.p && Math.abs(vink(k.q.p.riktning - hall(k.q.x, k.q.z, h.x, h.z))) > 1.1) continue;
       if (tagna.some(u => hyp(u[0] - k.q.x, u[1] - k.q.z) < val.isar)) continue; let p = val.poang[k.q.typ] + syn(k) * val.ser + (k.s - har) * 0.13 - Math.max(0, k.d - 9) * 0.12 - Math.abs(k.v - fil(s)) * 0.14 - Math.max(0, d - 24) * 0.2 + slump() * 1.2;
       if (van) { const q = van.grp && van.grp.plats || van, a = hyp(q.x - k.q.x, q.z - k.q.z); p -= a < val.par[0] ? 1 : Math.min(3, Math.max(0, a - val.par[1]) * 0.22); } for (const f of farliga) if (hyp(f[0] - k.q.x, f[1] - k.q.z) < 3.5) p -= 4; kand.push({ k, p, d });
-    }
+    } return kand; };
+    let kand = leta(m[1]); if (!sar && !kand.some(c => c.k.q.typ !== 'vete')) { const l = leta(m[1] * val.utom).filter(c => c.k.q.typ !== 'vete'); if (l.length) kand = l; }
     kand.sort((a, b) => b.p - a.p); for (let forsok = 0; forsok < 2; forsok++) { let bast = null; for (const c of kand.slice(0, 6)) for (const sd of c.k.q.p || c.k.q.typ === 'sten' ? [1] : c.k.q.sd === -1 ? [-1, 1] : [1, -1]) { const p = ratta(lageBakom(c.k.q, h, sd)); if (!p) break; const g = gomd(c.k, p, h), u = c.k.q.upp > 0.5 || serUt(p, h), q = c.p + (g ? 3 : 0) + (u ? 1.5 : 0) - (sd !== (c.k.q.sd || 1) ? 0.6 : 0); if (!bast || q > bast.po) bast = { ...p, k: c.k, typ: c.k.q.typ, po: q, d: c.d, gomd: g }; if (g && u) break; }
-    if (!bast) break; const v = vagen(s, bast.x, bast.z, bast.d); if (v) return { ...bast, vag: v }; kand.splice(0, kand.length, ...kand.filter(c => c.k !== bast.k)); }      // går det inte att komma dit provar han det näst bästa
+    if (!bast) break; const v = vagen(s, bast.x, bast.z, bast.d); if (v) return { ...bast, vag: v }; kand = kand.filter(c => c.k !== bast.k); }      // går det inte att komma dit provar han det näst bästa
     if (sar && s.grp.plats && !s.grp.plats.oppen && G.alla.some(o => o !== s && lever(o) && sartak(o.halsa ?? 100) >= 1)) return null;      // den som haltar stannar hellre i sitt skydd och ger eld åt de andra
-    return oppet(s, G, har, m, tagna);
+    const o = oppet(s, G, har, m, tagna); if (o) return o;
+    // Han sitter i en ficka: i skyttegraven, bakom en häck eller ett stängsel, och varje kort väg är stängd. Då får han gå runt, till det skydd som för honom längst fram.
+    const n = s.grp.ficka = (s.grp.ficka || 0) + 1; if (n % 2) return null; for (const c of leta(m[1] * val.utom).filter(c => c.k.q.typ !== 'vete').sort((a, b) => b.k.s - a.k.s).slice(0, 3)) { const p = ratta(lageBakom(c.k.q, h, c.k.q.sd || 1)), v = p && vagen(s, p.x, p.z, c.d, true); if (v) return { ...p, k: c.k, typ: c.k.q.typ, d: c.d, gomd: gomd(c.k, p, h), vag: v }; }
+    return null;
   }
+  const blott = (x, z) => typeof K.vatten === 'number' && K.vatten - hojd(x, z) > 0.12;      // ingen lägger sig i bäcken
   // Inget skydd inom räckhåll: en bit fram längs leden, och ner i gräset eller säden.
   function oppet(s, G, har, m, tagna) {
-    for (const [f, sd] of [[0.62, 0], [0.62, 1], [0.62, -1], [0.45, 1], [0.45, -1], [0.85, 0]]) { const l = har + m[1] * f, a = linje.punkt(l), b = linje.punkt(l + 2), r = hall(a[0], a[1], b[0], b[1]), p = nat.narmast(a[0] + Math.cos(r) * sd * 5, a[1] + Math.sin(r) * sd * 5, 4); if (!p || tagna.some(u => hyp(u[0] - p[0], u[1] - p[1]) < val.isar) || hyp(p[0] - s.x, p[1] - s.z) < 4) continue; const d = hyp(p[0] - s.x, p[1] - s.z), v = vagen(s, p[0], p[1], d); if (v) return { x: p[0], z: p[1], lag: 'ligg', eld: { x: p[0], z: p[1], st: 'kna' }, vag: v, typ: 'mark', d }; }
+    for (const [f, sd] of [[0.62, 0], [0.62, 1], [0.62, -1], [0.45, 1], [0.45, -1], [0.85, 0]]) { const l = har + m[1] * f, a = linje.punkt(l), b = linje.punkt(l + 2), r = hall(a[0], a[1], b[0], b[1]), p = nat.narmast(a[0] + Math.cos(r) * sd * 5, a[1] + Math.sin(r) * sd * 5, 4); if (!p || blott(p[0], p[1]) || tagna.some(u => hyp(u[0] - p[0], u[1] - p[1]) < val.isar) || hyp(p[0] - s.x, p[1] - s.z) < 4) continue; const d = hyp(p[0] - s.x, p[1] - s.z), v = vagen(s, p[0], p[1], d); if (v) return { x: p[0], z: p[1], lag: 'ligg', eld: { x: p[0], z: p[1], st: 'kna' }, vag: v, typ: 'mark', d }; }
     return null;
   }
   // Närmaste skydd där han är nu: när gruppen samlas, och efter en granat.
@@ -105,6 +113,8 @@ export function skapaSprangled({ led, skydd, nat, K, hojd, mot, niva = 'normal',
   function delaPar(G, l) {
     if (S.par && S.par.every(p => p.some(lever)) || (S.par && l.length === 1)) return; const ksp = l.find(s => s.roll === 'ksp'), chef = l.find(s => s.chef) || l.find(s => s !== ksp) || l[0], ovr = l.filter(s => s !== ksp && s !== chef); const a = [chef], b = ksp && ksp !== chef ? [ksp] : []; for (const s of ovr) (a.length <= b.length ? a : b).push(s); S.par = [a, b];
   }
+  // Har det främre paret kommit långt före väntar det, tills de friska i det bakre är ikapp (högst tre varv: någon kan ha fastnat eller fallit bakom).
+  const vantarIn = (fram, bak) => { const f = fram.filter(lever), b = bak.filter(s => lever(s) && sartak(s.halsa ?? 100) >= 1), m = l => l.reduce((a, s) => a + linje.vid(s.x, s.z).s, 0) / l.length; if (!f.length || !b.length || m(f) - m(b) < val.ihop || (S.vantat = (S.vantat || 0) + 1) > 3) { S.vantat = 0; return false; } return true; };
   const langst = p => { let n = 0, t = 0; for (const s of p) if (lever(s)) { n++; t += linje.vid(s.x, s.z).s; } return n ? t / n : 1e9; };
   function borja(i, grupp) { S.tur = i; S.fas = 'gar'; S.T = 0; let t = 0; S.ko = S.par[i].filter(lever).map(s => { const q = { s, t, ivag: false, prov: 0 }; t += mellan(val.efter, slump()); return q; }); if (S.n === 0 && grupp.vinka) grupp.vinka('fram'); }
   const vila = l => mellan(val.vila[niva] || val.vila.normal, slump()) * (l.length <= 2 ? val.fa : 1) * vid;
@@ -125,7 +135,7 @@ export function skapaSprangled({ led, skydd, nat, K, hojd, mot, niva = 'normal',
     for (const q of S.ko) if (!q.ivag && S.T >= q.t && lever(q.s) && !sokt) { const g = q.s.grp; if (g.lage === 'flyr' || g.laddar > 0.8 || (g.tryckt > 1 && q.prov < 40)) { q.t = S.T + 0.25; q.prov += 5; continue; } sokt = true; const p = nasta(q.s, G, S.ko.map(o => o.s).find(o => o !== q.s && lever(o))); if (p) { q.ivag = true; q.start = S.T; grupp.sprang(q.s, p); } else if (++q.prov > 2) q.ivag = true, q.start = S.T; else q.t = S.T + 0.3; }
     for (const q of S.ko) if (q.ivag && lever(q.s) && q.s.grp.lage === 'sneglar') q.start = S.T;      // tiden för språnget räknas från att han lämnar skyddet, inte från att han tittar upp
     if (S.ko.some(q => lever(q.s) && (!q.ivag || ((q.s.grp.lage === 'gar' || q.s.grp.lage === 'sneglar') && S.T < q.start + val.langst)))) return;
-    if (S.n === 0 && S.par[1 - S.tur].some(lever)) { S.n = 1; S.fas = 'mellan'; S.t = mellan(val.mellan, slump()); } else { S.n = 0; S.varv++; S.fas = 'vila'; S.t = vila(l); }
+    if (S.n === 0 && S.par[1 - S.tur].some(lever) && !vantarIn(S.par[1 - S.tur], S.par[S.tur])) { S.n = 1; S.fas = 'mellan'; S.t = mellan(val.mellan, slump()); } else { S.n = 0; S.varv++; S.fas = 'vila'; S.t = vila(l); }
   };
   // Det js/grupp.js frågar efter. mal: dit de vet att vi finns. narmast: skydd där han är. fallen: där någon föll springer inte nästa man.
   A.sprang = { mal: { ...mot, t: 99, osaker: true }, narmast, fallen: s => { farliga.push([s.x, s.z]); if (farliga.length > 6) farliga.shift(); }, get S() { return S; }, linje, lista };

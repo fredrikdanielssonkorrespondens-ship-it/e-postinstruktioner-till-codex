@@ -109,7 +109,7 @@ export function sparvikt(THREE, geometri) {
     const m = (uv.getX(b) - uv.getX(a)) / L, y0 = (uv.getY(a) + uv.getY(b)) / 2, y1 = (uv.getY(upp[0]) + uv.getY(upp[1])) / 2; for (const i of k) A.set([(y1 - y0) / H, m * dx / L, m * dz / L, H], i * 4); antal++; }
   geometri.setAttribute('spA', new THREE.BufferAttribute(A, 4)); return antal;
 }
-export const SPARKOD = { reser: [4, 45], kvar: 0.4, tid: 4, ner: 0.72, luta: 0.45, darr: 0.16, stra: 0.03, star: 0.82 };
+export const SPARKOD = { reser: [4, 45], kvar: 0.4, tid: 4, ner: 0.72, luta: 0.45, darr: 0.16, stra: 0.03, star: 0.82, oppen: 0.5 };
 const sparVert = inst => `
   spV = spA; spH = vind; vec4 spW = vec4( position, 1.0 );
   ${inst ? '#ifdef USE_INSTANCING\n  spW = instanceMatrix * spW; { vec3 q = mat3( instanceMatrix ) * vec3( spA.y, 0.0, spA.z ); float l = length( instanceMatrix[ 0 ].xyz ); spV.yz = q.xz / max( l * l, 0.0001 ); }\n#endif' : ''}
@@ -125,8 +125,9 @@ const sparFrag = S => `#ifdef USE_MAP
       float brus = sin( spP.x * 5.1 + 1.3 * sin( spP.y * 4.3 ) ) * sin( spP.y * 5.7 + 1.1 * sin( spP.x * 3.7 ) );
       float alder = uSparT.x - ( sp.a * 255.0 - 1.0 ) * ${tal(S.tid)}, l = sp.r * mix( 1.0, ${tal(S.kvar)}, smoothstep( ${tal(S.reser[0])}, ${tal(S.reser[1])}, alder ) );
       l = clamp( l * ( 0.95 + 0.25 * brus ), 0.0, 1.0 ); float perM = max( length( spV.yz ), 0.0001 );
-      float lut = - ( dot( spV.yz, sp.gb * 2.0 - 1.0 ) * l + dot( spV.yz, oV / max( oD, 0.05 ) ) * op * ( 1.0 - l ) ) * ${tal(S.luta)}; l = max( l, op );                       // hela partiet lutar åt det håll någon kröp
+      float lut = - ( dot( spV.yz, sp.gb * 2.0 - 1.0 ) * l + dot( spV.yz, oV / max( oD, 0.05 ) ) * op * ( 1.0 - l ) ) * ${tal(S.luta)}; l = max( l, op * ${tal(S.oppen)} );                       // hela partiet lutar åt det håll någon kröp
       float stra = floor( ( vMapUv.x + lut * spH ) / ( perM * ${tal(S.stra)} ) ), h1 = fract( sin( stra * 12.9898 ) * 43758.5453 ), h2 = fract( sin( stra * 78.233 ) * 12543.123 );
+      if ( fract( sin( floor( ( vMapUv.x + lut * spH ) / ( perM * 0.013 ) ) * 45.164 ) * 9631.7 ) < smoothstep( 0.10, 0.70, op ) ) discard;      // intill en själv glesnar korten strå för strå, och riktiga strån (js/nargras.js) tar över
       float ls = h1 > ( op > 0.4 ? 2.0 : ${tal(S.star)} ) ? l * 0.2 : l * ( 0.72 + 0.4 * h2 ); float ny = spH / ( 1.0 - ${tal(S.ner)} * min( ls, 1.0 ) ); if ( ny > spV.w ) discard;       // varje strå har sin egen höjd, och några står kvar
       vec2 dallr = vec2( sin( uSparT.x * 9.0 + spP.x * 3.1 + spP.y * 1.7 ), sin( uSparT.x * 7.3 + spP.y * 2.9 - spP.x * 1.3 ) ) * ( dr * ${tal(S.darr)} * ny * ( 1.0 + 0.4 * brus ) );
       spUv += vec2( lut * spH + ( h2 - 0.5 ) * perM * 0.16 * ls * spH - dot( spV.yz, dallr ), spV.x * ( ny - spH ) ); spMork = 1.0 - 0.16 * l;
@@ -162,7 +163,7 @@ export function skapaVind(THREE, { motGrader = VIND.motGrader, styrka = 1, tal: 
       if (spar && s.fragmentShader) { Object.assign(s.uniforms, Sp); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SPAR_HUVUD).replace('#include <map_fragment>', sparFrag(SPARKOD) + (sad ? FOTSKUGGA : '')); }
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + (sort === 'kort' || spar ? 'attribute float vind;\n' : '') + (spar ? 'attribute vec4 spA; varying vec4 spV; varying float spH; varying vec2 spP;\n' : '') + (skak ? SKAK_HUVUD : '') + GEMENSAM).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (spar ? sparVert(sort === 'ort') : '') + kod + (skak ? skakkod(sort) : ''));
     };
-    mat.customProgramCacheKey = function () { return (forrNyckel ? forrNyckel.call(this) : '') + '|vind2:' + sort + (spar ? sad ? ':spar3' : ':spar2' : '') + (skak ? ':skak1' : ''); };
+    mat.customProgramCacheKey = function () { return (forrNyckel ? forrNyckel.call(this) : '') + '|vind2:' + sort + (spar ? sad ? ':spar4' : ':spar2b' : '') + (skak ? ':skak1' : ''); };
     mat.needsUpdate = true; antal[sort]++; return true;
   }
   // Går igenom allt under rot. Körs en gång när banan är byggd, före himmelsljusets anslutScen.

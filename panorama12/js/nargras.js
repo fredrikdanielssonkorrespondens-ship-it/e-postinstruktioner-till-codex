@@ -26,6 +26,11 @@ export const RINGAR = {
   5: { ruta: 4, per: 5, ring: z => [Math.min(2.8 * z, 50), Math.min(3.6 * z, 64), Math.min(9 * z, 160)] },
   blom: { ruta: 1, per: 3, ring: z => [0.3, 0.6, Math.min(3.2 * z, 54)] },
   orter: { ruta: 2, per: 5, ring: z => [0.6, 1, Math.min(5 * z, 90)] },
+  s0: { ruta: 1, per: 15, tat: 260, ring: z => [-2, -1, Math.min(2.8 * z, 44)] },
+  s1: { ruta: 2, per: 21, tat: 950, ring: z => [Math.min(2.1 * z, 34), Math.min(2.8 * z, 44), Math.min(8 * z, 120)] },
+  s2: { ruta: 4, per: 20, ring: z => [Math.min(6 * z, 92), Math.min(8 * z, 120), Math.min(20 * z, 230)] },
+  s3: { ruta: 2, per: 4, ring: z => [0.8, 1.8, Math.min(3.8 * z, 64)] },
+  s4: { ruta: 4, per: 5, ring: z => [Math.min(3 * z, 50), Math.min(3.8 * z, 64), Math.min(16 * z, 200)] },
   ax: { ruta: 2, per: 9, ring: z => [2.4, 2.9, Math.min(2.2 * z, 36)] },
   halm: { ruta: 1, per: 9, ring: z => [0.05, 0.16, Math.min(1.2 * z, 20)] }
 };
@@ -41,15 +46,18 @@ export const YTRAKNING = `
     vec3 gT = texture2D( bild, uv ).rgb, gS = texture2D( bild, uv * 0.13 + 0.37 ).rgb; const vec3 LL = vec3( 0.2126, 0.7152, 0.0722 );
     vec3 fin = mix( vec3( dot( gT, LL ) / ${LJUS} ), gT / vec3( 0.106, 0.1362, 0.0355 ), 0.45 ); float tatt = smoothstep( 0.80, 1.0, nara ), gN = dot( texture2D( bild, uv * 4.7 + 0.21 ).rgb, LL ) / ${LJUS}; return grund * ( 1.0 - 0.30 * nara ) * mix( 1.0, gN, 0.62 * tatt ) * mix( vec3( 1.0 ), fin, 0.86 - 0.66 * nara ) * mix( 1.0, dot( gS, LL ) / ${LJUS}, 0.40 );
   }`;
-export function makroMark(THREE, m, makro, omr) {
+// topp: betesgräset sett rakt uppifrån (bilder/N44_svaltopp.webp, 1 × 1 meter). Med den ser marken mellan stråna ut som samma gräs, inte som målad mark. Två vridna kopior byts av varandra, så att rutan inte känns igen.
+export const TOPPSNITT = [0.0918, 0.117, 0.0323];
+export function makroMark(THREE, m, makro, omr, topp = null, karta = null) {
   const forr = m.onBeforeCompile, nyckel = m.customProgramCacheKey;
   m.onBeforeCompile = function (s, r) {
-    if (forr) forr.call(this, s, r); s.uniforms.uMakro = { value: makro }; s.uniforms.uMakroOmr = { value: omr }; s.uniforms.uSiktzoom = SIKTZOOM;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vMakro; uniform vec4 uMakroOmr;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vMakro = ( ( modelMatrix * vec4( position, 1.0 ) ).xz - uMakroOmr.xy ) * uMakroOmr.zw;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vMakro; uniform sampler2D uMakro; uniform float uSiktzoom;' + YTRAKNING).replace('#include <map_fragment>', 'float naraY = 1.0 - smoothstep( 1.6, 8.0, length( vViewPosition ) / uSiktzoom ); diffuseColor.rgb *= ytFarg( map, vMapUv, texture2D( uMakro, vMakro ).rgb, naraY );').replace('#include <color_fragment>', '');
+    if (forr) forr.call(this, s, r); s.uniforms.uMakro = { value: makro }; s.uniforms.uMakroOmr = { value: omr }; s.uniforms.uSiktzoom = SIKTZOOM; if (topp) { s.uniforms.uTopp = { value: topp }; s.uniforms.uGraskarta = { value: karta }; }
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vMakro, vTopp; uniform vec4 uMakroOmr;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vTopp = ( modelMatrix * vec4( position, 1.0 ) ).xz; vMakro = ( vTopp - uMakroOmr.xy ) * uMakroOmr.zw;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vMakro, vTopp; uniform sampler2D uMakro; uniform float uSiktzoom;' + (topp ? ' uniform sampler2D uTopp, uGraskarta;' + BRUS2 : '') + YTRAKNING).replace('#include <map_fragment>', 'float naraY = 1.0 - smoothstep( 1.6, 8.0, length( vViewPosition ) / uSiktzoom ); diffuseColor.rgb *= ytFarg( map, vMapUv, texture2D( uMakro, vMakro ).rgb, naraY );' + (topp ? `
+      { float nT = ( 1.0 - smoothstep( 9.0, 30.0, length( vViewPosition ) / uSiktzoom ) ) * smoothstep( 0.10, 0.60, texture2D( uGraskarta, vMakro ).r ); vec3 tT = mix( texture2D( uTopp, vTopp ).rgb, texture2D( uTopp, mat2( 0.79, 0.61, -0.61, 0.79 ) * vTopp * 0.87 + 0.37 ).rgb, smoothstep( 0.38, 0.62, bb( vTopp * 0.42 + 0.35 * bb( vTopp * 1.9 ) ) ) ) / vec3( ${TOPPSNITT.map(x => x.toFixed(4)).join(', ')} ); diffuseColor.rgb = mix( diffuseColor.rgb, texture2D( uMakro, vMakro ).rgb * tT * 0.90, nT ); }` : '')).replace('#include <color_fragment>', '');
     s.fragmentShader = lugnare(THREE, s.fragmentShader, 'naraY');
   };
-  m.customProgramCacheKey = function () { return (nyckel ? nyckel.call(this) : '') + '|makro6'; }; m.needsUpdate = true; return m;
+  m.customProgramCacheKey = function () { return (nyckel ? nyckel.call(this) : '') + '|makro7' + (topp ? 't' : ''); }; m.needsUpdate = true; return m;
 }
 // Banor utan färgkarta: markens egen bild behålls, men närmast ögat, där riktiga strån står, är den slätare och mörkare.
 export function naraMark(THREE, m, karta, omr) {
@@ -68,17 +76,19 @@ export function naraMark(THREE, m, karta, omr) {
   m.customProgramCacheKey = function () { return (nyckel ? nyckel.call(this) : '') + '|nara4'; }; m.needsUpdate = true; return m;
 }
 // Stubb, grus och jord: bilden är gjord för den som står. Ligger man blir den suddig, så närmast ögat läggs samma bild på en gång till i liten skala.
-export function naraYta(THREE, m) {
-  const sad = /stubb/.test(m.name || ''), forr = m.onBeforeCompile, nyckel = m.customProgramCacheKey;
+// falt = { vete: vetekartan, omr, oppning }: under säd som står är jorden mörk, och ljusare i öppningen runt den som ligger där. Då syns inte kortens raka fot.
+export function naraYta(THREE, m, falt = null) {
+  const sad = /stubb/.test(m.name || ''), skugga = sad && falt && falt.vete && falt.oppning, forr = m.onBeforeCompile, nyckel = m.customProgramCacheKey;
   m.onBeforeCompile = function (s, r) {
     if (forr) forr.call(this, s, r); s.uniforms.uSiktzoom = SIKTZOOM;
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSiktzoom;').replace('#include <map_fragment>', `
+    if (skugga) { s.uniforms.uSadO = falt.oppning; s.uniforms.uSadKarta = { value: falt.vete }; s.uniforms.uSadOmr = { value: falt.omr }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSad;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vSad = ( modelMatrix * vec4( position, 1.0 ) ).xz;'); }
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSiktzoom;' + (skugga ? '\nvarying vec2 vSad; uniform vec4 uSadO, uSadOmr; uniform sampler2D uSadKarta;' : '')).replace('#include <map_fragment>', `
       #ifdef USE_MAP
         vec4 sY = texture2D( map, vMapUv ); float nY = 1.0 - smoothstep( 0.8, 3.0, length( vViewPosition ) / uSiktzoom ); const vec3 LY = vec3( 0.2126, 0.7152, 0.0722 ); vec3 mY = textureLod( map, vMapUv, 9.0 ).rgb;
-        float gY = dot( texture2D( map, vMapUv * 4.3 + 0.17 ).rgb, LY ) / max( dot( mY, LY ), 0.01 ); sY.rgb = mix( sY.rgb, mix( mY, sY.rgb, 0.5 ), nY ) * mix( 1.0, gY, 0.8 * nY ); ${sad ? 'sY.rgb *= mix( vec3( 0.60, 0.60, 0.55 ), vec3( 1.0 ), smoothstep( 3.0, 12.0, length( vViewPosition ) / uSiktzoom ) ); ' : ''}diffuseColor *= sY;      // nere i säden är det skugga
+        float gY = dot( texture2D( map, vMapUv * 4.3 + 0.17 ).rgb, LY ) / max( dot( mY, LY ), 0.01 ); sY.rgb = mix( sY.rgb, mix( mY, sY.rgb, 0.5 ), nY ) * mix( 1.0, gY, 0.8 * nY ); ${sad ? '{ float sH = 1.0 - smoothstep( 3.0, 12.0, length( vViewPosition ) / uSiktzoom ); sY.rgb = mix( sY.rgb, dot( sY.rgb, LY ) * vec3( 1.16, 0.99, 0.70 ), 0.55 * sH ) * mix( vec3( 1.0 ), vec3( 0.62, 0.62, 0.58 ), sH ); } ' : ''}${skugga ? `{ float sT = smoothstep( 0.25, 0.75, texture2D( uSadKarta, ( vSad - uSadOmr.xy ) * uSadOmr.zw ).r ), sD = length( vSad - uSadO.xy ) + 0.14 * sin( vSad.x * 3.7 + 1.9 * sin( vSad.y * 2.9 ) ), sO = uSadO.z * ( 1.0 - smoothstep( 0.42 * uSadO.w, 0.98 * uSadO.w, sD ) ); sY.rgb *= mix( vec3( 1.0 ), vec3( 0.40, 0.42, 0.40 ), sT * ( 1.0 - sO ) * ( 1.0 - smoothstep( 9.0, 24.0, length( vViewPosition ) / uSiktzoom ) ) ); } ` : ''}diffuseColor *= sY;      // nere i säden är det skugga
       #endif`);
   };
-  m.customProgramCacheKey = function () { return (nyckel ? nyckel.call(this) : '') + '|narayta2' + (sad ? 's' : ''); }; m.needsUpdate = true; return m;
+  m.customProgramCacheKey = function () { return (nyckel ? nyckel.call(this) : '') + '|narayta4' + (sad ? 's' : '') + (skugga ? 'k' : ''); }; m.needsUpdate = true; return m;
 }
 // Stråna i en tuva breder ut sig från mitten, några få åt något annat håll. Lutade alla åt olika håll korsade de varandra som ett galler (sett liggande).
 function tuva(THREE, L, fro) {
@@ -127,6 +137,28 @@ function stratuva(THREE) {
   for (let i = 0; i < 5; i++) { const a = R() * 6.283, d = 0.20 * Math.sqrt(R()), x = Math.cos(a) * d, z = Math.sin(a) * d, h = 0.035 + 0.06 * R(), v = R() * 6.283; band([[x, 0, z, 0.1], [x + Math.cos(v) * h * 0.7, h, z + Math.sin(v) * h * 0.7, 0.9]], 0.0034, R(), 2, true); }
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('strad', new THREE.Float32BufferAttribute(strad, 2)); g.setAttribute('slag', new THREE.Float32BufferAttribute(slag, 1)); g.setIndex(ix); return g;
 }
+// Grässvålen närmast spelaren som bilder ritade i 3D (bilder/N44_sval.webp, 1024 × 1024): överst fyra rutor kort gräs, 0,60 × 0,24 m (fint, klöver, torrt, tusenskönor), nederst två betestuvor, 0,60 × 0,60 m.
+// Tre små skivor per klunga, lutade utåt. De ersätter strålagren 1–6 på banor som har bilden. Det finaste strålagret (0) är kvar intill ögat när man ligger. Färgen följer markens färgkarta.
+// halv: halva rutan i meter, tat: klungor per kvadratmeter, b och h: bredd och höjd i meter, inre: lagret börjar här, tuva: betestuvor i små öar
+export const SVALSNITT = [0.1491, 0.1785, 0.0441];      // bildens medelfärg (linjär)
+export const SVAL = [
+  { halv: 4.4, tat: 17, b: 0.54, h: 0.225, kort: 5, inre: 0, ring: 's0' },
+  { halv: 13, tat: 6.2, b: 0.86, h: 0.235, kort: 4, inre: 3.0, ring: 's1' },
+  { halv: 34, tat: 1.5, b: 1.70, h: 0.25, kort: 3, inre: 9.5, ring: 's2' },
+  { halv: 15, tat: 0.85, b: 0.60, h: 0.56, kort: 3, inre: 0, tuva: true, ring: 's3' },
+  { halv: 46, tat: 0.26, b: 0.74, h: 0.58, kort: 2, inre: 11, tuva: true, ring: 's4' }
+];
+// En klunga: smala skivor åt olika håll, några nästan raka och några lutade mot marken. De lutade syns uppifrån, de raka när man ligger. uv.x: heltalet = vilken skiva, decimalerna = från vänster till höger.
+const LUTNING = [0.22, 0.95, 0.50, 1.35, 0.72], UTAT = [0.05, 0.16, 0.24, 0.12, 0.28];
+function svalskivor(THREE, L) {
+  const pos = [], lut = [], uv = [], ix = [], n = L.kort;
+  for (let k = 0; k < n; k++) {
+    const a = L.tuva ? k * Math.PI / n : k * 2.4, nx = Math.cos(a), nz = Math.sin(a), of = L.tuva ? 0 : UTAT[k], l = L.tuva ? 0 : LUTNING[k], h = 1 / Math.pow(1 + l * l, 0.32), b = L.tuva ? 1 : 0.62, i = pos.length / 3;
+    for (const [x, y] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) { pos.push(-nz * x * b + nx * of, y * h, nx * x * b + nz * of); lut.push(nx * l * h * y, nz * l * h * y); uv.push(k + 0.999 * (k % 2 ? 0.5 - x : 0.5 + x), y); }
+    ix.push(i, i + 1, i + 2, i, i + 2, i + 3);
+  }
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('lut', new THREE.Float32BufferAttribute(lut, 2)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return g;
+}
 // Ängsväxter (vippgräs, röllika, prästkrage, groblad, maskros i frö) ur en gemensam bild med 3 × 2 rutor (bilder/angstuvor.webp, ANGSTUVOR V1 från ChatGPT).
 // Tre korsade skivor per klunga, i glesa grupper runt ögat. Rödklövern är ANGSTUVOR V2. Foten tonar över i markens färg, annars stod varje växt på en svart prick.
 const ORTHALV = 11, ORTER = [[0, 0.32, 0.36], [1, 0.27, 0.41], [2, 0.24, 0.38], [4, 0.19, 0.17], [5, 0.20, 0.25], [3, 0.25, 0.27]];      // ruta i bilden, bredd, höjd
@@ -142,7 +174,7 @@ function blomma(THREE) {
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('strad', new THREE.Float32BufferAttribute(strad, 2)); g.setIndex(ix); return g;
 }
 // grans: banans kanter { x0, x1, z0, z1 }. hojd(x, z) = markens höjd. antal = tuvor totalt.
-export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = null, vetelappar = [], orter = null, mjuk = true }) {
+export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = null, vetelappar = [], orter = null, sval = null, mjuk = true }) {
   const nx = Math.round(grans.x1 - grans.x0) + 1, nz = Math.round(grans.z1 - grans.z0) + 1, d = new Float32Array(nx * nz); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) d[j * nx + i] = hojd(grans.x0 + i, grans.z0 + j);
   const hT = new THREE.DataTexture(d, nx, nz, THREE.RedFormat, THREE.FloatType); hT.magFilter = hT.minFilter = THREE.NearestFilter; hT.needsUpdate = true;
   const U = { uMitt: { value: new THREE.Vector3() }, uOga: { value: new THREE.Vector3() }, uTid: { value: 0 }, tHojd: { value: hT }, tKarta: { value: karta }, tMakro: { value: makro }, uOmr: { value: new THREE.Vector4(grans.x0, grans.z0, 1 / (grans.x1 - grans.x0), 1 / (grans.z1 - grans.z0)) }, uStor: { value: 1 }, uVarld: { value: 0 }, uZoom: SIKTZOOM };
@@ -172,6 +204,37 @@ export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = n
     };
     m.customProgramCacheKey = () => 'nargras9' + (o ? yttre ? 'y' : 'o' : L.bas ? 'b' : '');
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.receiveShadow = true; me.castShadow = false; me.name = 'nargras_' + k; me.raycast = () => {}; me.userData.roll = 'effekt'; me.userData.vaxt = vaxt; grupp.add(me); meshar.push(me); gallring.lagg(me, plats, L.halv, L.r + L.h * 1.6, siktR);
+  });
+  const kortlager = [];
+  if (sval) SVAL.forEach((L, k) => {
+    const n = Math.round(L.tat * 4 * L.halv * L.halv * Math.min(1.25, antal / 7000)), g = svalskivor(THREE, L), plats = new Float32Array(n * 3); let s = 4243 + k * 877; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    for (let i = 0; i < n * 3; i++) plats[i] = r() * (i % 3 === 2 ? 1 : L.halv * 2);
+    const m = new THREE.MeshStandardMaterial({ name: 'grassval', map: sval, alphaTest: 0.40, side: THREE.DoubleSide, roughness: 1, metalness: 0 }); mjukKant(THREE, m, mjuk); const [siktR, ringU] = medRing(L.ring), f = x => x.toFixed(3);
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, U, ringU);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+        attribute vec3 plats; attribute vec2 lut; uniform vec3 uMitt, uOga; uniform float uTid; ${FASTU} uniform highp sampler2D tHojd; uniform sampler2D tKarta, tMakro; uniform vec4 uOmr; varying float vFot, vKant; varying vec3 vMark;
+        float gH( vec2 w ) { vec2 p = clamp( w - uOmr.xy, vec2( 0.0 ), 1.0 / uOmr.zw - 0.001 ), i = floor( p ), f = p - i; ivec2 a = ivec2( i ); return mix( mix( texelFetch( tHojd, a, 0 ).r, texelFetch( tHojd, a + ivec2( 1, 0 ), 0 ).r, f.x ), mix( texelFetch( tHojd, a + ivec2( 0, 1 ), 0 ).r, texelFetch( tHojd, a + ivec2( 1, 1 ), 0 ).r, f.x ), f.y ); }${BRUS2}`)
+        .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3( 0.0, 1.0, 0.0 );')
+        .replace('#include <uv_vertex>', `
+          float z = fract( plats.z ), av, oga, ring = 1.0; vec2 rel = mod( plats.xy - uMitt.xz + ${f(L.halv)}, ${f(L.halv * 2)} ) - ${f(L.halv)}, w = uMitt.xz + rel; av = length( rel ); oga = length( w - uOga.xz ); ${FAST}
+          vec2 u = ( w - uOmr.xy ) * uOmr.zw; vec3 gk = textureLod( tKarta, u, 0.0 ).rgb; float slump = fract( z * 17.3 ) - 0.5, skiva = floor( uv.x ), ux = fract( uv.x ) / 0.999; vKant = ux; if ( fract( z * 53.7 + skiva * 0.37 ) < 0.5 ) ux = 1.0 - ux; ux = ${L.tuva ? '0.004 + 0.992 * ux' : '0.006 + 0.988 * ( 0.5 * ux + 0.5 * fract( z * 91.3 + skiva * 0.411 ) )'};
+          ${L.tuva ? `vMapUv = vec2( ( step( 0.40, gk.b + 0.5 * slump ) + ux ) * 0.5, ( 0.002 + 0.996 * uv.y ) * 0.5 );`
+    : `float ruta = gk.b + 0.55 * ( bb( w * 0.09 + 61.0 ) - 0.5 ) + 0.40 * slump > 0.46 ? 2.0 : bb( w * 0.21 + 29.0 ) + 0.5 * slump > 0.68 ? 1.0 : bb( w * 0.37 + 3.0 ) + 0.4 * slump > 0.80 ? 3.0 : 0.0;
+          vMapUv = vec2( ( mod( ruta, 2.0 ) + ux ) * 0.5, 1.0 - ( floor( ruta * 0.5 ) + 1.0 - 0.004 - 0.992 * uv.y ) * 0.25 );`}`)
+        .replace('#include <begin_vertex>', `
+          float inne = step( 0.002, u.x ) * step( u.x, 0.998 ) * step( 0.001, u.y ) * step( u.y, 0.999 ), mark = gH( w ), nara = length( vec2( oga, uOga.y - mark ) );
+          float sk = ${L.tuva ? 'step( fract( z * 31.7 ), smoothstep( 0.55, 0.95, gk.r ) * smoothstep( 0.57, 0.74, 0.62 * bb( w * 0.21 + 5.0 ) + 0.38 * bb( w * 0.055 + 41.0 ) + 0.10 * ( gk.g - 0.35 ) ) ) * smoothstep( 0.9, 1.6, nara )' : 'step( fract( z * 31.7 ), smoothstep( 0.06, 0.62, gk.r ) ) * smoothstep( 0.45, 0.95, nara )'} * inne * ring * smoothstep( ${f(L.halv)}, ${f(L.halv * 0.76)}, av )${L.inre ? ` * ( uVarld > 0.5 ? 1.0 : smoothstep( ${f(L.inre * 0.8)}, ${f(L.inre * 1.25)}, oga ) )` : ''};
+          float hog = ${f(L.h)} * ( 0.74 + 0.52 * fract( z * 7.31 ) )${L.tuva ? '' : ' * ( 0.58 + 0.90 * gk.g ) * ( 0.55 + 0.45 * gk.r )'}, bred = ${f(L.b)} * ( 0.84 + 0.32 * fract( z * 13.9 ) ), rv = z * 6.2831, cr = cos( rv ), sr = sin( rv );
+          vec3 lok = vec3( position.x * bred + lut.x * hog, position.y * hog, position.z * bred + lut.y * hog ); lok.xz = vec2( lok.x * cr - lok.z * sr, lok.x * sr + lok.z * cr ); float vb = sin( uTid * 1.6 + w.x * 0.33 + w.y * 0.25 ) + 0.5 * sin( uTid * 3.3 + w.x * 0.8 - w.y * 0.5 + z * 5.0 ); lok.xz += vec2( 0.075, 0.050 ) * vb * position.y * position.y * hog; lok *= sk;
+          vFot = uv.y; vMark = textureLod( tMakro, u, 1.0 ).rgb; vec3 transformed = vec3( w.x + lok.x, gH( w + lok.xz ) + lok.y - 0.014 * sk, w.y + lok.z );`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFot, vKant; varying vec3 vMark;')
+        .replace('#include <color_fragment>', `{ vec3 kv = clamp( vMark / vec3( ${SVALSNITT.map(x => x.toFixed(4)).join(', ')} ), 0.30, 3.2 ); diffuseColor.rgb = mix( vMark * ${L.tuva ? '0.52' : '0.74'}, diffuseColor.rgb * mix( vec3( 1.0 ), kv, 0.82 ) * ${L.tuva ? '1.10' : '1.0'}, smoothstep( 0.0, ${L.tuva ? '0.10' : '0.24'}, vFot ) ); }
+          ${L.tuva ? '' : `{ float kd = min( vKant, 1.0 - vKant ), kh = fract( sin( floor( vMapUv.x * 150.0 ) * 12.9898 ) * 43758.5453 ); if ( kd < vFot * ( 0.10 + 0.34 * kh ) || vFot < 0.13 * fract( kh * 7.13 ) ) discard; }`}
+          { vec2 vq = fwidth( vMapUv ) * vec2( textureSize( map, 0 ) ); diffuseColor.a *= 1.0 + 0.30 * clamp( 0.5 * log2( max( dot( vq, vq ), 1.0 ) ), 0.0, 4.0 ); }`)
+        .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal; float faceDirection = 1.0;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor *= 0.15; material.specularF90 = 0.0;');
+    }; m.customProgramCacheKey = () => 'grassval3_' + k;
+    const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.receiveShadow = true; me.castShadow = false; me.name = 'grassval_' + k; me.raycast = () => {}; me.userData.roll = 'effekt'; grupp.add(me); kortlager.push(me); gallring.lagg(me, plats, L.halv, L.b * 0.7 + L.h, siktR);
   });
   // ängsblommor: få trianglar, bara nära ögat
   { const n = Math.round(antal * 0.20), g = blomma(THREE), plats = new Float32Array(n * 3); let s = 1931; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
@@ -245,7 +308,7 @@ export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = n
     const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.receiveShadow = true; o.castShadow = false; o.name = 'narax' + (fin ? '_fin' : ''); o.raycast = () => {}; o.userData.roll = 'effekt'; grupp.add(o); gallring.lagg(o, plats, HALV, 1.2, siktR); return o; }; axen = [axlager(false), axlager(true)];
   }
   let halm = null; const sparU = { uSpar: { value: null }, uSparR: { value: new THREE.Vector4() }, uSparO: { value: new THREE.Vector4(0, 0, 0, 1) }, uSparT: { value: new THREE.Vector2() } }; if (axen) {
-    const n = Math.round(antal * 0.15), g = stratuva(THREE), plats = new Float32Array(n * 3); let s = 9181; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const n = Math.round(antal * 0.21), g = stratuva(THREE), plats = new Float32Array(n * 3); let s = 9181; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
     for (let i = 0; i < n * 3; i++) plats[i] = r() * (i % 3 === 2 ? 1 : STRAHALV * 2);
     const m = new THREE.MeshStandardMaterial({ name: 'narstra', side: THREE.DoubleSide, roughness: 1, metalness: 0 }), [siktR, ringU] = medRing('halm', (x, z) => vrutor.has(Math.floor(x / 4) * 4096 + Math.floor(z / 4)));
     m.onBeforeCompile = sh => {
@@ -270,8 +333,8 @@ export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = n
   const axHar = p => { if (axen) axen[0].visible = axen[1].visible = halm.visible = vrutor.has(Math.floor(p.x / 4) * 4096 + Math.floor(p.z / 4)); };
   // Två lager byter av varandra efter ögats höjd: det finaste när man ligger, grässvålen när man står eller sitter på knä. Stråna växer upp medan man reser sig, så att bytet inte syns.
   const LAGT = LAGER.findIndex(L => L.lagt), HOGT = LAGER.findIndex(L => L.hogt), steg = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }; let oga = 1.66, vid = false;
-  const lager = () => { const l = 1 - steg(0.55, 1.0, oga), h = steg(0.42, 0.85, oga); meshar[LAGT].userData.vaxt.value = l; meshar[HOGT].userData.vaxt.value = h; meshar[LAGT].visible = !vid && l > 0.01; meshar[HOGT].visible = !vid && h > 0.01; meshar[1].visible = !vid; };
-  return { mesh: grupp, U, meshar, gallring,
+  const lager = () => { if (sval) for (let k = 1; k < LAGER.length; k++) meshar[k].visible = false; const l = 1 - steg(0.55, 1.0, oga), h = steg(0.42, 0.85, oga); meshar[LAGT].userData.vaxt.value = l; meshar[HOGT].userData.vaxt.value = h; meshar[LAGT].visible = !vid && l > 0.01; if (!sval) { meshar[HOGT].visible = !vid && h > 0.01; meshar[1].visible = !vid; } };
+  return { mesh: grupp, U, meshar, kortlager, gallring,
     // spåren i säden (js/bana/vind.js): samma karta som böjer korten böjer stråna här
     anslutSpar(Sp) { if (Sp) for (const k of Object.keys(sparU)) if (Sp[k]) sparU[k] = Sp[k]; },
     // Välj strån för kameran som strax ska rita. Körs sist, när kameran står rätt. iSikte: bilden i kikarsiktet.
@@ -280,6 +343,6 @@ export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = n
     // zoom = kikarsiktets förstoring när dess bild strax ritas: gräset och blommorna står då på fasta platser i världen. 0 = tillbaka till ögats bild.
     sikte(zoom, kam) {
       const ja = zoom > 1; U.uVarld.value = ja ? 1 : 0; SIKTZOOM.value = ja ? zoom : 1; vid = ja; lager(); if (!ja) { if (kam) { U.uMitt.value.copy(kam); axHar(kam); } return; }
-      for (const [S, u] of ringar) { const q = S.ring(zoom); u.uRing.value.set(q[0], q[1], q[2], S.per); u.uTat.value = S.tat || 1e6; } for (const k of [1, 2, 3, 4, 5]) meshar[k].visible = true; if (axen) { axen[0].visible = halm.visible = true; axen[1].visible = false; }
+      for (const [S, u] of ringar) { const q = S.ring(zoom); u.uRing.value.set(q[0], q[1], q[2], S.per); u.uTat.value = S.tat || 1e6; } if (!sval) for (const k of [1, 2, 3, 4, 5]) meshar[k].visible = true; if (axen) { axen[0].visible = halm.visible = true; axen[1].visible = false; }
     } };
 }
