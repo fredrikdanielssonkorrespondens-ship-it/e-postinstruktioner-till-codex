@@ -8,6 +8,7 @@ import { MIX, VETESTEG, ROP } from './ljudkarta.js';
 import { skapaVarld } from './varld.js';
 import { BANOR, lasBana, spelbana, banlank, farBytaBana, minnesvakt } from './bana.js';
 import { skapaBanvarld, laddaBandata } from './banvarld.js';
+import { skapaBildpack } from './bildpack.js';
 import { skapaRorelse, kantzon, vridning, VRID_MAX } from './styrning.js';
 import { skapaStallknappar } from './stallknappar.js';
 import { skapaBlick } from './blick.js';
@@ -27,6 +28,7 @@ import { VAPEN } from './vapenlista.js';
 import { skapaGranater } from './granat.js';
 import { skapaEffekter } from './effekter.js';
 import { skapaRepris, villRepris, skyttLage } from './repris.js';
+import { SLUTSCEN, jubelscen, kamerahojd } from './slutscen.js';
 import { skapaSkottmarken } from './skottmarken.js';
 import { skapaSpar } from './spar.js';
 import { rutorUrFalt, rutorUrBy } from './glasfonster.js';
@@ -89,6 +91,7 @@ import { SPARLJUS } from './sparljus.js';
 
 const NAT = lasNatval(), VERSION = 'Panorama 12 · ' + (NAT.pa ? NATVERSION : 'provversion 8'), PROV = new URLSearchParams(location.search).has('prov');
 const VIND_AV = new URLSearchParams(location.search).get('vind') === 'av';           // bara för jämförelse i prov: då läggs vinden inte in alls (i spelet stängs den av i menyn)
+const BILDPACK_AV = new URLSearchParams(location.search).get('bildpack') === 'av';   // bara för jämförelse i prov: bilderna som de är
 const SPAR_AV = new URLSearchParams(location.search).get('spar') === 'av';           // bara för jämförelse i prov: inga spår i gräs och mark
 const FOTOHIMMEL_VAL = (v => v === 'nej' || v === '0' ? null : v === 'kvall' ? 'kvall' : 'dag')(new URLSearchParams(location.search).get('fotohimmel'));      // fotograferad himmel. ?fotohimmel=nej ger den gamla ritade, =kvall ger eftermiddagen
 const HIMMEL_AV = new URLSearchParams(location.search).get('himmel') === 'av';       // bara när himmelsljuset ska räknas om (verktyg/baka_himmel.sh)
@@ -100,10 +103,7 @@ const KANENSAM = !NAT.pa || NAT.vard;      // här går det att spela ensam. På
 let ENSAM = NAT.pa && NAT.vard ? lasEnsamval() : null, ensam = null; if (ENSAM && SCENARIER[ENSAM.scenario].bana !== BANA) ENSAM = null;       // BY: byn, som är byggd i kod. Annars en bana från miljöchatten (banvarld.js)
 const $ = id => document.getElementById(id);
 lasInstallningar(); if (BANINFO.vapen) lanaVapen(BANINFO.vapen);
-const vakt = BY ? null : minnesvakt(BANA);        // dog sidan förra gången medan banan var framme laddas den lättare nu
-if (vakt) vakt.framme();                          // tas bort igen när sidan göms, stängs eller laddas om i god ordning
 const kval = { ...(KVALITET[I.kvalitet] || KVALITET.mellan) };
-if (vakt && vakt.steg >= 1) kval.banbilder = 0.5; if (vakt && vakt.steg >= 2) kval.banfarg = 0.5;
 let lage = 'start', redo = false, villStarta = false, t = 0, forraMs = 0, skalning = 1, lada = null, wake = null;
 let spar = null, varld, spelare, vapen, granater, fx, marken = null, soldater, scen, P, oversikt, kartlist, siktbild, helsikte = null, vridTot = 0, sving = skapaKastsving(), kastLas = 0, kastTips = 0, svingStor = false, aktivAxel = 'sida', axelT = 0, forraRa = [0, 0], dodT = -1, natspel = null, byggd = false;
 
@@ -111,6 +111,11 @@ const hud = skapaHud({ vid: handling });
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas: $('duk'), antialias: kval.namn !== 'lag', stencil: true, powerPreference: 'high-performance', preserveDrawingBuffer: PROV }); }
 catch (e) { hud.fel('Den här webbläsaren kan inte visa 3D-grafik (WebGL saknas eller är avstängt).'); throw e; }
+let bildpack = BY || BILDPACK_AV ? null : skapaBildpack(THREE, renderer);      // bilderna i telefonens eget format: en fjärdedel av minnet (null om telefonen inte klarar det)
+const packvakt = bildpack ? minnesvakt(BANA + '.pack') : null; if (packvakt && packvakt.steg) bildpack = null;      // dog sidan med packade bilder: tillbaka till de vanliga, som är väl beprövade
+const vakt = BY ? null : bildpack ? packvakt : minnesvakt(BANA);      // dog sidan förra gången medan banan var framme laddas den lättare nu
+if (vakt) vakt.framme();                          // tas bort igen när sidan göms, stängs eller laddas om i god ordning
+if (vakt && vakt.steg >= 1) kval.banbilder = 0.5; if (vakt && vakt.steg >= 2) kval.banfarg = 0.5;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.shadowMap.enabled = !!I.skuggorPa; renderer.shadowMap.type = THREE.PCFShadowMap;
 // Tar telefonen tillbaka grafikminnet räknas himlens ljus och gräskartan om så fort grafiken är tillbaka (js/banvarld.js aterskapa). three.js har redan laddat upp resten, för dess egen lyssnare kom först.
 const grafik = { tappad: 0, ater: 0 }; $('duk').addEventListener('webglcontextlost', () => { grafik.tappad++; });
@@ -167,7 +172,7 @@ async function bygg() {
   const [natur, naturIndex, sandsackar, garand, soldat, kar98k, ang, grus, forna, atlas, garandjarn, egenKar, springfield, enfield, mg42, nastet, amerikaner, soldatvapen, byskydd, markbild, markdata, soldatklipp, fonsterTysk, fonsterUsa, hornTysk, hornUsa] = await resurser, bandata = await banfiler;
   if (BY ? !natur || !naturIndex : !bandata) { hud.fel('Banans modeller kunde inte hämtas. Kontrollera nätet och ladda om sidan.'); return; }
   framsteg('Bygger banan …'); await tva();
-  varld = BY ? skapaVarld(THREE, renderer, { natur, naturIndex, sandsackar, tex: { ang, grus, forna }, laddaTextur: laddare.laddaTextur }, kval) : await skapaBanvarld(THREE, renderer, { data: bandata, laddare, info: BANINFO, himmel: !HIMMEL_AV, fotohimmel: FOTOHIMMEL_VAL, vind: !VIND_AV, spar: !SPAR_AV, vindStyrka: I.vindPa ? I.vindStyrka : 0 }, kval); scen = varld.scen; scen.add(kamera);
+  varld = BY ? skapaVarld(THREE, renderer, { natur, naturIndex, sandsackar, tex: { ang, grus, forna }, laddaTextur: laddare.laddaTextur }, kval) : await skapaBanvarld(THREE, renderer, { data: bandata, laddare, bildpack, info: BANINFO, himmel: !HIMMEL_AV, fotohimmel: FOTOHIMMEL_VAL, vind: !VIND_AV, spar: !SPAR_AV, vindStyrka: I.vindPa ? I.vindStyrka : 0 }, kval); scen = varld.scen; scen.add(kamera);
   // Horisonten: bakgrundskulissen med ett fast landmärke per bana och flyg långt borta (js/landskap.js, Fredriks leverans Horisont v4). ?miljo=av stänger av, ?miljo=kust|stad|berg|by väljer motiv.
   { const vy = new URLSearchParams(location.search), H = HORISONT[BANA], val = vy.get('miljo'), typ = ['kust', 'stad', 'berg', 'by'].includes(val) ? val : H && H.typ; if (H && val !== 'av') {
     if (varld.fjarran) { kamera.far = Math.max(kamera.far, varld.fjarran.synvidd); kamera.updateProjectionMatrix(); }
@@ -236,6 +241,7 @@ async function bygg() {
   await tva();
   for (let i = 0; i < 60 && laddare.klara < laddare.totalt; i++) await new Promise(r => setTimeout(r, 100));      // texturer som hämtas under bygget
   if (varld.anslutHimmelsljus && I.himmelsljusPa) varld.anslutHimmelsljus(true);           // sist, när vapen och soldater finns i scenen
+  if (bildpack) { framsteg('Packar bilderna …'); await tva(); try { await bildpack.scenen(scen); } catch (e) { console.warn('bildpack', e); } bildpack.stang(); }
   if (varld.forvarm) varld.forvarm(kamera);
   // Soldaternas gångvägar och husens hörn räknas ut här, medan laddningsstapeln syns. Förut stod bilden still en stund när man tryckte Starta.
   if (NAT.pa && FINNS_MEDSPELARE) { framsteg('Förbereder soldaterna …'); await tva(); gang(); hornen().allt(); }
@@ -367,7 +373,7 @@ function sparfolk() {
   for (const s of soldater.lista) if (s.lever && s.omrade === 'a' && s.synlig !== false) l.push({ id: s, x: s.x, z: s.z, stallning: s.stallning, lever: true, tysk: s.sida === 1, inne: sparIHus(s.x, s.y, s.z) }); return l;
 }
 function nyOmgang() {
-  const E = regi(); if (!E || !ENSAM) return; clearTimeout(slutT); visaSlut(null); P.bas = E.startplats(ENSAM.scenario); if (spar) spar.nollstall(); if (marken) marken.rensa(); if (glasrutor) glasrutor.nollstall(); if (lackage) lackage.nollstall(); bytBana(P.omrade); dodT = -1;
+  const E = regi(); if (!E || !ENSAM) return; clearTimeout(slutT); slappSlutet(); visaSlut(null); P.bas = E.startplats(ENSAM.scenario); if (spar) spar.nollstall(); if (marken) marken.rensa(); if (glasrutor) glasrutor.nollstall(); if (lackage) lackage.nollstall(); bytBana(P.omrade); dodT = -1;
   egnaKroppen(); utrop.nollstall(); if (varld.vagbom) { Object.assign(varld.vagbom, { bil: () => (kurir && kurir.vidBommen()) || (bil && bil.T), ljud }); varld.vagbom.nollstall(); } if (gardsljud) gardsljud.nollstall(); if (smafaglar) smafaglar.nollstall(Math.floor(Math.random() * 1e6)); if (!E.starta(ENSAM.scenario, ENSAM.niva)) return; siffror.nollstall(); const L = E.lage(); hud.besked(`${L.titel}, ${L.nivanamn.toLowerCase()}. ${L.mal}`, 6);
 }
 // Lastbilen med förstärkning (js/lastbil.js). Bara i ensamspelet, och bara där banan har modellen och en väg för den.
@@ -404,7 +410,7 @@ function ensamHandelse(typ, d) {
   else if (typ === 'rop' && !ROP.pa) return;      // ropen är tysta. Ser en kamrat fienden syns det på kartan och i rutan (bytfraga)
   else if (typ === 'rop') { const p = new THREE.Vector3(d.s.x, d.s.y + 1.5, d.s.z); if (d.s.sida) ljud.S.fienderop('ab'[(d.s.i || 0) % 2], d.vad, p); else ljud.S.rop('abc'[d.s.nr || 0], d.vad, p); }
   else if (typ === 'borjar') ljud.S.borjar();
-  else if (typ === 'vunnet' || typ === 'forlorat') { if (typ === 'vunnet') ljud.S.vinst(); clearTimeout(slutT); slutT = setTimeout(() => visaEnsamSlut(d), typ === 'vunnet' ? 1300 : 900); if (PROV) visaEnsamSlut(d); }
+  else if (typ === 'vunnet' || typ === 'forlorat') { if (typ === 'vunnet') ljud.S.vinst(); clearTimeout(slutT); if (typ === 'vunnet' && (!PROV || SLUTPROV) && borjaSlutet(d)) return; slutT = setTimeout(() => visaEnsamSlut(d), typ === 'vunnet' ? 1300 : 900); if (PROV) visaEnsamSlut(d); }
 }
 // Kamraternas utrop: korta rader om sådant de själva ser. Bara där uppdraget har platser att namnge.
 const utrop = skapaUtrop({ visa: (text, tid) => hud.besked(text, tid) });
@@ -416,7 +422,7 @@ const siffror = skapaSiffror({ bana: () => (ensam && ensam.L && ensam.L.scenario
 function visaEnsamSlut(d) {
   if (!ENSAM || !ensam || ensam.lage().fas !== 'slut') return; const el = $('duellslut'), m = Math.floor(d.tid / 60), s = String(Math.floor(d.tid % 60)).padStart(2, '0');
   el.hidden = false; el.classList.add('ensam'); $('duellrubrik').textContent = d.slut === 'vunnet' ? 'Uppdraget klart' : 'Du blev fälld';
-  $('nymatch').hidden = false; $('duelltext').textContent = `${d.titel}, ${d.nivanamn.toLowerCase()}: ${d.fallna} av ${d.antal} fällda på ${m}:${s}`; $('duellsiffror').textContent = siffror.text(); $('nymatch').textContent = 'Ny omgång';
+  $('nymatch').hidden = false; $('duelltext').textContent = `${d.titel}, ${d.nivanamn.toLowerCase()}: ${d.fallna} av ${d.antal} fällda${d.gavUpp ? ', den siste gav upp,' : ''} på ${m}:${s}`; $('duellsiffror').textContent = siffror.text(); $('nymatch').textContent = 'Ny omgång';
 }
 // En granat som kan skada spelaren visas i bilden, med en pil åt rätt håll (hud.granatnara). På kartan pekar pilen åt rätt håll på kartan.
 const GRANATNARA = { marginal: 1, egenEfter: 0.5 };      // m utanför den farliga radien, och s innan en egen kastad granat räknas
@@ -770,7 +776,7 @@ function tillampaInstallningar(id) {
   sattKantzon();
   ljud.volym(I.volym); ljud.bakgrund(); if (faglar) faglar.satt(!!I.faglarPa); if (smafaglar) smafaglar.satt(!!I.faglarPa); if (katt) katt.satt(!!I.faglarPa); if (lackage) lackage.satt(!!I.lackagePa); if (spar) spar.satt(!!I.sparPa); if (glasrutor) glasrutor.satt(!!I.glasPa); renderer.shadowMap.enabled = !!I.skuggorPa; if (varld) { varld.visaFormer(!!I.visaFormer); if (varld.gras) varld.gras.mesh.visible = !!I.grasPa; if (varld.ljus && varld.ljus.sol) varld.ljus.sol.castShadow = !!I.skuggorPa; if (varld.anslutHimmelsljus) varld.anslutHimmelsljus(!!I.himmelsljusPa); if (varld.vind) varld.vind.styrka(I.vindPa ? I.vindStyrka : 0); }
   if (vapen && I.vapen !== vapen.id) { vapen.valj(I.vapen); hud.valtVapen(I.vapen); }
-  if (id === 'kvalitet') { if (vakt) vakt.nollstall(); hud.besked('Bildkvaliteten ändras helt när du laddar om sidan.', 3.5); }
+  if (id === 'kvalitet') { if (vakt) vakt.nollstall(); if (packvakt) packvakt.nollstall(); hud.besked('Bildkvaliteten ändras helt när du laddar om sidan.', 3.5); }
 }
 
 // ---------- pekare, mus och tangenter ----------
@@ -891,7 +897,29 @@ function startaFilm() {
   const L = Math.round(Math.hypot(f.E[0] - f.M[0], f.E[1] - f.M[1], f.E[2] - f.M[2])), var_ = f.del === 'huvud' ? 'Huvudträff' : 'Träff';
   filmInfo = { text: (k.natet ? (jag ? 'Motspelaren fällde dig' : 'Du fällde motspelaren') : var_) + ` · ${L} m`, natet: k.natet, jag };
   if (!film.start({ M: f.M, E: f.E, del: f.del, v0: v.v0, vapen: f.vapen, skytt: f.skytt, skyttFigur: jag ? 'tysk_e' : 'usa_a', offer: k.soldat ? null : f.offer, offerFigur: jag ? 'usa_a' : 'tysk_e', offerVapen: f.offerVapen, soldat: k.soldat || null, fro: f.fro ?? null, omrade: P.omrade, natet: !!k.natet, skottljud: v.ljud }, filmSlut)) return false;
-  lage = 'film'; vapen.T.hallerIn = vapen.T.eldNere = false; sving.avbryt(); stallknappar.stang(); spak.slapp(); if (P.hallerAndan) andasUt(); $('filmtext').textContent = filmInfo.text; $('film').classList.remove('traff'); $('film').hidden = false; document.body.classList.add('filmar'); hud.visa(false); return true;
+  filmLage(); return true;
+}
+function filmLage() {
+  lage = 'film'; vapen.T.hallerIn = vapen.T.eldNere = false; sving.avbryt(); stallknappar.stang(); spak.slapp(); if (P.hallerAndan) andasUt(); $('filmtext').textContent = filmInfo.text; $('film').classList.toggle('traff', !!filmInfo.slut); $('film').hidden = false; document.body.classList.add('filmar'); hud.visa(false);
+}
+// ---------- slutet på ett vunnet uppdrag (js/slutscen.js) ----------
+// Den siste som ger upp, och kamraterna som jublar: varsin kort film, och sedan slutrutan. Går det inte att filma (kartan är öppen, repriser är avstängda) gör de samma sak ute på banan.
+const SLUTPROV = PROV && new URLSearchParams(location.search).get('slut') === '1'; let slutko = null;
+const slutrorelse = (s, klipp) => { s.gom = null; s.order = null; s.aker = { klipp, tona: slutko && slutko.film ? 0 : 0.3 }; }, slutklar = s => { if (s.aker && /^slut/.test(s.aker.klipp || '')) { s.aker = null; s.stallning = 'sta'; } };
+function borjaSlutet(d) {
+  const U = d.gavUpp; if (!film || !(U || soldater.jublar)) return false; slutko = { d, t: U ? 0.12 : 0.9, scener: [], l: [], s: U && U.s };
+  if (U) slutko.scener.push({ text: 'Den siste ger upp', tid: SLUTSCEN.ger.tid, l: [U.s], p: U.p, kam: U.kam, upp: [1.02, 1.14], ruta: 1.52, sving: SLUTSCEN.sving, borja() { Object.assign(U.s, { x: U.p.x, y: U.p.y, z: U.p.z, riktning: U.riktning, larm: false, hallLarm: false }); slutrorelse(U.s, 'slutGer'); }, vid(t) { if (t > SLUTSCEN.ger.langd - 0.03 && U.s.aker && U.s.aker.klipp === 'slutGer') U.s.aker.klipp = 'slutUppe'; } });
+  if (soldater.jublar) slutko.scener.push(() => {
+    const so = varld.ljus && varld.ljus.sol, b = (varld.bana.ett && varld.bana.ett.stab) || (so && { x: P.x - (so.position.x - so.target.position.x) * 9, z: P.z - (so.position.z - so.target.position.z) * 9 }), J = jubelscen(ensam.L.egna || [], P, { hojd: markhojd, fritt: (ax, ay, az, bx, by, bz) => varld.K.fritt(ax, ay, az, bx, by, bz, 'sikt'), bak: b ? { x: b.x, z: b.z } : null }); if (!J) return null;
+    slutko.l = J.l; return { text: 'Uppdraget klart', tid: SLUTSCEN.jubel.tid, l: J.l, p: J.p, kam: J.kam, upp: [1.2, 1.42], sving: -SLUTSCEN.sving * 0.7, borja() { J.l.forEach((s, i) => { s.riktning = J.riktning + (i ? (i % 2 ? 0.5 : -0.5) : 0); slutrorelse(s, i % 2 ? 'slutAndas' : 'slutJubel'); }); } };
+  });
+  return true;
+}
+function slappSlutet() { if (!slutko) return; const k = slutko; slutko = null; for (const s of [...k.l, k.s]) if (s) slutklar(s); if (film && film.pa) film.avbryt(true); }
+function slutSteg(dt) {      // körs i spelet, aldrig under en film. Stridens sista kula har sin egen film: den går först
+  const k = slutko; if (!k || filmKo) return; if (k.nu && k.nu.vid) k.nu.vid(k.vt += dt); if ((k.t -= dt) > 0) return; k.nu = null; for (const s of k.l) slutklar(s); k.l = [];
+  let n = k.scener.shift(); if (typeof n === 'function') n = n(); if (!n) { if (k.scener.length) return; slutko = null; visaEnsamSlut(k.d); return; }
+  k.film = I.reprisPa && P.lever && !(kartlage && kartlage.oppen) && !document.hidden && !film.pa; n.borja(); k.t = 0.25; if (k.film && film.startScen({ ...n, hojd: (x, z) => kamerahojd(n.p, x, z, markhojd) }, filmSlut)) { filmInfo = { text: n.text, slut: true }; filmLage(); } else { hud.besked(n.text + '.', 2.4); k.nu = n; k.vt = 0; k.t = Math.min(n.tid, 2.6); }
 }
 function filmDolj(ja) { vapen.rigg.visible = !ja; if (ja && natspel) { const m = natspel.soldat; m.rot.visible = m.gevar.visible = false; if (m.linjer) m.linjer.visible = false; } if (ja && glimt && glimt.dolj) glimt.dolj(); }
 function filmTraff() { spelaFall(); $('film').classList.add('traff'); knack(VIB.traff); }
@@ -919,6 +947,7 @@ const oppning = [0, 1.25]; function steg(dt) {
   if (hornlage) { hornlage.uppdatera(dt); if (hornEld > 0) { hornEld -= dt; const h = spelare.P.horn; if (!h || !h.aktiv) hornEld = 0; else if (vapen.T.kanSkjuta && h.vapenUpp < 0.03) { hornEld = 0; handling('eld'); } } }
   if (mursug) mursug.uppdatera(dt);
   if (kartlage) kartlage.steg(dt);
+  if (slutko) slutSteg(dt);
   spak.uppdatera(); spelare.uppdatera(dt, t); granatSteg(dt); fiendekvist(dt); vapen.uppdatera(dt, t); if (vapen.D.auto && vapen.T.eldNere && vapen.T.kanSkjuta) vapen.skjut(soldater, varld.mal); granater.uppdatera(dt); if (glasrutor) glasrutor.uppdatera(dt); if (lackage) lackage.uppdatera(dt); if (natspel) { natspel.uppdatera(dt, true); granatvarning(); for (const [s, q] of motSkurar) if (t - q.t > 0.2) { ljud.S.skurSlut(q.p, q.ljud); motSkurar.delete(s); } } if (ensamIgang()) { ensam.uppdatera(dt); granatvarning(); utropSteg(dt); } if (bil) bilSteg(dt); if (kurir) kurir.steg(dt); if (varld.vagbom) varld.vagbom.steg(dt); soldater.uppdatera(dt, t); if (I.glimtPa && P.omrade === 'a' && varld.ljus && varld.ljus.sol) { glimt = glimt || skapaGlimt(THREE, { scen, kamera, K: varld.K, sol: varld.ljus.sol.position.clone().sub(varld.ljus.sol.target.position).normalize(), kikare: s => { if (!s.ilag && !s.spelarvapen) return false; const v = s.spelarvapen || s.vapen; return v === 'kar98kz' || !!(VAPEN[v] && /^kikare/.test(VAPEN[v].sikte)); } }); glimt.uppdatera(dt, soldater.lista, d => innerHeight / 2 * kamera.projectionMatrix.elements[5] / d); } if (kspfigur) kspfigur.stega(dt); if (faglar) faglar.uppdatera(dt, P.x, P.z, soldater.lista); if (gardsljud) gardsljud.uppdatera(dt, P, P.fartNu); if (bisvarm) bisvarm.uppdatera(dt, P.x, P.z); if (smafaglar) smafaglar.uppdatera(dt, P.x, P.z, soldater.lista, vapen.T.ads > 0.8 && vapen.sikte.zoomId ? verklig(I[vapen.sikte.zoomId]) : 1); if (katt) katt.uppdatera(dt, P.x, P.z, soldater.lista); fx.uppdatera(dt); if (varld.vind && varld.vind.tryck) { const h = spelare.P.horn, f = spelare.P.fram, l = Math.hypot(f.x, f.z) || 1; varld.vind.tryck(kamera.position.x + f.x / l * HORN.gras[1], kamera.position.z + f.z / l * HORN.gras[1], HORN.gras[0], h ? h.k * h.ligg : 0); }      /* liggande vid ett hörn: gräset närmast trycks ner */ varld.uppdatera(kamera.position, t, kamera); smallar(dt);
   for (const m of varld.mal) if (m.typ === 'plat' && (m.fart || m.sving)) { m.fart += (-m.sving * 38 - m.fart * 1.5) * dt; m.sving += m.fart * dt; m.arm.rotation.x = m.sving; if (Math.abs(m.sving) < 0.002 && Math.abs(m.fart) < 0.01) m.sving = m.fart = 0; }
   ljud.lyssnare(kamera.position.x, kamera.position.y, kamera.position.z, blick.B.yaw); if (P.omrade !== ljudOmrade) { ljudOmrade = P.omrade; ljud.bakgrund({ strid: P.omrade !== 't' }); } const mina = minaNu(), S = spaning(); if (P.omrade === 'a') { S.uppdatera(dt, mina || []); bytfraga.uppdatera(dt); if (kamratvapenT && t > kamratvapenT && mina && mina.length) { kamratvapenT = 0; hamtaKamratvapen(mina); } } oversikt.uppdatera(P.x, P.z, blick.B.kropp, P.omrade, mina ? mina.filter(s => s.lever) : undefined, mina && !natspel ? ensam.sista() : undefined, blick.B.yaw, P.omrade === 'a' ? S.sedda() : [], P.omrade === 'a' ? S.kors : []); stallknappar.uppdatera(P.fartNu * dt); kamratljud(dt, mina); rumsprov(dt); andning(dt);
@@ -948,7 +977,7 @@ requestAnimationFrame(ms => { forraMs = ms; requestAnimationFrame(bild); });
 
 // ---------- provkrokar (bara med ?prov i adressen): används för automatiska prov och bilder ----------
 function provkrokar() {
-  window.__p12 = { THREE, get smafaglar() { return smafaglar; }, get gardsljud() { return gardsljud; }, musik, get bil() { return bil; }, get kurir() { return kurir; }, get spar() { return spar; }, get kspfigur() { return kspfigur; }, get spaning() { return spaning(); }, bytfraga, bytSoldat, get kartan() { return kartan(); }, get kartlage() { return kartlage; }, get kartlist() { return kartlist; }, stallknappar, markhojd, husvag: () => husen().husvag, hornen, HORNPLATS, siktbild, valjVapen: id => bytTill(id), hamtaOchValj: valjVapen, renderer, kamera, R, blick, ljud, laddare, I, hud, handling, sving, get varld() { return varld; }, get skyddsplatser() { return skyddsplatser; }, get fonster() { return fonster; }, rumnu: () => rumForra, get spelare() { return spelare; }, get hornlage() { return hornlage; }, gyroprov, get vapen() { return vapen; }, get granater() { return granater; }, uppdrag, get soldater() { return soldater; }, get fx() { return fx; }, get marken() { return marken; }, get faglar() { return faglar; }, get katt() { return katt; }, get lackage() { return lackage; }, get glas() { return glasrutor; }, get t() { return t; }, get film() { return film; }, filmkor(n = 1, dt = 1 / 60, rita = true) { if (filmKo && lage === 'spel') startaFilm(); for (let i = 0; i < n && lage === 'film'; i++) { if (natspel) { natspel.uppdatera(dt, false); natUtanfor(); } if (lage === 'film') filmsteg(dt); } if (lage === 'film' && rita) ritaFilm(); return lage; }, frislapp() { provStyrd = false; forraMs = performance.now(); }, get filmKo() { return filmKo; },
+  window.__p12 = { THREE, bildpack, get smafaglar() { return smafaglar; }, get gardsljud() { return gardsljud; }, musik, get bil() { return bil; }, get kurir() { return kurir; }, get spar() { return spar; }, get kspfigur() { return kspfigur; }, get spaning() { return spaning(); }, bytfraga, bytSoldat, get kartan() { return kartan(); }, get kartlage() { return kartlage; }, get kartlist() { return kartlist; }, stallknappar, markhojd, husvag: () => husen().husvag, hornen, HORNPLATS, siktbild, valjVapen: id => bytTill(id), hamtaOchValj: valjVapen, renderer, kamera, R, blick, ljud, laddare, I, hud, handling, sving, get varld() { return varld; }, get skyddsplatser() { return skyddsplatser; }, get fonster() { return fonster; }, rumnu: () => rumForra, get spelare() { return spelare; }, get hornlage() { return hornlage; }, gyroprov, get vapen() { return vapen; }, get granater() { return granater; }, uppdrag, get soldater() { return soldater; }, get fx() { return fx; }, get marken() { return marken; }, get faglar() { return faglar; }, get katt() { return katt; }, get lackage() { return lackage; }, get glas() { return glasrutor; }, get t() { return t; }, get film() { return film; }, filmkor(n = 1, dt = 1 / 60, rita = true) { if (filmKo && lage === 'spel') startaFilm(); for (let i = 0; i < n && lage === 'film'; i++) { if (natspel) { natspel.uppdatera(dt, false); natUtanfor(); } if (lage === 'film') filmsteg(dt); } if (lage === 'film' && rita) ritaFilm(); return lage; }, frislapp() { provStyrd = false; forraMs = performance.now(); }, get filmKo() { return filmKo; },
     starta() { harBorjat = true; provStyrd = true; startaSpel(); }, kor(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) { steg(dt); kamera.updateWorldMatrix(true, false); } rita(); kamratmarken(); return renderer.info.render; }, stega(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) { steg(dt); kamera.updateWorldMatrix(true, false); } },       // kamerans plats räknas om efter varje steg, som när spelet ritar varje bild: vapnets hinderkoll (js/vapen.js) läser den
     stall(x, z, yaw = 0, pitch = 0) { P.x = x; P.z = z; blick.sattRiktning(yaw, pitch); }, bana(n) { bytBana(n); }, NAT, BANA, vakt, kval, get natspel() { return natspel; }, get ensam() { return ensam; }, get ENSAM() { return ENSAM; }, valjEnsam, valjDuell, nyOmgang, fri(pa = true) { provStyrd = !pa; } };
 }

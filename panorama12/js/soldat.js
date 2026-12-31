@@ -12,6 +12,7 @@ import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
 import { FALL, FALLKLIPP, valjFall, marklut, sarzon, froslump } from './fallen.js';
 import { stegaVag, stodhojd, STODNARA, kvarAvVagen, vidVagg, VAGGSTEG, INSTEG, inISkydd, SPRANGSTEG, sprangfart, bromsfart } from './gangnat.js';
 import { vidSidan } from './gomlage.js';
+import { SLUTSCEN } from './slutscen.js';
 import { MUROVER, overfram, overhojd, overmark, overlyft, overfall } from './murover.js';
 import { FIENDEKAST } from './fiendekast.js';
 import { nyInriktning, stegaInriktning, egetSkott, lardeAvSkott, riktfel, varningssida, grundfel } from './inriktning.js';
@@ -55,6 +56,9 @@ const mjukt = v => v * v * (3 - 2 * v);
 const KNUFF = { luta: 0.34, vrid: 0.3, sank: 0.34, slut: 0.95, avst: 130 };      // sank: så djupt viker sig knäna när benet träffas (m)
 // Träffad i magen: han viker sig framåt och håller för såret med vänster hand. in, ut = tiden dit och tillbaka, kvar = så länge han är nere (s), luta = radianer.
 const MAGE = { in: 0.22, kvar: 0.75, ut: 0.6, luta: 0.72, dod: 0.5, doTid: 1.1 };                 // avst: blodet i luften och på marken görs inte längre bort än så från spelaren (m)
+// En motspelare som nyss har börjat om är skyddad en stund och blinkar, så att man ser att skotten inte räknas. Bara figurer som visas över nätet (styrd):
+// de egna kamraterna är också skyddade medan man väntar på motspelaren, men de ska inte blinka.
+export const blinkarBort = (s, t) => !!s.styrd && !!s.skyddad && s.lever && Math.floor(t * 5) % 2 === 1;
 // gltf = de tyska soldaterna.  amerikaner = filen med usa_a_lod0 och uppåt.  soldatvapen = modeller/soldatvapen.glb (js/soldatvapen.js).
 // De två sista får saknas: då bär alla tyska uniformer och de vapen som finns.
 export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta = null, amerikaner = null, soldatvapen = null, extraKlipp = null, fonsterKlipp = null, hornKlipp = null, laddDelar = null, fx, ljud, vid = () => {}, fiender = true }) {
@@ -110,7 +114,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     for (const l of Object.values(F.kroppar)) for (const k of l) if (k) { k.mat.vertexColors = !!k.geo.attributes.color; k.mat.envMapIntensity = 0.45; blod.gor(k.mat); k.geo.boundingSphere = new THREE.Sphere(new V(0, 0.9, 0), 2.8); }
     F.benMall = fil.scene.clone(true); { const bort = []; F.benMall.traverse(o => { if (o.isMesh) bort.push(o); }); for (const o of bort) o.parent.remove(o); }
     // klippen: fingrarna styrs inte av klipp, händerna är alltid knutna om geväret (utom vänster hand i handtecknen). Saknas ett klipp i filen tas det ur den tyska.
-    for (const [vad, onskan] of [...Object.entries(KLIPP), ...Object.entries(HORNVARIANTER)]) { const k = onskan.map(nm => (fil.animations || []).find(x => x.name === nm) || gltf.animations.find(x => x.name === nm) || (extraKlipp ? extraKlipp.animations : []).find(x => x.name === nm) || ((fonsterKlipp && fonsterKlipp[namn] || {}).animations || []).find(x => x.name === nm) || ((hornKlipp && hornKlipp[namn] || {}).animations || []).find(x => x.name === nm)).find(Boolean); if (!k) continue; const kk = k.clone(); kk.tracks = kk.tracks.filter(tr => !BEN.allaFingrar.test(tr.name) || ((vad.startsWith('tecken') || vad === 'murOver') && /_l\./.test(tr.name)) || (vad === 'murGranat' && /_r\./.test(tr.name)) || vad.startsWith('fonster') || vad.startsWith('horn') || vad.startsWith('ladda') || vad.startsWith('bil') || vad === 'barLada' || vad === 'pekarRopar'); F.klipp[vad] = kk; }
+    for (const [vad, onskan] of [...Object.entries(KLIPP), ...Object.entries(HORNVARIANTER)]) { const k = onskan.map(nm => (fil.animations || []).find(x => x.name === nm) || gltf.animations.find(x => x.name === nm) || (extraKlipp ? extraKlipp.animations : []).find(x => x.name === nm) || ((fonsterKlipp && fonsterKlipp[namn] || {}).animations || []).find(x => x.name === nm) || ((hornKlipp && hornKlipp[namn] || {}).animations || []).find(x => x.name === nm)).find(Boolean); if (!k) continue; const kk = k.clone(); kk.tracks = kk.tracks.filter(tr => !BEN.allaFingrar.test(tr.name) || ((vad.startsWith('tecken') || vad === 'murOver') && /_l\./.test(tr.name)) || (vad === 'murGranat' && /_r\./.test(tr.name)) || vad.startsWith('slut') || vad.startsWith('fonster') || vad.startsWith('horn') || vad.startsWith('ladda') || vad.startsWith('bil') || vad === 'barLada' || vad === 'pekarRopar'); F.klipp[vad] = kk; }
     return FAM[namn] = F;
   }
   if (!laddaFamilj('tysk', gltf)) throw new Error('soldatfilen saknar näten tysk_a_lod0 och uppåt');
@@ -183,7 +187,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   }
   function aterstall(s) {
     const D = s.def; Object.assign(s, { x: D.x, z: D.z, golv: D.golv, y: D.golv ?? hojd(D.x, D.z), riktning: D.riktning ?? Math.PI, malR: D.riktning ?? Math.PI, stallning: D.stallning || 'sta', lage: D.uppgift === 'patrull' ? 'patrull' : 'vakt',
-      halsa: 100, lever: true, klar: false, sikt: 0, ik: 1, upptackt: 0, larm: false, vaksam: 0, serNu: false, osedd: 0, tank: Math.random() * 0.3, nastaSkott: 0, rekyl: 0, bult: -1, dodT: 0, dodLangd: 1, vag: 0, paus: 0, forstaSkott: true, kroppsvinkel: 0, rorSig: false, hopp: s.i % 3, sparat: 0, knaOm: -1, skur: 0, bas: null, laddT: -1, bultT: -1, laddV: 0, laddade: false, kurar: false, kuraV: 0, sidled: 0, dyk: -1, dykO: null, tecken: null, vinka: null, friV: 0, fallM: null, fk: null, fkV: 0, hm: null, hn: null, hnK: 0, hnF: 0, hnH: 0, hnKlipp: false, tvist: 0, ogaIn: 0, ogaD: 0, gom: null, gomF: null, gomV: 0, gomD: 0, gomX: 0, gomZ: 0, gomR: 0, dold: false, klattrar: null, kastar: null, friH: 0, fallH: 0, aker: null, bar: false, utanK: 0, inr: nyInriktning() }); if (s.ladNat) s.ladNat.visible = false; renSoldat(s); s.just.set(0, 0, 0); s.rot.scale.setScalar(s.sk = s.sk0);
+      halsa: 100, lever: true, klar: false, sikt: 0, ik: 1, upptackt: 0, larm: false, vaksam: 0, serNu: false, osedd: 0, tank: Math.random() * 0.3, nastaSkott: 0, rekyl: 0, bult: -1, dodT: 0, dodLangd: 1, vag: 0, paus: 0, forstaSkott: true, kroppsvinkel: 0, rorSig: false, hopp: s.i % 3, sparat: 0, knaOm: -1, skur: 0, bas: null, laddT: -1, bultT: -1, laddV: 0, laddade: false, kurar: false, kuraV: 0, sidled: 0, dyk: -1, dykO: null, tecken: null, vinka: null, friV: 0, fallM: null, fk: null, fkV: 0, hm: null, hn: null, hnK: 0, hnF: 0, hnH: 0, hnKlipp: false, tvist: 0, ogaIn: 0, ogaD: 0, gom: null, gomF: null, gomV: 0, gomD: 0, gomX: 0, gomZ: 0, gomR: 0, dold: false, skyddad: false, klattrar: null, kastar: null, friH: 0, fallH: 0, aker: null, bar: false, utanK: 0, inr: nyInriktning() }); if (s.ladNat) s.ladNat.visible = false; renSoldat(s); s.just.set(0, 0, 0); s.rot.scale.setScalar(s.sk = s.sk0);
     if (s.passiv || s.stallning === 'ligg') s.sikt = 1;
     s.mixer.stopAllAction(); s.klippKand = false; s.mixer.timeScale = 1; bytBas(s, s.stallning, 0); s.rot.visible = s.gevar.visible = true; s.sedd.set(s.x + Math.sin(s.riktning) * 40, s.y, s.z - Math.cos(s.riktning) * 40);
   }
@@ -247,10 +251,15 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   function stegaBil(s, dt) { const pa = !!(s.aker && s.aker.klipp); if (pa) s.bilK = 1; else if (s.bilK > 0) s.bilK = Math.max(0, s.bilK - dt / 0.32); return s.bilK > 0 ? mjukt(s.bilK) : 0; }
   function bilGevar(s, k) {
     s.rot.matrixWorld.decompose(FR0, FRQ, skala); if (!s.bilP) { s.bilP = new V(); s.bilQ = new Q(); }
-    if (s.aker && s.aker.klipp) { s.prop.matrixWorld.decompose(FP, FQ, skala); FRQ.invert(); s.bilP.copy(FP).sub(FR0).applyQuaternion(FRQ); s.bilQ.copy(FRQ).multiply(FQ); } else { FP.copy(s.bilP).applyQuaternion(FRQ).add(FR0); FQ.copy(FRQ).multiply(s.bilQ); }
+    if (s.aker && s.aker.klipp) { s.prop.matrixWorld.decompose(FP, FQ, skala); if (s.bas === 'slutGer' || s.bas === 'slutUppe') laggNer(s); FRQ.invert(); s.bilP.copy(FP).sub(FR0).applyQuaternion(FRQ); s.bilQ.copy(FRQ).multiply(FQ); } else { FP.copy(s.bilP).applyQuaternion(FRQ).add(FR0); FQ.copy(FRQ).multiply(s.bilQ); }
     s.gp.lerp(FP, k); s.gq.slerp(FQ, k); s.gevar.position.copy(s.gp); s.gevar.quaternion.copy(s.gq);
   }
   const FR0 = new V(), FRQ = new Q();
+  // Den som ger upp lägger geväret på marken (js/slutscen.js). Klippet är gjort för plan mark: på en sluttning följer geväret markens höjd och lutning när det är nere.
+  function laggNer(s) {
+    const [t0, t1] = SLUTSCEN.gevar.ner, k = s.bas === 'slutUppe' ? 1 : mjukt(Math.max(0, Math.min(1, (s.akt.slutGer.time - t0) / (t1 - t0)))); if (!k) return; const h = (x, z) => hojd(FP.x + x, FP.z + z);
+    a.set(h(-0.4, 0) - h(0.4, 0), 0.8, h(0, -0.4) - h(0, 0.4)).normalize(); q1.identity().slerp(q2.setFromUnitVectors(UPP, a), k); FQ.premultiply(q1); FP.y += (h(0, 0) - s.y) * k;
+  }
   // Vänsterhänt: samma grepp, spegelvänt i vapnets mittplan (x = mitt).
   const HALVT = new Q(0, 1, 0, 0), SPEGEL = { handled: new V(), Q: new Q() };
   const speglat = (G, mitt) => { SPEGEL.handled.set(2 * mitt - G.handled.x, G.handled.y, G.handled.z); SPEGEL.Q.set(G.Q.x, -G.Q.y, -G.Q.z, G.Q.w).multiply(HALVT); return SPEGEL; };
@@ -1128,7 +1137,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   function uppdatera(dt, t) {
     tid += dt; tur -= dt; lag.uppdatera(dt); blod.steg(dt); hjalmar.steg(dt);
     for (let k = 0; k < lista.length; k++) {
-      const s = lista[k], aktiv = s.omrade === P.omrade && s.synlig !== false, syns = aktiv && !s.skal && !(s.skyddad && s.lever && Math.floor(t * 5) % 2 === 1);      // en skyddad motspelare blinkar
+      const s = lista[k], aktiv = s.omrade === P.omrade && s.synlig !== false, syns = aktiv && !s.skal && !blinkarBort(s, t);
       if (s.rot.visible !== syns) { s.rot.visible = syns; s.gevar.visible = syns; if (!syns) { s.linjer.visible = false; if (s.nade) s.nade.visible = false; flackar.dolj(k); } }
       if (s.aker || s.akte) { s.gevar.visible = syns && !(s.aker && s.aker.utanVapen); s.akte = !!s.aker; }
       if (s.vapenTaget) { if (s.lever) s.vapenTaget = false; s.gevar.visible = syns && s.lever; }
@@ -1174,5 +1183,5 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
   if (fiender) FIENDER.forEach((def, i) => lista.push(skapa(def, i, 'a', false)));
   DOCKOR.forEach((def, i) => lista.push(skapa({ ...def, riktning: Math.PI, uppgift: 'vakt' }, FIENDER.length + i, 't', true)));
   uppdatera(0.001, 0);
-  return { maska, narmastDel, set provfall(n) { provfall = n; }, set kikare(m) { kikmodell = m; }, set lada(m) { ladmodell = m; }, get harLada() { return !!ladmodell; }, kastaGranat, get kastar() { return !!(FAM.tysk.klipp.murGranat && FAM.tysk.benNamn.includes(FONSTERKLIPP.led)); }, get klattrar() { return !!(FAM.tysk.klipp.murOver && FAM.tysk.benNamn.includes(FONSTERKLIPP.led)); }, hjalmar, sattFonster(l) { fonsterlista = l || []; }, sattHornplatser(h) { hornplatser = h; }, sattGranatform(f) { granatform = f; }, vapenVid, lugna, lista, uppdatera, filma, valjNivaer, flackar, provgrepp: { G98: GEVAR98, POL, KIND, om() { byggGrepp(); for (const s of lista) knytHander(s.F, s.B); } }, strale, traffad, explosion, hordSkott, kvar, nollstall, larma, fall, blod, skapaStyrd, slappStyrd, styr, styrdSkott, styrdTraff, stallUpp, sattSvarighet, forbi, lag, jag, nyttLiv, nyKropp, taVapen, FAM, VM };
+  return { maska, narmastDel, set provfall(n) { provfall = n; }, set kikare(m) { kikmodell = m; }, set lada(m) { ladmodell = m; }, get harLada() { return !!ladmodell; }, kastaGranat, get geUpp() { return !!(FAM.tysk.klipp.slutGer && FAM.tysk.klipp.slutUppe && FAM.tysk.benNamn.includes(FONSTERKLIPP.led)); }, get jublar() { const F = FAM.usa || FAM.tysk; return !!(F.klipp.slutJubel && F.klipp.slutAndas && F.benNamn.includes(FONSTERKLIPP.led)); }, get kastar() { return !!(FAM.tysk.klipp.murGranat && FAM.tysk.benNamn.includes(FONSTERKLIPP.led)); }, get klattrar() { return !!(FAM.tysk.klipp.murOver && FAM.tysk.benNamn.includes(FONSTERKLIPP.led)); }, hjalmar, sattFonster(l) { fonsterlista = l || []; }, sattHornplatser(h) { hornplatser = h; }, sattGranatform(f) { granatform = f; }, vapenVid, lugna, lista, uppdatera, filma, valjNivaer, flackar, provgrepp: { G98: GEVAR98, POL, KIND, om() { byggGrepp(); for (const s of lista) knytHander(s.F, s.B); } }, strale, traffad, explosion, hordSkott, kvar, nollstall, larma, fall, blod, skapaStyrd, slappStyrd, styr, styrdSkott, styrdTraff, stallUpp, sattSvarighet, forbi, lag, jag, nyttLiv, nyKropp, taVapen, FAM, VM };
 }

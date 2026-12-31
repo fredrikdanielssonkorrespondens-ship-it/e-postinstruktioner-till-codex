@@ -13,6 +13,7 @@ import { basposter, skapaBasliv } from './basliv.js';
 import { skapaSprangled, skyddslista } from './sprangvis.js';
 import { MUROVER, skapaMurover } from './murover.js';
 import { skapaFiendekast } from './fiendekast.js';
+import { SLUTSCEN, skapaUppgivning } from './slutscen.js';
 
 export const MEDSPELARE = [{ roll: 'skytt', vapen: 'garand', figur: 'usa_a' }, { roll: 'skytt', vapen: 'garand', figur: 'usa_c' }, { roll: 'ksp', vapen: 'bar', figur: 'usa_b' }];
 // Namnen följer kroppen: byter spelaren till Miller heter hen Miller, och soldaten som blir kvar är Walker (js/kroppsbyte.js).
@@ -38,7 +39,7 @@ export function skapaGruppstrid({ soldater, spelare, ledare, nat, K, hojd, start
   }
   function starta(namn, niva = 'normal') {
     const sc = uppdrag[namn]; if (!sc) return false; niva = SVARIGHET[niva] ? niva : 'normal'; const N = SVARIGHET[niva], st = start[sc.start] || start.A, vill = sc.fiender[niva];
-    Object.assign(L, { scenario: sc, niva, N, fas: 'spel', tid: 0, fallna: 0, skott: 0, slut: null, omgang: L.omgang + 1, kast: granater && sc.granater ? skapaFiendekast({ K, hojd, prova: granater.prova, niva, slump }) : null, grupper: [], reserv: [], antal: vill, tystT: 0, dodN: 0, dodT: 0, letarT: 0, visadSista: false });
+    Object.assign(L, { scenario: sc, niva, N, fas: 'spel', tid: 0, fallna: 0, skott: 0, slut: null, omgang: L.omgang + 1, kast: granater && sc.granater ? skapaFiendekast({ K, hojd, prova: granater.prova, niva, slump }) : null, gavUpp: null, uppgift: soldater.geUpp ? skapaUppgivning({ chans: SLUTSCEN.chans[niva] ?? 0.5, slump, hojd, fri: (x, z) => { const y = hojd(x, z); return !K.blockerad(x, z, 0.3, y + 0.05, y + 0.7); }, fritt: (ax, ay, az, bx, by, bz) => K.fritt(ax, ay, az, bx, by, bz, 'sikt') }) : null, grupper: [], reserv: [], antal: vill, tystT: 0, dodN: 0, dodT: 0, letarT: 0, visadSista: false });
     if (lastbil) lastbil.nollstall(sc.grupper.some(g => g.lastbil)); const ku = kurir && sc.kurir && (sc.kurir.antal[niva] ?? 2) > 0 && sc.kurir; if (kurir) kurir.nollstall(!!ku); L.kurir = ku ? { tid: ku.tid[0] + slump() * (ku.tid[1] - ku.tid[0]), drojer: ku.drojer, slut: null } : null;
     const har = sc.borja || st; Object.assign(P, { x: har.x, z: har.z, y: hojd(har.x, har.z) }); P.bas = { x: har.x, z: har.z, riktning: har.riktning || 0 }; const upptaget = [[har.x, har.z]], defs = [], delar = [];
     // medspelarna bredvid och bakom spelaren
@@ -123,7 +124,9 @@ export function skapaGruppstrid({ soldater, spelare, ledare, nat, K, hojd, start
     for (const o of L.grupper) if (o.ut > 0 && (o.ut -= dt) > 0 && (o.utT = (o.utT || 0) - dt) <= 0) { o.utT = 0.7; lamnaHuset(o); }
     // en eller två kvar och ingen på vår sida har sett dem på en halv minut: då ringas de in på kartan, ungefär. Ingen ska behöva leta länge
     if (L.mina.G.hot && L.mina.G.hot.t < 6) L.letarT = 0; else L.letarT += dt; if (!L.visadSista && sista().length) { L.visadSista = true; vid('letar', lage()); }
-    const kvar = kvarNu(); if (!kvar) { L.fas = 'slut'; L.slut = 'vunnet'; vid('vunnet', lage()); } else if (!P.lever) { L.fas = 'slut'; L.slut = 'forlorat'; vid('forlorat', lage()); }
+    // den siste kan ge upp i stället för att slåss till sista kulan (js/slutscen.js)
+    if (L.uppgift && !L.reserv.length && kvarNu() === 1) { const s = L.alla.slice(3).find(q => lever(q) && !q.utom), u = L.uppgift.steg(dt, s, P); if (u) L.gavUpp = { s, ...u }; }
+    const kvar = kvarNu(); if (!kvar) { L.fas = 'slut'; L.slut = 'vunnet'; vid('vunnet', { ...lage(), gavUpp: L.gavUpp }); } else if (!P.lever) { L.fas = 'slut'; L.slut = 'forlorat'; vid('forlorat', lage()); }
   }
   // Lastbilen väntar på kuriren. Kommer han fram kör den genast. Stoppas han dröjer den, om inte många redan har fallit.
   function vantan(q) {
@@ -132,7 +135,7 @@ export function skapaGruppstrid({ soldater, spelare, ledare, nat, K, hojd, start
   }
   function kurirSteg() { const k = L.kurir; if (!k || k.slut) return; if (L.tid > k.tid && kurir.lage === 'vila' && !kurir.kor()) k.slut = 'stoppad'; if (kurir.lage === 'framme' || kurir.lage === 'stoppad') { k.slut = kurir.lage; k.nar = L.tid; } }
   const gruppen = s => { for (const o of L.grupper) if (o.G && o.G.G && o.G.G.alla.includes(s)) return o.G.G; return null; };
-  const kvarNu = () => L.alla.slice(3).filter(s => lever(s) && !s.utom).length + L.reserv.reduce((n, q) => n + q.n, 0);
+  const kvarNu = () => L.alla.slice(3).filter(s => lever(s) && !s.utom && !(L.gavUpp && L.gavUpp.s === s)).length + L.reserv.reduce((n, q) => n + q.n, 0);
   const sista = () => L.fas !== 'spel' || L.letarT < 30 || kvarNu() > 2 ? [] : L.alla.slice(3).filter(s => lever(s) && !s.utom).map(s => ({ x: Math.round((s.x + Math.sin(s.i * 2.4) * 4) / 3) * 3, z: Math.round((s.z + Math.cos(s.i * 2.4) * 4) / 3) * 3, r: 9 }));
   // Spelaren sköt. traff: { x, y, z } där kulan tog (eller en punkt i skottets riktning): medspelarna förstår vart han skjuter.
   function hordSkott(traff = null) {

@@ -4,6 +4,7 @@
 // Häckarna följer sin linje: från sidan syns hela längden, från kortänden bara en buske i bredd.
 import { YTRAKNING } from './nargras.js';
 import { skapaHav } from './hav.js';
+import { BERGYTA } from './bergytan.js';
 // Bart berg i branterna: skikt och sprickor som räknas ur läget i världen, i två storlekar. Färgen kommer från kartan över fälten.
 const BERG = `
   float bgh( vec2 p ) { p = fract( p * vec2( 0.1031, 0.1030 ) ); p += dot( p, p.yx + 33.33 ); return fract( ( p.x + p.y ) * p.x * 7.13 ); }
@@ -52,14 +53,17 @@ const TRAD_FS = `
     #include <colorspace_fragment>
     #include <fog_fragment>
   }`;
+const BERGFORR = `if ( fjBerg > 0.01 ) { fjNy = bergrikt( vVarld, fjN, fjBerg ); float hj = bgh2( vVarld.xz ), klippa = smoothstep( 0.80, 0.62, fjNy.y + 0.10 * ( bgb( vVarld.xz * 0.045 ) - 0.5 ) ), ljung = smoothstep( 0.42, 0.68, bgb( vVarld.xz * 0.017 + 5.0 ) * 0.6 + bgb( vVarld.xz * 0.071 ) * 0.4 );
+            vec3 gr = mix( vec3( 0.205, 0.225, 0.105 ), vec3( 0.215, 0.150, 0.120 ), ljung * 0.75 ); gr = mix( gr, vec3( 0.105, 0.135, 0.062 ), smoothstep( 14.0, 7.0, hj ) * 0.62 ); vec3 st = vec3( 0.315, 0.295, 0.262 ) * bergton( vVarld, fjNy ); fjYta = mix( fjYta, mix( gr * ( 0.80 + 0.40 * bgb( vVarld.xz * 0.33 ) ), st, klippa ), fjBerg ); }`;      // banor utan formkarta (berg.webp)
+const BERGNY = 'if ( fjBerg > 0.01 ) { fjNy = bergform( vVarld, fjN, fjKarta, fjPunkt ); fjYta = mix( fjYta, bergfarg( vVarld, fjNy, fjKarta.b, fjPunkt ), fjBerg ); fjNy = normalize( mix( fjN, fjNy, fjBerg ) ); }';
 const BITAR = 16;
 export async function laddaFjarran(laddare, mapp) {
   const info = await laddare.json(mapp + 'fjarran/fjarran.json'); if (!info) return null;
-  const filer = [...new Set((info.modeller || []).map(q => q.fil))], [data, trad, falt, ...glb] = await Promise.all([laddare.buffert(mapp + 'fjarran/' + info.data), laddare.textur(mapp + 'fjarran/' + info.textur), laddare.textur(mapp + 'fjarran/' + info.falt), ...filer.map(f => laddare.glb(mapp + 'fjarran/' + f))]);
-  return data && trad.image && trad.image.width > 8 && falt.image && falt.image.width > 8 ? { info, data, trad, falt, modeller: new Map(filer.map((f, i) => [f, glb[i]])) } : null;
+  const filer = [...new Set((info.modeller || []).map(q => q.fil))], [data, trad, falt, berg, ...glb] = await Promise.all([laddare.buffert(mapp + 'fjarran/' + info.data), laddare.textur(mapp + 'fjarran/' + info.textur), laddare.textur(mapp + 'fjarran/' + info.falt), info.berg ? laddare.textur(mapp + 'fjarran/' + info.berg.fil) : null, ...filer.map(f => laddare.glb(mapp + 'fjarran/' + f))]);
+  return data && trad.image && trad.image.width > 8 && falt.image && falt.image.width > 8 ? { info, data, trad, falt, berg: berg && berg.image && berg.image.width > 8 ? berg : null, modeller: new Map(filer.map((f, i) => [f, glb[i]])) } : null;
 }
 // markmaterial = banans gräsyta (samma bild och samma ljus, så att skarven inte syns).
-export function skapaFjarran(THREE, { info, data, trad, falt, modeller = new Map() }, { markmaterial, solRiktning, himmel = null }) {
+export function skapaFjarran(THREE, { info, data, trad, falt, berg = null, modeller = new Map() }, { markmaterial, solRiktning, himmel = null }) {
   const D = new DataView(data.buffer || data, data.byteOffset || 0), nR = D.getUint16(4, true), nS = D.getUint16(6, true), nT = D.getUint16(8, true), grupp = new THREE.Group(), ny = D.getUint8(3) >= 50; grupp.name = 'fjarran'; let o = 12;
   // ---------- marken ----------
   const n = nR * nS, pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), ix = new Uint32Array((nR - 1) * nS * 6);
@@ -67,19 +71,19 @@ export function skapaFjarran(THREE, { info, data, trad, falt, modeller = new Map
   let k = 0; for (let s = 0; s < nS; s++) for (let r = 0; r < nR - 1; r++) { const a = r * nS + s, b = r * nS + (s + 1) % nS, c = a + nS, d = b + nS; ix[k++] = a; ix[k++] = b; ix[k++] = d; ix[k++] = a; ix[k++] = d; ix[k++] = c; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.computeVertexNormals();
   { const N = g.attributes.normal.array; let upp = 0; for (let i = 1; i < N.length; i += 3) upp += N[i]; if (upp < 0) { for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } g.computeVertexNormals(); } }
+  if (berg) { berg.colorSpace = THREE.NoColorSpace; berg.wrapS = berg.wrapT = THREE.ClampToEdgeWrapping; berg.anisotropy = 4; berg.flipY = false; berg.needsUpdate = true; }
   falt.colorSpace = THREE.SRGBColorSpace; falt.wrapS = falt.wrapT = THREE.MirroredRepeatWrapping; falt.anisotropy = 8; falt.needsUpdate = true; falt.flipY = false;
   const m = new THREE.MeshStandardMaterial({ name: 'fjarran_mark', map: markmaterial.map, roughness: 1, metalness: 0 });
   m.onBeforeCompile = s => {
-    s.uniforms.uFalt = { value: falt }; s.uniforms.uHalv = { value: info.halv };
+    s.uniforms.uFalt = { value: falt }; s.uniforms.uHalv = { value: info.halv }; if (berg) { s.uniforms.uBergN = { value: berg }; s.uniforms.uBergP = { value: new THREE.Vector4(info.berg.x, info.berg.z, 1 / info.berg.bredd, 1 / info.berg.djup) }; }
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vVarld; varying vec3 vBrant;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vVarld = position; vBrant = normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uFalt; uniform float uHalv; varying vec3 vVarld; varying vec3 vBrant;' + YTRAKNING + BERG)
-      .replace('#include <map_fragment>', `vec3 fjFalt = texture2D( uFalt, vVarld.xz / ( 2.0 * uHalv ) + 0.5 ).rgb, fjN = normalize( vBrant ); float fjBrant = smoothstep( 0.88, 0.74, fjN.y ); vec3 fjYta = ytFarg( map, vMapUv, fjFalt, 0.0 ); float fjBerg = smoothstep( - 470.0, - 620.0, vVarld.x ) * smoothstep( 26.0, 62.0, vVarld.y ) * smoothstep( 420.0, 250.0, vVarld.z ); vec3 fjNy = fjN;
-          if ( fjBerg > 0.01 ) { fjNy = bergrikt( vVarld, fjN, fjBerg ); float hj = bgh2( vVarld.xz ), klippa = smoothstep( 0.80, 0.62, fjNy.y + 0.10 * ( bgb( vVarld.xz * 0.045 ) - 0.5 ) ), ljung = smoothstep( 0.42, 0.68, bgb( vVarld.xz * 0.017 + 5.0 ) * 0.6 + bgb( vVarld.xz * 0.071 ) * 0.4 );
-            vec3 gr = mix( vec3( 0.205, 0.225, 0.105 ), vec3( 0.215, 0.150, 0.120 ), ljung * 0.75 ); gr = mix( gr, vec3( 0.105, 0.135, 0.062 ), smoothstep( 14.0, 7.0, hj ) * 0.62 ); vec3 st = vec3( 0.315, 0.295, 0.262 ) * bergton( vVarld, fjNy ); fjYta = mix( fjYta, mix( gr * ( 0.80 + 0.40 * bgb( vVarld.xz * 0.33 ) ), st, klippa ), fjBerg ); }
-          else if ( fjBrant > 0.0 ) fjYta = mix( fjYta, fjFalt * bergton( vVarld, fjN ), fjBrant ); diffuseColor.rgb *= fjYta;`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if ( fjBerg > 0.01 ) normal = normalize( ( viewMatrix * vec4( fjNy, 0.0 ) ).xyz );')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uFalt; uniform float uHalv; varying vec3 vVarld; varying vec3 vBrant;' + YTRAKNING + BERG + (berg ? BERGYTA : ''))
+      .replace('#include <map_fragment>', `vec3 fjFalt = texture2D( uFalt, vVarld.xz / ( 2.0 * uHalv ) + 0.5 ).rgb, fjN = normalize( vBrant ); float fjBrant = smoothstep( 0.88, 0.74, fjN.y ); vec3 fjYta = ytFarg( map, vMapUv, fjFalt, 0.0 ); float fjBerg = smoothstep( - 470.0, - 620.0, vVarld.x ) * ${ berg ? 'smoothstep( 20.0, 38.0, vVarld.y + 18.0 * ( bgb( vVarld.xz * 0.021 ) - 0.5 ) )' : 'smoothstep( 26.0, 62.0, vVarld.y )' } * smoothstep( 420.0, 250.0, vVarld.z ); vec3 fjNy = fjN;${ berg ? ' vec3 fjKarta = bergkarta( vVarld ); float fjPunkt = max( length( dFdx( vVarld ) ), length( dFdy( vVarld ) ) );' : '' }
+          ${ berg ? BERGNY : BERGFORR }
+          else if ( fjBrant > 0.0 ) fjYta = mix( fjYta, fjFalt * bergton( vVarld, fjN ), fjBrant ); ${ berg ? 'if ( fjBerg < 0.99 && fjPunkt < 0.6 ) fjYta *= 1.0 + ( 1.0 - fjBerg ) * ( 1.0 - smoothstep( 0.15, 0.6, fjPunkt ) ) * ( 0.26 * ( bgb( vVarld.xz * 1.4 ) - 0.5 ) + 0.22 * ( bgb( vVarld.xz * 0.37 ) - 0.5 ) );' : '' } diffuseColor.rgb *= fjYta;`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if ( fjBerg > 0.01 ) normal = normalize( ( viewMatrix * vec4( fjNy, 0.0 ) ).xyz );')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularF90 = 0.0; material.specularColor *= 0.3;');
   };
-  m.customProgramCacheKey = () => 'fjarranMark5';
+  m.customProgramCacheKey = () => 'fjarranMark9' + (berg ? 'b' : '');
   // Tårtbitar: bara det håll man tittar åt ritas. Trianglarna ligger bit för bit runt banan, två varv, så att varje följd av bitar är ett enda sammanhängande stycke.
   const nB = Math.min(BITAR, nS), bit = b => Math.round(b * nS / nB), perS = (nR - 1) * 6; { const dubbel = new Uint32Array(ix.length * 2); dubbel.set(ix); dubbel.set(ix, ix.length); g.setIndex(new THREE.BufferAttribute(dubbel, 1)); g.setDrawRange(0, ix.length); }
   const mark = new THREE.Mesh(g, m); mark.name = 'fjarran-mark'; mark.receiveShadow = false; mark.frustumCulled = false; mark.userData.roll = 'mark'; mark.userData.himmelTathet = 0; mark.raycast = () => {}; grupp.add(mark);

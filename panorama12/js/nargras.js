@@ -161,7 +161,7 @@ function svalskivor(THREE, L) {
 }
 // Ängsväxter (vippgräs, röllika, prästkrage, groblad, maskros i frö) ur en gemensam bild med 3 × 2 rutor (bilder/angstuvor.webp, ANGSTUVOR V1 från ChatGPT).
 // Tre korsade skivor per klunga, i glesa grupper runt ögat. Rödklövern är ANGSTUVOR V2. Foten tonar över i markens färg, annars stod varje växt på en svart prick.
-const ORTHALV = 11, ORTER = [[0, 0.32, 0.36], [1, 0.27, 0.41], [2, 0.24, 0.38], [4, 0.19, 0.17], [5, 0.20, 0.25], [3, 0.25, 0.27]];      // ruta i bilden, bredd, höjd
+const ORTHALV = 11, ORTER = [[0, 0.32, 0.36], [1, 0.25, 0.39], [2, 0.18, 0.33], [4, 0.19, 0.17], [5, 0.15, 0.22], [3, 0.20, 0.24]];      // ruta i bilden, bredd, höjd
 function ortskiva(THREE) {
   const pos = [], uv = [], ix = []; for (let i = 0; i < 3; i++) { const a = i * 1.047 + 0.2, c = Math.cos(a), s = Math.sin(a), n = pos.length / 3; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { pos.push((u - 0.5) * c, v, (u - 0.5) * s); uv.push(u, v); } ix.push(n, n + 1, n + 2, n, n + 2, n + 3); }
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return g;
@@ -173,9 +173,19 @@ function blomma(THREE) {
   for (let i = 0; i < K; i++) { const a = i / K * 6.283; pos.push(Math.cos(a), 1, Math.sin(a)); strad.push(i % 2 ? 1 : 0.58, 1); ix.push(3, 4 + (i + 1) % K, 4 + i); }
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('strad', new THREE.Float32BufferAttribute(strad, 2)); g.setIndex(ix); return g;
 }
+// Jordvallar som ligger ovanpå marken (häckarnas): stråna ska stå uppe på dem, inte dolda under dem. k = { pos, ix, x, y, z }: hörn, trianglar och var delen står.
+export function lyftPa(d, nx, nz, perM, grans, { pos, ix, x = 0, y = 0, z = 0 }) {
+  const X = i => (pos[i * 3] + x - grans.x0) * perM, Y = i => pos[i * 3 + 1] + y, Z = i => (pos[i * 3 + 2] + z - grans.z0) * perM; let n = 0;
+  for (let t = 0; t < ix.length; t += 3) {
+    const a = ix[t], b = ix[t + 1], c = ix[t + 2], ax = X(a), az = Z(a), bx = X(b), bz = Z(b), cx = X(c), cz = Z(c), D = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (Math.abs(D) < 1e-9) continue;
+    const i0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx))), i1 = Math.min(nx - 1, Math.floor(Math.max(ax, bx, cx))), j0 = Math.max(0, Math.ceil(Math.min(az, bz, cz))), j1 = Math.min(nz - 1, Math.floor(Math.max(az, bz, cz)));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const u = ((bz - cz) * (i - cx) + (cx - bx) * (j - cz)) / D, v = ((cz - az) * (i - cx) + (ax - cx) * (j - cz)) / D; if (u < -1e-6 || v < -1e-6 || u + v > 1.000001) continue; const h = u * Y(a) + v * Y(b) + (1 - u - v) * Y(c), k = j * nx + i; if (h > d[k]) { d[k] = h; n++; } }
+  }
+  return n;
+}
 // grans: banans kanter { x0, x1, z0, z1 }. hojd(x, z) = markens höjd. antal = tuvor totalt.
-export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = null, vetelappar = [], orter = null, sval = null, mjuk = true, perM = 1 }) {      // perM = så många markhöjder per meter läser stråna
-  const nx = Math.round((grans.x1 - grans.x0) * perM) + 1, nz = Math.round((grans.z1 - grans.z0) * perM) + 1, d = new Float32Array(nx * nz); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) d[j * nx + i] = hojd(grans.x0 + i / perM, grans.z0 + j / perM);
+export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = null, vetelappar = [], orter = null, sval = null, mjuk = true, perM = 1, kullar = [] }) {      // perM = så många markhöjder per meter läser stråna
+  const nx = Math.round((grans.x1 - grans.x0) * perM) + 1, nz = Math.round((grans.z1 - grans.z0) * perM) + 1, d = new Float32Array(nx * nz); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) d[j * nx + i] = hojd(grans.x0 + i / perM, grans.z0 + j / perM); for (const k of kullar) lyftPa(d, nx, nz, perM, grans, k);
   const hT = new THREE.DataTexture(d, nx, nz, THREE.RedFormat, THREE.FloatType); hT.magFilter = hT.minFilter = THREE.NearestFilter; hT.needsUpdate = true;
   const U = { uMitt: { value: new THREE.Vector3() }, uOga: { value: new THREE.Vector3() }, uTid: { value: 0 }, tHojd: { value: hT }, tKarta: { value: karta }, tMakro: { value: makro }, uOmr: { value: new THREE.Vector4(grans.x0, grans.z0, 1 / (grans.x1 - grans.x0), 1 / (grans.z1 - grans.z0)) }, uStor: { value: 1 }, uVarld: { value: 0 }, uZoom: SIKTZOOM };
   // ring: siktets gränser för lagret (från, helt från, till, tuvor per ruta) och önskat antal per ruta
@@ -269,7 +279,7 @@ export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = n
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U, ringU);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-        attribute vec3 plats; uniform vec3 uMitt, uOga; uniform float uTid; ${FASTU} uniform highp sampler2D tHojd; uniform sampler2D tKarta, tMakro; uniform vec4 uOmr; varying float vFot; varying vec3 vMark;
+        attribute vec3 plats; uniform vec3 uMitt, uOga; uniform float uTid; ${FASTU} uniform highp sampler2D tHojd; uniform sampler2D tKarta, tMakro; uniform vec4 uOmr; varying float vFot, vNara; varying vec3 vMark;
         float gH( vec2 w ) { vec2 p = clamp( w - uOmr.xy, vec2( 0.0 ), 1.0 / uOmr.zw - 0.001 ) * ${perM.toFixed(1)}, i = floor( p ), f = p - i; ivec2 a = ivec2( i ); return mix( mix( texelFetch( tHojd, a, 0 ).r, texelFetch( tHojd, a + ivec2( 1, 0 ), 0 ).r, f.x ), mix( texelFetch( tHojd, a + ivec2( 0, 1 ), 0 ).r, texelFetch( tHojd, a + ivec2( 1, 1 ), 0 ).r, f.x ), f.y ); }${BRUS2}
         const vec3 ORTER[ 6 ] = vec3[ 6 ]( ${ORTER.map(o => `vec3( ${o.map(x => x.toFixed(3)).join(', ')} )`).join(', ')} );`)
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3( 0.0, 1.0, 0.0 );')
@@ -279,9 +289,9 @@ export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = n
           vec2 u = ( w - uOmr.xy ) * uOmr.zw; float inne = step( 0.002, u.x ) * step( u.x, 0.998 ) * step( 0.001, u.y ) * step( u.y, 0.999 ); vec3 gk = textureLod( tKarta, u, 0.0 ).rgb;
           float sk = step( fract( z * 31.7 ), smoothstep( 0.35, 0.75, gk.r ) * ( 0.05 + 0.85 * smoothstep( 0.50, 0.76, bb( w * 0.13 + 23.0 ) ) ) ) * inne * smoothstep( ${ORTHALV.toFixed(1)}, ${(ORTHALV * 0.8).toFixed(1)}, av ) * smoothstep( 0.55, 0.95, oga ) * ring * ( 0.62 + 0.5 * fract( z * 7.9 ) );
           float rv = z * 6.2831, cr = cos( rv ), sr = sin( rv ); vec3 lok = vec3( position.x * ort.y, position.y * ort.z, position.z * ort.y ) * sk; lok.xz = vec2( lok.x * cr - lok.z * sr, lok.x * sr + lok.z * cr ); float vb = sin( uTid * 1.7 + w.x * 0.33 + w.y * 0.25 + z * 4.0 ) + 0.4 * sin( uTid * 3.9 + z * 9.0 ); lok.xz += vec2( 0.030, 0.020 ) * vb * position.y * position.y * sk;
-          vFot = position.y; vMark = textureLod( tMakro, u, 1.0 ).rgb; vec3 transformed = vec3( w.x + lok.x, gH( w + lok.xz ) + lok.y - ( 0.012 + 0.07 * ort.z ) * sk, w.y + lok.z );`);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFot; varying vec3 vMark;').replace('#include <color_fragment>', 'diffuseColor.rgb = mix( vMark * 0.78, diffuseColor.rgb * vec3( 0.80, 0.80, 0.76 ), smoothstep( 0.06, 0.36, vFot ) ); diffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), diffuseColor.rgb, 0.86 ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.62, 0.585, 0.50 ), smoothstep( 0.26, 0.62, dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ) );').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal; float faceDirection = 1.0;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor *= 0.15; material.specularF90 = 0.0;');
-    }; m.customProgramCacheKey = () => perM + 'angsorter6';
+          vFot = position.y; vNara = 1.0 - smoothstep( 3.5, 9.0, oga ); vMark = textureLod( tMakro, u, 1.0 ).rgb; vec3 transformed = vec3( w.x + lok.x, gH( w + lok.xz ) + lok.y - ( 0.012 + 0.07 * ort.z ) * sk, w.y + lok.z );`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFot, vNara; varying vec3 vMark;').replace('#include <map_fragment>', 'diffuseColor *= texture2D( map, vMapUv, -0.9 * vNara );').replace('#include <color_fragment>', 'diffuseColor.rgb = mix( vMark * 0.78, diffuseColor.rgb * vec3( 0.80, 0.80, 0.76 ), smoothstep( 0.06, 0.36, vFot ) ); diffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), diffuseColor.rgb, 0.86 ); diffuseColor.rgb *= mix( vec3( 1.0 ), mix( vec3( 0.62, 0.585, 0.50 ), vec3( 0.93, 0.91, 0.84 ), vNara ), smoothstep( 0.26, 0.62, dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ) );').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal; float faceDirection = 1.0;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor *= 0.15; material.specularF90 = 0.0;');
+    }; m.customProgramCacheKey = () => perM + 'angsorter7';
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.receiveShadow = true; me.castShadow = false; me.name = 'angsorter'; me.raycast = () => {}; me.userData.roll = 'effekt'; grupp.add(me); gallring.lagg(me, plats, ORTHALV, 0.65, siktR);
   }
   let axen = null; const vrutor = new Set(); if (vete && vetelappar.length) {

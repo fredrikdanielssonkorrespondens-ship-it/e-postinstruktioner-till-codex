@@ -1,0 +1,34 @@
+{
+ "w": 390,
+ "h": 844,
+ "dpr": 1,
+ "fraga": "&nat=1&vag=lokal&bana=husbro&ensam=husbrostrid&slut=1",
+ "steg": [
+  {
+   "namn": "bilderna är packade",
+   "gor": "const k=G.bildpack&&G.bildpack.stat;return k?{bilder:k.bilder,foreMB:Math.round(k.fore/1e6),efterMB:Math.round(k.efter/1e6),fel:k.fel,over:k.over,OK:k.bilder>20&&!k.fel}:{OK:false}",
+   "kor": 1,
+   "bild": "1_start"
+  },
+  {
+   "namn": "den siste ger upp, till slut",
+   "gor": "const E=G.ensam;let v=0,u=null;G.I.reprisPa=true;while(v<12&&!u){v++;E.starta('husbrostrid','normal');G.I.ododlig=true;G.stega(30);const L=E.L;L.reserv.length=0;const f=L.alla.slice(3).filter(s=>s.lever&&!s.utom);for(const s of L.alla.slice(3))if(s.lever&&s!==f[0])G.soldater.fall(s);let t=0;while(E.lage().fas==='spel'&&t<90){for(const s of E.egna()){s.eldForbud=true;s.nastaSkott=99;}G.stega(30);t+=.5;}u=L.gavUpp;}const l=E.lage();return {forsok:v,gavUpp:!!u,fas:l.fas,slut:E.L.slut,OK:!!u&&l.fas==='slut'}"
+  },
+  {
+   "namn": "filmen med den som ger upp",
+   "gor": "let n=0;while(!document.body.classList.contains('filmar')&&n<400){G.stega(3,1/60);G.filmkor(0);n++;}const a=document.getElementById('filmtext').textContent;G.filmkor(170,1/60,false);G.filmkor(2,1/60,true);return {n,text:a,OK:/ger upp/.test(a)}",
+   "bild": "2_ger_upp",
+   "ra": true
+  },
+  {
+   "namn": "sedan jublet, och slutrutan kommer",
+   "gor": "let n=0,t='';while(n<1500&&!/fällda/.test(document.getElementById('duelltext').textContent)){if(document.body.classList.contains('filmar'))G.filmkor(3,1/60,false);else G.stega(3,1/60);const x=document.getElementById('filmtext').textContent;if(/klart/.test(x)&&document.body.classList.contains('filmar'))t=x;n++;}const r=document.getElementById('duelltext').textContent;return {n,jubel:t,ruta:r,OK:n<1500&&!document.body.classList.contains('filmar')}",
+   "bild": "3_slutrutan",
+   "ra": true
+  },
+  {
+   "namn": "ny omgång: alla kan gå och träffas igen",
+   "gor": "const E=G.ensam;E.starta('husbrostrid','normal');G.stega(120);const l=E.lage(),k=E.egna();return {fas:l.fas,kvar:l.kvar,fast:k.filter(s=>s.aker).length,skyddade:E.L.alla.filter(s=>s.lever&&s.skyddad).length,OK:l.fas==='spel'&&!k.some(s=>s.aker)}"
+  }
+ ]
+}

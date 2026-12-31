@@ -1,0 +1,22 @@
+// Slutet på uppdraget (js/slutscen.js): när den siste ger upp, var geväret får läggas, var kameran får stå, och vem som jublar.
+import { SLUTSCEN, skapaUppgivning, kameraplats, kanLagga, jubelscen, kamerahojd } from '../js/slutscen.js';
+import { KLIPP, EN_GANG } from '../js/klippkarta.js';
+let fel = 0; const ok = (v, t, x = '') => { console.log((v ? 'ok   ' : 'FEL  ') + t + (v ? '' : ' ' + x)); if (!v) fel++; };
+const platt = () => 0, man = (o = {}) => ({ x: 0, y: 0, z: 0, lever: true, omrade: 'a', beskjuten: 0, ...o }), P = { x: 0, z: 60 };
+const kor = (U, s, sek, mot = P) => { for (let i = 0; i < sek * 20; i++) { const r = U.steg(0.05, s, mot); if (r) return [r, (i + 1) * 0.05]; } return [null, sek]; };
+
+{ const U = skapaUppgivning({ chans: 1, slump: () => 0.5, hojd: platt }), s = man(), [r, t] = kor(U, s, 60); ok(r && Math.abs(t - SLUTSCEN.ensam[1]) < 0.2, 'han ger upp av sig själv när han har varit ensam länge', t); ok(r && Math.abs(Math.atan2(Math.sin(r.kam.v - Math.PI), Math.cos(r.kam.v - Math.PI))) < 0.01, 'kameran står på spelarens sida av honom', JSON.stringify(r)); }
+{ const U = skapaUppgivning({ chans: 1, slump: () => 0.5, hojd: platt }), s = man(); kor(U, s, 3); s.beskjuten = 1; const [r, t] = kor(U, s, 30); ok(r && Math.abs(t + 3 - SLUTSCEN.ensam[0]) < 0.2, 'en kula intill får honom att ge upp så fort den första tiden har gått', t + 3); }
+{ const U = skapaUppgivning({ chans: 0, slump: () => 0, hojd: platt }); ok(!kor(U, man({ beskjuten: 3 }), 60)[0], 'den som inte vill ge upp gör det aldrig'); }
+{ let n = 0; for (let i = 0; i < 400; i++) if (skapaUppgivning({ chans: SLUTSCEN.chans.normal, slump: () => (i + 0.5) / 400, hojd: platt }).vill) n++; ok(Math.abs(n / 400 - SLUTSCEN.chans.normal) < 0.01, 'så ofta som det står i SLUTSCEN', n); }
+{ const U = skapaUppgivning({ chans: 1, slump: () => 0.5, hojd: platt }), a = man(), b = man({ x: 5 }); kor(U, a, 20); const [r, t] = kor(U, b, 60); ok(r && t > 25, 'tiden börjar om när det är en annan som är kvar', t); }
+for (const [vad, o] of [['åker i lastbilen', { aker: {} }], ['är i kulsprutans figur', { skal: true }], ['kastar granat', { kastar: {} }], ['klättrar', { klattrar: {} }], ['är uppe i ett hus', { golv: 3 }]]) ok(!kor(skapaUppgivning({ chans: 1, slump: () => 0.5, hojd: platt }), man({ ...o, beskjuten: 2 }), 40)[0], 'inte medan han ' + vad);
+ok(kanLagga({ x: 0, y: 0, z: 0 }, 0, { hojd: platt }) && !kanLagga({ x: 0, y: 0, z: 0 }, 0, { hojd: (x, z) => z < -0.4 ? 0.5 : 0 }) && kanLagga({ x: 0, y: 0, z: 0 }, Math.PI, { hojd: (x, z) => z < -0.4 ? 0.5 : 0 }), 'geväret läggs bara där marken är jämn, så han vänder sig om');
+ok(!kanLagga({ x: 0, y: 0, z: 0 }, 0, { hojd: platt, fri: (x, z) => !(x > 0.3 && z < -0.3) }), 'och där inget står i vägen: framför honom till höger');
+{ const hojd = (x, z) => -z * 0.05, r = kor(skapaUppgivning({ chans: 1, slump: () => 0.5, hojd }), man({ y: 0 }), 60)[0]; ok(!!r, 'en svag sluttning går bra'); const brant = (x, z) => -z * 0.9; ok(!kor(skapaUppgivning({ chans: 1, slump: () => 0.5, hojd: brant }), man(), 60)[0], 'men inte en brant'); }
+{ const p = { x: 0, y: 0, z: 0 }, vagg = (ax, ay, az, bx, by, bz) => bz < 1.5; const k = kameraplats(p, Math.PI, { hojd: platt, fritt: vagg }); ok(k && Math.cos(k.v) > -0.45, 'står en vägg i vägen flyttar sig kameran', JSON.stringify(k)); ok(kameraplats(p, 0, { hojd: platt, fritt: () => false }) === null, 'utan någon fri plats blir det ingen scen'); }
+{ const h = kamerahojd({ x: 0, y: 0, z: 0 }, 3, 0, () => 1.5), l = kamerahojd({ x: 0, y: 0, z: 0 }, 3, 0, () => -2); ok(h <= SLUTSCEN.oga + 0.9 && l >= SLUTSCEN.oga - 0.35, 'kameran följer marken men aldrig långt över eller under honom', h + ' ' + l); }
+{ const egna = [man({ x: 30, z: 60 }), man({ x: 4, z: 60 }), man({ x: 9, z: 62 }), man({ x: 2, z: 60, lever: false })], J = jubelscen(egna, P, { hojd: platt, bak: { x: 0, z: -100 } }); ok(J && J.l[0] === egna[1] && J.l[1] === egna[2] && J.l.length === 2, 'den närmaste kamraten jublar, och den som står intill är med'); ok(J && Math.cos(J.kam.v) < -0.9, 'höjden syns bakom honom', J && J.kam.v); }
+ok(jubelscen([man({ x: 200, z: 60 })], P, { hojd: platt }) === null && jubelscen([], P, { hojd: platt }) === null, 'ingen kamrat i närheten: ingen scen');
+ok(['slutGer', 'slutUppe', 'slutJubel', 'slutAndas'].every(k => KLIPP[k]) && EN_GANG.has('slutGer') && !EN_GANG.has('slutUppe'), 'rörelserna står i klippkartan, och händerna hålls uppe i en slinga');
+console.log(fel ? fel + ' FEL' : 'allt ok'); process.exit(fel ? 1 : 0);

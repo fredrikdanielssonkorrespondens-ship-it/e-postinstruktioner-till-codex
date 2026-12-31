@@ -50,13 +50,13 @@ export function utanRand(material) {
   for (const f of nej) ja.delete(f); return ja;
 }
 // Varje bild hämtas en gång och delas av alla modeller. halva = sänk upplösningen på ytkartorna (låg bildkvalitet: sparar minne).
-async function laddaBilder(THREE, laddare, mapp, material, halva, halvFarg = false) {
+async function laddaBilder(THREE, laddare, mapp, material, halva, halvFarg = false, pack = null) {
   const slag = new Map(), ut = new Map(), klam = utanRand(material); for (const rad of Object.values(material)) for (const s of BILDSLAG) if (rad[s]) slag.set(rad[s], s);
   await Promise.all([...slag].map(async ([fil, s]) => {
     const t = await laddare.textur(mapp + 'bilder/' + fil); t.name = fil; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; if (klam.has(fil)) t.wrapT = THREE.ClampToEdgeWrapping; t.colorSpace = s === 'farg' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     const b = t.image, liten = s === 'farg' ? halvFarg && !/\.webp$/i.test(fil) : halva;       // genomskinliga bilder (webp) halveras aldrig: kanterna blir mörka
     if (liten && b && b.width > 512 && typeof document !== 'undefined') { const c = document.createElement('canvas'); c.width = b.width >> 1; c.height = b.height >> 1; c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); t.image = c; }
-    t.needsUpdate = true; ut.set(fil, t);
+    t.needsUpdate = true; ut.set(fil, pack ? await pack.gor(t) : t);      // packad: en fjärdedel av minnet (js/bildpack.js)
   }));
   return ut;
 }
@@ -80,7 +80,7 @@ function skapaYtor(THREE, bilder, material, mjuk = true) {
 const torra = (S, mark) => { const l = S && (Array.isArray(S) ? S : S.platser); if (!l) return S || null; const kvar = l.filter(s => !(s.lag === 'ligg' && mark.vattendjup(s.x, s.z) > LIGGDJUP)); return Array.isArray(S) ? kvar : { ...S, platser: kvar }; };
 // res: { data (från laddaBandata), laddare, info (raden i BANOR), himmel (false = läs inte det förräknade himmelsljuset) }
 export async function skapaBanvarld(THREE, renderer, res, kval) {
-  const { data, laddare, info } = res, { bana, hojdnat, kollision, ytor, material } = data, mapp = info.mapp;
+  const { data, laddare, info, bildpack = null } = res, { bana, hojdnat, kollision, ytor, material } = data, mapp = info.mapp;
   const scen = new THREE.Scene(), himmel = skapaHimmel(THREE, BANLJUS); scen.add(himmel.kupol);
   { const h = res.fotohimmel && FOTOHIMMEL[res.fotohimmel], b = h && await laddare.textur('texturer/himmel/' + res.fotohimmel + '.webp'); if (b && b.image && b.image.width > 8) himmel.foto(b, h); }      // före omgivningsbilden, så att metall och glas speglar samma himmel
   const smafagel = (bana.extrafiler || []).includes('modeller/smafagel.glb') ? laddare.glb(mapp + 'modeller/smafagel.glb').catch(() => null) : null;      // flockar som sitter dolda i vetet (js/smafaglar.js)
@@ -106,7 +106,7 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   const vaning = (kollision.vaningshus || []).length ? skapaVaningshus(kollision.vaningshus, { hojd: mark.hojd, K }) : null; K.vaning = vaning;
 
   // ---------- ytor och modeller ----------
-  const bilder = await laddaBilder(THREE, laddare, mapp, material, kval.banbilder < 1, kval.banfarg < 1), yta = skapaYtor(THREE, bilder, material, kval.namn !== 'lag');
+  const bilder = await laddaBilder(THREE, laddare, mapp, material, kval.banbilder < 1, kval.banfarg < 1, bildpack), yta = skapaYtor(THREE, bilder, material, kval.namn !== 'lag');
   async function ladda(fil) {
     const g = await laddare.glb(mapp + fil); if (!g) throw new Error('banans fil ' + fil + ' gick inte att hämta');
     g.scene.traverse(o => { if (!o.isMesh) return; const m = yta(o.material.name, o.geometry); if (m) { o.material.dispose(); o.material = m; } }); return g;
@@ -143,7 +143,8 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
     falt.grupp.traverse(o => { if (o.isMesh && /mark_gras$/.test(o.material.name || '') && !klara.has(o.material)) { klara.add(o.material); makroMark(THREE, o.material, mk, omr, topp, gk); } });
     const ob = kval.gras > 0 && (bana.extrafiler || []).includes('bilder/angstuvor.webp') ? await laddare.textur(mapp + 'bilder/angstuvor.webp') : null, orter = ob && ob.image && ob.image.width > 8 ? ob : null; if (orter) { orter.colorSpace = THREE.SRGBColorSpace; orter.anisotropy = 4; }
     const sb = kval.gras > 0 && (bana.extrafiler || []).includes('bilder/N44_sval.webp') ? await laddare.textur(mapp + 'bilder/N44_sval.webp') : null, sval = sb && sb.image && sb.image.width > 8 ? sb : null; if (sval) { sval.colorSpace = THREE.SRGBColorSpace; sval.anisotropy = 4; }
-    if (kval.gras > 0) { gras = skapaNargras(THREE, { mjuk: kval.namn !== 'lag', perM: bana.ett && bana.ett.stab ? 2 : 1, orter, sval, grans: g, hojd: mark.hojd, karta: gk, makro: mk, antal: kval.gras, vete: axkarta, vetelappar: bana.placering.filter(p => /vetegras/.test(p.modell)) }); if (vind) gras.anslutSpar(vind.Sp); scen.add(gras.mesh); if (axkarta && vind && res.spar) sadfalt = { vete: axkarta, omr, oppning: vind.Sp.uSparO }; } } }
+    const kullar = []; falt.grupp.traverse(o => { if (o.isLOD && /^hackmark/.test(o.name) && o.levels[0]) { const m = o.levels[0].object, g = m.geometry; if (g && g.index) kullar.push({ pos: g.attributes.position.array, ix: g.index.array, x: o.position.x + m.position.x, y: o.position.y + m.position.y, z: o.position.z + m.position.z }); } });
+    if (kval.gras > 0) { gras = skapaNargras(THREE, { kullar, mjuk: kval.namn !== 'lag', perM: bana.ett && bana.ett.stab ? 2 : 1, orter, sval, grans: g, hojd: mark.hojd, karta: gk, makro: mk, antal: kval.gras, vete: axkarta, vetelappar: bana.placering.filter(p => /vetegras/.test(p.modell)) }); if (vind) gras.anslutSpar(vind.Sp); scen.add(gras.mesh); if (axkarta && vind && res.spar) sadfalt = { vete: axkarta, omr, oppning: vind.Sp.uSparO }; } } }
   // Banor utan egna kartor: gräskartan och färgen ritas av från marken själv (js/graskarta.js)
   if (!gras && !bana.makro && kval.gras > 0) try {
     const g = bana.bana, underlag = { grupp: falt.grupp, grans: g, hojd: mark.hojd, lador: kollision.lador, cylindrar: kollision.cylindrar, rum: bana.rum || [], hus: kollision.vaningshus || [], vete: bana.placering.filter(p => /vetegras/.test(p.modell)), veteLador: kollision.veteLador || [] }, k = gorGraskarta(THREE, renderer, underlag);

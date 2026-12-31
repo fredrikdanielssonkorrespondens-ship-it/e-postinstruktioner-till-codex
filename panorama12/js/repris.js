@@ -103,15 +103,29 @@ export function skapaRepris(THREE, { scen, kamera, renderer, K, soldater, fx, lj
     F.vid = -1; { let n0 = -1; for (const s of [-1, 1]) { skyttplats(a, s); const ok = (fritt(M, a.x, a.y, a.z) ? 2 : 0) + (s < 0 ? 1 : 0); if (ok > n0) { n0 = ok; F.vid = s; } } }
     if (d.soldat && d.soldat.blod) soldater.blod.vanta(d.soldat, true);      // fläcken från just den här kulan syns först när den slår in
     dolj(true); for (let i = 0; i < 14; i++) fx.fx.uppdatera(0.1);      // rök, blod och flammor från själva skottet hör inte till filmen: filmen gör sina egna
-    kropp.G.visible = kropp.flamma.visible = false; const s = renderer.getDrawingBufferSize(new THREE.Vector2()); bildtex = new THREE.FramebufferTexture(s.x, s.y); bildtex.minFilter = bildtex.magFilter = THREE.LinearFilter; bildtex.generateMipmaps = false; bildtex.colorSpace = THREE.NoColorSpace; kant.m.uniforms.bild.value = bildtex; kant.m.uniforms.kvot.value = s.x / s.y; F.bw = s.x; F.bh = s.y;
+    kropp.G.visible = kropp.flamma.visible = false; bildyta();
     if (ljud.film) ljud.film('flyg'); steg(0); return true;
+  }
+  function bildyta() { const s = renderer.getDrawingBufferSize(new THREE.Vector2()); bildtex = new THREE.FramebufferTexture(s.x, s.y); bildtex.minFilter = bildtex.magFilter = THREE.LinearFilter; bildtex.generateMipmaps = false; bildtex.colorSpace = THREE.NoColorSpace; kant.m.uniforms.bild.value = bildtex; kant.m.uniforms.kvot.value = s.x / s.y; F.bw = s.x; F.bh = s.y; }
+  // En scen utan kula (js/slutscen.js): kameran går sakta runt någon som spelar en rörelse, i vanlig fart.
+  // d = { l: [soldater], p: { x, y, z }, kam: { v, D }, hojd: (x, z) => kamerans höjd, sving, tid, upp: [målets höjd i början, i slutet], vid: t => {} }
+  function startScen(d, klar = () => {}) {
+    if (F) return false; forbered(); F = { d, klar, scen: true, t: 0, natet: false, traffad: true, fov: kamera.fov, l: d.l, skytt: null, offer: null, bort: [], takt: 1, sudd: 0.1, t1: 0, t2: d.tid };
+    dolj(true); kropp.G.visible = kropp.flamma.visible = false; bildyta(); scensteg(0); return true;
+  }
+  function scensteg(dt) {
+    F.t += dt; const d = F.d, u = mjuk(F.t / F.t2), v = d.kam.v + d.sving * (u - 0.5), D = d.kam.D * mix(1.05, 0.93, u), [h0, h1] = d.upp || [1.1, 1.25]; if (d.vid) d.vid(F.t);
+    soldater.filma(F.l, dt, F.t); fx.uppdatera(dt); C.set(d.p.x + Math.sin(v) * D, 0, d.p.z - Math.cos(v) * D); C.y = Math.max(d.hojd(C.x, C.z), hojd(C.x, C.z) + 0.3); T.set(d.p.x, d.p.y + mix(h0, h1, u), d.p.z);
+    const fov = 2 * Math.atan((d.ruta || 1.5) / Math.max(1.5, C.distanceTo(T))) * 180 / Math.PI; kamera.position.copy(C);      // ruta: halva höjden av det som syns där han står (m), lika stor hur nära kameran än måste stå
+     kamera.up.set(0, 1, 0); kamera.lookAt(T); if (Math.abs(kamera.fov - fov) > 0.01) { kamera.fov = fov; kamera.updateProjectionMatrix(); } kamera.updateMatrixWorld(true);
+    if (F.t >= F.t2) slut();
   }
   const skyttplats = (ut, sida) => ut.copy(M).addScaledVector(r, -0.80).addScaledVector(h, 0.135 * sida).addScaledVector(UPP, 0.115);
   const slutplats = (ut, sida, v, D) => ut.copy(E).addScaledVector(r, -D * Math.cos(v)).addScaledVector(h, sida * (0.34 + D * Math.sin(v))).addScaledVector(UPP, 0.28 + 0.45 * v);
   const banan = (ut, s) => { const x = s / F.L; return ut.copy(M).addScaledVector(r, s).addScaledVector(UPP, 4 * F.sank * x * (1 - x)); };
 
   function steg(dt) {
-    if (!F) return; F.t += dt; const t = F.t, d = F.d; let takt = 1;
+    if (!F) return; if (F.scen) return scensteg(dt); F.t += dt; const t = F.t, d = F.d; let takt = 1;
     if (!F.skjutit && t >= F.t0) { F.skjutit = true; fx.fx.spela('p12_flamma_film', { pos: M.clone(), riktning: r.clone(), matt: MYNNING, f: 1, rok: 0.34 }); kropp.fm.uniforms.fro.value = (F.L * 7.31) % 9; if (F.skytt) { F.skytt.rekyl = 1; F.skytt.hoftV = 0; } if (F.natet && d.skottljud) ljud.S.skott(d.skottljud); if (ljud.filmljud) ljud.filmljud(F.fard.tid); }
     const u = (t - F.t0) / F.fard.tid, s = F.fard.s(u), flyger = t >= F.t0 && t < F.t1; banan(B, s);
     if (t >= F.t0) takt = flyger ? mix(0.5, 0.12, mjuk((t - F.t0) / 0.3)) : 0;
@@ -142,10 +156,10 @@ export function skapaRepris(THREE, { scen, kamera, renderer, K, soldater, fx, lj
     if (t >= F.t2) slut();
   }
   // Efter att världen är ritad: kopiera bilden och lägg suddet över.
-  function efterbild() { if (!F || !bildtex) return; const U = kant.m.uniforms; U.sudd.value = F.sudd; U.mork.value = 1; renderer.copyFramebufferToTexture(new THREE.Vector2(0, 0), bildtex); const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(kant.s, kant.k); renderer.autoClear = ac; }
+  function efterbild() { if (!F || !bildtex) return; const U = kant.m.uniforms; U.sudd.value = F.sudd; U.mork.value = F.scen ? 0.55 : 1; renderer.copyFramebufferToTexture(new THREE.Vector2(0, 0), bildtex); const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(kant.s, kant.k); renderer.autoClear = ac; }
   function slut() {
     if (!F) return; const f = F; F = null; kropp.G.visible = kropp.flamma.visible = false; for (const s of f.bort) { s.synlig = false; s.rot.visible = s.gevar.visible = false; if (s.linjer) s.linjer.visible = false; soldater.slappStyrd(s); } if (ljud.film) ljud.film(''); if (!f.traffad) { if (f.d.soldat && f.d.soldat.blod) soldater.blod.vanta(f.d.soldat, false); vidTraff(f.d); }
     if (bildtex) { bildtex.dispose(); bildtex = null; } kamera.fov = f.fov; kamera.updateProjectionMatrix(); dolj(false); f.klar(f.d);
   }
-  return { start, steg, efterbild, forbered, avbryt(tvinga = false) { if (F && (tvinga || F.t > REPRIS.hoppaTidigast)) { slut(); return true; } return false; }, get pa() { return !!F; }, get F() { return F; }, get kula() { return kropp; } };
+  return { start, startScen, steg, efterbild, forbered, avbryt(tvinga = false) { if (F && (tvinga || F.t > REPRIS.hoppaTidigast)) { slut(); return true; } return false; }, get pa() { return !!F; }, get F() { return F; }, get kula() { return kropp; } };
 }

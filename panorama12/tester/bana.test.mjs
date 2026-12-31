@@ -80,7 +80,7 @@ for (const [namn, info] of Object.entries(BANOR)) {
     for (const me of j.meshes || []) for (const p of me.primitives) tri += (j.accessors[p.indices] || { count: 0 }).count / 3; }
   ok(glbar.length > 10 && !okanda.size, namn + ': varje yta i modellerna står i material.json', [...okanda].join());
   if (bana.fjarran) { const F = lasJ('fjarran/fjarran.json'), fel = [];      // landskapet utanför banan: varje sak finns i sin fil, har högst en liten bild och ryms i bildminnet
-    for (const f of [F.data || 'fjarran.bin', F.textur, F.falt]) if (f && !existsSync(join(mapp, 'fjarran', f))) fel.push(f);
+    for (const f of [F.data || 'fjarran.bin', F.textur, F.falt, F.berg && F.berg.fil]) if (f && !existsSync(join(mapp, 'fjarran', f))) fel.push(f);
     for (const q of F.modeller || []) { const v = join(mapp, 'fjarran', q.fil); if (!existsSync(v)) { fel.push(q.fil); continue; } const b = readFileSync(v), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8'));
       if (!(j.nodes || []).some(o => o.name === q.nod) || (j.images || []).length > 1 || b.length > 400e3 || ![q.x, q.y, q.z, q.vrid, q.skala].every(Number.isFinite)) fel.push(q.fil + ':' + q.nod); }
     ok(!fel.length, namn + ': allt i landskapet utanför banan finns och är litet', fel.join()); }
