@@ -1,0 +1,40 @@
+{
+ "w": 390,
+ "h": 844,
+ "dpr": 1,
+ "fraga": "&nat=1&vag=lokal&bana=husbro&ensam=husbrostrid",
+ "steg": [
+  {
+   "namn": "lätt: ingen kurir",
+   "gor": "window.Q={start(n){const E=G.ensam;E.starta('husbrostrid',n);G.I.ododlig=true;G.stega(30);for(const s of E.egna()){s.eldForbud=true;s.nastaSkott=99;}},tills(f,max){let t=0;while(!f()&&t<max){for(const s of G.ensam.egna())s.eldForbud=true;G.stega(15);t+=.25;}return +t.toFixed(1);},l(){const E=G.ensam,e=E.lage();return {kurir:G.kurir&&G.kurir.lage,slut:E.L.kurir&&E.L.kurir.slut,bil:G.bil&&G.bil.T.fas,kvar:e.kvar,antal:e.antal,fas:e.fas};}};Q.start('latt');G.stega(60*50);const l=Q.l();return {...l,syns:G.kurir?G.kurir.rot.visible:null,OK:!l.slut&&!(G.kurir&&G.kurir.rot.visible)}"
+  },
+  {
+   "namn": "normal: kuriren kör iväg",
+   "gor": "Q.start('normal');const t=Q.tills(()=>G.kurir.T.v>4,60);const k=G.kurir.T.kurs,T=G.kurir.T,x=T.x+Math.sin(k)*6+Math.cos(k)*3.5,z=T.z-Math.cos(k)*6+Math.sin(k)*3.5;G.stall(x,z,Math.atan2(T.x-x,-(T.z-z)),-.12);G.stega(2);return {t,...Q.l(),OK:t<60}",
+   "kor": 1,
+   "bild": "1_kor"
+  },
+  {
+   "namn": "den kommer fram och lastbilen kör",
+   "gor": "Q.start('normal');const t=Q.tills(()=>G.ensam.L.kurir.slut,200),a=Q.l(),t2=Q.tills(()=>G.bil.T.fas==='kor',30);return {t,t2,...a,bilEfter:G.bil.T.fas,OK:a.slut==='framme'&&t2<30}"
+  },
+  {
+   "namn": "båda stoppas: lastbilen dröjer, ingen räknas",
+   "gor": "Q.start('normal');Q.tills(()=>G.kurir.T.v>4,60);const f=Q.l();for(const s of G.kurir.man.slice())G.soldater.fall(s);Q.tills(()=>G.ensam.L.kurir.slut,60);const a=Q.l(),t2=Q.tills(()=>G.bil.T.fas==='kor',60);return {fore:f.kvar,...a,t2,OK:a.slut==='stoppad'&&a.kvar===f.kvar&&t2>=60}"
+  },
+  {
+   "namn": "bara föraren: den andre springer vidare",
+   "gor": "Q.start('normal');Q.tills(()=>G.kurir.T.v>4,60);const m=G.kurir.man.slice(),v=m.find(s=>s.aker&&s.aker.S.p[0]===0);G.soldater.fall(v||m[0]);const t=Q.tills(()=>G.kurir.T.fas==='star',40);G.stega(60*8);const k=G.kurir.man.find(s=>s.lever),p=k?[k.x,k.z]:null;G.stega(60*5);const gick=k?Math.hypot(k.x-p[0],k.z-p[1]):0;return {t,...Q.l(),gick:+gick.toFixed(1),lever:!!k,OK:G.kurir.T.fas==='star'&&(!k||gick>5||Q.l().slut)}",
+   "kor": 1,
+   "bild": "2_star"
+  },
+  {
+   "namn": "ny omgång mitt i färden",
+   "gor": "Q.start('normal');Q.tills(()=>G.kurir.T.v>4,60);Q.start('normal');const l=Q.l();return {...l,sitter:G.kurir.man.length,OK:l.kurir==='vila'&&!l.slut&&G.kurir.man.length===2}"
+  },
+  {
+   "namn": "alla fälls: omgången tar slut",
+   "gor": "Q.start('normal');let t=0;while(G.ensam.lage().fas==='spel'&&t<300){for(const s of G.ensam.L.alla.slice(3))if(s.lever&&s.synlig!==false)G.soldater.fall(s);G.stega(60);t++;}return {t,...Q.l(),OK:G.ensam.lage().fas==='slut'}"
+  }
+ ]
+}
