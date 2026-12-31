@@ -30,6 +30,8 @@ export const KLIPP = {
   laddaGarandSta: ['N44_C03_Garand_Sta'], laddaGarandKna: ['N44_C03_Garand_Kna'], laddaGarandLigg: ['N44_C03_Garand_Ligg'],
   // i och ut ur lastbilen (banans modeller/lastbil_rorelser.glb, se js/lastbil.js). V = åt vänster, spegelvänt
   bilSitter: ['sitter_flak_a'], bilSitter2: ['sitter_flak_b'], bilForare: ['forare'], bilTraffad: ['forare_traffad'], bilAv: ['kliver_av'], bilAvV: ['kliver_av_v'],
+  // på kurirens motorcykel (banans modeller/mc_rorelser.glb, se js/kurir.js): kör, sitter i sidovagnen, trycker sig mot tanken, kliver av och ur
+  mcKor: ['mc_kor'], mcVagn: ['mc_vagn'], mcDuckar: ['mc_duckar'], mcAv: ['mc_av'], mcUr: ['mc_ur'],
   // i den tyska basen (banans modeller/bas_rorelser.glb, se js/basliv.js): bär en låda, pekar med höger arm och ropar. Båda utan gevär i händerna
   barLada: ['bar_lada'], pekarRopar: ['pekar_ropar'],
   // gömläget på håll (modeller/gomrorelser.glb, se js/gomlage.js och stegaGom i js/soldat.js): över en kant, runt en stam, och sittande med ryggen mot skyddet
@@ -46,7 +48,7 @@ export const KLIPP = {
 export const HORNVARIANTER = {};
 for (const st of ['', 'Kna', 'Ligg']) for (const sida of ['', 'V']) if (st || sida) for (const n of ['Sta', 'Titta', 'Sikta', 'Skott', 'Kast']) HORNVARIANTER['horn' + n + st + sida] = ['horn_' + n.toLowerCase() + (st && '_' + st.toLowerCase()) + (sida && '_v')];
 // Klipp som spelas en gång och stannar på sista bilden.
-export const EN_GANG = new Set(['murOver', 'murGranat', 'lagUpp', 'lagNer', 'lagSikta', 'lagSiktaNer', 'tradSpanaV', 'tradSiktaV', 'sprangStart', 'sprangIn', 'teckenRopar', 'gomUpp', 'gomNer', 'gomSikta', 'tradSpana', 'tradSikta', 'tradIn', 'pekarRopar', 'bilTraffad', 'bilAv', 'bilAvV', 'fonsterNer', 'fonsterUpp', 'fonsterKnaNer', 'fonsterKnaUpp', 'fonsterSkott', 'fonsterKnaSkott', 'fonsterOppna', 'traffad', 'traffadKna', 'traffadLigg', 'dyk', 'faller', 'fallerSnabbt', 'fallerFram', 'fallerV', 'fallerH', 'sjunkerMotMur', 'teckenFram', 'teckenDar', 'teckenHalt', 'teckenFramKna', 'teckenDarKna', 'teckenHaltKna']);
+export const EN_GANG = new Set(['murOver', 'murGranat', 'lagUpp', 'lagNer', 'lagSikta', 'lagSiktaNer', 'tradSpanaV', 'tradSiktaV', 'sprangStart', 'sprangIn', 'teckenRopar', 'gomUpp', 'gomNer', 'gomSikta', 'tradSpana', 'tradSikta', 'tradIn', 'pekarRopar', 'bilTraffad', 'bilAv', 'bilAvV', 'mcDuckar', 'mcAv', 'mcUr', 'fonsterNer', 'fonsterUpp', 'fonsterKnaNer', 'fonsterKnaUpp', 'fonsterSkott', 'fonsterKnaSkott', 'fonsterOppna', 'traffad', 'traffadKna', 'traffadLigg', 'dyk', 'faller', 'fallerSnabbt', 'fallerFram', 'fallerV', 'fallerH', 'sjunkerMotMur', 'teckenFram', 'teckenDar', 'teckenHalt', 'teckenFramKna', 'teckenDarKna', 'teckenHaltKna']);
 for (const k of FALLKLIPP) { KLIPP[k.namn] = [k.namn]; EN_GANG.add(k.namn); }      // fallen i modeller/soldatfall.glb heter likadant här som i filen (js/fallen.js)
 // Dyket: farten går från språng till stilla på så här lång tid (s), och sträckan är hälften av farten gånger tiden (4,3 m/s ger 1,3 m).
 export const DYK = { broms: 0.6, langd: 0.96 };

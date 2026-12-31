@@ -55,7 +55,7 @@ export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
   const gauss = () => (slump() + slump() + slump() + slump() - 2) * 0.87;
   function lagg(m) { if (!lista.includes(m)) lista.push(m); return m; }
   function taBort(m) { const i = lista.indexOf(m); if (i >= 0) lista.splice(i, 1); tur.delete(m.id); }
-  const fiender = sida => lista.filter(m => m.sida !== sida), egna = sida => lista.filter(m => m.sida === sida);
+  const utom = m => !!(m.soldat && m.soldat.utom), fiender = sida => lista.filter(m => m.sida !== sida && !(sida === 0 && utom(m))), egna = sida => lista.filter(m => m.sida === sida);
   // Två mål har bytt plats: spelaren tog över en kamrats kropp (js/kroppsbyte.js). De som såg eller siktade på någon av dem håller kvar blicken på platsen,
   // inte på namnet. Den som siktade får börja om att rikta in sig (rikta märker att målet är ett annat).
   function bytMal(a, c) { for (const m of lista) { const s = m.soldat; if (!s) continue; if (s.syn) { const x = s.syn.get(a.id), y = s.syn.get(c.id); s.syn.delete(a.id); s.syn.delete(c.id); if (x) s.syn.set(c.id, { ...x, m: c }); if (y) s.syn.set(a.id, { ...y, m: a }); } if (s.synliga) s.synliga = s.synliga.map(q => q === a ? c : q === c ? a : q); if (s.mal === a) s.mal = c; else if (s.mal === c) s.mal = a; } }
@@ -73,7 +73,8 @@ export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
   function se(s, dts) {
     const syn = s.syn || (s.syn = new Map()), vaken = s.larm || s.vaksam > 0; s.synTur = s.synTur || 0; const kand = [];
     for (const m of lista) {
-      if (m.sida === s.sida || !m.lever) { if (syn.has(m.id)) syn.delete(m.id); continue; }
+      if (m.sida === s.sida || !m.lever || (s.sida === 0 && utom(m))) {      // kuriren är spelarens uppgift: kamraterna skjuter inte på honom (js/kurir.js)
+        if (syn.has(m.id)) syn.delete(m.id); continue; }
       const d = hyp(m.x - s.x, m.z - s.z), st = m.stallning, langst = val.synvidd[st] * RACKVIDD.k * (1 + 0.25 * Math.min(1, m.fart / 2)) * (vaken ? val.vaken : 1);
       if (d > langst) { syn.delete(m.id); continue; }
       const dv = Math.abs(vink(Math.atan2(m.x - s.x, -(m.z - s.z)) - s.riktning)); if (d > val.nara && dv > (vaken ? 2.2 : s.titta ? val.titta : val.synfalt)) continue;

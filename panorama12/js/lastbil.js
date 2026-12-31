@@ -32,6 +32,8 @@ const HJUL = [['hjul_vf', -0.92, -1.98, 0.135], ['hjul_hf', 0.92, -1.98, 0.135],
 export const KLIV = { tid: 2.72, mark: 2.1, slapp: 1.55, mellan: 1.5, golv: 1.156, bak: 1.88, steg: 0.42, hopp: [1.5, 1.3, 0.25], plats: 0.7, undan: 0.75, fart: 3.4, vag: [[0, 0, -0, 0, 0], [0.1, 0.009, -0.01, 0.012, -0.013], [0.2, 0.01, -0.038, 0.042, -0.048], [0.3, -0.003, -0.084, 0.126, -0.164], [0.4, -0.036, -0.143, 0.258, -0.379], [0.5, -0.098, -0.216, 0.379, -0.665], [0.6, -0.196, -0.299, 0.494, -0.988], [0.7, -0.302, -0.391, 0.575, -1.19], [0.8, -0.425, -0.49, 0.645, -1.339], [0.9, -0.556, -0.594, 0.683, -1.449], [1, -0.688, -0.701, 0.67, -1.53], [1.1, -0.824, -0.809, 0.635, -1.596], [1.2, -0.961, -0.916, 0.615, -1.623], [1.3, -1.094, -1.02, 0.645, -1.588], [1.4, -1.229, -1.119, 0.699, -1.54], [1.5, -1.371, -1.211, 0.739, -1.54], [1.6, -1.52, -1.294, 0.765, -1.553], [1.7, -1.676, -1.367, 0.772, -1.585], [1.8, -1.834, -1.426, 0.775, -1.621], [1.9, -2.006, -1.472, 0.761, -1.639], [2, -2.18, -1.5, 0.729, -1.653], [2.1, -2.305, -1.51, 0.71, -1.658], [2.2, -2.374, -1.51, 0.708, -1.628], [2.3, -2.407, -1.51, 0.713, -1.579], [2.4, -2.423, -1.51, 0.734, -1.523], [2.5, -2.424, -1.51, 0.745, -1.519], [2.6, -2.42, -1.51, 0.754, -1.525], [2.7, -2.407, -1.51, 0.759, -1.547], [2.72, -2.403, -1.51, 0.76, -1.553]] };
 export function klivPunkt(t, spegel = false) { const V = KLIV.vag; let i = 0; while (i < V.length - 2 && V[i + 1][0] < t) i++; const a = V[i], b = V[i + 1], u = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0]))), v = k => a[k] + (b[k] - a[k]) * u, s = spegel ? -1 : 1; return [v(1) * s, v(2), v(3), v(4) * s]; }
 export const SITSAR = { forare: [-0.45, 1.22, -0.92, 0], bredvid: [0.45, 1.22, -0.92, 0], flak: [[-0.76, 1.51, 1.88, 1], [0.76, 1.51, 1.88, -1], [-0.76, 1.51, 0.48, 1], [0.76, 1.51, 0.48, -1]] };      // x, y, z och vridning (1 = kvarts varv höger)
+// Fordonets mått och köregenskaper samlade. Kurirens motorcykel (js/kurir.js) använder samma räkning med egna mått: tre hjul, och tyngd = backen drar i den när ingen styr.
+export const LASTBIL = { ...BIL, hjul: HJUL, delar: DELAR, kapell: KAPELL, klot: [1.4, 3.8], platt: 0.13, nos: 2.7 };
 const hyp = Math.hypot, mjuk = (a, b, k) => a + (b - a) * k, klam = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // En strål genom en låda [x0, y0, z0, x1, y1, z1]: { t, ax, s } eller null.
@@ -40,24 +42,24 @@ function genomLada(L, o, d, tmax) {
   for (let i = 0; i < 3; i++) { const l = L[i], h = L[i + 3]; if (Math.abs(d[i]) < 1e-9) { if (o[i] < l || o[i] > h) return null; continue; } let a = (l - o[i]) / d[i], b = (h - o[i]) / d[i], q = -1; if (a > b) { const w = a; a = b; b = w; q = 1; } if (a > t0) { t0 = a; ax = i; s = q; } if (b < t1) t1 = b; if (t0 > t1) return null; }
   return { t: t0, ax, s, ut: t1 };
 }
-function genomHjul(h, o, d, tmax) {
-  const r = BIL.hjulradie, y = o[1] - r, z = o[2] - h[2], a = d[1] * d[1] + d[2] * d[2]; if (a < 1e-9) { if (y * y + z * z > r * r) return null; const t = (h[1] + (d[0] > 0 ? -h[3] : h[3]) - o[0]) / d[0]; return t < 0 || t > tmax ? null : { t, ax: 0, s: d[0] > 0 ? -1 : 1 }; } const b = y * d[1] + z * d[2], c = y * y + z * z - r * r, q = b * b - a * c; if (q < 0) return null;
+function genomHjul(h, o, d, tmax, r) {
+  const y = o[1] - r, z = o[2] - h[2], a = d[1] * d[1] + d[2] * d[2]; if (a < 1e-9) { if (y * y + z * z > r * r) return null; const t = (h[1] + (d[0] > 0 ? -h[3] : h[3]) - o[0]) / d[0]; return t < 0 || t > tmax ? null : { t, ax: 0, s: d[0] > 0 ? -1 : 1 }; } const b = y * d[1] + z * d[2], c = y * y + z * z - r * r, q = b * b - a * c; if (q < 0) return null;
   const w = Math.sqrt(q); let t = (-b - w) / a, ax = 1, s = -1; const x0 = h[1] - h[3], x1 = h[1] + h[3], xi = o[0] + d[0] * Math.max(0, t); if (xi < x0 || xi > x1) { if (Math.abs(d[0]) < 1e-9) return null; t = ((d[0] > 0 ? x0 : x1) - o[0]) / d[0]; ax = 0; s = d[0] > 0 ? -1 : 1; const yy = y + d[1] * t, zz = z + d[2] * t; if (yy * yy + zz * zz > r * r) return null; }
   return t < 0 || t > tmax ? null : { t, ax, s };
 }
 
 // Bilens färd. vag = [[x, z], …], stopp = [x, z] där den ska stanna. hojd(x, z) = marken. fritt(x, z) = går det att köra där (när ingen styr).
 // vid(namn, d): 'syns' (vägen är fri att se, d.s = meter körda), 'forare', 'dack', 'motor', 'krock', 'star'.
-export function skapaTur({ vag, stopp, hojd, fritt = () => true, vid = () => {}, slump = Math.random }) {
+export function skapaTur({ vag, stopp, hojd, fritt = () => true, vid = () => {}, slump = Math.random, matt: M = LASTBIL }) {
   const L = [0]; for (let i = 1; i < vag.length; i++) L.push(L[i - 1] + hyp(vag[i][0] - vag[i - 1][0], vag[i][1] - vag[i - 1][1]));
   const pa = s => { s = klam(s, 0, L[L.length - 1]); let i = 1; while (i < L.length - 1 && L[i] < s) i++; const u = (s - L[i - 1]) / (L[i] - L[i - 1] || 1), a = vag[i - 1], b = vag[i]; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; };
   let slutS = 0; { let bd = Infinity; for (let s = 0; s <= L[L.length - 1]; s += 0.5) { const p = pa(s), d = hyp(p[0] - stopp[0], p[1] - stopp[1]); if (d < bd) { bd = d; slutS = s; } } }
   // Så fort får den köra på varje meter: lugnt utför backen och i kurvorna, och den saktar in i tid.
   const TAK = []; { const n = Math.ceil(L[L.length - 1]); for (let s = 0; s <= n; s++) {
     const a = pa(s - 3), b = pa(s), c = pa(s + 3), k1 = Math.atan2(b[0] - a[0], -(b[1] - a[1])), k2 = Math.atan2(c[0] - b[0], -(c[1] - b[1])), v = Math.abs(Math.atan2(Math.sin(k2 - k1), Math.cos(k2 - k1))), l = hyp(c[0] - a[0], c[1] - a[1]) || 1, fall = Math.abs(hojd(c[0], c[1]) - hojd(a[0], a[1])) / l;
-    TAK.push(Math.min(BIL.fart, fall > BIL.brant ? BIL.utfor : BIL.fart, v > 0.04 ? Math.sqrt(BIL.sidled * 3 / v) : BIL.fart)); } for (let i = TAK.length - 2; i >= 0; i--) TAK[i] = Math.min(TAK[i], Math.sqrt(TAK[i + 1] * TAK[i + 1] + BIL.bromsa * 0.8)); }
+    TAK.push(Math.min(M.fart, fall > M.brant ? M.utfor : M.fart, v > 0.04 ? Math.sqrt(M.sidled * 3 / v) : M.fart)); } for (let i = TAK.length - 2; i >= 0; i--) TAK[i] = Math.min(TAK[i], Math.sqrt(TAK[i + 1] * TAK[i + 1] + M.bromsa * 0.8)); }
   const tak = s => TAK[klam(Math.round(s), 0, TAK.length - 1)];
-  const [FA, BA] = BIL.axlar, T = { fas: 'vila', s: 0, v: 0, x: 0, y: 0, z: 0, kurs: 0, lut: 0, rull: 0, styr: 0, hjul: 0, dack: -1, motor: 0, dod: false, fri: false, trasig: false, stoppS: slutS, tid: 0, orsak: '', R: [1, 0, 0, 0, 1, 0, 0, 0, 1] };
+  const [FA, BA] = M.axlar, T = { fas: 'vila', s: 0, v: 0, x: 0, y: 0, z: 0, kurs: 0, lut: 0, rull: 0, styr: 0, hjul: 0, dack: -1, motor: 0, dod: false, fri: false, trasig: false, stoppS: slutS, tid: 0, orsak: '', R: [1, 0, 0, 0, 1, 0, 0, 0, 1] };
   function matt() {      // vridningen som en matris: kursen kring y, lutningen kring x och rullningen kring z
     const cy = Math.cos(-T.kurs), sy = Math.sin(-T.kurs), cx = Math.cos(T.lut), sx = Math.sin(T.lut), cz = Math.cos(T.rull), sz = Math.sin(T.rull), R = T.R;
     R[0] = cy * cz + sy * sx * sz; R[1] = -cy * sz + sy * sx * cz; R[2] = sy * cx; R[3] = cx * sz; R[4] = cx * cz; R[5] = -sx; R[6] = -sy * cz + cy * sx * sz; R[7] = sy * sz + cy * sx * cz; R[8] = cy * cx;
@@ -67,44 +69,55 @@ export function skapaTur({ vag, stopp, hojd, fritt = () => true, vid = () => {},
   const lokalR = (x, y, z) => { const R = T.R; return [R[0] * x + R[3] * y + R[6] * z, R[1] * x + R[4] * y + R[7] * z, R[2] * x + R[5] * y + R[8] * z]; };
   const varldR = (x, y, z) => { const R = T.R; return [R[0] * x + R[1] * y + R[2] * z, R[3] * x + R[4] * y + R[5] * z, R[6] * x + R[7] * y + R[8] * z]; };
   function paMarken(dt) {      // hjulen följer marken: i diket lutar hela bilen
-    const sk = Math.sin(T.kurs), ck = Math.cos(T.kurs), h = HJUL.map(([, x, z], i) => hojd(T.x + ck * x - sk * z, T.z + sk * x + ck * z) - (T.dack === i ? 0.13 : 0)), fram = (h[0] + h[1]) / 2, bak = (h[2] + h[3]) / 2;
-    const lut = Math.atan((fram - bak) / (FA + BA)), rull = Math.atan(((h[1] - h[0]) + (h[3] - h[2])) / (4 * BIL.spar)), y = bak + (fram - bak) * BA / (FA + BA), k = dt > 0 ? 1 - Math.exp(-dt / 0.09) : 1;
+    const sk = Math.sin(T.kurs), ck = Math.cos(T.kurs), h = M.hjul.map(([, x, z], i) => hojd(T.x + ck * x - sk * z, T.z + sk * x + ck * z) - (T.dack === i ? M.platt : 0)), tre = h.length === 3, fram = tre ? h[0] : (h[0] + h[1]) / 2, bak = tre ? h[1] : (h[2] + h[3]) / 2;      // tre hjul: fram, bak och sidovagnens
+    const lut = Math.atan((fram - bak) / (FA + BA)), rull = tre ? Math.atan((h[2] - bak - (fram - bak) * (BA - M.hjul[2][2]) / (FA + BA)) / M.hjul[2][1]) : Math.atan(((h[1] - h[0]) + (h[3] - h[2])) / (4 * M.spar)), y = bak + (fram - bak) * BA / (FA + BA), k = dt > 0 ? 1 - Math.exp(-dt / 0.09) : 1;
     T.lut = mjuk(T.lut, lut, k); T.rull = mjuk(T.rull, rull, k); T.y = mjuk(T.y, y, k); matt();
   }
   function paVagen() { const f = pa(T.s + FA), b = pa(T.s - BA), k0 = T.kurs; T.kurs = Math.atan2(f[0] - b[0], -(f[1] - b[1])); T.x = b[0] + (f[0] - b[0]) * BA / (FA + BA); T.z = b[1] + (f[1] - b[1]) * BA / (FA + BA); const g = pa(T.s + FA + 3.5), v = Math.atan2(g[0] - f[0], -(g[1] - f[1])) - T.kurs; T.styr = klam(Math.atan2(Math.sin(v), Math.cos(v)) * 1.3, -0.5, 0.5); return k0; }
-  function stall() { Object.assign(T, { fas: 'vila', s: BA + 0.1, v: 0, dack: -1, motor: 0, dod: false, fri: false, trasig: false, hindrad: false, stoppS: slutS, tid: 0, orsak: '', hjul: 0, styr: 0 }); paVagen(); paMarken(0); }
+  function stall() { Object.assign(T, { fas: 'vila', s: BA + 0.1, v: 0, dack: -1, motor: 0, dod: false, fri: false, trasig: false, hindrad: false, stoppS: slutS, tid: 0, orsak: '', hjul: 0, styr: 0, friT: 0 }); paVagen(); paMarken(0); }
   function kor() { stall(); T.fas = 'kor'; }
   function slapp() {      // ingen styr: hjulen drar åt den sida där det finns plats
-    if (T.fri) return; T.fri = true; const prov = r => { let k = T.kurs, x = T.x, z = T.z; for (let i = 0; i < 9; i++) { k += r * 0.05; x += Math.sin(k) * 2; z -= Math.cos(k) * 2; if (!fritt(x + Math.sin(k) * 2.4, z - Math.cos(k) * 2.4)) return i; } return 9; }, h = prov(1), v = prov(-1);
+    if (T.fri) return; T.fri = true; if (M.tyngd) {      // motorcykeln viker av åt den sida där det lutar nedåt, om det går att köra där
+      const sid = r => { const k = T.kurs + r * Math.PI / 2, x = T.x + Math.sin(k) * 3, z = T.z - Math.cos(k) * 3; return [hojd(x, z), fritt(x, z)]; }, [hh, hf] = sid(1), [vh, vf] = sid(-1); T.dras = (hf === vf ? (hh < vh ? 1 : -1) : hf ? 1 : -1) * M.dras; return;
+    } const prov = r => { let k = T.kurs, x = T.x, z = T.z; for (let i = 0; i < 9; i++) { k += r * 0.05; x += Math.sin(k) * 2; z -= Math.cos(k) * 2; if (!fritt(x + Math.sin(k) * 2.4, z - Math.cos(k) * 2.4)) return i; } return 9; }, h = prov(1), v = prov(-1);
     T.dras = (h === v ? (slump() < 0.5 ? -1 : 1) : h > v ? 1 : -1) * (Math.max(h, v) < 4 ? 0.02 : 0.085 + slump() * 0.05);
   }
   function traff(vad, i = 0) {
-    if (T.fas === 'vila' && !T.trasig && (vad === 'dack' || (vad === 'motor' && ++T.motor >= BIL.motortal))) { T.trasig = true; if (vad === 'dack') { T.dack = i; paMarken(0); } vid('sabbad', T); return true; }      // den står parkerad: då kommer gruppen till fots i stället
+    if (T.fas === 'vila' && !T.trasig && (vad === 'dack' || (vad === 'motor' && ++T.motor >= M.motortal))) { T.trasig = true; if (vad === 'dack') { T.dack = i; paMarken(0); } vid('sabbad', T); return true; }      // den står parkerad: då kommer gruppen till fots i stället
     if (T.fas !== 'kor') return false; if (vad === 'forare') { if (T.dod) return false; T.dod = true; T.orsak = T.orsak || 'forare'; slapp(); vid('forare', T); return true; }
-    if (vad === 'dack') { if (T.dack >= 0) return false; T.dack = i; T.orsak = T.orsak || 'dack'; T.stoppS = Math.min(T.stoppS, T.s + BIL.dacklangd); vid('dack', T); return true; }
-    if (vad === 'motor') { T.motor++; if (T.motor === BIL.motortal) { T.orsak = T.orsak || 'motor'; vid('motor', T); } return true; } return false;
+    if (vad === 'dack') { if (T.dack >= 0) return false; T.dack = i; T.orsak = T.orsak || 'dack'; T.stoppS = Math.min(T.stoppS, T.s + M.dacklangd); vid('dack', T); return true; }
+    if (vad === 'motor') { T.motor++; if (T.motor === M.motortal) { T.orsak = T.orsak || 'motor'; vid('motor', T); } return true; } return false;
+  }
+  // Ingen styr, och backen drar: den viker av, rullar nerför slänten och stannar mot något eller där det planar ut. På väg uppför kan den också rulla baklänges.
+  function utanForare(dt) {
+    const sk = Math.sin(T.kurs), ck = -Math.cos(T.kurs), l = FA + BA, ner = (hojd(T.x - sk * l, T.z - ck * l) - hojd(T.x + sk * l, T.z + ck * l)) / (2 * l), g = 9.81 * ner / hyp(1, ner), mot = T.v || g; T.friT = (T.friT || 0) + dt; const motst = M.rulla * (1 + T.friT / 3.5);      // motorn har stannat och hjulen plöjer: det går trögare och trögare
+    if (Math.abs(T.v) < 0.12 && Math.abs(g) <= motst) { T.v = 0; T.fas = 'star'; T.orsak = T.orsak || 'forare'; paMarken(dt); return void vid('star', T); }
+    const v0 = T.v; T.v += (g - Math.sign(mot) * motst) * dt; if (v0 * T.v < 0 && Math.abs(g) <= motst) T.v = 0; T.v = klam(T.v, -M.utforMax, M.utforMax); const ds = (v0 + T.v) / 2 * dt; T.hjul += ds / M.hjulradie; T.dras *= Math.exp(-dt / 1.1);
+    T.styr = mjuk(T.styr, T.dras, 1 - Math.exp(-dt / 0.16)); T.kurs += Math.tan(T.styr) * ds / l; T.x += Math.sin(T.kurs) * ds; T.z -= Math.cos(T.kurs) * ds; T.s += ds; const n = Math.sign(ds) * M.nos;
+    if (Math.abs(T.v) > 0.5 && !fritt(T.x + Math.sin(T.kurs) * n, T.z - Math.cos(T.kurs) * n)) { const f = Math.abs(T.v); T.v = 0; T.fas = 'star'; T.orsak = T.orsak || 'forare'; paMarken(dt); vid('krock', { fart: f }); return void vid('star', T); }
+    paMarken(dt);
   }
   // hinder: någon står på vägen framför bilen
   function steg(dt, hinder = false) {
-    if (T.fas !== 'kor') { if (T.fas === 'star') paMarken(dt); return; } T.tid += dt; const slut = T.motor >= BIL.motortal;
-    if (hinder && !T.dod && !T.hindrad) { T.hindrad = true; T.orsak = T.orsak || 'hinder'; T.stoppS = Math.min(T.stoppS, T.s + T.v * T.v / (2 * BIL.bromsa) + 0.6); }
-    let a; if (T.dod) a = -BIL.rulla; else if (slut) a = -BIL.motorlos; else { const kvar = T.stoppS - T.s, mest = Math.min(T.dack >= 0 ? Math.max(BIL.dackfart, T.v) : tak(T.s + 1), Math.sqrt(Math.max(0, 2 * BIL.bromsa * 0.8 * kvar))), vill = T.dack >= 0 ? Math.min(mest, BIL.dackfart) : mest; a = T.v < vill ? BIL.gasa : -(T.dack >= 0 && kvar > 4 ? 2.1 : BIL.bromsa); if (a > 0 && T.v + a * dt > vill) a = (vill - T.v) / dt; }
-    const v0 = T.v; T.v = Math.max(0, T.v + a * dt); const ds = (v0 + T.v) / 2 * dt; T.hjul += ds / BIL.hjulradie;
+    if (T.fas !== 'kor') { if (T.fas === 'star') paMarken(dt); return; } T.tid += dt; const slut = T.motor >= M.motortal;
+    if (hinder && !T.dod && !T.hindrad) { T.hindrad = true; T.orsak = T.orsak || 'hinder'; T.stoppS = Math.min(T.stoppS, T.s + T.v * T.v / (2 * M.bromsa) + 0.6); }
+    if (T.fri && M.tyngd) return utanForare(dt); let a; if (T.dod) a = -M.rulla; else if (slut) a = -M.motorlos; else { const kvar = T.stoppS - T.s, mest = Math.min(T.dack >= 0 ? Math.max(M.dackfart, T.v) : tak(T.s + 1), Math.sqrt(Math.max(0, 2 * M.bromsa * 0.8 * kvar))), vill = T.dack >= 0 ? Math.min(mest, M.dackfart) : mest; a = T.v < vill ? M.gasa : -(T.dack >= 0 && kvar > 4 ? 2.1 : M.bromsa); if (a > 0 && T.v + a * dt > vill) a = (vill - T.v) / dt; }
+    const v0 = T.v; T.v = Math.max(0, T.v + a * dt); const ds = (v0 + T.v) / 2 * dt; T.hjul += ds / M.hjulradie;
     if (!T.fri) { T.s += ds; paVagen(); } else {
       T.styr = mjuk(T.styr, T.dras * 2.2, 1 - Math.exp(-dt / 0.5)); T.kurs += Math.tan(T.styr) * ds / (FA + BA); T.x += Math.sin(T.kurs) * ds; T.z -= Math.cos(T.kurs) * ds; T.s += ds;
-      if (T.v > 0.6 && !fritt(T.x + Math.sin(T.kurs) * 2.7, T.z - Math.cos(T.kurs) * 2.7)) { const f = T.v; T.v = 0; vid('krock', { fart: f }); }
+      if (T.v > 0.6 && !fritt(T.x + Math.sin(T.kurs) * M.nos, T.z - Math.cos(T.kurs) * M.nos)) { const f = T.v; T.v = 0; vid('krock', { fart: f }); }
     }
     paMarken(dt); if (T.v < 0.06 && (T.dod || slut || T.stoppS - T.s < 0.4 || T.fri)) { T.v = 0; T.fas = 'star'; T.orsak = T.orsak || 'framme'; vid('star', T); }
   }
   // Kulan eller blicken mot bilen: { t, del, i, n: [x, y, z], material } eller null. sikt: kapellet skymmer också. lam = bakläm uppfälld.
   function strale(ox, oy, oz, dx, dy, dz, tmax, sikt = false, lam = true) {
-    const mx = T.x - ox, my = T.y + 1.4 - oy, mz = T.z - oz, tm = mx * dx + my * dy + mz * dz; if (tm < -3.8 || tm > tmax + 3.8 || mx * mx + my * my + mz * mz - tm * tm > 14.4) return null;
+    const [kh, kr] = M.klot, mx = T.x - ox, my = T.y + kh - oy, mz = T.z - oz, tm = mx * dx + my * dy + mz * dz; if (tm < -kr || tm > tmax + kr || mx * mx + my * my + mz * mz - tm * tm > kr * kr) return null;
     const o = lokal(ox, oy, oz), d = lokalR(dx, dy, dz); let b = null; const prov = (q, del, material, i = -1) => { if (q && q.ax >= 0 && (!b || q.t < b.t)) b = { ...q, del, material, i }; };
-    for (const D of DELAR) if (lam || D[0] !== 'lam') prov(genomLada(D.slice(1, 7), o, d, tmax), D[0], D[7]); HJUL.forEach((h, i) => prov(genomHjul(h, o, d, tmax), 'hjul', 'sack', i)); if (sikt) prov(genomLada(KAPELL, o, d, tmax), 'kapell', 'sack');
+    for (const D of M.delar) if (lam || D[0] !== 'lam') prov(genomLada(D.slice(1, 7), o, d, tmax), D[0], D[7]); M.hjul.forEach((h, i) => prov(genomHjul(h, o, d, tmax, M.hjulradie), 'hjul', 'sack', i)); if (sikt && M.kapell) prov(genomLada(M.kapell, o, d, tmax), 'kapell', 'sack');
     if (!b) return null; const n = [0, 0, 0]; n[b.ax] = b.s; return { t: b.t, del: b.del, i: b.i, material: b.material, n: varldR(n[0], n[1], n[2]) };
   }
   // Går kulan genom kapellet? Ger var den tog i duken, så att det syns.
-  function duken(ox, oy, oz, dx, dy, dz, tmax) { const q = genomLada(KAPELL, lokal(ox, oy, oz), lokalR(dx, dy, dz), tmax); if (!q || q.ax < 0) return null; const n = [0, 0, 0]; n[q.ax] = q.s; return { t: q.t, n: varldR(n[0], n[1], n[2]) }; }
+  function duken(ox, oy, oz, dx, dy, dz, tmax) { const q = M.kapell && genomLada(M.kapell, lokal(ox, oy, oz), lokalR(dx, dy, dz), tmax); if (!q || q.ax < 0) return null; const n = [0, 0, 0]; n[q.ax] = q.s; return { t: q.t, n: varldR(n[0], n[1], n[2]) }; }
   const nara = (x, z, r = 4.2) => hyp(x - T.x, z - T.z) < r; stall(); return { T, kor, stall, steg, traff, strale, duken, varld, lokal, nara, pa, tak, get slutS() { return slutS; } };
 }
 

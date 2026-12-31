@@ -31,9 +31,9 @@ const KANT = `
 `;
 const VINKANT = `
  #ifdef USE_MAP
- if ( vMapUv.x < 0.745 && vMapUv.y < 0.42 ) { vec3 vy = normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ); float vk = abs( dot( vy, normalize( vViewPosition ) ) ), vd = length( vViewPosition ), vb = lovBrus( vMapUv * 26.0 );
+ if ( vMapUv.x < 0.745 && vMapUv.y < 0.42 ) { vec3 vy = normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ); float vk = abs( dot( vy, normalize( vViewPosition ) ) ), vd = length( vViewPosition ), vb = lovBrus( vMapUv * 26.0 ); float vn = 0.26 * ( 1.0 - smoothstep( 2.5, 7.0, vd ) );
    vec2 vq = fwidth( vMapUv ) * vec2( textureSize( map, 0 ) );
-   diffuseColor.a *= smoothstep( 0.10 + 0.12 * vb, 0.24 + 0.16 * vb, vk ) * step( 0.02 + 0.98 * vb, smoothstep( 0.30, 0.95, vd ) ) * ( 1.0 + 0.26 * clamp( 0.5 * log2( max( dot( vq, vq ), 1.0 ) ), 0.0, 4.0 ) ); }
+   diffuseColor.a *= smoothstep( 0.10 + 0.12 * vb + vn, 0.24 + 0.16 * vb + vn, vk ) * step( 0.02 + 0.98 * vb, smoothstep( 0.30, 0.95, vd ) ) * ( 1.0 + 0.26 * clamp( 0.5 * log2( max( dot( vq, vq ), 1.0 ) ), 0.0, 4.0 ) ); }
  #endif
 `;
 // Gräs, vete och vass är platta kort. Ligger man mitt i en tuva fyllde ett enda kort hela skärmen med suddiga stora bildpunkter. Därför glesnar korten strå för strå
@@ -103,7 +103,7 @@ export function mattaLov(m) {
        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n \n#if NUM_DIR_LIGHTS > 0\n normal = normalize( normal + viewMatrix[ 1 ].xyz * mix( 1.3, 0.2, smoothstep( - 0.8, 0.7, directionalLights[ 0 ].direction.z ) ) );\n#endif');
       s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + PLATT[0]).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + PLATT[1]); }
     s.fragmentShader = f; };
-  m.customProgramCacheKey = () => lov ? 'mattaLov5m' : vin ? 'mattaLov1vin' : platt ? 'mattaLov5p' : vass ? 'mattaLov1kv' : tuva ? (tunn ? 'mattaLov1ktt' : 'mattaLov1kt') : blom ? 'mattaLov1kb' : /hostra/.test(m.name) ? 'mattaLov1h2' : kort ? (tunn ? 'mattaLov1kst' : 'mattaLov1k') : 'mattaLov1'; return m;
+  m.customProgramCacheKey = () => lov ? 'mattaLov5m' : vin ? 'mattaLov2vin' : platt ? 'mattaLov5p' : vass ? 'mattaLov1kv' : tuva ? (tunn ? 'mattaLov1ktt' : 'mattaLov1kt') : blom ? 'mattaLov1kb' : /hostra/.test(m.name) ? 'mattaLov1h2' : kort ? (tunn ? 'mattaLov1kst' : 'mattaLov1k') : 'mattaLov1'; return m;
 }
 export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45, marginal = 1.5 }) {
   // bana.skuggmodell = namn som har en gemensam enkel skuggform (rutan med skuggmodell: true) och därför inte kastar skugga själva

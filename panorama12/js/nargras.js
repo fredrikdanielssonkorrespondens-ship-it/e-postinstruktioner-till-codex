@@ -174,8 +174,8 @@ function blomma(THREE) {
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('strad', new THREE.Float32BufferAttribute(strad, 2)); g.setIndex(ix); return g;
 }
 // grans: banans kanter { x0, x1, z0, z1 }. hojd(x, z) = markens höjd. antal = tuvor totalt.
-export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = null, vetelappar = [], orter = null, sval = null, mjuk = true }) {
-  const nx = Math.round(grans.x1 - grans.x0) + 1, nz = Math.round(grans.z1 - grans.z0) + 1, d = new Float32Array(nx * nz); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) d[j * nx + i] = hojd(grans.x0 + i, grans.z0 + j);
+export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = null, vetelappar = [], orter = null, sval = null, mjuk = true, perM = 1 }) {      // perM = så många markhöjder per meter läser stråna
+  const nx = Math.round((grans.x1 - grans.x0) * perM) + 1, nz = Math.round((grans.z1 - grans.z0) * perM) + 1, d = new Float32Array(nx * nz); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) d[j * nx + i] = hojd(grans.x0 + i / perM, grans.z0 + j / perM);
   const hT = new THREE.DataTexture(d, nx, nz, THREE.RedFormat, THREE.FloatType); hT.magFilter = hT.minFilter = THREE.NearestFilter; hT.needsUpdate = true;
   const U = { uMitt: { value: new THREE.Vector3() }, uOga: { value: new THREE.Vector3() }, uTid: { value: 0 }, tHojd: { value: hT }, tKarta: { value: karta }, tMakro: { value: makro }, uOmr: { value: new THREE.Vector4(grans.x0, grans.z0, 1 / (grans.x1 - grans.x0), 1 / (grans.z1 - grans.z0)) }, uStor: { value: 1 }, uVarld: { value: 0 }, uZoom: SIKTZOOM };
   // ring: siktets gränser för lagret (från, helt från, till, tuvor per ruta) och önskat antal per ruta
@@ -189,7 +189,7 @@ export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = n
       Object.assign(sh.uniforms, U, ringU, { uHalv: H, uInre: inre, uVaxt: vaxt });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
         attribute vec3 plats; attribute vec2 strad; uniform vec3 uMitt, uOga; uniform float uHalv, uInre, uTid, uStor, uVaxt; ${FASTU} uniform highp sampler2D tHojd; uniform sampler2D tKarta, tMakro; uniform vec4 uOmr; varying vec3 vGras;
-        float gH( vec2 w ) { vec2 p = clamp( w - uOmr.xy, vec2( 0.0 ), 1.0 / uOmr.zw - 0.001 ), i = floor( p ), f = p - i; ivec2 a = ivec2( i ); return mix( mix( texelFetch( tHojd, a, 0 ).r, texelFetch( tHojd, a + ivec2( 1, 0 ), 0 ).r, f.x ), mix( texelFetch( tHojd, a + ivec2( 0, 1 ), 0 ).r, texelFetch( tHojd, a + ivec2( 1, 1 ), 0 ).r, f.x ), f.y ); }${BRUS2}`)
+        float gH( vec2 w ) { vec2 p = clamp( w - uOmr.xy, vec2( 0.0 ), 1.0 / uOmr.zw - 0.001 ) * ${perM.toFixed(1)}, i = floor( p ), f = p - i; ivec2 a = ivec2( i ); return mix( mix( texelFetch( tHojd, a, 0 ).r, texelFetch( tHojd, a + ivec2( 1, 0 ), 0 ).r, f.x ), mix( texelFetch( tHojd, a + ivec2( 0, 1 ), 0 ).r, texelFetch( tHojd, a + ivec2( 1, 1 ), 0 ).r, f.x ), f.y ); }${BRUS2}`)
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3( 0.0, 1.0, 0.0 );')
         .replace('#include <begin_vertex>', `
           vec2 rel = mod( plats.xy - uMitt.xz + uHalv, 2.0 * uHalv ) - uHalv, w = uMitt.xz + rel; float av = length( rel ), oga = length( w - uOga.xz ), ring = 1.0, pz = fract( plats.z ); ${FAST} float nog = oga / uZoom;
@@ -202,7 +202,7 @@ export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = n
           vGras = gf * mix( ${o ? '0.46' : (L.bas || 0.58).toFixed(2)}, ${o ? '1.18' : '1.26'}, strad.x ) * mix( vec3( 1.0 ), ${o ? 'vec3( 1.16, 1.08, 0.80 )' : 'vec3( 1.06, 1.08, 0.86 )'}, strad.x ) * ( 0.80 + 0.44 * fract( strad.y * 9.7 + pz * 13.7 ) );`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGras;').replace('#include <color_fragment>', 'diffuseColor.rgb = vGras;').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal; float faceDirection = 1.0;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularF90 = 0.0; material.specularColor *= 0.2;');
     };
-    m.customProgramCacheKey = () => 'nargras9' + (o ? yttre ? 'y' : 'o' : L.bas ? 'b' : '');
+    m.customProgramCacheKey = () => perM + 'nargras9' + (o ? yttre ? 'y' : 'o' : L.bas ? 'b' : '');
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.receiveShadow = true; me.castShadow = false; me.name = 'nargras_' + k; me.raycast = () => {}; me.userData.roll = 'effekt'; me.userData.vaxt = vaxt; grupp.add(me); meshar.push(me); gallring.lagg(me, plats, L.halv, L.r + L.h * 1.6, siktR);
   });
   const kortlager = [];
@@ -214,7 +214,7 @@ export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = n
       Object.assign(sh.uniforms, U, ringU);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
         attribute vec3 plats; attribute vec2 lut; uniform vec3 uMitt, uOga; uniform float uTid; ${FASTU} uniform highp sampler2D tHojd; uniform sampler2D tKarta, tMakro; uniform vec4 uOmr; varying float vFot, vKant; varying vec3 vMark;
-        float gH( vec2 w ) { vec2 p = clamp( w - uOmr.xy, vec2( 0.0 ), 1.0 / uOmr.zw - 0.001 ), i = floor( p ), f = p - i; ivec2 a = ivec2( i ); return mix( mix( texelFetch( tHojd, a, 0 ).r, texelFetch( tHojd, a + ivec2( 1, 0 ), 0 ).r, f.x ), mix( texelFetch( tHojd, a + ivec2( 0, 1 ), 0 ).r, texelFetch( tHojd, a + ivec2( 1, 1 ), 0 ).r, f.x ), f.y ); }${BRUS2}`)
+        float gH( vec2 w ) { vec2 p = clamp( w - uOmr.xy, vec2( 0.0 ), 1.0 / uOmr.zw - 0.001 ) * ${perM.toFixed(1)}, i = floor( p ), f = p - i; ivec2 a = ivec2( i ); return mix( mix( texelFetch( tHojd, a, 0 ).r, texelFetch( tHojd, a + ivec2( 1, 0 ), 0 ).r, f.x ), mix( texelFetch( tHojd, a + ivec2( 0, 1 ), 0 ).r, texelFetch( tHojd, a + ivec2( 1, 1 ), 0 ).r, f.x ), f.y ); }${BRUS2}`)
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3( 0.0, 1.0, 0.0 );')
         .replace('#include <uv_vertex>', `
           float z = fract( plats.z ), av, oga, ring = 1.0; vec2 rel = mod( plats.xy - uMitt.xz + ${f(L.halv)}, ${f(L.halv * 2)} ) - ${f(L.halv)}, w = uMitt.xz + rel; av = length( rel ); oga = length( w - uOga.xz ); ${FAST}
@@ -233,7 +233,7 @@ export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = n
           ${L.tuva ? '' : `{ float kd = min( vKant, 1.0 - vKant ), kh = fract( sin( floor( vMapUv.x * 150.0 ) * 12.9898 ) * 43758.5453 ); if ( kd < vFot * ( 0.10 + 0.34 * kh ) || vFot < 0.13 * fract( kh * 7.13 ) ) discard; }`}
           { vec2 vq = fwidth( vMapUv ) * vec2( textureSize( map, 0 ) ); diffuseColor.a *= 1.0 + 0.30 * clamp( 0.5 * log2( max( dot( vq, vq ), 1.0 ) ), 0.0, 4.0 ); }`)
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal; float faceDirection = 1.0;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor *= 0.15; material.specularF90 = 0.0;');
-    }; m.customProgramCacheKey = () => 'grassval3_' + k;
+    }; m.customProgramCacheKey = () => perM + 'grassval3_' + k;
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.receiveShadow = true; me.castShadow = false; me.name = 'grassval_' + k; me.raycast = () => {}; me.userData.roll = 'effekt'; grupp.add(me); kortlager.push(me); gallring.lagg(me, plats, L.halv, L.b * 0.7 + L.h, siktR);
   });
   // ängsblommor: få trianglar, bara nära ögat
@@ -244,7 +244,7 @@ export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = n
       Object.assign(sh.uniforms, U, ringU);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
         attribute vec3 plats; attribute vec2 strad; uniform vec3 uMitt, uOga; uniform float uTid; ${FASTU} uniform highp sampler2D tHojd; uniform sampler2D tKarta, tMakro; uniform vec4 uOmr; varying vec3 vGras, vMitten; varying float vRand;
-        float gH( vec2 w ) { vec2 p = clamp( w - uOmr.xy, vec2( 0.0 ), 1.0 / uOmr.zw - 0.001 ), i = floor( p ), f = p - i; ivec2 a = ivec2( i ); return mix( mix( texelFetch( tHojd, a, 0 ).r, texelFetch( tHojd, a + ivec2( 1, 0 ), 0 ).r, f.x ), mix( texelFetch( tHojd, a + ivec2( 0, 1 ), 0 ).r, texelFetch( tHojd, a + ivec2( 1, 1 ), 0 ).r, f.x ), f.y ); }
+        float gH( vec2 w ) { vec2 p = clamp( w - uOmr.xy, vec2( 0.0 ), 1.0 / uOmr.zw - 0.001 ) * ${perM.toFixed(1)}, i = floor( p ), f = p - i; ivec2 a = ivec2( i ); return mix( mix( texelFetch( tHojd, a, 0 ).r, texelFetch( tHojd, a + ivec2( 1, 0 ), 0 ).r, f.x ), mix( texelFetch( tHojd, a + ivec2( 0, 1 ), 0 ).r, texelFetch( tHojd, a + ivec2( 1, 1 ), 0 ).r, f.x ), f.y ); }
         float bh( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); } float bb( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( bh( i ), bh( i + vec2( 1.0, 0.0 ) ), f.x ), mix( bh( i + vec2( 0.0, 1.0 ) ), bh( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }`)
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3( 0.0, 1.0, 0.0 );')
         .replace('#include <begin_vertex>', `
@@ -259,7 +259,7 @@ export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = n
           lok.xz = vec2( lok.x * cr - lok.z * sr, lok.x * sr + lok.z * cr ) + vec2( cr, sr ) * lok.y * 0.22; float vb = sin( uTid * 1.7 + w.x * 0.33 + w.y * 0.25 + z * 4.0 ); lok.xz += vec2( 0.012, 0.008 ) * vb * lok.y * 4.0; lok *= sk;
           vec3 transformed = vec3( w.x + lok.x, gH( w ) + lok.y, w.y + lok.z ); vGras = krona < 0.5 ? textureLod( tMakro, u, 1.0 ).rgb * mix( 0.7, 1.2, position.y ) : blad * ( 0.80 + 0.30 * fract( z * 41.0 ) ); vMitten = krona < 0.5 ? vGras : mitt; vRand = krona < 0.5 ? 1.0 : rand * strad.x;`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGras, vMitten; varying float vRand;').replace('#include <color_fragment>', 'diffuseColor.rgb = mix( vMitten, vGras * mix( 0.82, 1.0, smoothstep( 0.30, 0.75, vRand ) ), smoothstep( 0.22, 0.32, vRand ) );').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal; float faceDirection = 1.0;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor *= 0.15; material.specularF90 = 0.0;');
-    }; m.customProgramCacheKey = () => 'angsblommor5';
+    }; m.customProgramCacheKey = () => perM + 'angsblommor5';
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.receiveShadow = true; me.castShadow = false; me.name = 'angsblommor'; me.raycast = () => {}; me.userData.roll = 'effekt'; grupp.add(me); meshar.push(me); gallring.lagg(me, plats, BLOMHALV, 0.55, siktR);
   }
   if (orter) {
@@ -270,7 +270,7 @@ export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = n
       Object.assign(sh.uniforms, U, ringU);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
         attribute vec3 plats; uniform vec3 uMitt, uOga; uniform float uTid; ${FASTU} uniform highp sampler2D tHojd; uniform sampler2D tKarta, tMakro; uniform vec4 uOmr; varying float vFot; varying vec3 vMark;
-        float gH( vec2 w ) { vec2 p = clamp( w - uOmr.xy, vec2( 0.0 ), 1.0 / uOmr.zw - 0.001 ), i = floor( p ), f = p - i; ivec2 a = ivec2( i ); return mix( mix( texelFetch( tHojd, a, 0 ).r, texelFetch( tHojd, a + ivec2( 1, 0 ), 0 ).r, f.x ), mix( texelFetch( tHojd, a + ivec2( 0, 1 ), 0 ).r, texelFetch( tHojd, a + ivec2( 1, 1 ), 0 ).r, f.x ), f.y ); }${BRUS2}
+        float gH( vec2 w ) { vec2 p = clamp( w - uOmr.xy, vec2( 0.0 ), 1.0 / uOmr.zw - 0.001 ) * ${perM.toFixed(1)}, i = floor( p ), f = p - i; ivec2 a = ivec2( i ); return mix( mix( texelFetch( tHojd, a, 0 ).r, texelFetch( tHojd, a + ivec2( 1, 0 ), 0 ).r, f.x ), mix( texelFetch( tHojd, a + ivec2( 0, 1 ), 0 ).r, texelFetch( tHojd, a + ivec2( 1, 1 ), 0 ).r, f.x ), f.y ); }${BRUS2}
         const vec3 ORTER[ 6 ] = vec3[ 6 ]( ${ORTER.map(o => `vec3( ${o.map(x => x.toFixed(3)).join(', ')} )`).join(', ')} );`)
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3( 0.0, 1.0, 0.0 );')
         .replace('#include <uv_vertex>', `
@@ -281,7 +281,7 @@ export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = n
           float rv = z * 6.2831, cr = cos( rv ), sr = sin( rv ); vec3 lok = vec3( position.x * ort.y, position.y * ort.z, position.z * ort.y ) * sk; lok.xz = vec2( lok.x * cr - lok.z * sr, lok.x * sr + lok.z * cr ); float vb = sin( uTid * 1.7 + w.x * 0.33 + w.y * 0.25 + z * 4.0 ) + 0.4 * sin( uTid * 3.9 + z * 9.0 ); lok.xz += vec2( 0.030, 0.020 ) * vb * position.y * position.y * sk;
           vFot = position.y; vMark = textureLod( tMakro, u, 1.0 ).rgb; vec3 transformed = vec3( w.x + lok.x, gH( w + lok.xz ) + lok.y - ( 0.012 + 0.07 * ort.z ) * sk, w.y + lok.z );`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFot; varying vec3 vMark;').replace('#include <color_fragment>', 'diffuseColor.rgb = mix( vMark * 0.78, diffuseColor.rgb * vec3( 0.80, 0.80, 0.76 ), smoothstep( 0.06, 0.36, vFot ) ); diffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), diffuseColor.rgb, 0.86 ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.62, 0.585, 0.50 ), smoothstep( 0.26, 0.62, dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ) );').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal; float faceDirection = 1.0;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor *= 0.15; material.specularF90 = 0.0;');
-    }; m.customProgramCacheKey = () => 'angsorter6';
+    }; m.customProgramCacheKey = () => perM + 'angsorter6';
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.receiveShadow = true; me.castShadow = false; me.name = 'angsorter'; me.raycast = () => {}; me.userData.roll = 'effekt'; grupp.add(me); gallring.lagg(me, plats, ORTHALV, 0.65, siktR);
   }
   let axen = null; const vrutor = new Set(); if (vete && vetelappar.length) {
@@ -295,7 +295,7 @@ export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = n
       Object.assign(sh.uniforms, U, ringU, { tVete: { value: vete } });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
         attribute vec3 plats; attribute vec2 strad; uniform vec3 uMitt, uOga; uniform float uTid; ${FASTU} uniform highp sampler2D tHojd; uniform sampler2D tVete; uniform vec4 uOmr; varying vec3 vGras;
-        float gH( vec2 w ) { vec2 p = clamp( w - uOmr.xy, vec2( 0.0 ), 1.0 / uOmr.zw - 0.001 ), i = floor( p ), f = p - i; ivec2 a = ivec2( i ); return mix( mix( texelFetch( tHojd, a, 0 ).r, texelFetch( tHojd, a + ivec2( 1, 0 ), 0 ).r, f.x ), mix( texelFetch( tHojd, a + ivec2( 0, 1 ), 0 ).r, texelFetch( tHojd, a + ivec2( 1, 1 ), 0 ).r, f.x ), f.y ); }`)
+        float gH( vec2 w ) { vec2 p = clamp( w - uOmr.xy, vec2( 0.0 ), 1.0 / uOmr.zw - 0.001 ) * ${perM.toFixed(1)}, i = floor( p ), f = p - i; ivec2 a = ivec2( i ); return mix( mix( texelFetch( tHojd, a, 0 ).r, texelFetch( tHojd, a + ivec2( 1, 0 ), 0 ).r, f.x ), mix( texelFetch( tHojd, a + ivec2( 0, 1 ), 0 ).r, texelFetch( tHojd, a + ivec2( 1, 1 ), 0 ).r, f.x ), f.y ); }`)
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3( 0.0, 1.0, 0.0 );')
         .replace('#include <begin_vertex>', `
           vec2 rel = mod( plats.xy - uMitt.xz + ${HALV.toFixed(1)}, ${(HALV * 2).toFixed(1)} ) - ${HALV.toFixed(1)}, w = uMitt.xz + rel; float av = length( rel ), oga = length( w - uOga.xz ), ring = 1.0, pz = fract( plats.z ); ${FAST} vec2 u = ( w - uOmr.xy ) * uOmr.zw;
@@ -304,7 +304,7 @@ export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = n
           lok *= sk; lok.y *= 0.90 + 0.20 * fract( pz * 29.3 ); lok.xz += vec2( 0.030, 0.018 ) * vb * strad.x * strad.x * sk; vec3 transformed = vec3( w.x + lok.x, gH( w ) + lok.y, w.y + lok.z );
           vGras = mix( vec3( 0.36, 0.275, 0.115 ), vec3( 0.60, 0.42, 0.175 ), smoothstep( 0.3, 1.1, strad.x ) ) * ( 0.78 + 0.42 * fract( strad.y * 7.7 + pz * 11.3 ) ) * mix( 0.55, 1.0, smoothstep( 0.2, 0.85, strad.x ) );`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGras;').replace('#include <color_fragment>', 'diffuseColor.rgb = vGras;').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal; float faceDirection = 1.0;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularF90 = 0.0; material.specularColor *= 0.2;');
-    }; m.customProgramCacheKey = () => 'narax5' + (fin ? 'f' : '');
+    }; m.customProgramCacheKey = () => perM + 'narax5' + (fin ? 'f' : '');
     const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.receiveShadow = true; o.castShadow = false; o.name = 'narax' + (fin ? '_fin' : ''); o.raycast = () => {}; o.userData.roll = 'effekt'; grupp.add(o); gallring.lagg(o, plats, HALV, 1.2, siktR); return o; }; axen = [axlager(false), axlager(true)];
   }
   let halm = null; const sparU = { uSpar: { value: null }, uSparR: { value: new THREE.Vector4() }, uSparO: { value: new THREE.Vector4(0, 0, 0, 1) }, uSparT: { value: new THREE.Vector2() } }; if (axen) {
@@ -315,7 +315,7 @@ export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = n
       Object.assign(sh.uniforms, U, ringU, sparU, { tVete: { value: vete } });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
         attribute vec3 plats; attribute vec2 strad; attribute float slag; uniform vec3 uMitt, uOga; uniform float uTid; ${FASTU} uniform highp sampler2D tHojd; uniform sampler2D tVete, tMakro, uSpar; uniform vec4 uOmr, uSparR, uSparO; uniform vec2 uSparT; varying vec3 vGras;
-        float gH( vec2 w ) { vec2 p = clamp( w - uOmr.xy, vec2( 0.0 ), 1.0 / uOmr.zw - 0.001 ), i = floor( p ), f = p - i; ivec2 a = ivec2( i ); return mix( mix( texelFetch( tHojd, a, 0 ).r, texelFetch( tHojd, a + ivec2( 1, 0 ), 0 ).r, f.x ), mix( texelFetch( tHojd, a + ivec2( 0, 1 ), 0 ).r, texelFetch( tHojd, a + ivec2( 1, 1 ), 0 ).r, f.x ), f.y ); }`)
+        float gH( vec2 w ) { vec2 p = clamp( w - uOmr.xy, vec2( 0.0 ), 1.0 / uOmr.zw - 0.001 ) * ${perM.toFixed(1)}, i = floor( p ), f = p - i; ivec2 a = ivec2( i ); return mix( mix( texelFetch( tHojd, a, 0 ).r, texelFetch( tHojd, a + ivec2( 1, 0 ), 0 ).r, f.x ), mix( texelFetch( tHojd, a + ivec2( 0, 1 ), 0 ).r, texelFetch( tHojd, a + ivec2( 1, 1 ), 0 ).r, f.x ), f.y ); }`)
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3( 0.0, 1.0, 0.0 );')
         .replace('#include <begin_vertex>', `
           vec2 rel = mod( plats.xy - uMitt.xz + ${STRAHALV.toFixed(1)}, ${(STRAHALV * 2).toFixed(1)} ) - ${STRAHALV.toFixed(1)}, w = uMitt.xz + rel; float av = length( rel ), oga = length( w - uOga.xz ), ring = 1.0, pz = fract( plats.z ); ${FAST} vec2 u = ( w - uOmr.xy ) * uOmr.zw;
@@ -327,7 +327,7 @@ export function skapaNargras(THREE, { grans, hojd, karta, makro, antal, vete = n
           lok *= sk; vec3 transformed = vec3( w.x + lok.x, gH( w + lok.xz * 0.5 ) + lok.y + 0.004 * sk, w.y + lok.z ); float mork = mix( 0.50, 1.0, smoothstep( 0.0, 0.30, lok.y + 0.22 * ( 1.0 - hogt ) * strad.x ) );
           vGras = mix( mix( vec3( 0.34, 0.262, 0.120 ), vec3( 0.56, 0.42, 0.190 ), strad.x ) * ( 0.74 + 0.50 * fract( strad.y * 7.7 + pz * 11.3 ) ), vec3( 0.135, 0.165, 0.045 ) * ( 0.7 + 0.8 * strad.x ), gront ) * mork;`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGras;').replace('#include <color_fragment>', 'diffuseColor.rgb = vGras;').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal; float faceDirection = 1.0;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularF90 = 0.0; material.specularColor *= 0.2;');
-    }; m.customProgramCacheKey = () => 'narstra2';
+    }; m.customProgramCacheKey = () => perM + 'narstra2';
     halm = new THREE.Mesh(g, m); halm.frustumCulled = false; halm.receiveShadow = true; halm.castShadow = false; halm.name = 'narstra'; halm.raycast = () => {}; halm.userData.roll = 'effekt'; grupp.add(halm); gallring.lagg(halm, plats, STRAHALV, 0.95, siktR);
   }
   const axHar = p => { if (axen) axen[0].visible = axen[1].visible = halm.visible = vrutor.has(Math.floor(p.x / 4) * 4096 + Math.floor(p.z / 4)); };

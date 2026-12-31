@@ -122,7 +122,7 @@ export function skapaSprangled({ led, skydd, nat, K, hojd, mot, niva = 'normal',
   function avsluta(G) { if (V || !vidare) return; V = vidare(A.x, A.z); A.sprang = null; for (const s of G ? G.alla : []) if (lever(s) && s.grp) { s.grp.gangerUppe = 0; s.grp.senastBytt = 0; } }
   A.uppdatera = (dt, grupp) => {
     const G = grupp.G, l = G.alla.filter(lever); if (!l.length) { A.fart = 0; return; }
-    if (V) { V.uppdatera(dt, grupp); for (const k of ['x', 'y', 'z', 'fart', 'riktning', 'stallning']) A[k] = V[k]; return; }
+    if (V) { V.uppdatera(dt, grupp); for (const k of ['x', 'y', 'z', 'fart', 'riktning', 'stallning', 'parvis']) A[k] = V[k]; return; }
     let cx = 0, cz = 0; for (const s of l) { cx += s.x / l.length; cz += s.z / l.length; } const st = l.map(s => linje.vid(s.x, s.z).s).sort((a, b) => b - a).slice(0, Math.ceil(l.length / 2)), cs = st.reduce((a, b) => a + b, 0) / st.length;      // den främre halvan avgör hur långt gruppen har kommit: en sårad som blir efter håller inte kvar de andra
     A.x = cx; A.z = cz; A.y = hojd(cx, cz); A.fart = 0; A.framme = cs; const h = hot(G); A.riktning = hall(cx, cz, h.x, h.z);
     const f = narmaste && narmaste(cx, cz); if (cs > linje.langd - val.slut || (f && f.d < val.oss)) return avsluta(G);

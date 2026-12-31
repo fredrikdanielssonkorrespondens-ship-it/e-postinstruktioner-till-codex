@@ -42,6 +42,8 @@ export const RADER = {
   // lastbilen med förstärkning (js/lastbil.js)
   motorljud: { prio: 2, igen: 600, rader: ['Jag hör en motor.', 'Hör ni? En motor, uppifrån vägen.'] },
   lastbil: { prio: 3, igen: 600, rader: ['Lastbil på vägen! Ta föraren!', 'Lastbil på vägen! Ta däcken eller föraren!'] },
+  mc: { prio: 3, igen: 600, rader: ['Motorcykel på vägen! Ta föraren!', 'En kurir! Han får inte nå basen!'] },
+  kurirspringer: { prio: 3, igen: 600, rader: ['Han springer! Stoppa honom!', 'Kuriren tar vägen till fots!'] },
   bilforare: { prio: 3, igen: 600, rader: ['Föraren är borta! Ingen styr!', 'Ingen styr den längre!'] },
   bildack: { prio: 3, igen: 600, rader: ['Ett däck är trasigt! Den tappar fart!', 'Däcket är borta. Den tappar fart!'] },
   bilmotor: { prio: 3, igen: 600, rader: ['Motorn tystnade. Den rullar bara nu.', 'Du tog motorn!'] },
