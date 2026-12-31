@@ -1,7 +1,67 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4m)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4n)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 4n – ny kikare, nya fall och fiender i grupper
+
+Byggt och utlagt på morgonen den 31 december 2026, bara i mappen `panorama12/prov/`. Kod `main` 5dac0a5, sidan `gh-pages` df69048. Samma provlänk och samma nyckel. Version 7, Duell 1 och flygspelets mapp är orörda.
+Det här är samordningschattens tionde leverans. Önskemålen kommer enligt den chatten från Fredrik den 31 december. **Inget av detta är godkänt som färdigt.**
+**Förbindelsens version är 29** (28 i 4m), så båda spelarna måste ladda om sidan.
+
+### Nytt
+
+- **Kikaren:** siktesknappen går rakt in i den. Den har nytt utseende, zoomvred till vänster och en stor skjutknapp med antalet skott. Spelaren står helt still och fingret siktar.
+- **Träffar:** det som syns under den röda punkten träffas. Ett kikarskott i kroppen fäller en datorsoldat direkt, i arm eller ben krävs två. Riktiga spelare har kvar fem träffar.
+- **Kulan går rakt** som standard. Kulfall går att slå på i menyn.
+- **Nitton sätt att falla**, valda efter var kulan tog.
+- **Huset vid bron:** fienden kommer i grupper om fyra från skydd till skydd. Antalet är 12, 17 eller 22 beroende på svårighet.
+
+### Vikt
+
+Räknat från startplatsen, på den låsta sidan:
+
+| Bana | Trianglar 4m | Trianglar 4n | Ritanrop 4m | Ritanrop 4n | Bildminne 4m | Bildminne 4n |
+|---|---|---|---|---|---|---|
+| Huset vid bron | 371 000 | 381 000 | 247 | 251 | 263 MB | 263 MB |
+| Fältet | 298 000 | 297 000 | 126 | 124 | 251 MB | 251 MB |
+| Byn | 265 000 | 265 000 | 144 | 144 | 250 MB | 250 MB |
+| Prickskyttebanan | 203 000 | 203 000 | 110 | 110 | 244 MB | 244 MB |
+
+### FUNGERAR (provat här, i dator)
+
+- **Kikaren** på alla fyra banorna med riktiga tryck: rakt in, helt stilla, vredet, skjutknappen, och ett kort tryck tar ner den.
+- **Träffar på högst 140 meter:** ett skott i kroppen fäller, två i benet fäller, och de faller på olika sätt.
+- **Lastbilen** kommer med fyra man, och alla hinner av.
+- **Reprisen**, ljuset efter tappat grafikminne, kartan, byten och hela matcher ensam och för två.
+- **Inga stenar på vägen** på Huset vid bron: 1 454 kontrollerade.
+- **Den utlagda sidan:** 22 av 22 filer lika med bygget. Huset vid bron och Fältet startar utan fel.
+- **Storlek:** 143,9 MB (143,5 i 4m).
+- **Enhetsproven:** 80 filer gröna. Den röda är de fyra banorna som väntar på Fredriks ja.
+
+### FUNGERAR INTE eller är svagt
+
+- **Ett oförklarat fel i spelet för två:** i en av fyra provkörningar gav ett huvudskott ingen poäng. Det har inte kommit tillbaka.
+- **Lastbilen** kommer när fyra har fallit, fast inställningen säger tre.
+- **Huset vid bron** är över riktmärkena 300 000 trianglar och 150 ritanrop, och ökade igen.
+- **Bildminnet** är över riktmärket 200 MB på alla banor.
+- **Mörka fläckar** mot himlen syns ibland i hög zoom på Fältet. Inte undersökt.
+- **Fem gamla provscener** provar det gamla siktet och går inte längre. `tester/prov/kikarvy.js` ersätter dem.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon.**
+- Hur fallen, blodet och gruppernas väg ser ut under en hel match för hand.
+
+### Inställningar som är nya
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Kulan faller med avståndet | av | menyn, Sikte (`kulfall`) |
+| Kikarens hårkors | fyra stolpar och röd punkt | menyn, Sikte (`harkors`) |
+| Kikarens plats och storlek | se filen | `HELMATT` i `js/helsikte.js` |
+| Ett steg på zoomvredet | 4 procent | `KLICK` i `js/helsikte.js` |
+| Kikarskott mot datorsoldater | kropp 100, arm och ben 50 | `kikare` i `js/traffregler.js` |
 
 ## Provversion 4m – rätt ljus, och kulan i repris
 
