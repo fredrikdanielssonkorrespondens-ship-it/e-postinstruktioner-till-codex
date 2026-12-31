@@ -28,6 +28,13 @@ const KANT = `
    diffuseColor.a *= step( mix( 0.20 + 0.26 * ls, 0.26 + 0.16 * lg, ln ), lk ) * step( 0.02 + 0.98 * lg, smoothstep( 0.32, 0.75, ld ) ) * ( 1.0 + 0.22 * min( lniva, 4.0 ) ); }
  #endif
 `;
+const VINKANT = `
+ #ifdef USE_MAP
+ if ( vMapUv.x < 0.745 && vMapUv.y < 0.42 ) { vec3 vy = normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ); float vk = abs( dot( vy, normalize( vViewPosition ) ) ), vd = length( vViewPosition ), vb = lovBrus( vMapUv * 26.0 );
+   vec2 vq = fwidth( vMapUv ) * vec2( textureSize( map, 0 ) );
+   diffuseColor.a *= smoothstep( 0.10 + 0.12 * vb, 0.24 + 0.16 * vb, vk ) * step( 0.02 + 0.98 * vb, smoothstep( 0.30, 0.95, vd ) ) * ( 1.0 + 0.26 * clamp( 0.5 * log2( max( dot( vq, vq ), 1.0 ) ), 0.0, 4.0 ) ); }
+ #endif
+`;
 // Gräs, vete och vass är platta kort. Ligger man mitt i en tuva fyllde ett enda kort hela skärmen med suddiga stora bildpunkter. Därför glesnar korten strå för strå
 // närmast ögat, räknat längs marken (NARKORT meter: inget kvar, alla kvar). Avståndet räknas i sidled, så att ett strå försvinner helt och inte klipps av på mitten.
 export const NARKORT = [0.42, 1.15];
@@ -72,7 +79,7 @@ export const GOMVAXT = /tuvor|vete|gras|vass|ormbunke|nassla|bjornbar|buske|(^|\
 const GRAS_KORT = typeof location !== 'undefined' && new URLSearchParams(location.search).get('gras') === 'kort';
 export function mattaLov(m) {
   const forr = m.onBeforeCompile, lov = /N44_lov(2|trad)/.test(m.name) && !/platt|vass/.test(m.name), platt = /platt/.test(m.name), kort = m.alphaTest > 0 && !lov && !platt && /tuva|gras|vete|akerkant|skogsvaxt|vass/.test(m.name);
-  const vass = kort && /vass/.test(m.name), tuva = kort && /grastuva/.test(m.name), blom = kort && /akerkant/.test(m.name), VAND = '#include <normal_fragment_begin>\n #ifdef DOUBLE_SIDED\n normal *= faceDirection;\n #ifdef USE_NORMALMAP_TANGENTSPACE\n tbn[2] = normal;\n #endif\n nonPerturbedNormal = normal;\n #endif';
+  const vass = kort && /vass/.test(m.name), tuva = kort && /grastuva/.test(m.name), blom = kort && /akerkant/.test(m.name), vin = /Vinrader/.test(m.name), VAND = '#include <normal_fragment_begin>\n #ifdef DOUBLE_SIDED\n normal *= faceDirection;\n #ifdef USE_NORMALMAP_TANGENTSPACE\n tbn[2] = normal;\n #endif\n nonPerturbedNormal = normal;\n #endif';
   m.onBeforeCompile = function (s, r) {
     forr?.call(this, s, r); let f = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularF90 = 0.0;');
     if (lov) f = f.replace('#include <common>', '#include <common>' + LOVBRUS).replace('#include <alphatest_fragment>', KANT + '#include <alphatest_fragment>')
@@ -80,6 +87,8 @@ export function mattaLov(m) {
       .replace('#include <normal_fragment_begin>', VAND);
     // vassen: samma sak med normalerna, och de smala stråna tunnas inte ut på håll
     if (vass) f = f.replace('#include <normal_fragment_begin>', VAND).replace('#include <alphatest_fragment>', '\n#ifdef USE_MAP\n { vec2 vq = fwidth( vMapUv ) * vec2( textureSize( map, 0 ) ); diffuseColor.a *= 1.0 + 0.30 * clamp( 0.5 * log2( max( dot( vq, vq ), 1.0 ) ), 0.0, 4.0 ); }\n#endif\n#include <alphatest_fragment>');
+    // vinrankornas blad (övre vänstra delen av bilden): kort som syns från kanten tonas bort, blad intill ögat glesnar, och löven tunnas inte ut på håll
+    if (vin) f = f.replace('#include <common>', '#include <common>' + LOVBRUS).replace('#include <alphatest_fragment>', VINKANT + '#include <alphatest_fragment>');
     const ho = /hostra/.test(m.name); if (tuva || blom || ho) f = f.replace('#include <normal_fragment_begin>', VAND);
     // åkerkantens blommor: himlens glans gjorde bladen bleka, och de smala stråna tunnas inte ut på håll
     // ett höstråkort som syns från kanten blev en lång mörk strimma: det tonas bort
@@ -90,11 +99,11 @@ export function mattaLov(m) {
     if (platt) { f = f.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= vec3( 0.97, 1.02, 0.92 );').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n \n#if NUM_DIR_LIGHTS > 0\n normal = normalize( normal + viewMatrix[ 1 ].xyz * mix( 1.3, 0.2, smoothstep( - 0.8, 0.7, directionalLights[ 0 ].direction.z ) ) );\n#endif');
       s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + PLATT[0]).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + PLATT[1]); }
     s.fragmentShader = f; };
-  m.customProgramCacheKey = () => lov ? 'mattaLov5m' : platt ? 'mattaLov4p' : vass ? 'mattaLov1kv' : tuva ? 'mattaLov1kt' : blom ? 'mattaLov1kb' : /hostra/.test(m.name) ? 'mattaLov1h2' : kort ? 'mattaLov1k' : 'mattaLov1'; return m;
+  m.customProgramCacheKey = () => lov ? 'mattaLov5m' : vin ? 'mattaLov1vin' : platt ? 'mattaLov4p' : vass ? 'mattaLov1kv' : tuva ? 'mattaLov1kt' : blom ? 'mattaLov1kb' : /hostra/.test(m.name) ? 'mattaLov1h2' : kort ? 'mattaLov1k' : 'mattaLov1'; return m;
 }
 export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45, marginal = 1.5 }) {
   // bana.skuggmodell = namn som har en gemensam enkel skuggform (rutan med skuggmodell: true) och därför inte kastar skugga själva
-  const enkel = bana.skuggmodell ? new RegExp(bana.skuggmodell.join('|')) : null, kastar = namn => !/buske|stenras|trumma|^skog\//.test(namn) && !(enkel && enkel.test(namn));
+  const enkel = bana.skuggmodell ? new RegExp(bana.skuggmodell.join('|')) : null, kastar = namn => !/buske|stenras|trumma|taggtrad|^skog\//.test(namn) && !(enkel && enkel.test(namn));
   const N = bana.namn, grupp = new THREE.Group(), filer = {}, delade = new Map(), G = Math.PI / 180; grupp.name = N;
   // samma materialnamn = samma yta: behåll det första och släng kopiorna. Marken får eget material (den har kontaktskugga), men bilderna är alltid gemensamma
   const KARTOR = ['map', 'normalMap', 'roughnessMap', 'aoMap', 'metalnessMap'], bilder = new Map();
@@ -154,7 +163,7 @@ export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45
       const rot = await fil(`${namn}_lod${i}.glb`), attr = new THREE.InstancedBufferAttribute(new Float32Array(q.antal * 16), 16); attr.setUsage(THREE.DynamicDrawUsage); const meshar = [], ton = /^(trad|skog|hack)\//.test(namn) ? new THREE.InstancedBufferAttribute(new Float32Array(q.antal * 3), 3) : null; ton?.setUsage(THREE.DynamicDrawUsage); const toner = new THREE.InstancedBufferAttribute(new Float32Array(q.antal).fill(1), 1); toner.setUsage(THREE.DynamicDrawUsage);
       rot.traverse(o => {
         if (!o.isMesh) return; o.geometry.setAttribute('aTona', toner); tona(o.material); const m = new THREE.InstancedMesh(o.geometry, o.material, 0); m.instanceMatrix = attr; if (ton) m.instanceColor = ton; m.count = 0; m.visible = false; m.frustumCulled = false; m.name = `${namn}_lod${i}`;
-        m.userData.kastar = m.castShadow = i < 2 && kastar(namn) && o.material.name !== 'N44_hostra' && !(i && /byggdelar/.test(o.material.name)); m.receiveShadow = true; m.userData.roll = 'fast'; m.userData.himmelTathet = /vetegras|kvist_/.test(namn) ? 0 : /buske|hack_norm|ormbunke|nassla|bjornbar/.test(namn) ? 0.4 : namn.startsWith('trad/') ? bana.lovTathet || 0.5 : 1; grupp.add(m); meshar.push(m);
+        m.userData.kastar = m.castShadow = i < 2 && kastar(namn) && o.material.name !== 'N44_hostra' && !(i && /byggdelar/.test(o.material.name)); m.receiveShadow = true; m.userData.roll = 'fast'; m.userData.himmelTathet = /vetegras|kvist_|taggtrad/.test(namn) ? 0 : /buske|hack_norm|ormbunke|nassla|bjornbar/.test(namn) ? 0.4 : namn.startsWith('trad/') ? bana.lovTathet || 0.5 : 1; grupp.add(m); meshar.push(m);
       });
       if (!meshar.length) throw Error(`falt_ritare: ${namn}_lod${i}.glb gav inget att rita`);
       q.niva[i] = { attr, ton, toner, meshar, n: 0, rot }; const r = new THREE.Box3().setFromObject(rot).getBoundingSphere(new THREE.Sphere()); if (r.radius > q.sfar.radius) q.sfar.copy(r);

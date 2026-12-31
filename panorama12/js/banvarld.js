@@ -17,6 +17,7 @@ import { skapaFalt } from './bana/falt_ritare.js';
 import { skapaVind } from './bana/vind.js';
 import { aMark, skapaAa, falt as AAFALT } from './aa.js';
 import { laggBro, klippGras } from './bro.js';
+import { skapaVagbom } from './vagbom.js';
 import { skapaHimmelsljus, samlaFasta } from './bana/ljus.js';
 import { siktZoom } from './sikteniva.js';
 import { laddaFjarran, skapaFjarran } from './fjarran.js';
@@ -64,7 +65,7 @@ function skapaYtor(THREE, bilder, material, mjuk = true) {
     if (rad.orm) { m.roughnessMap = m.metalnessMap = bilder.get(rad.orm); if (rad.skugga) { m.aoMap = bilder.get(rad.orm); m.aoMapIntensity = rad.skugga; } }
     if (rad.normal) { m.normalMap = bilder.get(rad.normal); m.normalScale.set(rad.normalskala, A.tangent ? rad.normalskala : -rad.normalskala); }      // utan tangenter i modellen vänds y, som i GLTFLoader
     if (rad.blandad) { m.transparent = true; m.depthWrite = false; } else if (rad.urklipp) { m.alphaTest = rad.urklipp; mjukKant(THREE, m, mjuk); }
-    if (rad.dubbel) m.side = THREE.DoubleSide;
+    if (rad.dubbel) { m.side = THREE.DoubleSide; if (rad.blandad && /taggtrad/i.test(namn)) m.forceSinglePass = true; }      // taggtråden ritas en gång, inte baksidan först
     m.vertexColors = !!A.color; m.flatShading = !A.normal; ytor.set(nyckel, m); return m;
   };
 }
@@ -116,6 +117,8 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   // lastbilen med förstärkning (js/lastbil.js): tre nivåer. Saknas någon av dem kommer förstärkningen till fots som förut.
   const lastbil = (bana.extrafiler || []).includes('modeller/lastbil_lod0.glb') ? await Promise.all([0, 1, 2].map(i => ladda('modeller/lastbil_lod' + i + '.glb'))).catch(e => { console.warn('lastbilen', e); return null; }) : null;
   if (lastbil && (bana.extrafiler || []).includes('modeller/lastbil_rorelser.glb')) lastbil.klipp = await ladda('modeller/lastbil_rorelser.glb').then(g => g.animations).catch(e => { console.warn('lastbilens rörelser', e); return null; });      // sitta, köra och kliva av
+  // vägbommen vid basens infart (js/vagbom.js): armen är en egen modell, stolparna och vaktkuren ligger bland banans vanliga saker
+  const bomfiler = bana.bom && (bana.extrafiler || []).includes('stab/vagbom_arm_lod0.glb') ? await Promise.all([0, 1, 2].map(i => ladda('stab/vagbom_arm_lod' + i + '.glb'))).catch(e => { console.warn('vägbommen', e); return null; }) : null;
   // basens rörelser och ammunitionslådan (js/basliv.js). Saknas de bär ingen fram ammunition.
   const har = f => (bana.extrafiler || []).includes('modeller/' + f), hamta = f => ladda('modeller/' + f).catch(e => { console.warn(f, e); return null; });
   const [basfil, ladfil] = har('bas_rorelser.glb') && har('ammolada.glb') ? await Promise.all([hamta('bas_rorelser.glb'), hamta('ammolada.glb')]) : [], basklipp = basfil && ladfil ? { klipp: basfil.animations, lada: ladfil.scene } : null;
@@ -123,7 +126,7 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   if (bro) klippGras(THREE, falt.grupp, bro);
   // Murar, väggar, tak och stenras ses ofta snett och på långt håll (kikarsiktet): sned filtrering 8, som marken redan har. Sätts här, före första bilden.
   { const an = Math.min(8, renderer.capabilities.getMaxAnisotropy()), klara = new Set(); falt.grupp.traverse(o => { const m = o.isMesh && o.material; if (!m || klara.has(m) || !/stenmur|byggdelar|tak|rassten/.test(m.name || '')) return; klara.add(m); for (const b of ['map', 'normalMap', 'roughnessMap']) if (m[b] && m[b].anisotropy < an) m[b].anisotropy = an; }); }
-  const omr = { a: new THREE.Group() }; omr.a.name = 'bana-' + bana.namn; omr.a.add(falt.grupp); scen.add(omr.a);
+  const omr = { a: new THREE.Group() }; omr.a.name = 'bana-' + bana.namn; omr.a.add(falt.grupp); scen.add(omr.a); const vagbom = bomfiler ? skapaVagbom(THREE, { grupp: omr.a, nivaer: bomfiler, bom: bana.bom, K }) : null;
   // markens färgkarta och gräs närmast spelaren (js/nargras.js)
   let ritaGraskarta = null, gras = null; if (bana.makro) { const [mk, gk, vk] = await Promise.all(['makro', 'graskarta', 'vetekarta'].map(b => laddare.textur(mapp + 'bilder/' + b + '.webp'))); if (mk.image && mk.image.width > 8 && gk.image && gk.image.width > 8) {
     const axkarta = vk && vk.image && vk.image.width > 8 ? vk : null; for (const b of [mk, gk, axkarta]) if (b) { b.flipY = false; b.wrapS = b.wrapT = THREE.ClampToEdgeWrapping; b.needsUpdate = true; } mk.colorSpace = THREE.SRGBColorSpace; mk.anisotropy = 4; gk.colorSpace = THREE.NoColorSpace; gk.generateMipmaps = false; gk.minFilter = THREE.LinearFilter; if (axkarta) { axkarta.colorSpace = THREE.NoColorSpace; axkarta.generateMipmaps = false; axkarta.minFilter = THREE.LinearFilter; }
@@ -136,7 +139,7 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
     if (k) { ritaGraskarta = () => gorGraskarta(THREE, renderer, underlag, k.mal); const omr = new THREE.Vector4(g.x0, g.z0, 1 / (g.x1 - g.x0), 1 / (g.z1 - g.z0)), klara = new Set(); falt.grupp.traverse(o => { if (o.isMesh && /mark_gras/.test(o.material.name || '') && !klara.has(o.material)) { klara.add(o.material); naraMark(THREE, o.material, k.karta, omr); } }); gras = skapaNargras(THREE, { grans: g, hojd: mark.hojd, karta: k.karta, makro: k.farg, antal: kval.gras }); gras.kartor = k; scen.add(gras.mesh); }
   } catch (e) { console.warn('gräskartan', e); }
   if (kval.gras > 0) { const klara = new Set(); falt.grupp.traverse(o => { const m = o.isMesh && o.material; if (m && m.map && /mark_(stubb|grus|jord|lera|lov)/.test(m.name || '') && !klara.has(m)) { klara.add(m); naraYta(THREE, m); } }); }
-  let fjarran = null; if (fjarrfiler) { let gm = null; falt.grupp.traverse(o => { if (!gm && o.isMesh && /mark_gras$/.test(o.material.name || '')) gm = o.material; }); if (gm) { fjarran = skapaFjarran(THREE, fjarrfiler, { markmaterial: gm, solRiktning: himmel.solRiktning }); omr.a.add(fjarran.grupp); } }
+  let fjarran = null; if (fjarrfiler) { let gm = null; falt.grupp.traverse(o => { if (!gm && o.isMesh && /mark_gras$/.test(o.material.name || '')) gm = o.material; }); if (gm) { fjarran = skapaFjarran(THREE, fjarrfiler, { markmaterial: gm, solRiktning: himmel.solRiktning, himmel }); omr.a.add(fjarran.grupp); } }
   const rok = (bana.brander || []).length ? skapaRok(THREE, bana.brander.map(([x, z, h, styrka]) => ({ x, y: mark.hojd(x, z) + h, z, styrka }))) : null; if (rok) omr.a.add(rok.grupp);      // brander: [x, z, höjd över marken, styrka]
 
   // ---------- platser: start, omstart i duellen och kartan ----------
@@ -181,7 +184,7 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   // Telefonen kan ta tillbaka grafikminnet en stund (man byter app, eller minnet tar slut). three.js laddar upp bilderna igen, men inte det som spelet
   // självt har räknat ut i grafikkortet. Utan omgivningsbilden saknas himlens ljus i alla skuggor och hela banan blir mörk (Fredriks bilder 30 december).
   function aterskapa() { omgivning(); if (ritaGraskarta) try { ritaGraskarta(); } catch (e) { console.warn('gräskartan', e); } }
-  return { scen, K, vaning, dorrar, aterskapa, kikare: kikfil, basklipp, smafagel, lastbil, forrad: { x: 0, y: 0, z: 0, satt() {} }, himmel, ljus, natur: null, gras, fjarran, omr, mal: [], falt, vind, mark, bana, himmelsljus, anslutHimmelsljus, bakning, uppdatera, forSikte, efterSikte, forvarm, bytOmrade() {}, visaFormer, gallra(kamera) { if (gras) gras.gallra(kamera); }, get omrade() { return 'a'; },
+  return { scen, K, vaning, dorrar, aterskapa, kikare: kikfil, basklipp, smafagel, lastbil, vagbom, forrad: { x: 0, y: 0, z: 0, satt() {} }, himmel, ljus, natur: null, gras, fjarran, omr, mal: [], falt, vind, mark, bana, himmelsljus, anslutHimmelsljus, bakning, uppdatera, forSikte, efterSikte, forvarm, bytOmrade() {}, visaFormer, gallra(kamera) { if (gras) gras.gallra(kamera); }, get omrade() { return 'a'; },
     plats: { start: hitta(A), grans: { x0: G.x0 + 0.6, x1: G.x1 - 0.6, z0: G.z0 + 0.6, z1: G.z1 - 0.6 } },
     bryn: mark.bryn(bana.vatten), duell: { platser, start: { vard: hitta(A), gast: hitta(B) } }, skyddsplatser: medGomstallen(a ? torra(data.skydd, mark) : data.skydd || null, bana.gomstallen, mark.hojd),
     karta: { vagar: ytor.vagar || [], placering: bana.placering || [], ytor, platser: ((namn === bana.platsnamn && Array.isArray(bana.karttext) ? bana.karttext : info.karttext) || []).map(([n, x, z]) => ({ namn: n, x, z, omrade: 'a' })), omraden: { a: { x0: G.x0 - 4, x1: G.x1 + 4, z0: G.z0 - 4, z1: G.z1 + 4 } } },

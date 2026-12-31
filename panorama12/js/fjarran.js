@@ -3,6 +3,18 @@
 // Marken är ett enda nät med banans egen gräsbild och en karta över fälten. Träden är bilder av spelets egna träd som alltid vänder sig mot kameran: ett ritanrop för alla.
 // Häckarna följer sin linje: från sidan syns hela längden, från kortänden bara en buske i bredd.
 import { YTRAKNING } from './nargras.js';
+import { skapaHav } from './hav.js';
+// Bart berg i branterna: skikt och sprickor som räknas ur läget i världen, i två storlekar. Färgen kommer från kartan över fälten.
+const BERG = `
+  float bgh( vec2 p ) { p = fract( p * vec2( 0.1031, 0.1030 ) ); p += dot( p, p.yx + 33.33 ); return fract( ( p.x + p.y ) * p.x * 7.13 ); }
+  float bgb( vec2 p ) { vec2 i = floor( p ), f = p - i; f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( bgh( i ), bgh( i + vec2( 1.0, 0.0 ) ), f.x ), mix( bgh( i + vec2( 0.0, 1.0 ) ), bgh( i + 1.0 ), f.x ), f.y ); }
+  float bergton( vec3 v, vec3 n ) { vec2 l = normalize( vec2( - n.z, n.x ) + 1e-4 ), p = vec2( dot( v.xz, l ) + v.y * 0.35, v.y - dot( v.xz, l ) * 0.16 ); float fp = max( length( dFdx( v ) ), length( dFdy( v ) ) );
+    float a = bgb( p * vec2( 0.030, 0.085 ) ), b = bgb( p * vec2( 0.11, 0.27 ) + 9.0 ), c = bgb( p * vec2( 0.42, 0.95 ) + 3.0 ); b = mix( 0.5, b, 1.0 - smoothstep( 1.6, 5.0, fp ) ); c = mix( 0.5, c, 1.0 - smoothstep( 0.45, 1.6, fp ) );
+    float spricka = 1.0 - smoothstep( 0.0, 0.10, abs( b - 0.5 ) ); return 0.42 + 0.62 * a + 0.34 * b + 0.26 * c - 0.26 * spricka * ( 1.0 - smoothstep( 1.0, 4.0, fp ) ); }
+  // åsar och raviner på bergen i väster: höjd i två storlekar, dess lutning vrider ytans riktning så att solen visar formen
+  float bgr( vec2 p ) { return 1.0 - abs( 2.0 * bgb( p ) - 1.0 ); }
+  float bgh2( vec2 p ) { return 15.0 * bgr( p * 0.0125 + 3.3 ) + 7.5 * bgr( p * mat2( 0.026, 0.011, - 0.011, 0.026 ) + 8.1 ) + 3.2 * bgr( p * 0.066 + 1.7 ) + 1.3 * bgb( p * 0.21 ); }
+  vec3 bergrikt( vec3 v, vec3 n, float m ) { float e = 1.6, h = bgh2( v.xz ); vec3 g = vec3( bgh2( v.xz + vec2( e, 0.0 ) ) - h, 0.0, bgh2( v.xz + vec2( 0.0, e ) ) - h ) / e; g -= n * dot( g, n ); return normalize( n - g * 0.72 * m ); }`;
 const TRAD_VS = `
   attribute vec4 plats; attribute vec4 ruta; attribute vec4 mer; varying vec2 vUv2; varying float vTon; varying float vTopp; varying vec4 vAnde; uniform vec3 uSol; uniform float uT;
   #include <common>
@@ -43,11 +55,11 @@ const TRAD_FS = `
 const BITAR = 16;
 export async function laddaFjarran(laddare, mapp) {
   const info = await laddare.json(mapp + 'fjarran/fjarran.json'); if (!info) return null;
-  const [data, trad, falt] = await Promise.all([laddare.buffert(mapp + 'fjarran/' + info.data), laddare.textur(mapp + 'fjarran/' + info.textur), laddare.textur(mapp + 'fjarran/' + info.falt)]);
-  return data && trad.image && trad.image.width > 8 && falt.image && falt.image.width > 8 ? { info, data, trad, falt } : null;
+  const filer = [...new Set((info.modeller || []).map(q => q.fil))], [data, trad, falt, ...glb] = await Promise.all([laddare.buffert(mapp + 'fjarran/' + info.data), laddare.textur(mapp + 'fjarran/' + info.textur), laddare.textur(mapp + 'fjarran/' + info.falt), ...filer.map(f => laddare.glb(mapp + 'fjarran/' + f))]);
+  return data && trad.image && trad.image.width > 8 && falt.image && falt.image.width > 8 ? { info, data, trad, falt, modeller: new Map(filer.map((f, i) => [f, glb[i]])) } : null;
 }
 // markmaterial = banans gräsyta (samma bild och samma ljus, så att skarven inte syns).
-export function skapaFjarran(THREE, { info, data, trad, falt }, { markmaterial, solRiktning }) {
+export function skapaFjarran(THREE, { info, data, trad, falt, modeller = new Map() }, { markmaterial, solRiktning, himmel = null }) {
   const D = new DataView(data.buffer || data, data.byteOffset || 0), nR = D.getUint16(4, true), nS = D.getUint16(6, true), nT = D.getUint16(8, true), grupp = new THREE.Group(), ny = D.getUint8(3) >= 50; grupp.name = 'fjarran'; let o = 12;
   // ---------- marken ----------
   const n = nR * nS, pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), ix = new Uint32Array((nR - 1) * nS * 6);
@@ -59,12 +71,15 @@ export function skapaFjarran(THREE, { info, data, trad, falt }, { markmaterial, 
   const m = new THREE.MeshStandardMaterial({ name: 'fjarran_mark', map: markmaterial.map, roughness: 1, metalness: 0 });
   m.onBeforeCompile = s => {
     s.uniforms.uFalt = { value: falt }; s.uniforms.uHalv = { value: info.halv };
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vVarld;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vVarld = position.xz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uFalt; uniform float uHalv; varying vec2 vVarld;' + YTRAKNING)
-      .replace('#include <map_fragment>', 'diffuseColor.rgb *= ytFarg( map, vMapUv, texture2D( uFalt, vVarld / ( 2.0 * uHalv ) + 0.5 ).rgb, 0.0 );')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vVarld; varying vec3 vBrant;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vVarld = position; vBrant = normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uFalt; uniform float uHalv; varying vec3 vVarld; varying vec3 vBrant;' + YTRAKNING + BERG)
+      .replace('#include <map_fragment>', `vec3 fjFalt = texture2D( uFalt, vVarld.xz / ( 2.0 * uHalv ) + 0.5 ).rgb, fjN = normalize( vBrant ); float fjBrant = smoothstep( 0.88, 0.74, fjN.y ); vec3 fjYta = ytFarg( map, vMapUv, fjFalt, 0.0 ); float fjBerg = smoothstep( - 470.0, - 620.0, vVarld.x ) * smoothstep( 26.0, 62.0, vVarld.y ) * smoothstep( 420.0, 250.0, vVarld.z ); vec3 fjNy = fjN;
+          if ( fjBerg > 0.01 ) { fjNy = bergrikt( vVarld, fjN, fjBerg ); float hj = bgh2( vVarld.xz ), klippa = smoothstep( 0.80, 0.62, fjNy.y + 0.10 * ( bgb( vVarld.xz * 0.045 ) - 0.5 ) ), ljung = smoothstep( 0.42, 0.68, bgb( vVarld.xz * 0.017 + 5.0 ) * 0.6 + bgb( vVarld.xz * 0.071 ) * 0.4 );
+            vec3 gr = mix( vec3( 0.205, 0.225, 0.105 ), vec3( 0.215, 0.150, 0.120 ), ljung * 0.75 ); gr = mix( gr, vec3( 0.105, 0.135, 0.062 ), smoothstep( 14.0, 7.0, hj ) * 0.62 ); vec3 st = vec3( 0.315, 0.295, 0.262 ) * bergton( vVarld, fjNy ); fjYta = mix( fjYta, mix( gr * ( 0.80 + 0.40 * bgb( vVarld.xz * 0.33 ) ), st, klippa ), fjBerg ); }
+          else if ( fjBrant > 0.0 ) fjYta = mix( fjYta, fjFalt * bergton( vVarld, fjN ), fjBrant ); diffuseColor.rgb *= fjYta;`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if ( fjBerg > 0.01 ) normal = normalize( ( viewMatrix * vec4( fjNy, 0.0 ) ).xyz );')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularF90 = 0.0; material.specularColor *= 0.3;');
   };
-  m.customProgramCacheKey = () => 'fjarranMark3';
+  m.customProgramCacheKey = () => 'fjarranMark5';
   // Tårtbitar: bara det håll man tittar åt ritas. Trianglarna ligger bit för bit runt banan, två varv, så att varje följd av bitar är ett enda sammanhängande stycke.
   const nB = Math.min(BITAR, nS), bit = b => Math.round(b * nS / nB), perS = (nR - 1) * 6; { const dubbel = new Uint32Array(ix.length * 2); dubbel.set(ix); dubbel.set(ix, ix.length); g.setIndex(new THREE.BufferAttribute(dubbel, 1)); g.setDrawRange(0, ix.length); }
   const mark = new THREE.Mesh(g, m); mark.name = 'fjarran-mark'; mark.receiveShadow = false; mark.frustumCulled = false; mark.userData.roll = 'mark'; mark.userData.himmelTathet = 0; mark.raycast = () => {}; grupp.add(mark);
@@ -89,15 +104,19 @@ export function skapaFjarran(THREE, { info, data, trad, falt }, { markmaterial, 
   const trn = new THREE.Group(); trn.name = 'fjarran-trad'; grupp.add(trn); const skog = lista.map((l, b) => {
     if (!l.length) return null; const q = new THREE.InstancedBufferGeometry(); q.setIndex(kvad.index); q.setAttribute('position', kvad.attributes.position); q.instanceCount = l.length; const tag = (fran, namn) => { const ut = new Float32Array(l.length * 4); l.forEach((i, j) => ut.set(fran.subarray(i * 4, i * 4 + 4), j * 4)); q.setAttribute(namn, new THREE.InstancedBufferAttribute(ut, 4)); }; tag(plats, 'plats'); tag(ruta, 'ruta'); tag(mer, 'mer');
     const o = new THREE.Mesh(q, tm); o.name = 'fjarran-trad'; o.frustumCulled = false; o.renderOrder = -5; o.raycast = () => {}; o.userData.roll = 'effekt'; trn.add(o); return o; });
+  // ---------- havet och de fasta kulisserna: byar, klippor ----------
+  const hav = info.hav && himmel ? skapaHav(THREE, info.hav, { himmel }) : null; if (hav) grupp.add(hav);
+  for (const q of info.modeller || []) { const f = modeller.get(q.fil), o = f && (q.nod ? f.scene.getObjectByName(q.nod) : f.scene); if (!o) continue; const k = new THREE.Group(); k.name = 'fjarran-' + (q.nod || q.fil); k.position.set(q.x, q.y, q.z); k.rotation.y = (q.vrid || 0) * Math.PI / 180; k.scale.setScalar(q.skala || 1);
+    const ny = o.clone(); ny.position.set(0, 0, 0); ny.traverse(e => { if (e.isMesh) { e.castShadow = e.receiveShadow = false; e.raycast = () => {}; e.userData.roll = 'effekt'; e.material.metalness = 0; if (e.material.map) e.material.map.anisotropy = 4; } }); k.add(ny); grupp.add(k); }
   // Vilka bitar syns? Bildens fyra hörn ger hur brett man ser. En bit syns om någon del av dess kant ligger inom det. null: allt.
   const H = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], F = new THREE.Vector3(), syns = new Uint8Array(nB), vinkel = (a, b) => { const d = a - b; return Math.atan2(Math.sin(d), Math.cos(d)); };
   function inom(l, x, z, mitt, halv) { let lag = 9, hog = -9, forra = 0, sum = 0; for (let i = 0; i < l.length; i += 2) { let v = vinkel(Math.atan2(l[i] - x, l[i + 1] - z), mitt); if (i) v = forra + vinkel(v, forra); forra = v; if (v < lag) lag = v; if (v > hog) hog = v; } for (const k of [-2 * Math.PI, 0, 2 * Math.PI]) if (lag + k < halv && hog + k > -halv) sum++; return sum > 0 || hog - lag > Math.PI; }
   function valj(kamera) {
-    let alla = !kamera || nB < 4; if (!alla) { const e = kamera.matrixWorld.elements, x = e[12], z = e[14]; F.set(-e[8], -e[9], -e[10]); const mitt = Math.atan2(F.x, F.z); let halv = 0; H.forEach((h, i) => { h.set(i & 1 ? 1 : -1, i & 2 ? 1 : -1, 0.5).unproject(kamera); h.x -= x; h.z -= z; if (h.x * F.x + h.z * F.z <= 0.02 * Math.hypot(h.x, h.z)) alla = true; halv = Math.max(halv, Math.abs(vinkel(Math.atan2(h.x, h.z), mitt))); }); if (F.x * F.x + F.z * F.z < 0.12) alla = true; halv += 0.05;
+    let alla = !kamera || nB < 4; if (!alla) { const e = kamera.matrixWorld.elements, x = e[12], z = e[14]; F.set(-e[8], -e[9], -e[10]); const mitt = Math.atan2(F.x, F.z); let halv = 0; H.forEach((h, i) => { h.set(i & 1 ? 1 : -1, i & 2 ? 1 : -1, 0.5).unproject(kamera); h.x -= x; h.z -= z; if (h.x * F.x + h.z * F.z <= 0.02 * Math.hypot(h.x, h.z)) alla = true; halv = Math.max(halv, Math.abs(vinkel(Math.atan2(h.x, h.z), mitt))); }); if (F.x * F.x + F.z * F.z < 0.12) alla = true; halv += 0.05; if (hav) hav.visible = alla || hav.userData.synsAt(F.x, F.z, halv);
       if (!alla) for (let b = 0; b < nB; b++) { syns[b] = +inom(horn[b], x, z, mitt, halv); if (skog[b]) skog[b].visible = inom(hornT[b], x, z, mitt, halv); } }
-    let n1 = 0; if (alla) { syns.fill(1); for (const o of skog) if (o) o.visible = true; } for (let b = 0; b < nB; b++) n1 += syns[b];
+    let n1 = 0; if (alla) { if (hav) hav.visible = true; syns.fill(1); for (const o of skog) if (o) o.visible = true; } for (let b = 0; b < nB; b++) n1 += syns[b];
     if (n1 === nB) g.setDrawRange(0, ix.length); else { let forst = 0, langst = -1; for (let b = 0; b < nB; b++) if (syns[b] && !syns[(b + nB - 1) % nB]) { let l = nB; for (let k = nB - 1; k >= 0 && !syns[(b + k) % nB]; k--) l = k; if (langst < 0 || l < langst) { langst = l; forst = b; } } if (langst < 0) g.setDrawRange(0, 0); else { const a = bit(forst), c = forst + langst <= nB ? bit(forst + langst) : nS + bit(forst + langst - nB); g.setDrawRange(a * perS, (c - a) * perS); } }
     return n1;
   }
-  return { grupp, valj, mark, trad: trn, uniforms: U, steg(t) { U.uT.value = t; }, dis: info.dis, synvidd: info.synvidd };
+  return { grupp, valj, mark, hav, trad: trn, uniforms: U, steg(t) { U.uT.value = t; }, dis: info.dis, synvidd: info.synvidd };
 }

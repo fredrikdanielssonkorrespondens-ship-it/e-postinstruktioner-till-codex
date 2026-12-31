@@ -74,11 +74,16 @@ for (const [namn, info] of Object.entries(BANOR)) {
   const glbar = []; (function gar(d) { for (const f of readdirSync(join(mapp, d), { withFileTypes: true })) { if (f.isDirectory()) gar(join(d, f.name)); else if (f.name.endsWith('.glb')) glbar.push(join(d, f.name)); } })('');
   const okanda = new Set(), medBild = new Set(); let tri = 0;
   for (const g of glbar) { const b = readFileSync(join(mapp, g)), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n).toString('utf8'));
-    if (/^Maison_12_/.test(g)) continue;      // huset vid bron har sina egna bilder och ytor i filen
+    if (/^(Maison_12_|fjarran\/)/.test(g)) continue;      // huset vid bron och sakerna långt bort (js/fjarran.js) har sina egna bilder och ytor i filen
     ok(b.readUInt32LE(0) === 0x46546c67 && !(j.images || []).length && !(j.textures || []).length, namn + ': ' + g + ' är en GLB utan egna bilder');
     for (const m of j.materials || []) if (!material[m.name]) okanda.add(m.name);
     for (const me of j.meshes || []) for (const p of me.primitives) tri += (j.accessors[p.indices] || { count: 0 }).count / 3; }
   ok(glbar.length > 10 && !okanda.size, namn + ': varje yta i modellerna står i material.json', [...okanda].join());
+  if (bana.fjarran) { const F = lasJ('fjarran/fjarran.json'), fel = [];      // landskapet utanför banan: varje sak finns i sin fil, har högst en liten bild och ryms i bildminnet
+    for (const f of [F.data || 'fjarran.bin', F.textur, F.falt]) if (f && !existsSync(join(mapp, 'fjarran', f))) fel.push(f);
+    for (const q of F.modeller || []) { const v = join(mapp, 'fjarran', q.fil); if (!existsSync(v)) { fel.push(q.fil); continue; } const b = readFileSync(v), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8'));
+      if (!(j.nodes || []).some(o => o.name === q.nod) || (j.images || []).length > 1 || b.length > 400e3 || ![q.x, q.y, q.z, q.vrid, q.skala].every(Number.isFinite)) fel.push(q.fil + ':' + q.nod); }
+    ok(!fel.length, namn + ': allt i landskapet utanför banan finns och är litet', fel.join()); }
   for (const [n, r] of Object.entries(material)) for (const s of ['farg', 'normal', 'orm']) if (r[s]) { medBild.add(r[s]); ok(existsSync(join(mapp, 'bilder', r[s])), namn + ': bilden finns: ' + r[s] + ' (' + n + ')'); }
   for (const v of bana.extrafiler || []) if (v.startsWith('bilder/')) medBild.add(v.split('/').pop());      // kartorna över markens färg, gräset och vetet läses av js/banvarld.js
   { const over = readdirSync(join(mapp, 'bilder')).filter(f => !medBild.has(f)); ok(!over.length, namn + ': inga bilder ligger kvar som ingen yta använder', over.join()); }

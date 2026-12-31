@@ -18,7 +18,7 @@ import { HORNFIGUR } from '../hornfigur.js';
 import { packaFilmlage, lasFilmlage, skyttLage } from '../repris.js';
 import { filmfro, filmzon } from '../fallen.js';
 
-export const NATVERSION = 'provversion 4n';
+export const NATVERSION = 'provversion 4o';
 // Platser runt byn där man börjar och börjar om. Alla ligger på fri mark, och ingen står i ett hinder (provat i webbläsare).
 // riktning: 0 = norrut (mot −z), π/2 = österut (mot +x). Alla är vända mot torget.
 const mot = (x, z) => Math.atan2(TORG.x - x, -(TORG.z - z));

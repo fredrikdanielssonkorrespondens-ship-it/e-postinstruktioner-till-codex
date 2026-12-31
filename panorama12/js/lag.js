@@ -79,14 +79,17 @@ export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
       const dv = Math.abs(vink(Math.atan2(m.x - s.x, -(m.z - s.z)) - s.riktning)); if (d > val.nara && dv > (vaken ? 2.2 : s.titta ? val.titta : val.synfalt)) continue;
       kand.push({ m, d, langst, dv });
     }
-    const prova = k => { const e = syn.get(k.m.id) || { t: 9, u: 0, m: k.m }; const ser = fri(s, k.m, k.d); if (ser) { e.t = 0; const nara = Math.max(0, 1 - k.d / k.langst), n = kand.length; e.u += dts * Math.min(3, Math.max(1, n - 1)) * (vaken ? 2.4 : (0.22 + 1.3 * nara * nara + 0.5 * Math.min(1, k.m.fart / 2) + (k.d < 14 ? 2.5 : 0)) * (k.m.stallning === 'ligg' ? 0.45 : k.m.stallning === 'kna' ? 0.75 : 1) * (L.lugn[s.sida] > 0 && k.d > 40 ? 0.1 : 1)); } else e.u = Math.max(0, e.u - dts * 0.5); syn.set(k.m.id, e); };
+    const prova = k => { const e = syn.get(k.m.id) || { t: 9, u: 0, m: k.m }; const ser = fri(s, k.m, k.d); e.nu = ser; if (ser) { const m = k.m, dT = e.tid === undefined ? 9 : L.tid - e.tid; e.vx = dT > 0.05 && dT < 0.7 ? (m.x - e.x) / dT : 0; e.vz = dT > 0.05 && dT < 0.7 ? (m.z - e.z) / dT : 0; e.x = m.x; e.y = m.y; e.z = m.z; e.oga = m.oga; e.tid = L.tid; e.t = 0; const nara = Math.max(0, 1 - k.d / k.langst), n = kand.length; e.u += dts * Math.min(3, Math.max(1, n - 1)) * (vaken ? 2.4 : (0.22 + 1.3 * nara * nara + 0.5 * Math.min(1, k.m.fart / 2) + (k.d < 14 ? 2.5 : 0)) * (k.m.stallning === 'ligg' ? 0.45 : k.m.stallning === 'kna' ? 0.75 : 1) * (L.lugn[s.sida] > 0 && k.d > 40 ? 0.1 : 1)); } else e.u = Math.max(0, e.u - dts * 0.5); syn.set(k.m.id, e); };
     const nu = s.mal && kand.find(k => k.m === s.mal); if (nu) prova(nu);
     const andra = kand.filter(k => k !== nu); if (andra.length) { prova(andra[s.synTur++ % andra.length]); if (!nu && andra.length > 1) prova(andra[s.synTur++ % andra.length]); }
-    for (const [id, e] of syn) { if (!kand.some(k => k.m.id === id)) e.t += dts; else if (!(nu && nu.m.id === id)) e.t += dts; if (e.t > 6) syn.delete(id); }
+    for (const [id, e] of syn) { if (e.nu) e.nu = false; else e.t += dts; if (e.t > 6) syn.delete(id); }      // också den han siktar på: annars följer han honom genom muren så länge han är uppe (tester/kunskap.test.mjs)
     // sett: strålen nådde fram nyss, och han har hunnit uppfatta det (genast om han redan är larmad och har sett målet förut)
     s.synliga = []; for (const e of syn.values()) if (e.m.lever && e.t < val.minns * Math.max(1, kand.length / 3) && (e.u >= 1 || (e.sett && vaken))) { e.sett = true; s.synliga.push(e.m); }
     return s.synliga;
   }
+  // Var han tror att målet är: där han såg det senast, och en kort stund vidare åt samma håll. Aldrig den riktiga platsen när målet är gömt.
+  const FORTSATT = 0.45;
+  function trorPlats(s, m, ut = {}) { const e = s.syn && s.syn.get(m.id); if (!e || e.tid === undefined) { ut.x = m.x; ut.y = m.y; ut.z = m.z; ut.oga = m.oga; return ut; } const t = Math.min(FORTSATT, L.tid - e.tid); ut.x = e.x + e.vx * t; ut.y = e.y; ut.z = e.z + e.vz * t; ut.oga = e.oga; return ut; }
   const serNu = (s, m) => { const e = m && s.syn && s.syn.get(m.id); return !!e && e.t < 0.5; };
 
   // ---------- rikta in sig ----------
@@ -94,8 +97,8 @@ export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
     const m = s.mal || null; if (!s.inr) s.inr = nyInriktning(); if (m !== s.inrMal) {
       if (s.minnsMal && s.inrMal && !m) s.inrMinne = { mal: s.inrMal, inr: s.inr, t: L.tid };      // skytten i fönstret duckar: han minns var målet stod (js/fonster.js)
       const q = s.minnsMal && m && s.inrMinne; s.inr = q && q.mal === m ? { ...q.inr, v: Math.max(0, q.inr.v - val.fonsterMinns * (L.tid - q.t)), sag: false } : nyInriktning(); s.inrMal = m; s.osedd = 0; s.malT = 0; if (m) s.nastaSkott = Math.max(s.nastaSkott || 0, (0.45 + slump() * 0.55) * L.takt[s.sida]); }
-    if (!m) { s.serNu = false; return; } s.malT += dt; const ser = m.lever && serNu(s, m); s.serNu = ser; s.osedd = ser ? 0 : (s.osedd || 0) + dt;
-    stegaInriktning(s.inr, dt, { ser, osedd: s.osedd, egetSkydd: !!s.eldForbud, x: m.x, z: m.z, avstand: hyp(m.x - s.x, m.z - s.z), fart: m.fart, stallning: m.stallning, takt: L.inrikt[s.sida] }, m.arSpelare ? INRIKTNING : val.motSoldat);
+    if (!m) { s.serNu = false; s.malP = null; return; } s.malP = trorPlats(s, m, s.malP || {}); s.malT += dt; const ser = m.lever && serNu(s, m); s.serNu = ser; s.osedd = ser ? 0 : (s.osedd || 0) + dt;
+    stegaInriktning(s.inr, dt, { ser, osedd: s.osedd, egetSkydd: !!s.eldForbud, x: s.malP.x, z: s.malP.z, avstand: hyp(m.x - s.x, m.z - s.z), fart: m.fart, stallning: m.stallning, takt: L.inrikt[s.sida] }, m.arSpelare ? INRIKTNING : val.motSoldat);
   }
   // Någon sköt: de soldater på andra sidan som ser honom riktar in sig fortare (mynningsflamman), och alla hör det.
   function hordes(av, x, z, langst = 240) { if (av) av.skotT = L.tid; for (const m of lista) { const s = m.soldat; if (!s || !m.lever || s.styrd || m.sida === av.sida) continue; const d = hyp(m.x - x, m.z - z); if (d > langst) continue; if (s.mal === av && s.serNu) egetSkott(s.inr); s.vaksam = 10; s.hort = { x, z, t: L.tid, d }; } }
@@ -151,5 +154,5 @@ export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
   }
   // Spelarens egen kula: vilka soldater går den nära? (De egna bryr sig inte.)
   function forbi(sida, o, r, tmax) { for (const m of lista) { const s = m.soldat; if (!s || !m.lever || s.styrd || m.sida === sida) continue; const cx = m.x - o.x, cy = m.y + m.oga * 0.55 - o.y, cz = m.z - o.z, tm = cx * r.x + cy * r.y + cz * r.z; if (tm < 2 || tm > tmax + 1.2) continue; if (cx * cx + cy * cy + cz * cz - tm * tm < val.forbi * val.forbi) s.beskjuten = (s.beskjuten || 0) + 1; } }
-  return { lista, lagg, taBort, fiender, egna, uppdatera, nollstall, bytMal, se, serNu, rikta, far, skott, forbi, hordes, uppmarksam, friFranEgna, tur, L, val };
+  return { lista, lagg, taBort, fiender, egna, uppdatera, nollstall, bytMal, se, serNu, trorPlats, rikta, far, skott, forbi, hordes, uppmarksam, friFranEgna, tur, L, val };
 }
