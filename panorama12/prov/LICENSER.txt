@@ -233,6 +233,9 @@ Framtaget för spelet med ChatGPT, internt bruk i Fredriks privata projekt (inte
 - modeller/lastbil_lod0.glb, _lod1, _lod2 och bilder/N44_Lastbil_*: lastbilen (Lastbil V1)
 - modeller/lastbil_rorelser.glb: männens rörelser vid lastbilen (Rorelser_Lastbil V1, omarbetade)
 - ljud/lastbil_*.mp3: lastbilens ljud (Lastbil_Ljud V1, omarbetade)
+- modeller/mc_lod0.glb, _lod1, _lod2 och bilder/N44_Mc_*: motorcykeln med sidovagn (Motorcykel V1 och V2)
+- modeller/mc_rorelser.glb: männens rörelser på motorcykeln (Rorelser_Motorcykel V1, omarbetade)
+- ljud/mc_*.mp3: motorcykelns ljud (Motorcykel_Ljud V1). Inspelningar på Freesound, CC0: Noizemaker 23219, kyles 453764, Sonicquinn 435836
 - berg/hall_*.glb: kalkstenshällarna (Berghallar V1)
 - modeller/kikare.glb: fältkikaren (Kikare V1)
 - modeller/smafagel.glb: småfåglarna (Talgoxe V1, omarbetad)
