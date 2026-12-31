@@ -1,7 +1,63 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4l)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4m)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 4m – rätt ljus, och kulan i repris
+
+Byggt och utlagt natten till den 31 december 2026, bara i mappen `panorama12/prov/`. Kod `main` cdc2f41, sidan `gh-pages` 1f27cd4. Samma provlänk och samma nyckel. Version 7, Duell 1 och flygspelets mapp är orörda.
+Det här är samordningschattens nionde leverans. **Inget av detta är godkänt som färdigt.**
+**Förbindelsens version är 28** (27 i 4l), så båda spelarna måste ladda om sidan.
+
+### Nytt
+
+- **Ljuset:** när telefonen tar tillbaka grafikminnet, till exempel vid byte av app, försvann himlens ljus och skuggorna blev mörka. Nu räknas ljuset om.
+- **Kulan i repris:** en kort film vid långa träffar när man spelar ensam. För två visas samma film hos båda varje gång den ena fäller den andra. Ett tryck hoppar över den.
+- **Gräs och blommor** har fasta platser i kikarsiktet.
+- **Röken** långt borta är fyra sorters moln som rör sig.
+- **Mindre blod** på den som lever, höstackar av bara hö, och kamrater lägger sig inte tätt mot en mur.
+- **Huset vid bron:** kalkstenshällar och gårdsljud (bin, höns, tupp, gräshoppor).
+
+### Vikt
+
+Räknat från startplatsen, på den låsta sidan. Mätt före en ändring på en rad i `js/soldat.js`:
+
+| Bana | Trianglar 4l | Trianglar 4m | Ritanrop 4l | Ritanrop 4m | Bildminne 4l | Bildminne 4m |
+|---|---|---|---|---|---|---|
+| Huset vid bron | 361 000 | 371 000 | 242 | 247 | 300 MB | **263 MB** |
+| Fältet | 300 000 | 298 000 | 127 | 126 | 256 MB | 251 MB |
+| Byn | 273 000 | 265 000 | 146 | 144 | 255 MB | 250 MB |
+
+### FUNGERAR (provat här, i dator)
+
+- **Ljuset:** grafikminnet togs bort med flit. 4l gick från ljusvärde 109 till 64, 4m från 109 till 108. Även Fältet är lika före och efter.
+- **Reprisen ensam** på Huset vid bron och Fältet: riktigt skott, hela filmen, hopp med ett tryck.
+- **Reprisen för två** i en hel match: fem fällningar gav fem filmer hos båda, 3 sekunder var, och omstarten kom efteråt.
+- **38 prov i webbläsaren.** 37 var gröna i första rundan. Duellen på Fältet blev röd: provet kunde inte spela filmen, och ett litet fel i spelet hittades (efter filmen låg den fällde i fel sorts fall). Båda är rättade, och duellen är grön. På slutbygget kördes duellen, reprisen, träffar, ljuset och en match för två.
+- **Inga stenar på vägen** på Huset vid bron: 1 454 kontrollerade.
+- **Den utlagda sidan:** 22 av 22 filer lika med bygget. Huset vid bron och Fältet startar utan fel.
+- **Storlek:** 143,5 MB (144,8 i 4l).
+- **Enhetsproven:** 77 filer gröna. Den röda är de fyra banorna som väntar på Fredriks ja.
+
+### FUNGERAR INTE eller är svagt
+
+- **Bildminnet** är fortfarande över riktmärket 200 MB på alla banor.
+- **Huset vid bron** är över riktmärket 300 000 trianglar och 150 ritanrop, och ökade lite.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon.** Att 4l blev mörk på telefonen av just det här skälet är troligt men inte bevisat.
+- Reprisen ensam i Byn och på Prickskyttebanan. I Byn hittade provet ingen fri linje på 70 meter.
+- Hur gräset i siktet, röken och gårdsljuden upplevs. De är inkopplade men jag har inte bedömt dem var för sig.
+
+### Inställningar som är nya
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Kulan i repris | på | menyn, Bild och ljud (`reprisPa`) |
+| När filmen visas ensam | huvud från 55 m, kropp från 200 m, sista fienden från 35 m | `REPRIS` i `js/repris.js` |
+| Paus mellan filmerna ensam | 14 sekunder, inte vid huvudskott över 150 m | `paus` i `REPRIS` |
+| Fläckens storlek på den som lever | 36 % | `levande` i `BLOD` i `js/blod.js` |
 
 ## Provversion 4l – en man med ammunition, och småfåglar
 
