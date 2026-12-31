@@ -230,6 +230,10 @@ Fredriks leverans "Ekbron V2 med rinnande å", gjord med ChatGPT, mejl 27 decemb
 Banan är byggd av samordningschatten, 29–30 december 2026.
 
 - **Huset** (`Maison_12_V3`), **basens byggnad** (`stab/`), **granitstenarna** (`sten/`), **brons träbild** (`texturer/aa/ek.webp`) och **gårdssakerna** (`gard/`): Fredriks leveranser, gjorda med ChatGPT. Fredrik skrev 27 december om sina leveranser: "Rättigheterna är okej så använd det som jag gjort". Jag har inte sett något licensbevis.
+- **Nytt i 4q:** bara i det låsta paketet, enligt leveransens licenslista.
+  - Hav: beach_waves.mp3 av 3bagbrew (freesound 59564). Måsar: Seagull on beach av squashy555 (freesound 353416). Bom: ship_creak.mp3 av Walter_Odington (freesound 31574) och RPG Sound Pack av artisticdude (opengameart). Alla CC0 1.0.
+  - Nät och löv på hjälmarna: Spelstudions Hjalmnat V1, internt material. Formen följer hjälmen på Tactical_Gamers tyska soldat, CC BY 4.0.
+  - Rörelser över muren, i språng och i granatkastet, samt redskapen i vingården: Spelstudion, internt material.
 - **Nytt i 4p:** vete, gräs, ormbunkar, löv, höstackar, hövolmar och murens krönstenar på Huset vid bron. Eget arbete, ritat i 3D för spelet utan utomstående bilder eller modeller enligt leveransen. Bara i det låsta paketet.
 - **Nytt i 4o:** taggtråd, vägbom, vinrankor, byar, fyr och fartyg, kapellruin, ärttörne, slån, sandsäckarnas väv och `gomrorelser.glb` (nio rörelser). Allt är gjort med ChatGPT-studion enligt leveransen, är internt och ligger bara i det låsta paketet.
 - **Nytt i 4n:** `soldatfall.glb` med nitton fall, egna rörelser gjorda för spelet enligt leveransen, bara i det låsta paketet. Kikarens kant, vred och knapp räknas ut i koden och har ingen bild.

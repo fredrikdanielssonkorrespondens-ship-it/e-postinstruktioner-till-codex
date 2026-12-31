@@ -1,7 +1,64 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4p)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4q)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 4q – fienden kommer över muren och kastar granat
+
+Byggt och utlagt på eftermiddagen den 31 december 2026, bara i mappen `panorama12/prov/`. Kod `main` 110d0e7, sidan `gh-pages` d353cd2. Samma provlänk och samma nyckel. Version 7, Duell 1 och flygspelets mapp är orörda.
+Det här är samordningschattens trettonde leverans. **Inget av detta är godkänt som färdigt.**
+**Förbindelsens version är 32** (31 i 4p), så båda spelarna måste ladda om sidan.
+
+### Nytt
+
+- **Anfallarna klättrar över stenmuren** på Huset vid bron i stället för att springa runt till öppningen.
+- **Fienden kastar granat** mot den som sitter gömd nära. Aldrig på lätt. På normal går det minst 34 sekunder mellan kasten, på svår minst 20.
+- **Soldaterna** gömmer sig på fler sätt, bromsar in när de når ett skydd, och kan ropa och peka. En del hjälmar har nät och löv.
+- **Ljud:** hav och måsar i söder, och en vägbom som knarrar.
+- **Utseende:** redskap i vingården, kulle och träd med renare kanter på håll, vete utan rutmönster.
+- **Menyn** har en rad längst ner som visar hur jämnt spelet har flutit på telefonen.
+
+### Vikt
+
+Räknat från startplatsen, på den låsta sidan:
+
+| Bana | Trianglar 4p | Trianglar 4q | Ritanrop 4p | Ritanrop 4q | Bildminne 4p | Bildminne 4q |
+|---|---|---|---|---|---|---|
+| Huset vid bron | 302 000 | 295 000 | 187 | 185 | 261 MB | 264 MB |
+| Fältet | 294 000 | 293 000 | 124 | 122 | 251 MB | 252 MB |
+| Byn | 247 000 | 239 000 | 124 | 123 | 250 MB | 251 MB |
+| Prickskyttebanan | 187 000 | 185 000 | 86 | 85 | 244 MB | 245 MB |
+
+### FUNGERAR (provat här, i dator)
+
+- **31 av 31 prov på den låsta sidan.** Alla fyra banorna är med, och spel för två.
+- **Klättring och granater** (`tester/prov/scener/over_muren.json`): i tre hela körningar klättrade två till fem man, och ingen fastnade. På lätt kom ingen granat. På normal kom två till fyra.
+- **Den utlagda sidan:** 22 av 22 filer lika med bygget. Huset vid bron och Fältet startar utan fel.
+- **Storlek:** 150,8 MB (149,6 i 4p).
+- **Enhetsproven:** 89 filer gröna. Den röda är de fyra banorna som väntar på Fredriks ja.
+
+### FUNGERAR INTE eller är svagt
+
+- **Anfallets styrka varierar.** I en av två långa körningar kom fienden som närmast 22 meter på 13 minuter. I den andra var den innanför muren efter åtta.
+- **Bildminnet** är över riktmärket 200 MB på alla banor.
+- **Huset vid bron** ligger över riktmärket 150 ritanrop.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon.** Det gäller också raden om flytet i menyn.
+- Hur de nya ljuden låter.
+- Om granaterna gör spelet lagom svårt.
+
+### Inställningar som är nya
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Tid mellan fiendens granater | normal 34–58 s, svår 20–36 s, lätt inga | `FIENDEKAST.niva` i `js/fiendekast.js` |
+| Hur långt fel granaten hamnar | normal 1,8–3,8 m, svår 1,0–2,8 m | samma ställe |
+| Granatens skada mot spelaren | normal 65 procent, svår 85 procent | samma ställe |
+| Avstånd för kast | 9–28 meter | `FIENDEKAST.avstand` |
+| Så nära en av oss landar ingen som klättrar | lätt 13 m, normal 8 m, svår 5,5 m | `MUROVER.avstand` i `js/murover.js` |
+| Andel hjälmar med nät | 16, 36 och 24 procent (tre sorter) | `HJALMNAT.andel` i `js/hjalm.js` |
 
 ## Provversion 4p – anfallet når fram, och banan är lättare att rita
 
