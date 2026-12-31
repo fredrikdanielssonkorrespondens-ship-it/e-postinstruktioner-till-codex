@@ -3,6 +3,8 @@
 // Delarna letas fram en gång per nät. Den som tappar hjälmen får samma nät utan de ytorna, och en egen liten hjälm som flyger, studsar och blir liggande.
 export const HJALM = { huvud: 0.75, annars: 0.3, topp: 1.775, minst: 60, liv: 45, flest: 6, studs: 0.32 };      // chansen att den åker av (huvudskott, andra träffar), höjden i viloläget (m), minsta antal ytor, så länge ligger den (s)
 
+import { skapaHar } from './har.js';
+
 // Trianglarna som är hjälm: [index till resten, index till hjälmen] eller null. huvud = numret på huvudets led.
 export function delaNat(pos, skinI, skinW, index, huvud) {
   const n = pos.count, id = new Int32Array(n), far = new Int32Array(n), nyckel = new Map(); for (let i = 0; i < n; i++) { const k = `${Math.round(pos.getX(i) * 2e4)},${Math.round(pos.getY(i) * 2e4)},${Math.round(pos.getZ(i) * 2e4)}`; if (!nyckel.has(k)) nyckel.set(k, i); id[i] = nyckel.get(k); far[i] = i; }
@@ -15,10 +17,7 @@ export function delaNat(pos, skinI, skinW, index, huvud) {
 }
 
 export function skapaHjalmar(THREE, { scen, hojd, ljud = () => {} }) {
-  // Under hjälmen slutar huvudet platt: håret är en egen liten kalott som sätts på huvudets led.
-  const harG = new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.56), harM = [0x1c130c, 0x2b1d10, 0x120e0b].map(f => new THREE.MeshStandardMaterial({ color: f, roughness: 0.92 }));
-  { const p = harG.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + 0.035 * Math.sin(p.getX(i) * 23 + p.getZ(i) * 31) * Math.cos(p.getZ(i) * 17); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } harG.computeVertexNormals(); }
-  const HAR = { y: 1.722, z: -0.022, rx: 0.077, ry: 0.06, rz: 0.1 };
+  const har = skapaHar(THREE);      // under hjälmen slutar huvudet platt: resten av skallen med håret (js/har.js) sätts på huvudets led
   const klara = new WeakMap(), luft = [], V = THREE.Vector3, v = new V(), q = new THREE.Quaternion(), ax = new V();
   function delar(nat) {
     const g = nat.geometry; if (klara.has(g)) return klara.get(g); let ut = null; const b = nat.skeleton.bones.findIndex(l => l.name === 'Head'), D = b >= 0 && g.index ? delaNat(g.attributes.position, g.attributes.skinIndex, g.attributes.skinWeight, g.index, b) : null;
@@ -27,6 +26,8 @@ export function skapaHjalmar(THREE, { scen, hojd, ljud = () => {} }) {
       const nr = new Map(), id = [], lista = []; for (const i of D[1]) { if (!nr.has(i)) { nr.set(i, lista.length); lista.push(i); } id.push(nr.get(i)); }
       const los = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv', 'color', 'tangent']) { const a = g.attributes[k]; if (!a) continue; const m = new Float32Array(lista.length * a.itemSize); lista.forEach((i, j) => { for (let c = 0; c < a.itemSize; c++) m[j * a.itemSize + c] = a.getComponent(i, c); }); los.setAttribute(k, new THREE.BufferAttribute(m, a.itemSize)); }
       los.setIndex(id); los.computeBoundingBox(); const mitt = los.boundingBox.getCenter(new V()); los.translate(-mitt.x, -mitt.y, -mitt.z); los.computeBoundingSphere(); ut = { utan, los, mitt, hel: g };
+      // en punkt mitt i pannan, för färgen på huden bakom hålen
+      const P = g.attributes.position, U = g.attributes.uv, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight; let bast = 9, bi = -1, fram = 0; for (const i of new Set(D[0])) { if (SI.getX(i) !== b || SW.getX(i) < 0.9) continue; const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (z < 0.05) continue; if (Math.abs(x) < 0.035 && Math.abs(y - 1.68) < 0.011) fram = Math.max(fram, z); const e = Math.abs(Math.abs(x) - 0.02) + Math.abs(y - 1.695) * 1.5; if (e < bast) { bast = e; bi = i; } } if (bi >= 0 && U) { const F = g.attributes.color; ut.form = har.form(fram > 0.09 ? 'usa' : 'tysk'); ut.panna = ut.form.panna(U.getX(bi), U.getY(bi), F ? Array.from({ length: F.itemSize }, (_, c) => F.getComponent(bi, c)) : null); }
     }
     klara.set(g, ut); return ut;
   }
@@ -34,7 +35,7 @@ export function skapaHjalmar(THREE, { scen, hojd, ljud = () => {} }) {
   function tappa(s, r, hart) {
     if (s.utanHjalm || !s.nivaer) return false; const nat = s.nivaer.map(delar), d = nat[0]; if (!d) return false; s.utanHjalm = nat; s.nivaer.forEach((m, i) => { if (nat[i]) m.geometry = nat[i].utan; });
     const n0 = s.nivaer[0], hb = n0.skeleton.bones.findIndex(l => l.name === 'Head'), M = new THREE.Matrix4().multiplyMatrices(n0.skeleton.bones[hb].matrixWorld, n0.skeleton.boneInverses[hb]), m = new THREE.Mesh(d.los, n0.material); m.castShadow = true;
-    { const h = s.har || (s.har = new THREE.Mesh(harG, harM[(s.i || 0) % harM.length])); const T0 = new THREE.Matrix4().compose(new V(0, HAR.y, HAR.z), new THREE.Quaternion(), new V(HAR.rx, HAR.ry, HAR.rz)).premultiply(n0.skeleton.boneInverses[hb]); T0.decompose(h.position, h.quaternion, h.scale); n0.skeleton.bones[hb].add(h); h.visible = true; }
+    { const h = s.har || (s.har = new THREE.Mesh((d.form || har.form('tysk')).under, har.botten(s.i || 0)).add(new THREE.Mesh((d.form || har.form('tysk')).geo, har.material(s.i || 0)))); n0.skeleton.boneInverses[hb].decompose(h.position, h.quaternion, h.scale); n0.skeleton.bones[hb].add(h); h.visible = true; if (d.panna && h.children.length < 2) h.add(new THREE.Mesh(d.panna, n0.material)); }
     M.decompose(m.position, m.quaternion, m.scale); m.position.copy(v.copy(d.mitt).applyMatrix4(M)); scen.add(m); const f = hart ? 2.4 : 0.9;
     luft.push({ m, v: new V(r.x * f + (Math.random() - 0.5) * 0.8, hart ? 2.6 : 1.3, r.z * f + (Math.random() - 0.5) * 0.8), snurr: new V(Math.random() - 0.5, (Math.random() - 0.5) * 0.6, Math.random() - 0.5).normalize(), w: hart ? 11 : 6, t: 0, golv: s.golv ?? null, ligger: false }); if (luft.length > HJALM.flest) bort(0); return true;
   }

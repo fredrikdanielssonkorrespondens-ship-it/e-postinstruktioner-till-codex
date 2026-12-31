@@ -51,6 +51,6 @@ export function skapaKikarsikte(THREE, bildTextur, { typ = 'zf39', zoomId = 'kik
   // linsen: bilden, och hårkorset ovanpå
   const lins = lagg(new THREE.CircleGeometry(0.0147, 48), new THREE.MeshBasicMaterial({ map: bildTextur, fog: false }), 0, 0, 0.195), kors = lagg(new THREE.CircleGeometry(0.0147, 48), new THREE.MeshBasicMaterial({ map: tomBild(THREE), transparent: true, depthWrite: false, fog: false, toneMapped: false }), 0, 0, 0.1953); kors.renderOrder = 22;
   const mork = new THREE.Color(0x0a0d10), ljus = new THREE.Color(0xffffff);
-  let kt = null; const bilder = {}, vilket = () => I.harkors && I.harkors !== 'eget' ? I.harkors : typ;      // hårkorset går att byta i inställningarna
-  return { grupp: g, rattZoom: ratt, zoomId, uppdatera(dt, _px, ads) { stall(I[zoomId], dt); const v = vilket(); if (v !== kt) { kt = v; kors.material.map = bilder[v] = bilder[v] || harkors(THREE, v); kors.material.needsUpdate = true; } lins.material.color.copy(mork).lerp(ljus, Math.max(0, ads * 4 - 3)); kors.material.opacity = 1; } };      // linsen är mörk tills ögat är bakom den
+  let kt = null; const bilder = {}, vilket = () => I.harkors && I.harkors !== 'eget' && I.harkors !== 'vapnets' ? I.harkors : typ;      // hårkorset går att byta i inställningarna
+  return { grupp: g, rattZoom: ratt, zoomId, korsbild: () => I.harkors && I.harkors !== 'eget' ? kors.material.map : null, uppdatera(dt, _px, ads) { stall(I[zoomId], dt); const v = vilket(); if (v !== kt) { kt = v; kors.material.map = bilder[v] = bilder[v] || harkors(THREE, v); kors.material.needsUpdate = true; } lins.material.color.copy(mork).lerp(ljus, Math.max(0, ads * 4 - 3)); kors.material.opacity = 1; } };      // linsen är mörk tills ögat är bakom den
 }

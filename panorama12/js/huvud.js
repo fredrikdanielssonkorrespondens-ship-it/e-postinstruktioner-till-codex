@@ -2,7 +2,7 @@
 import * as THREE from './vendor/three.module.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { skapaLaddare, KVALITET } from './laddare.js';
-import { satt, I, las as lasInstallningar, lanaVapen, valtSjalv } from './installningar.js';
+import { satt, I, SCHEMA, las as lasInstallningar, lanaVapen, valtSjalv } from './installningar.js';
 import { installeraFargton } from './fargton.js';
 import { MIX, VETESTEG, ROP } from './ljudkarta.js';
 import { skapaVarld } from './varld.js';
@@ -19,9 +19,10 @@ import { skapaHornplatser, HORNPLATS } from './hornplats.js';
 import { skapaHornlage, HORN } from './horn.js';
 import { skapaMursug } from './mursug.js';
 import { skapaGomkansla, GOMKANSLA } from './gomkansla.js';
-import { skapaVapen, verklig } from './vapen.js';
+import { skapaVapen, verklig, HELSIKTE } from './vapen.js';
 import { hamtaNya } from './vapenhander.js';
 import { skapaSiktbild } from './siktbild.js';
+import { skapaHelsikte, KLICK, KLICKVAG } from './helsikte.js';
 import { VAPEN } from './vapenlista.js';
 import { skapaGranater } from './granat.js';
 import { skapaEffekter } from './effekter.js';
@@ -101,7 +102,7 @@ if (vakt) vakt.framme();                          // tas bort igen när sidan g�
 const kval = { ...(KVALITET[I.kvalitet] || KVALITET.mellan) };
 if (vakt && vakt.steg >= 1) kval.banbilder = 0.5; if (vakt && vakt.steg >= 2) kval.banfarg = 0.5;
 let lage = 'start', redo = false, villStarta = false, t = 0, forraMs = 0, skalning = 1, lada = null, wake = null;
-let spar = null, varld, spelare, vapen, granater, fx, marken = null, soldater, scen, P, oversikt, kartlist, siktbild, vridTot = 0, sving = skapaKastsving(), kastLas = 0, kastTips = 0, svingStor = false, aktivAxel = 'sida', axelT = 0, forraRa = [0, 0], dodT = -1, natspel = null, byggd = false;
+let spar = null, varld, spelare, vapen, granater, fx, marken = null, soldater, scen, P, oversikt, kartlist, siktbild, helsikte = null, vridTot = 0, sving = skapaKastsving(), kastLas = 0, kastTips = 0, svingStor = false, aktivAxel = 'sida', axelT = 0, forraRa = [0, 0], dodT = -1, natspel = null, byggd = false;
 
 const hud = skapaHud({ vid: handling });
 let renderer;
@@ -138,6 +139,7 @@ const banfiler = BY ? Promise.resolve(null) : laddaBandata(laddare, BANINFO); ba
 // Fåglarna på Fältet (kråka, höna, tupp). Saknas en fil blir det inga fåglar, och spelet går som vanligt.
 const fagelfiler = BANA === 'falt' || BANA === 'husbro' ? Promise.all(['kraka_a', 'hona_a', 'tupp_a'].map(n => laddare.glb('modeller/faglar/' + n + '.glb').catch(() => null))) : Promise.resolve(null);
 const kspfil = KSPPLATSER[BANA] && (!NAT.pa || NAT.vard) ? laddare.glb('modeller/ksp_duo.glb').catch(() => null) : Promise.resolve(null);      // kulsprutepaketet i ensamspelet. Saknas filen blir det en vanlig kulspruteskytt
+const fallfil = laddare.glb('modeller/soldatfall.glb').catch(() => null);      // de nya fallen (js/fallen.js). Saknas filen faller soldaterna som förut
 const laddfil = Promise.all([laddare.glb('modeller/klipp_ladda.glb'), laddare.glb('modeller/ladd_garand.glb')]).catch(() => [null, null]);      // omladdningen med hela kroppen. Saknas filerna gäller den uträknade handrörelsen
 const kattfil = KATTPLATSER[BANA] ? laddare.glb('modeller/faglar/katt_a.glb').catch(() => null) : Promise.resolve(null);      // gårdskatten. Saknas filen blir det ingen katt
 ljud.extra('vatten_rinner', 'ljud/extra/vatten_rinner.mp3'); if (KATTPLATSER[BANA]) ljud.extra('katt_mjau', 'modeller/faglar/katt_mjau.mp3'); if (GARDSLJUD[BANA]) for (const n of GARDSLJUD[BANA].filer) ljud.extra(n, GARDSLJUD[BANA].mapp + n + '.mp3'); if (BANA === 'husbro' && KANENSAM) for (const n of LASTBILSLJUD) ljud.extra('lastbil_' + n, 'banor/husbro/ljud/lastbil_' + n + '.mp3');
@@ -193,13 +195,13 @@ async function bygg() {
   // Tunnor som läcker när en kula tar i dem (js/lackage.js). Hakar på träffeffekten efter glaset, så att det gäller alla som skjuter.
   { lackage = skapaLackage(THREE, { scen, K: varld.K, fx, marken, kamera, markhojd, ljud, pa: !!I.lackagePa }); const traff = fx.traff;
     fx.traff = (material, pos, normal, anflyg) => { const yta = traff(material, pos, normal, anflyg); if (material === 'tra' && normal && lackage.tunnor.length) { const s = marken && I.skottmarkenPa ? marken.senaste : null, nara = s && Math.hypot(s.plats[0] - pos.x, s.plats[1] - pos.y, s.plats[2] - pos.z) < 0.6; if (nara) lackage.kula(...s.plats, ...s.normal); else lackage.kula(pos.x, pos.y, pos.z, normal.x, normal.y, normal.z); } return yta; }; }
-  siktbild = skapaSiktbild(THREE, { renderer, scen, kamera });
+  siktbild = skapaSiktbild(THREE, { renderer, scen, kamera }); helsikte = skapaHelsikte(THREE, { textur: siktbild.textur });
   // Vapnet som är valt ska ligga här innan spelet börjar. Gick det inte att hämta används den gamla modellen. Har vapnet ingen sådan börjar man med Garanden (valet sparas inte om).
   { const nf = await nyaVapen; if (nf.hamta && !(await nf.hamta(I.vapen)) && !['garand', 'garandjarn', 'kar98k', 'springfield', 'enfield', 'mg42'].includes(I.vapen)) { I.vapen = 'garand'; hud.valtVapen('garand'); } }
   vapen = skapaVapen(THREE, { siktbild, kamera, K: varld.K, spelare, R, blick, modeller: { garand, garandjarn, kar98k: egenKar, springfield, enfield, mg42 }, nya: await nyaVapen, fx, ljud, vid: vapenHandelse });
   granater = skapaGranater(THREE, { scen, kamera, K: varld.K, spelare, R, vapen, fx, ljud, vid: granatHandelse });
   if (!SPAR_AV && varld.bana && varld.bana.bana) { spar = skapaSpar(THREE, { scen, renderer, grans: varld.bana.bana, vind: varld.vind, markhojd, underlag: stegunderlag }); }
-  const [laddklipp, laddDelar] = await laddfil; if (laddklipp && soldatklipp) soldatklipp.animations.push(...laddklipp.animations); if (soldatklipp && varld.lastbil && varld.lastbil.klipp && KANENSAM) soldatklipp.animations.push(...varld.lastbil.klipp); if (soldatklipp && varld.basklipp && KANENSAM) soldatklipp.animations.push(...varld.basklipp.klipp);
+  const [laddklipp, laddDelar] = await laddfil; const nyaFall = await fallfil; if (nyaFall && soldatklipp) soldatklipp.animations.push(...nyaFall.animations); if (laddklipp && soldatklipp) soldatklipp.animations.push(...laddklipp.animations); if (soldatklipp && varld.lastbil && varld.lastbil.klipp && KANENSAM) soldatklipp.animations.push(...varld.lastbil.klipp); if (soldatklipp && varld.basklipp && KANENSAM) soldatklipp.animations.push(...varld.basklipp.klipp);
   const satKikare = async () => { const g = varld.kikare && await varld.kikare, m = g && g.scene && g.scene.getObjectByProperty('isMesh', true); if (m) { m.castShadow = false; m.position.set(0, 0, 0); m.removeFromParent(); soldater.kikare = m; } };
   soldater = skapaSoldater(THREE, { laddDelar, scen, K: varld.K, spelare, gltf: soldat, gevar: kar98k, kulspruta: nastet, amerikaner, soldatvapen, extraKlipp: soldatklipp, fonsterKlipp: { tysk: fonsterTysk, usa: fonsterUsa }, hornKlipp: { tysk: hornTysk, usa: hornUsa }, fx, ljud, vid: soldatHandelse, fiender: !NAT.pa && BY }); granater.kopplaSoldater(soldater); soldater.sattGranatform(() => granater.form(true)); FINNS_MEDSPELARE = !!(amerikaner && soldatvapen); satKikare(); if (varld.basklipp) soldater.lada = varld.basklipp.lada; skyddsplatser = varld.skyddsplatser || byskydd || null;
   film = skapaRepris(THREE, { scen, kamera, renderer, K: varld.K, soldater, fx, ljud, dolj: filmDolj, vidTraff: filmTraff });
@@ -443,7 +445,7 @@ function handling(vad, data) {
     case 'eld': if (vapen.skjut(soldater, varld.mal)) { if (hornlage) hornlage.sank(); } else if (vapen.T.varfor === 'springer') hud.besked('Sakta ner för att skjuta.', 1.6); else if (vapen.T.varfor === 'tomt' && vapen.T.klamrar <= 0) hud.besked('Slut på ammunition.', 2); else if (vapen.vantarPaSmall()) hud.besked('Vapnet tas upp när granaten har exploderat.', 1.8); break;
     case 'stopp': if (kartlage) kartlage.iKikare('stopp'); R.stanna(); break;
     case 'gyro-prova': provaGyro(); break;
-    case 'sikta': if (vapen.vantarPaSmall()) { hud.besked('Vapnet tas upp när granaten har exploderat.', 1.8); break; } vapen.siktaPa(); break;
+    case 'sikta': if (vapen.vantarPaSmall()) { hud.besked('Vapnet tas upp när granaten har exploderat.', 1.8); break; } vapen.T.kanter = skarmkanter(); vapen.siktaPa(); break;      // med kikarsikte: rakt in i kikaren
     case 'ladda': if (!vapen.ladda() && vapen.T.skott >= vapen.D.magasin) hud.besked('Vapnet är redan laddat.', 1.4); break;
     case 'sta': case 'kna': case 'ligg': spelare.stallning(vad); break;
     case 'resa': knack(6); if (resTips++ < 3) hud.besked('Dra uppåt: titta över kanten. Längre: skjutläge. Neråt: göm dig.', 3); break;
@@ -546,7 +548,7 @@ function vapenHandelse(typ, d) {
   else if (typ === 'mal') hud.malTraff(d);
   else if (typ === 'plat') hud.besked('Träff på stålplattan, ' + d.avstand + ' m.', 2);
   else if (typ === 'laddar') knack(VIB.laddar); else if (typ === 'laddat') knack(VIB.laddat);
-  else if (typ === 'skott') { if (ensamIgang()) siffror.skott(d.traff); knack(d.traff && d.traff.typ === 'soldat' ? VIB.traff : skottvib(vapen.id, vapen.D)); if (d.traff && d.traff.typ === 'soldat') { hud.traff(d.traff.soldat.lever === false ? 'falld' : d.traff.del === 'huvud' ? 'huvud' : 'traff'); } if (vapen.D.auto && (sparN[0] = (sparN[0] + 1) % SPARLJUS.var) === 1) fx.sparljus(d.mynning, d.riktning, d.langd, { sida: 0, traff: d.traff && d.traff.nx !== undefined ? d.traff : null }); traffaDjur(d.slut); skramDjur(P.x, P.z, 'skott'); if (d.traff && d.slut) skramDjur(d.slut.x, d.slut.z, 'traff'); soldater.hordSkott(P.x, P.z); if (ensamIgang()) ensam.hordSkott(d.traff); if (bil) bil.skott(d); if (d.traff && d.traff.form) uppdrag.traff(d.traff.form.namn); if (natspel) natspel.skott(d); else if (ensamIgang()) ensamFilm(d); }
+  else if (typ === 'skott') { if (d.hel) helsikte.skott(d.styrka); if (ensamIgang()) siffror.skott(d.traff); knack(d.traff && d.traff.typ === 'soldat' ? VIB.traff : skottvib(vapen.id, vapen.D)); if (d.traff && d.traff.typ === 'soldat') { hud.traff(d.traff.soldat.lever === false ? 'falld' : d.traff.del === 'huvud' ? 'huvud' : 'traff', d.hel); if (d.hel && ensamIgang() && d.traff.soldat.lever) hud.besked('Skadad. Ett skott till.', 1.8); } if (vapen.D.auto && (sparN[0] = (sparN[0] + 1) % SPARLJUS.var) === 1) fx.sparljus(d.mynning, d.riktning, d.langd, { sida: 0, traff: d.traff && d.traff.nx !== undefined ? d.traff : null }); traffaDjur(d.slut); skramDjur(P.x, P.z, 'skott'); if (d.traff && d.slut) skramDjur(d.slut.x, d.slut.z, 'traff'); soldater.hordSkott(P.x, P.z); if (ensamIgang()) ensam.hordSkott(d.traff); if (bil) bil.skott(d); if (d.traff && d.traff.form) uppdrag.traff(d.traff.form.namn); if (natspel) natspel.skott(d); else if (ensamIgang()) ensamFilm(d); }
 }
 function granatHandelse(typ, d) {
   if (typ === 'kastad') { if (natspel) natspel.granatKastad(d, I.granatStubin); return; }
@@ -768,7 +770,8 @@ yta.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse') { if (e.button === 2) return handling('sikta'); if (!last) { try { const p = yta.requestPointerLock && yta.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (x) { /* går inte här: dra för att sikta */ } pekare.set(e.pointerId, { titt: true, x: e.clientX, y: e.clientY, drog: 0 }); } else handling('eld-ner'); return; }
   try { yta.setPointerCapture(e.pointerId); } catch (x) { /* ok */ }
   // Yttersta delen av skärmen till vänster och höger är kantzoner: där ger ett nedsatt finger sidsteg tills det lyfts.
-  const kant = I.spakPa ? 0 : kantzon(e.clientX, innerWidth, e.clientY, innerHeight), titt = !kant && !blick.B.gyro && I.fingerTitt && e.clientX > innerWidth * 0.5; pekare.set(e.pointerId, { titt, x: e.clientX, y: e.clientY, drog: 0, x0: e.clientX, y0: e.clientY, t0: performance.now(), sikte: !kant && iSiktet(e.clientX, e.clientY), pa: vapen.T.sikta ? null : vapen.pekar(e.clientX, e.clientY, innerWidth, innerHeight), ner: !kant && vapen.T.sikta && vapen.T.ads > 0.5 });
+  // I kikaren står man helt still: då siktar fingret, var man än sätter ner det.
+  const hel = iKikaren(), kant = I.spakPa || hel ? 0 : kantzon(e.clientX, innerWidth, e.clientY, innerHeight), titt = hel || !kant && !blick.B.gyro && I.fingerTitt && e.clientX > innerWidth * 0.5; pekare.set(e.pointerId, { titt, x: e.clientX, y: e.clientY, drog: 0, x0: e.clientX, y0: e.clientY, t0: performance.now(), pa: vapen.T.sikta ? null : vapen.pekar(e.clientX, e.clientY, innerWidth, innerHeight), ner: !kant && vapen.T.sikta && vapen.T.ads > 0.5 });
   if (!titt) R.ner(e.pointerId, e.clientX, e.clientY, handelseTid(e), kant);
 });
 // När bilden hackar slår webbläsaren ihop flera fingerrörelser till en. Här läses alla punkter däremellan, så att ett drag tolkas likadant ändå.
@@ -778,18 +781,20 @@ yta.addEventListener('pointermove', e => {
   const p = pekare.get(e.pointerId); if (!p || lage !== 'spel') return;
   if (p.titt) { const dx = e.clientX - p.x, dy = e.clientY - p.y; p.drog += Math.abs(dx) + Math.abs(dy); blick.finger(dx, dy, radPerPx() * 1.6); if (dx || dy) P.fingerT = 0.45; p.x = e.clientX; p.y = e.clientY; } else for (const d of mellanpunkter(e)) R.flytt(e.pointerId, d.clientX, d.clientY, handelseTid(d));
 });
-// Ett kort tryck på kikarsiktet när man siktar: siktbilden fyller skärmen (helskärmssikte).
-// Ett kort tryck var som helst annars medan man siktar, och var som helst i helskärmssiktet: siktet tas ner helt (Fredrik 27 december). Kantzonerna är undantagna: där tar man sidsteg.
-// Det räcker också att trycka på gevärets stål nedanför kikaren: ytan är lite bredare än kikaren och går en bit ner på vapnet (KIKARTRYCK, i linsens radier på skärmen).
-const KIKARTRYCK = { bredd: 1.35, ner: 4.2 };
-const iSiktet = (x, y) => { const l = vapen.linsPaSkarm(innerWidth, innerHeight); if (!l.syns) return false; if (l.hel) return true; const dx = x - innerWidth / 2, dy = y - innerHeight / 2; return Math.hypot(dx, dy) < l.r * 1.15 || (Math.abs(dx) < l.r * KIKARTRYCK.bredd && dy > 0 && dy < l.r * KIKARTRYCK.ner); };
+// Ett kort tryck var som helst medan man siktar tar ner siktet helt (Fredrik 27 december). Utan kikarsikte är kantzonerna undantagna: där tar man sidsteg.
+const iKikaren = () => !!(vapen && vapen.T.helVill);
+// Det som telefonens kamera och runda hörn tar av skärmen, i bildpunkter.
+const kantmatare = document.createElement('i'); kantmatare.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:var(--st) var(--sh) var(--sb) var(--sv)'; document.body.append(kantmatare);
+function skarmkanter() { const c = getComputedStyle(kantmatare), t = v => parseFloat(v) || 0; return { topp: t(c.paddingTop), hoger: t(c.paddingRight), botten: t(c.paddingBottom), vanster: t(c.paddingLeft) }; }
+addEventListener('resize', () => { if (vapen) vapen.T.kanter = skarmkanter(); });
 // Nära skjutknappen, och precis intill de andra knapparna, tar ett tryck aldrig ner siktet: det var knappen man menade (Fredrik 30 december). Måtten är bildpunkter utanför knappens kant.
-const NARAKNAPP = { eld: 92, andas: 26, ladda: 26, rattZoom: 30, sta: 20, kna: 20, ligg: 20, stopp: 20, granat: 20, sikta: 20 };
-const naraKnapp = (x, y) => { for (const id in NARAKNAPP) { const el = $(id), r = el && !el.hidden ? el.getBoundingClientRect() : null, m = NARAKNAPP[id]; if (r && r.width && x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m && getComputedStyle(el).visibility !== 'hidden') return true; } return false; };
+const NARAKNAPP = { eld: 92, ammo: 22, andas: 26, ladda: 26, rattZoom: 30, sta: 20, kna: 20, ligg: 20, stopp: 20, granat: 20, sikta: 20 };
+const naraKnapp = (x, y) => { for (const id in NARAKNAPP) { const el = $(id), r = el && !el.hidden ? el.getBoundingClientRect() : null, m = id === 'eld' && iKikaren() ? 34 : NARAKNAPP[id];      // i kikaren är skjutknappen så stor att det räcker med lite runt om
+    if (r && r.width && x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m && getComputedStyle(el).visibility !== 'hidden') return true; } return false; };
 const slapp = e => { if (last && e.pointerType === 'mouse' && e.button !== 2) return handling('eld-upp'); const p = pekare.get(e.pointerId); if (!p) return; pekare.delete(e.pointerId);
-  // Ett kort tryck på geväret tar upp det till ögat. Trycker man på kikaren kommer helskärmssiktet direkt.
-  if (p.pa && !vapen.T.sikta && e.type === 'pointerup' && lage === 'spel' && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 12 && performance.now() - p.t0 < 350) { if (!p.titt) R.avbryt(e.pointerId); if (p.pa === 'sikte' && !vapen.vantarPaSmall()) vapen.siktaHel(); else handling('sikta'); knack(8); return; }
-  if ((p.sikte || p.ner) && vapen.T.sikta && e.type === 'pointerup' && lage === 'spel' && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 12 && performance.now() - p.t0 < 350) { if (p.sikte && !vapen.T.hel) vapen.vaxlaHel(); else if (naraKnapp(e.clientX, e.clientY)) { if (!p.titt) R.avbryt(e.pointerId); return; } else vapen.siktaPa(false); knack(6); if (!p.titt) R.avbryt(e.pointerId); return; }
+  // Ett kort tryck på geväret tar upp det till ögat, och har det kikarsikte kommer man rakt in i kikaren.
+  if (p.pa && !vapen.T.sikta && e.type === 'pointerup' && lage === 'spel' && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 12 && performance.now() - p.t0 < 350) { if (!p.titt) R.avbryt(e.pointerId); handling('sikta'); knack(8); return; }
+  if (p.ner && vapen.T.sikta && e.type === 'pointerup' && lage === 'spel' && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 12 && performance.now() - p.t0 < 350) { if (naraKnapp(e.clientX, e.clientY)) { if (!p.titt) R.avbryt(e.pointerId); return; } else vapen.siktaPa(false); knack(6); if (!p.titt) R.avbryt(e.pointerId); return; }
   if (p.titt) { if (e.pointerType === 'mouse' && p.drog < 6 && e.type === 'pointerup' && !last && lage === 'spel') handling('eld'); return; } if (e.type === 'pointerup') R.upp(e.pointerId, handelseTid(e)); else R.avbryt(e.pointerId); };
 yta.addEventListener('pointerup', slapp); yta.addEventListener('pointercancel', slapp); yta.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('pointerlockchange', () => { last = document.pointerLockElement === yta; });
@@ -818,8 +823,16 @@ let provStyrd = false, fpsJamn = 60, trogT = 0, snabbT = 0, fpsText = '', fpsT =
 const nivaPlats = new THREE.Vector3();
 function rita() { if (kartlage && kartlage.oppen) kartlage.rita(ritaVarld); else ritaVarld(); }
 function ritaVarld() {
-  ritaSikte(); if (P.hel > 0.97 && vapen.sikte && vapen.sikte.grupp) { renderer.render(vapen.sikte.grupp, kamera); return; }
-  if (soldater) { kamera.getWorldPosition(nivaPlats); soldater.valjNivaer(nivaPlats.x, nivaPlats.y, nivaPlats.z, 1, 0); } if (varld.gallra) varld.gallra(kamera); renderer.render(scen, kamera);
+  ritaSikte(); if (vapen.iHel()) return ritaKikare();
+  if (soldater) { kamera.getWorldPosition(nivaPlats); soldater.valjNivaer(nivaPlats.x, nivaPlats.y, nivaPlats.z, 1, 0); } if (varld.gallra) varld.gallra(kamera); renderer.render(scen, kamera); if (P.hel > 0.01) helsikte.mork(renderer, P.hel / HELSIKTE.fram);
+}
+// Kikaren fyller skärmen (js/helsikte.js). Solens riktning i bildens mått gör att ljuset på metallen flyttar sig när man vrider sig.
+let provatPunkt = false, eldTryck = 0;      // hur långt den stora skjutknappen är intryckt just nu
+const SOLVAG = new THREE.Vector3(), SOLV = new THREE.Vector3(), solq = new THREE.Quaternion();
+function ritaKikare() {
+  const m = vapen.skarm(), s = varld.ljus && varld.ljus.sol, id = vapen.sikte.zoomId, z = SCHEMA.find(q => q.id === id); if (s) { SOLVAG.copy(s.position); if (s.target) SOLVAG.sub(s.target.position); SOLVAG.normalize().applyQuaternion(kamera.getWorldQuaternion(solq).invert()); } else SOLVAG.set(-0.55, 0.7, 0.5);
+  SOLV.set(SOLVAG.x * 0.85, Math.max(0.42, SOLVAG.y), Math.max(0.42, Math.abs(SOLVAG.z)));      // står solen framför lyser himlen ändå på kikarens kant
+  helsikte.rita(renderer, m, { bredd: m.bredd, hojd: m.hojd, pix: renderer.getPixelRatio(), oppen: (P.hel - HELSIKTE.fram) / 0.42, sol: SOLV, kors: vapen.sikte.korsbild ? vapen.sikte.korsbild() : null, vridet: Math.log(I[id] / (z ? z.min : 1)) / Math.log(KLICK) * KLICKVAG, tryck: eldTryck });
 }
 function ritaSikte() {
   const medNiva = !!varld.forSikte;      // också när siktDetalj är 0 (andel 0 = nivåerna som för blotta ögat): banan får veta att siktbilden ritas
@@ -862,7 +875,7 @@ function startaFilm() {
   const k = filmKo, f = k && k.film; filmKo = null; if (!f || !film || film.pa || (kartlage && kartlage.oppen) || document.hidden) return false; const v = VAPEN[f.vapen] || vapen.D, jag = k.jagFoll;
   const L = Math.round(Math.hypot(f.E[0] - f.M[0], f.E[1] - f.M[1], f.E[2] - f.M[2])), var_ = f.del === 'huvud' ? 'Huvudträff' : 'Träff';
   filmInfo = { text: (k.natet ? (jag ? 'Motspelaren fällde dig' : 'Du fällde motspelaren') : var_) + ` · ${L} m`, natet: k.natet, jag };
-  if (!film.start({ M: f.M, E: f.E, del: f.del, v0: v.v0, vapen: f.vapen, skytt: f.skytt, skyttFigur: jag ? 'tysk_e' : 'usa_a', offer: k.soldat ? null : f.offer, offerFigur: jag ? 'usa_a' : 'tysk_e', offerVapen: f.offerVapen, soldat: k.soldat || null, omrade: P.omrade, natet: !!k.natet, skottljud: v.ljud }, filmSlut)) return false;
+  if (!film.start({ M: f.M, E: f.E, del: f.del, v0: v.v0, vapen: f.vapen, skytt: f.skytt, skyttFigur: jag ? 'tysk_e' : 'usa_a', offer: k.soldat ? null : f.offer, offerFigur: jag ? 'usa_a' : 'tysk_e', offerVapen: f.offerVapen, soldat: k.soldat || null, fro: f.fro ?? null, omrade: P.omrade, natet: !!k.natet, skottljud: v.ljud }, filmSlut)) return false;
   lage = 'film'; vapen.T.hallerIn = vapen.T.eldNere = false; sving.avbryt(); stallknappar.stang(); spak.slapp(); if (P.hallerAndan) andasUt(); $('filmtext').textContent = filmInfo.text; $('film').classList.remove('traff'); $('film').hidden = false; document.body.classList.add('filmar'); hud.visa(false); return true;
 }
 function filmDolj(ja) { vapen.rigg.visible = !ja; if (ja && natspel) { const m = natspel.soldat; m.rot.visible = m.gevar.visible = false; if (m.linjer) m.linjer.visible = false; } if (ja && glimt && glimt.dolj) glimt.dolj(); }
@@ -897,10 +910,11 @@ const oppning = [0, 1.25]; function steg(dt) {
   if (dodT > 0) { dodT -= dt; if (dodT <= 0) { dodT = -1; bytBana(P.omrade); hud.besked('Försök igen. Använd skydd och kryp nära.', 3); } }
   // vilken gyroaxel som rör sig mest just nu (visas i gyrolådan)
   const rs = blick.raSida(), rh = blick.raHojd(), ds = Math.abs(rs - forraRa[0]), dh = Math.abs(rh - forraRa[1]); forraRa = [rs, rh]; axelT -= dt; if (axelT <= 0 && (ds > 0.05 || dh > 0.05)) { const ny = ds > dh * 1.3 ? 'sida' : dh > ds * 1.3 ? 'hojd' : aktivAxel; if (ny !== aktivAxel) { aktivAxel = ny; axelT = 0.5; } }
-  const w = innerWidth, h = innerHeight; hud.ratt(vapen.rattPaSkarm(w, h)); { const l = vapen.linsPaSkarm(w, h); hud.helsikte(l.hel && l.syns, l, vapen.sikte.zoomId ? I[vapen.sikte.zoomId] : 1, vapen.T.skott <= 0); }
+  const w = innerWidth, h = innerHeight; hud.ratt(vapen.rattPaSkarm(w, h)); { const l = vapen.linsPaSkarm(w, h); hud.helsikte(!!l.hel, l.matt, vapen.sikte.zoomId ? I[vapen.sikte.zoomId] : 1, vapen.T.skott); if (l.hel && !provatPunkt && vapen.iHel()) { provatPunkt = true; vapen.underPunkten(soldater); }      // första gången: grafiken förbereds medan bilden är mörk, så att första skottet inte hackar
+    if (P.hel > 0) { helsikte.steg(dt, { x: blick.B.yaw, y: blick.B.pitch }); eldTryck += (($('eld').classList.contains('tryckt') ? 1 : 0) - eldTryck) * (1 - Math.exp(-dt / 0.03)); } }
   if (fallljud.length && !filmKo) spelaFall(); if (film && !filmBeredd && t > 3) { filmBeredd = true; film.forbered(); }
   granatNara(); hud.angra(kanAngra()); const T = vapen.T; if (P.hallerAndan && T.ads < 0.3) andasUt();                 // knappen finns bara när man siktar
-  hud.uppdatera(dt, { ork: Math.ceil(P.ork * 20 - 1e-6) * 5, sprang: Math.ceil(P.ork * I.orkSprangTid - 1e-6), orkSlut: P.orkSlut, stallning: R.S.stallning, fartnamn: R.S.sida ? ((R.S.sidaSnabb ? 'Snabbt sidsteg ' : 'Sidsteg ') + (R.S.sida < 0 ? 'vänster' : 'höger')) : R.namn(), sida: R.S.sida, gyroAv: !blick.B.gyro, stod: P.stod && T.ads > 0.5, gomd: P.gom ? (P.gom.gomd ? 2 : P.gom.halv ? 1 : 0) : 0, horn: !!(P.horn && P.horn.aktiv), halsa: P.halsa, luft: P.luft, hallerAndan: P.hallerAndan, skott: T.skott, klamrar: T.klamrar, mag: VAPEN[vapen.id].magasin, granater: T.granater, ads: T.ads, sikta: T.sikta, kanSkjuta: T.kanSkjuta, varfor: T.varfor, lever: P.lever,
+  hud.uppdatera(dt, { ork: Math.ceil(P.ork * 20 - 1e-6) * 5, sprang: Math.ceil(P.ork * I.orkSprangTid - 1e-6), orkSlut: P.orkSlut, stallning: R.S.stallning, fartnamn: R.S.sida ? ((R.S.sidaSnabb ? 'Snabbt sidsteg ' : 'Sidsteg ') + (R.S.sida < 0 ? 'vänster' : 'höger')) : R.namn(), sida: R.S.sida, gyroAv: !blick.B.gyro, stod: P.stod && T.ads > 0.5, gomd: P.gom ? (P.gom.gomd ? 2 : P.gom.halv ? 1 : 0) : 0, horn: !!(P.horn && P.horn.aktiv), halsa: P.halsa, luft: P.luft, hallerAndan: P.hallerAndan, hel: T.hel, oro: P.oro || 0, skott: T.skott, klamrar: T.klamrar, mag: VAPEN[vapen.id].magasin, granater: T.granater, ads: T.ads, sikta: T.sikta, kanSkjuta: T.kanSkjuta, varfor: T.varfor, lever: P.lever,
     poang: poangNu(), uppdrag: natspel ? natspel.duelltext() : ensamIgang() ? ensam.lage().titel : P.omrade === 't' ? 'Testbana' : uppdrag.text(P.x, P.z), granatVald: vapen.granatVald(), zoomtext: vapen.zoomtext(), fpstext: fpsText, nattext: natspel ? natspel.kort : '' });
 }
 function bild(ms) {

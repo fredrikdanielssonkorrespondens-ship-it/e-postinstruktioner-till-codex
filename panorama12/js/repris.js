@@ -4,11 +4,12 @@
 // Filmen använder spelets vanliga kamera: gräs, skuggor och detaljnivåer följer den av sig själva. Kulans bana, farten och kamerans väg räknas ut i förväg av siffrorna i start(),
 // så två telefoner med samma siffror visar samma sak. Allt är egna former och egen kod.
 import { hojd, stegunderlag } from './mark.js';
+import { filmzon } from './fallen.js';
 
 export const REPRIS = {
   huvudFran: 55, kroppFran: 200, sistaFran: 35,      // meter: ett huvudskott, ett skott i kroppen, och stridens sista kula
   paus: 14,                                          // sekunder mellan filmerna i ensamspelet, så att de inte tröttar. Ett huvudskott över 150 m får alltid sin film
-  tid: { fore: 0.42, kortast: 1.3, langst: 2.2, natet: 1.85, efter: 1.5, efterNatet: 1.25, efterGroda: 1.15 },      // sekunder: skytten siktar (bara över nätet), kulans färd, och det som händer efter träffen
+  tid: { fore: 0.42, kortast: 1.3, langst: 2.2, natet: 1.5, efter: 1.5, efterMest: 4.3, efterNatet: 1.85, efterGroda: 1.15 },      // sekunder: skytten siktar (bara över nätet), kulans färd, och det som händer efter träffen
   sakta: 3.4,                                        // m/s i filmens tid: kulans fart precis vid mynningen och precis före träffen
   hoppaTidigast: 0.35                                // så länge syns filmen minst innan ett tryck kan avsluta den
 };
@@ -93,12 +94,12 @@ export function skapaRepris(THREE, { scen, kamera, renderer, K, soldater, fx, lj
     if (F.offer) F.l.push(F.offer);
     r.subVectors(E, M); F.L = Math.max(1, r.length()); r.multiplyScalar(1 / F.L); h.crossVectors(r, UPP); if (h.lengthSq() < 1e-4) h.set(1, 0, 0); h.normalize(); F.fard = kulfard(F.L, natet); F.sank = Math.min(0.6, 9.81 / 8 * (F.L / (d.v0 || 800)) ** 2);
     F.t0 = natet ? REPRIS.tid.fore : 0; F.t1 = F.t0 + F.fard.tid; F.groda = stegunderlag(E.x, E.z) === 'vete';      // i hög gröda faller han ner och försvinner: kameran stannar strax ovanför axen och filmen slutar tidigare
-    F.t2 = F.t1 + (F.groda ? REPRIS.tid.efterGroda : natet ? REPRIS.tid.efterNatet : REPRIS.tid.efter);
+    F.t2 = F.t1 + (F.groda ? REPRIS.tid.efterGroda : natet ? REPRIS.tid.efterNatet : Math.max(REPRIS.tid.efter, Math.min(REPRIS.tid.efterMest, d.soldat && d.soldat.fallD ? d.soldat.fallD.duns / 0.85 + 0.7 : 0)));      // ensam: hela fallet syns, ända tills han har slagit i marken
     // Vilken sida är fri framme vid träffen, och hur långt ifrån kan kameran stå? Vid skytten: åt det håll där inget skymmer pipan.
     const fritt = (p, x, y, z) => K.fritt(p.x, p.y, p.z, x, y, z, 'sikt'), plats = (sida, v, D) => slutplats(a, sida, v, D); F.sida = 1; F.D = 2.3; let bast = -1;
     for (const D of [2.3, 1.7, 1.2]) for (const s of [1, -1]) { let n = 0; for (const v of [0, 0.35, 0.7]) { plats(s, v, D); if (a.y > hojd(a.x, a.z) + 0.15 && fritt(E, a.x, a.y, a.z)) n++; } n -= (2.3 - D) * 0.6; if (n > bast) { bast = n; F.sida = s; F.D = D; } } F.sving = bast >= 2 ? 0.7 : bast >= 1 ? 0.35 : 0.1;
     // Efter träffen lyfter kameran och går närmare, precis så mycket att den som ligger ner syns också bakom säckar och murar.
-    F.golv = F.offer ? Math.max(F.offer.y || -1e9, hojd(E.x, E.z)) : hojd(E.x, E.z); F.slut = [0.9, 1.95]; if (!F.groda) { const p = b.set(E.x + r.x * 0.45, F.golv + 0.35, E.z + r.z * 0.45); for (const [k, y] of [[0.9, 1.95], [0.9, 2.3], [0.7, 2.3], [0.55, 2.5], [0.4, 2.6], [0.25, 2.7]]) { slutplats(a, F.sida, F.sving, F.D * k); a.y = Math.max(a.y, F.golv + y); if (fritt(p, a.x, a.y, a.z) && fritt(E, a.x, a.y, a.z)) { F.slut = [k, y]; break; } } }
+    F.dit = new THREE.Vector3(); F.b0 = null; F.golv = F.offer ? Math.max(F.offer.y || -1e9, hojd(E.x, E.z)) : hojd(E.x, E.z); F.slut = [0.9, 1.95]; if (!F.groda) { const p = b.set(E.x + r.x * 0.45, F.golv + 0.35, E.z + r.z * 0.45); for (const [k, y] of [[0.9, 1.95], [0.9, 2.3], [0.7, 2.3], [0.55, 2.5], [0.4, 2.6], [0.25, 2.7]]) { slutplats(a, F.sida, F.sving, F.D * k); a.y = Math.max(a.y, F.golv + y); if (fritt(p, a.x, a.y, a.z) && fritt(E, a.x, a.y, a.z)) { F.slut = [k, y]; break; } } }
     F.vid = -1; { let n0 = -1; for (const s of [-1, 1]) { skyttplats(a, s); const ok = (fritt(M, a.x, a.y, a.z) ? 2 : 0) + (s < 0 ? 1 : 0); if (ok > n0) { n0 = ok; F.vid = s; } } }
     if (d.soldat && d.soldat.blod) soldater.blod.vanta(d.soldat, true);      // fläcken från just den här kulan syns först när den slår in
     dolj(true); for (let i = 0; i < 14; i++) fx.fx.uppdatera(0.1);      // rök, blod och flammor från själva skottet hör inte till filmen: filmen gör sina egna
@@ -115,8 +116,8 @@ export function skapaRepris(THREE, { scen, kamera, renderer, K, soldater, fx, lj
     const u = (t - F.t0) / F.fard.tid, s = F.fard.s(u), flyger = t >= F.t0 && t < F.t1; banan(B, s);
     if (t >= F.t0) takt = flyger ? mix(0.5, 0.12, mjuk((t - F.t0) / 0.3)) : 0;
     // ---------- träffen ----------
-    if (!F.traffad && t >= F.t1) { F.traffad = true; if (ljud.film) ljud.film('traff'); const o = F.offer; if (o) { if (!d.soldat) { soldater.styrdTraff(o, { av: 'film', del: d.del, fran: M }); soldater.fall(o, M, d.del); } soldater.blod.moln(E, r, d.del === 'huvud', true); if (o.blod) soldater.blod.vanta(o, false); } vidTraff(d); }
-    if (F.traffad) { const e = t - F.t1; takt = mix(0.16, F.groda ? 0.62 : 0.85, mjuk((e - 0.18) / 0.55)); }
+    if (!F.traffad && t >= F.t1) { F.traffad = true; if (ljud.film) ljud.film('traff'); const o = F.offer; if (o) { if (!d.soldat) { const fran = { x: d.M[0], y: d.M[1], z: d.M[2] }; soldater.styrdTraff(o, { av: 'film', del: d.del, fran, punkt: E }); o.filmfall = d.fro == null ? null : { fro: d.fro, zon: filmzon(d.del, d.M, d.E, d.offer) }; soldater.fall(o, fran, d.del); } soldater.blod.moln(E, r, d.del === 'huvud', true); if (o.blod) soldater.blod.vanta(o, false); } vidTraff(d); }
+    if (F.traffad) { const e = t - F.t1; takt = F.natet && !F.groda ? mix(0.16, 1, mjuk((e - 0.12) / 0.45)) : mix(0.16, F.groda ? 0.62 : 0.85, mjuk((e - 0.18) / 0.55)); }      // över nätet är tiden kort: fallet går snabbare upp i fart, så att han hinner landa
     F.takt = takt; const stegas = F.traffad ? F.l : F.skytt ? [F.skytt] : []; soldater.filma(stegas, dt * takt, t); fx.uppdatera(dt * takt);
     // ---------- kulan ----------
     const G = kropp.G, fl = (t - F.t0) / 0.3; G.visible = flyger; kropp.flamma.visible = fl >= 0 && fl < 1; if (kropp.flamma.visible) { kropp.fm.uniforms.a.value = fl; kropp.flamma.position.copy(M).addScaledVector(r, 0.05); kropp.flamma.quaternion.copy(kamera.quaternion); kropp.flamma.scale.setScalar(0.42); }
@@ -131,7 +132,9 @@ export function skapaRepris(THREE, { scen, kamera, renderer, K, soldater, fx, lj
       C.copy(B).addScaledVector(r, -mix(mix(0.5, 0.8, fart), F.D, in_)).addScaledVector(UPP, mix(mix(0.105, 0.15, ut), 0.28, in_)).addScaledVector(h, mix(-0.07 * F.vid * -1, F.sida * 0.34, in_)); skyttplats(a, F.vid); a.addScaledVector(r, 0.05 * Math.min(1, t)); C.lerpVectors(a, C, k);
       T.copy(B).addScaledVector(r, mix(1.1, 7, ut)); T.lerp(E, mjuk((u - 0.35) / 0.4)); b.copy(M).addScaledVector(r, 1.5).addScaledVector(h, 0.02 * F.vid); T.lerpVectors(b, T, k); fov = mix(mix(55, 64, fart), 40, in_);
     } else {
-      const e = (t - F.t1) / (F.t2 - F.t1), v = F.sving * mjuk(e * 0.9), upp = mjuk((e - 0.12) / 0.6) * (F.groda ? 0.12 : 1); slutplats(C, F.sida, v, F.D * mix(1, F.slut[0], upp)); C.y = mix(C.y, Math.max(C.y, F.golv + F.slut[1]), upp); const o = F.offer; if (o && o.tp) b.copy(o.tp.hk).add(o.tp.backen).multiplyScalar(0.5); else b.set(E.x, Math.max(E.y - 1.1, F.golv + 0.35), E.z); T.copy(E).lerp(b, (F.groda ? 0.5 : 0.92) * mjuk((e - 0.12) / 0.6)); fov = mix(40, 47, upp);
+      const e = (t - F.t1) / (F.t2 - F.t1), v = F.sving * mjuk(e * 0.9), upp = mjuk((e - 0.12) / 0.6) * (F.groda ? 0.12 : 1); slutplats(C, F.sida, v, F.D * mix(1, F.slut[0], upp)); C.y = mix(C.y, Math.max(C.y, F.golv + F.slut[1]), upp); const o = F.offer;
+      if (o && o.tp && !F.groda) { if (!F.b0) F.b0 = o.tp.backen.clone(); a.copy(o.tp.backen).sub(F.b0).setY(0); const g = a.dot(r); a.copy(r).setY(0).multiplyScalar(Math.min(0, g) * 1.15); F.dit.lerp(a, 1 - Math.exp(-dt * 7)); C.add(F.dit); }      // den som vacklar fram mot skytten: kameran backar lika mycket
+      if (o && o.tp) b.copy(o.tp.hk).add(o.tp.backen).multiplyScalar(0.5); else b.set(E.x, Math.max(E.y - 1.1, F.golv + 0.35), E.z); T.copy(E).lerp(b, (F.groda ? 0.5 : 0.92) * (o && o.fallD && !F.groda ? mjuk((t - F.t1 - 0.15) / 0.7) : mjuk((e - 0.12) / 0.6))); fov = mix(40, 47, upp);
       const sk = Math.exp(-(t - F.t1) * 9) * 0.02; C.x += Math.sin(t * 91) * sk; C.y += Math.sin(t * 77 + 1) * sk;      // en kort stöt när kulan slår in
     }
     const mark = hojd(C.x, C.z) + 0.16; if (C.y < mark) C.y = mark; kamera.position.copy(C); kamera.up.set(0, 1, 0); kamera.lookAt(T); if (Math.abs(kamera.fov - fov * H) > 0.01) { kamera.fov = fov * H; kamera.updateProjectionMatrix(); } kamera.updateMatrixWorld(true);

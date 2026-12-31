@@ -125,6 +125,8 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
     P.svajX = ((Math.sin(a1 + 0.6 * Math.sin(a2 * 0.37)) * 0.7 + Math.sin(a1 * 2.3 + 1) * 0.3) * bas + (Math.sin(t * 17.3 + Math.sin(t * 3.1) * 1.2) * 0.6 + Math.sin(t * 26.9 + 1.3) * 0.4) * skak) * 0.001;
     P.svajY = ((Math.sin(a2) * 0.6 + Math.sin(a2 * 2.1 + 2) * 0.25) * bas + andning + (Math.sin(t * 19.7 + 0.7 + Math.sin(t * 2.3) * 1.1) * 0.6 + Math.sin(t * 31.3 + 2.1) * 0.4) * skak) * 0.001;
     P.skakNu = skak; P.svajNu = bas;
+    // I helt kikarsikte är man helt stilla (Fredrik 31 december). Bara den som just har sprungit, är sårad eller har hållit andan för länge andas så att det märks.
+    if (P.hel > 0) { const oro = Math.min(1, Math.max(P.trott * 0.55, P.andfadd * 0.45, P.sar < 1 ? 0.3 : 0)) * (1 - P.andK), k = 1 - P.hel * (1 - oro); P.svajX *= k; P.svajY *= k; P.oro = oro; } else P.oro = 0;
     if (P.utanSvaj) P.svajX = P.svajY = 0;                    // bara för prov: helt stilla sikte
     // --- rekyl och skakning (fjäder tillbaka) ---
     rk.vp += (-rk.p * 190 - rk.vp * 21) * dt; rk.vy += (-rk.y * 190 - rk.vy * 21) * dt; rk.p += rk.vp * dt; rk.y += rk.vy * dt; P.rekylP = rk.p; P.rekylY = rk.y;
@@ -142,7 +144,7 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
     ky = Math.max(ky, hojd(kx, kz) + 0.16 + (djup > 0 ? djup : 0), hojd(kx + sy * 0.3, kz - cy * 0.3) + 0.13, hojd(kx + sy * 0.6, kz - cy * 0.6) + 0.07);
     kamera.position.set(kx, ky, kz); kamera.rotation.set(b.pitch + rk.p + sky - dod * 0.5, -(b.yaw + hgir + rk.y + skx), roll + (hn ? hn.rull : 0) + dod * 0.9, 'YXZ');
     // Med kikarsikte eller rödpunkt zoomar omgivningen inte: förstoringen syns bara inne i siktet (siktbild.js). Med vanligt sikte (P.jarnZoom) förstoras hela bilden, och vapnet hålls lika stort. Vapnet kommer lite närmare när man siktar.
-    P.hel = (P.hel || 0) + ((P.helsikte ? 1 : 0) - (P.hel || 0)) * (1 - Math.exp(-dt / 0.07)); if (P.hel < 0.003) P.hel = 0; if (P.hel > 0.997) P.hel = 1;       // helskärmssikte: vapnet förstoras tills linsen fyller skärmen
+    P.hel = (P.hel || 0) + ((P.helsikte ? 1 : 0) - (P.hel || 0)) * (1 - Math.exp(-dt / 0.055)); if (P.hel < 0.003) P.hel = 0; if (P.hel > 0.997) P.hel = 1;       // helskärmssikte: vapnet förstoras tills linsen fyller skärmen
     P.vapenSkala = 1 + 0.5 * P.sikt + Math.max(0, (P.helSkala || 1.5) - 1.5) * P.hel * P.sikt; const jz = Math.max(1, P.jarnZoom || 1); P.vapenSkala /= jz; const fov0 = synfalt(), fov = jz > 1 ? 2 * Math.atan(Math.tan(fov0 * Math.PI / 360) / jz) * 180 / Math.PI : fov0; if (Math.abs(kamera.fov - fov) > 0.01) { kamera.fov = fov; kamera.updateProjectionMatrix(); }
     P.fram.set(Math.sin(b.yaw + hgir) * Math.cos(b.pitch), Math.sin(b.pitch), -Math.cos(b.yaw + hgir) * Math.cos(b.pitch)); P.ogaNu = ky - P.y;
     // Huvudet runt hörnet: det enda datorsoldaterna på andra sidan ser och kan träffa. Kroppen står kvar bakom hörnet.

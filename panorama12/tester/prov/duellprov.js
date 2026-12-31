@@ -118,6 +118,8 @@ const vanta = ms => new Promise(r => setTimeout(r, ms)), SLO = FEL ? 700 : 350; 
   // ---------- 6. B skjuter förbi A:s huvud: A hör kulan och ser nedslaget ----------
   await stall(B, 5, -24, -7, -24); await vanta(400); const fa = (await las(A)).rakna; s = await skjutPa(B, 'huvud', 0.5); await vanta(SLO + 200); a = await las(A); bb = await las(B);
   ok(s === 'sköt' && a.jag.halsa === 100 && a.rakna.vissla === fa.vissla + 1, 'B skjuter en halv meter över A:s huvud: A hör kulan vina', a.rakna.vissla - fa.vissla + ' vinande');
+  await B.evaluate(() => { window.__rakna.nedslag = []; }); await A.evaluate(() => { window.__rakna.nedslag = []; });      // kulan går rakt sedan 4n och far bort över huvudet: ett skott i marken framför A visar nedslaget
+  await B.evaluate(() => { const G = window.__p12; G.blick.sattRiktning(G.blick.B.yaw, -0.35); }); await vanta(300); for (let i = 0; i < 30 && await skjut(B) !== 'sköt'; i++) await vanta(100); await vanta(SLO + 200); a = await las(A); bb = await las(B);
   { const na = a.rakna.nedslag.slice(-1)[0], nb = bb.rakna.nedslag.slice(-1)[0]; ok(na && nb && na[0] === nb[0] && Math.hypot(na[1] - nb[1], na[2] - nb[2], na[3] - nb[3]) < 0.02, 'kulans nedslag syns på samma ställe hos båda', JSON.stringify(na) + ' / ' + JSON.stringify(nb)); }
   // ---------- 7. B kastar en granat mot A ----------
   await A.evaluate(() => { window.__rakna.small = []; }); await B.evaluate(() => { window.__rakna.small = []; });
@@ -138,12 +140,12 @@ const vanta = ms => new Promise(r => setTimeout(r, ms)), SLO = FEL ? 700 : 350; 
     await tills(A, l => l.jag.lever, 10);      // A föll för granaten nyss: flyttas A före omstarten hamnar A på startplatsen igen
     await stall(A, -7, -24, 5, -24); await stall(B, 5, -24, -7, -24);
     if (!await tills(A, l => l.soldat.lever && !l.soldat.skyddad && !l.d.mot.skydd && l.jag.lever, 8)) { ok(false, 'varv ' + varv + ': B blev aldrig oskyddad'); break; }
-    const p0 = a.d.poang.jag; s = await skjutPa(A, 'huvud'); const f = await tills(A, l => l.d.poang.jag === p0 + 1 && !l.soldat.lever && !l.iFilm, 8); if (!f) { console.log('FILMER A', JSON.stringify((await las(A)).rakna.filmer), 'B', JSON.stringify((await las(B)).rakna.filmer)); ok(false, 'varv ' + varv + ': skottet i huvudet gav ingen poäng', s); break; }
+    const p0 = a.d.poang.jag; s = await skjutPa(A, 'huvud'); const f = await tills(A, l => l.d.poang.jag === p0 + 1 && !l.soldat.lever && !l.iFilm, 8); if (!f) { console.log('FILMER A', JSON.stringify((await las(A)).rakna.filmer), 'B', JSON.stringify((await las(B)).rakna.filmer)); const l = await las(A), k = await las(B); ok(false, 'varv ' + varv + ': skottet i huvudet gav ingen poäng', s + ' ' + JSON.stringify({ sist: l.rakna.nedslag.slice(-2), A: l.jag, Bhos: l.soldat, B: k.jag, d: l.d })); await bild(A, 'fel_A'); break; }
     if (varv < 2) { ok(f.soldat.ras && f.soldat.blod >= 1, 'ett skott i huvudet fäller direkt: B rasar ihop, med blod', JSON.stringify({ fall: f.soldat.bas, ras: f.soldat.ras, sekunder: +f.soldat.dodLangd.toFixed(2), blod: f.soldat.blod })); await vanta(350); await bild(A, '8_huvudskott_' + varv + '_a'); await vanta(1500); await bild(A, '8_huvudskott_' + varv + '_b'); }
   }
   a = await tills(A, l => l.d.fas === 'slut' && l.slut.syns, 10); bb = await tills(B, l => l.d.fas === 'slut' && l.slut.syns, 10);
   ok(a && bb, 'matchen tar slut hos båda när A har fällt B fem gånger');
-  a = await las(A); bb = await las(B);
+  await vanta(600); a = await las(A); bb = await las(B);
   ok(a.slut.rubrik === 'Du vann' && bb.slut.rubrik === 'Du förlorade' && a.slut.text === bb.slut.text.split(' – ').reverse().join(' – '), 'A ser att hen vann och B att hen förlorade, med samma siffror', `A: ${a.slut.rubrik} ${a.slut.text} / B: ${bb.slut.rubrik} ${bb.slut.text}`);
   ok(a.hud === 'Matchen är slut' && /^Du 5 – \d Motspelaren$/.test(a.poang), 'uppe till höger står att matchen är slut, och ställningen', a.hud + ' / ' + a.poang);
   console.log('FILMER A', JSON.stringify(a.rakna.filmer), 'B', JSON.stringify(bb.rakna.filmer));

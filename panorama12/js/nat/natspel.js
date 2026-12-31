@@ -16,8 +16,9 @@ import { byggRapport } from './rapport.js';
 import { skapaGruppnat } from './gruppnat.js';
 import { HORNFIGUR } from '../hornfigur.js';
 import { packaFilmlage, lasFilmlage, skyttLage } from '../repris.js';
+import { filmfro, filmzon } from '../fallen.js';
 
-export const NATVERSION = 'provversion 4m';
+export const NATVERSION = 'provversion 4n';
 // Platser runt byn där man börjar och börjar om. Alla ligger på fri mark, och ingen står i ett hinder (provat i webbläsare).
 // riktning: 0 = norrut (mot −z), π/2 = österut (mot +x). Alla är vända mot torget.
 const mot = (x, z) => Math.atan2(TORG.x - x, -(TORG.z - z));
@@ -114,7 +115,7 @@ export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu
     else if (m.t === 'gr') { const p = punkt(m.p), v = punkt(m.v); if (p && v && Math.hypot(v[0], v[1], v[2]) < 60 && granater.lista.length < 12) granater.frammande(m.id | 0, p, v, +m.s || 0, m.h ? HORNFIGUR.granatEfter : 0); }
     else if (m.t === 'fo') { if (Array.isArray(m.l)) for (const q of m.l.slice(0, 40)) if (Array.isArray(q) && typeof q[0] === 'string' && q[0].length < 60) vid({ typ: 'fonster', id: q[0], oppet: q[1] === 1 }); }
     else if (m.t === 'va') { if (G) G.vapenTaget(m.d === 1, m.i | 0); }
-    else if (m.t === 'fi') { const s = lasFilmlage(m.s), o = lasFilmlage(m.o), M = punkt(m.m), E = punkt(m.e); if (s && o && M && E) filmIn = { n: m.n | 0, M, E, del: DELAR[m.d | 0] || 'kropp', vapen: IDN[m.v | 0] || IDN[0], offerVapen: IDN[m.w | 0] || IDN[0], skytt: s, offer: o, tid: nu() }; }
+    else if (m.t === 'fi') { const s = lasFilmlage(m.s), o = lasFilmlage(m.o), M = punkt(m.m), E = punkt(m.e); if (s && o && M && E) filmIn = { n: m.n | 0, fro: filmfro(m.n | 0, E), M, E, del: DELAR[m.d | 0] || 'kropp', vapen: IDN[m.v | 0] || IDN[0], offerVapen: IDN[m.w | 0] || IDN[0], skytt: s, offer: o, tid: nu() }; }
     else if (m.t === 'rp') { const f = filmUt.get(m.n | 0); if (f) vid({ typ: 'film', film: f, jagFoll: false }); }                              // hen föll för mitt skott nummer n: nu visar båda samma film
     else if (m.t === 'av') { if (!avslutad) { avslutad = true; const p = D.poang; D.avbruten(); vid({ typ: 'avslutad', ...p }); } }      // motspelaren avslutade spelet i menyn
     else if (m.t === 'gx') { const p = punkt(m.p); if (p) granater.small(m.id | 0, p); }
@@ -175,14 +176,15 @@ export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu
   let filmNr = 0, filmIn = null; const filmUt = new Map();
   function skickaFilm(d, tr) {
     if (!mott || !ansluten()) return; const n = ++filmNr, s = packaFilmlage(skyttLage(P, R.S.stallning)), o = packaFilmlage(mott), M = tal3(d.mynning), E = tal3(tr), v = Math.max(0, IDN.indexOf(vapen.id)), w = Math.max(0, mott.vapen | 0);
-    vag.skickaSakert({ t: 'fi', n, m: M, e: E, d: Math.max(0, DELAR.indexOf(tr.del)), v, w, s, o }); filmUt.set(n, { n, M, E, del: tr.del, vapen: vapen.id, offerVapen: IDN[w] || IDN[0], skytt: lasFilmlage(s), offer: lasFilmlage(o), tid: nu() }); filmUt.delete(n - 8);
+    vag.skickaSakert({ t: 'fi', n, m: M, e: E, d: Math.max(0, DELAR.indexOf(tr.del)), v, w, s, o }); const fro = filmfro(n, E), offer = lasFilmlage(o); filmUt.set(n, { n, fro, M, E, del: tr.del, vapen: vapen.id, offerVapen: IDN[w] || IDN[0], skytt: lasFilmlage(s), offer, tid: nu() }); filmUt.delete(n - 8);
+    mot.filmfall = { fro, zon: filmzon(tr.del, M, E, offer) };      // kroppen som ligger kvar efter filmen har fallit på samma sätt som i den
   }
   // Jag sköt. d kommer från vapnet: { traff, langd, mynning, riktning, slut }.
   function skott(d) {
     D.skot(); const tr = d.traff, form = tr && tr.typ === 'form';
     if (ansluten()) vag.skickaSakert({ t: 'sk', v: Math.max(0, IDN.indexOf(vapen.id)), r: tal3(d.riktning), e: tr ? [r3(tr.x), r3(tr.y), r3(tr.z)] : tal3(d.slut), n: form ? [r3(tr.nx), r3(tr.ny), r3(tr.nz)] : null, mat: tr ? String(tr.material || '') : '' });
     if (tr && tr.typ === 'soldat' && tr.soldat === mot && D.traff(tr.del, [r3(P.x), r3(P.y), r3(P.z)], d.langd / (vapen.D.v0 || 800), Math.max(0, IDN.indexOf(vapen.id)))) { minTraff = nu(); skickaFilm(d, tr); soldater.styrdTraff(mot, { del: tr.del }); vid({ typ: 'traff', del: tr.del }); }
-    if (G) { const del = G.mittSkott(d, n => traffskada(n, 'soldat')); if (del) vid({ typ: 'traff', del }); }
+    if (G) { const del = G.mittSkott(d, n => traffskada(n, 'soldat', !!d.hel)); if (del) vid({ typ: 'traff', del }); }
   }
   // Jag kastade en granat, och den smällde.
   function tagitVapen(s) { const v = G && G.vems(s); if (v && ansluten()) vag.skickaSakert({ t: 'va', d: v[0], i: v[1] }); }      // vapnet försvinner från marken också hos den andra

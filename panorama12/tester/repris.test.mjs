@@ -19,7 +19,7 @@ for (const natet of [false, true]) for (const L of [3, 12, 40, 129, 292, 480]) {
   prov(`${L} m: sakta först och sist, snabbast mitt i`, f.fart(0) <= REPRIS.sakta + 1e-6 && f.fart(1) <= REPRIS.sakta + 1e-6 && f.fart(0.55) >= f.fart(0.05) - 1e-6);
   prov(`${L} m: rätt lång tid`, f.tid >= REPRIS.tid.kortast && f.tid <= (natet ? REPRIS.tid.natet : REPRIS.tid.langst)); prov(`${L} m: samma siffror ger samma film`, kulfard(L, natet).s(0.37) === f.s(0.37));
 }
-prov('över nätet hinner filmen ta slut före omstarten (4 s)', REPRIS.tid.fore + REPRIS.tid.natet + REPRIS.tid.efterNatet < 3.7);
+prov('över nätet hinner filmen ta slut före omstarten (4 s)', REPRIS.tid.fore + REPRIS.tid.natet + REPRIS.tid.efterNatet < 3.85);
 // ---------- siffrorna över nätet ----------
 const l = { x: -28.12345, y: 5.6, z: 169.75, riktning: 1.234, stig: -0.12, stallning: 'ligg', oga: 0.33, siktar: true, stod: false, nere: false, hornSida: -1, hornR: 0.4, hornU: 0.8 }, a = packaFilmlage(l), t = lasFilmlage(JSON.parse(JSON.stringify(a)));
 prov('läget kommer fram', t && Math.abs(t.x - l.x) < 1e-3 && t.stallning === 'ligg' && t.siktar && !t.stod && t.hornSida === -1 && Math.abs(t.hornU - 0.8) < 1e-3 && t.lever);

@@ -13,6 +13,11 @@ export const BLOD = {
   flackar: 4,                                        // högst så många sår per soldat
   kropp: { in: 0.125, ut: 0.17 }, huvud: { in: 0.07, ut: 0.12 }, ben: { in: 0.1, ut: 0.125 },      // fläckarnas radie när de har vuxit klart (m), där kulan gick in och ut
   vaxer: 8, borjar: 0.55,                            // så länge växer fläcken (s), och så stor är den från början (andel)
+  hand: { in: 0.085, ut: 0.085 },                    // handen som tar sig för såret
+  // Träffen på långt håll, genom kikarsiktet. Fredrik 31 december: "man ska veta direkt om man träffar, det ska inte vara nåt man behöver fundera på". En man 250 m bort är
+  // sju millimeter hög på telefonen: molnet måste nå utanför kroppen, vara rödare och hänga kvar lite längre. 60 m = som nära, 210 m och bortåt = fullt ut (se traffbild).
+  //   ut/in = molnen bakom och framför kroppen: antal, storlek från och till (m), fart (m/s), kon (grader), liv (s), täthet.  droppe = så mycket större droppar.  flack = så mycket större fläck
+  langt: { farg: [0.4, 0.01, 0.0085], ut: { antal: 17, storlek: [0.36, 0.98], fart: 2.4, kon: 68, liv: 0.86, a: 1 }, in: { antal: 7, storlek: [0.23, 0.62], fart: 1.1, kon: 60, liv: 0.64, a: 1 }, droppe: 0.9, flack: 0.45 },
   levande: 0.36,                                     // den som lever får bara så stor fläck (andel). Först när han har fallit växer den till full storlek (Fredrik 30 december: med så mycket blod går ingen)
   djup: { kropp: 0.3, huvud: 0.2, ben: 0.16 },       // så långt från såret längs kulans linje blir tyget blodigt (m)
   stank: 64, polar: 16, polTid: 18, pol: 0.68, polHuvud: 0.62,      // platser för stänk och pölar, så länge växer pölen (s), och dess radie (m)
@@ -28,6 +33,10 @@ FX_V2.effekter.p12_blod = {
       { grupp: 'rok', add: 0, antal: h ? 6 : 4, liv: h ? 0.6 : 0.46, fart: h ? 2.1 : 1.5, kon: h ? 30 : 24, drag: 3.4, lyft: 0, vind: true, in: 0.02, storlek: h ? [0.13, 0.46] : [0.09, 0.28], farg0: rad(ROD, h ? 0.62 : 0.5), farg1: rad(ROD, 0) },
       { grupp: 'droppe', add: 0, antal: h ? 16 : 10, liv: 0.65, fart: h ? 3.4 : 2.6, kon: h ? 30 : 22, gravity: 9.81, drag: 0.9, storlek: h ? [0.085, 0.05] : [0.06, 0.035], farg0: rad(MORK, 0.95), farg1: rad(MORK, 0.5) },
       { grupp: 'klump', add: 0, antal: h ? 9 : 4, liv: 0.6, fart: h ? 3 : 2.2, kon: 34, gravity: 9.81, drag: 0.7, snurr: 5, storlek: [0.035, 0.025], farg0: rad(MORK, 1), farg1: rad(MORK, 0.6) }];
+    if (d.langt > 0) for (const e of L) {
+      const k = d.langt, m = (a, b) => a + (b - a) * k, q = BLOD.langt; if (e.grupp !== 'rok') { e.storlek = e.storlek.map(v => v * (1 + q.droppe * k)); e.farg0 = [m(MORK[0], q.farg[0] * 0.7), m(MORK[1], q.farg[1]), m(MORK[2], q.farg[2]), e.farg0[3]]; continue; }
+      const o = d.in ? q.in : q.ut, f = [0, 1, 2].map(i => m(ROD[i], q.farg[i])); Object.assign(e, { antal: Math.round(m(e.antal, o.antal)), storlek: e.storlek.map((v, i) => m(v, o.storlek[i])), fart: m(e.fart, o.fart), kon: m(e.kon, o.kon), liv: m(e.liv, o.liv), farg0: rad(f, m(e.farg0[3], o.a)), farg1: rad(f, 0) });
+    }
     if (d.nara) for (const e of L) { const m = e.grupp === 'rok' ? 0.8 : 0.34; e.storlek = e.storlek.map(v => v * m); if (e.grupp !== 'rok') e.antal = Math.round(e.antal * 1.4); }
     const sk = 1 / (FX_V2.storlek_skala || 1); for (const e of L) e.storlek = e.storlek.map(v => v * sk); return L;
   } };
@@ -73,9 +82,9 @@ export function skapaBlod(THREE, { scen, K, hojd, fx }) {
   // Den senaste fläcken väntar med att synas tills kulan har kommit fram (js/repris.js).
   function vanta(s, ja) { if (s.blod) s.blod.U.blodN.value = ja ? Math.max(0, s.blod.n - 1) : s.blod.n; }
   function tvatta(s) { if (!s.blod || !s.blod.n) return; s.blod.n = 0; s.blod.U.blodN.value = 0; vaxande.delete(s); s.nivaer.forEach((m, i) => { m.material = s.blod.bas[i]; }); }
-  function sar(s, ben, punkt, rikt, del) {
+  function sar(s, ben, punkt, rikt, del, langt = 0) {
     if (!I.blod) return; const inv = s.F.bindInv[s.F.benNamn.indexOf(ben)]; if (!inv) return; M.multiplyMatrices(s.B[ben].matrixWorld, inv).invert(); p.copy(punkt).applyMatrix4(M); r.copy(rikt).transformDirection(M);
-    const b = fargning(s), i = b.n < N ? b.n++ : 1 + Math.floor(Math.random() * (N - 1)), m = BLOD[del] || BLOD.kropp, st = 0.85 + Math.random() * 0.3; b.U.blodN.value = b.n; b.tid[i] = 0;
+    const b = fargning(s), i = b.n < N ? b.n++ : 1 + Math.floor(Math.random() * (N - 1)), m = BLOD[del] || BLOD.kropp, st = (0.85 + Math.random() * 0.3) * (1 + BLOD.langt.flack * langt); b.U.blodN.value = b.n; b.tid[i] = 0;
     b.U.blodP.value[i].set(p.x, p.y, p.z, BLOD.borjar * (s.lever ? BLOD.levande : 1)); b.U.blodD.value[i].set(r.x, r.y, r.z, 0); b.U.blodR.value[i].set(m.in * st, m.ut * st, BLOD.djup[del] || BLOD.djup.kropp, Math.random()); vaxande.add(s);
   }
 
@@ -101,7 +110,7 @@ export function skapaBlod(THREE, { scen, K, hojd, fx }) {
   }
   const a = new V(), b = new V(), n = new V();
   // nara: kameran är alldeles intill (js/repris.js). Då är dropparna små och fler, för annars ser de ut som kulor.
-  function moln(punkt, rikt, huvud, nara = false) { if (I.blod) fx.fx.spela('p12_blod', { nara, huvud, pos: a.copy(punkt).addScaledVector(rikt, huvud ? 0.1 : 0.14), riktning: b.copy(rikt) }); if (I.blod) fx.fx.spela('p12_blod', { nara, huvud, in: true, pos: a.copy(punkt).addScaledVector(rikt, huvud ? -0.13 : -0.17), riktning: b.copy(rikt).negate() }); }
+  function moln(punkt, rikt, huvud, nara = false, langt = 0) { if (I.blod) fx.fx.spela('p12_blod', { nara, huvud, langt, pos: a.copy(punkt).addScaledVector(rikt, huvud ? 0.1 : 0.14), riktning: b.copy(rikt) }); if (I.blod) fx.fx.spela('p12_blod', { nara, huvud, langt, in: true, pos: a.copy(punkt).addScaledVector(rikt, huvud ? -0.13 : -0.17), riktning: b.copy(rikt).negate() }); }
   function stank(punkt, rikt, golv, huvud) {
     if (!I.blod) return; const t = K.strale(punkt.x + rikt.x * 0.25, punkt.y + rikt.y * 0.25, punkt.z + rikt.z * 0.25, rikt.x, rikt.y, rikt.z, BLOD.bakom, 'kula', { mark: false }), Y = fx.ytan && fx.ytan.vagg;
     if (t && Math.abs(t.ny) < 0.5 && !/lov|jord|vatten|sack/.test(t.material || '')) {

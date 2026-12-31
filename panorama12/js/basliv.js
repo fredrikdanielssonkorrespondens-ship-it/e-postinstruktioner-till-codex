@@ -38,9 +38,9 @@ export const BASLIV = {
   tryckt: [2.4, 4.2], dubbel: 3, dubbelNere: [4, 7],        // en kula intill: ner så länge. Två inom dubbel sekunder: ner längre
   langst: { skytt: 310, ksp: 380, kpist: 90 }, lugnEfter: 22, eldTyst: 25,
   tarOver: 3, riggar: 1.6,                                  // värnet är tomt minst så länge, och den nye behöver en stund innan han reser sig
-  bud: { forst: [13, 18], om: [55, 90], dar: 2.6, fart: 3.4, lugnt: 8 },
+  bud: { forst: [70, 110], om: [150, 220], dar: 2.6, fart: 3.4, lugnt: 25 },      // bara när det är lugnt. I strid håller alla sin plats (Fredrik 31 december)
   // lådan: när den bärs första gången och sedan, gångfart, hur nära värnet han stannar, och vad det kostar kulsprutan om den inte kommer fram
-  ammo: { forst: [38, 50], om: [70, 110], fart: 1.3, hem: 3.4, kort: 1.9, dar: 2.2, lugnt: 5, snalt: 45, paus: 2 },
+  ammo: { forst: [75, 110], om: [150, 220], fart: 1.3, hem: 1.6, kort: 1.9, dar: 2.2, lugnt: 15, snalt: 45, paus: 2 },
   spana: { lugnt: 0.85, strid: 0.35, uppe: [6, 9.5] },      // befälet: hur ofta han har kikaren för ögonen när han är uppe, och hur länge
   sista: 2,                                                 // så få kvar: de måste hålla utkik oftare och längre
   bryt: 50                                                  // en fiende närmare än så: vanligt försvar tar över
@@ -108,11 +108,11 @@ export function skapaBasliv({ vag = (a, b) => [[b.x, b.z]], hojd = null, mot = n
   function budet(dt) {
     const b = G.bud, c = av('chef'); b.t -= dt;
     if (b.fas !== 'vantar' && (!lever(b.s) || b.s.grp.tarKsp || b.s === G.ksp)) { b.fas = 'vantar'; b.s = null; b.t = mellan(val.bud.om, slump()); return; }
-    if (b.fas === 'vantar') { if (b.t > 0) return; const s = av('bud'); if (!s || !c || gar(s) || s.grp.tryckt > 0 || !G.ksp || G.tid - G.narT < val.bud.lugnt || levande().some(gar) || G.ammo.fas !== 'vantar' || !ga(s, c.grp.plats, { kort: 1.7 })) { b.t = 4; return; } b.s = s; b.fas = 'ut'; vid('bas', { vad: 'bud', s }); return; }
+    if (b.fas === 'vantar') { if (b.t > 0) return; const s = av('bud'); if (!s || !c || G.strid || gar(s) || s.grp.tryckt > 0 || !G.ksp || G.tid - G.narT < val.bud.lugnt || levande().some(gar) || G.ammo.fas !== 'vantar' || !ga(s, c.grp.plats, { kort: 1.7 })) { b.t = 4; return; } b.s = s; b.fas = 'ut'; vid('bas', { vad: 'bud', s }); return; }
     if (gar(b.s)) return;
     if (b.fas === 'ut') { b.fas = 'dar'; b.t = val.bud.dar; b.pekat = false; b.s.grp.t = 99; return; }
     if (b.fas === 'dar') {
-      if (c) b.s.titta = { x: c.x, z: c.z }; if (c && !b.pekat && b.t < val.bud.dar - 0.8) { b.pekat = true; if (c.grp.tryckt <= 0 && !gar(c)) { upp(c, true); c.kikar = null; c.grp.t = Math.max(c.grp.t, 3.4); s0(c); } vakna(); vid('bas', { vad: 'pekar', s: c }); }
+      if (c) b.s.titta = { x: c.x, z: c.z }; if (c && !b.pekat && b.t < val.bud.dar - 0.8) { b.pekat = true; if (c.grp.tryckt <= 0 && !gar(c)) { const u = levande().filter(o => o !== c && uppe(o)); if (u.length >= val.samtidigt) { const o = u.find(q => q !== G.ksp) || u[0]; ner(o, nertid(o)); } upp(c, true); c.kikar = null; c.grp.t = Math.max(c.grp.t, 3.4); s0(c); } vakna(); vid('bas', { vad: 'pekar', s: c }); }
       if (b.t <= 0) { b.fas = 'hem'; if (!ga(b.s, b.s.grp.plats)) b.s.grp.t = 1; } return;
     }
     b.fas = 'vantar'; b.s = null; b.t = mellan(val.bud.om, slump());

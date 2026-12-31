@@ -2,13 +2,14 @@
 // Regeln är ren spelbild: små knappar, allt annat bakom menyknappen.
 import { skapaVapenmeny, FAKTA } from './vapenmeny.js';
 import { skapaHjarta } from './livruta.js';
+import { KLICKVAG } from './helsikte.js';
 import { I, SCHEMA, satt, aterstall, textVarde } from './installningar.js';
 
 const HJALP = [
   ['Dra uppåt', 'Gå framåt. Dra en gång till för att springa.'], ['Kort tryck', 'Sakta ner ett steg. Tryck igen för ännu saktare. Medan du siktar: siktet tas ner.'], ['Håll in', 'Stanna.'], ['Dra neråt', 'Går du framåt stannar du. Dra neråt en gång till för att backa. Backar du: dra uppåt för att stanna, och en gång till för att gå framåt.'],
   ['Dra åt sidan', 'Vrid kroppen. Drar du snabbt vrider du dig mer: nästan helt om när du står still, bara lite när du springer. För samma finger uppåt eller neråt för att titta upp eller ner.'], ['Håll vid kanten', 'Sidsteg. Håll fingret längst ut till vänster eller höger. Du går åt sidan tills du släpper. Tryck två gånger och håll för att gå snabbare.'], ['Stopp', 'Knappen nere till vänster stannar dig direkt.'],
   ['Vrid telefonen', 'Tittar och siktar. Du går alltid åt det håll du tittar, och fingret vrider dig också. Går du till en flagga på kartan kan du titta fritt på vägen. Utan gyro siktar du med fingret till höger om mitten.'], ['Stå, knä, ligg', 'De tre figurerna nere till vänster. Den gula är vald. Tryck på en annan för att byta ställning. Tryck på den gula för att gå fortare: ett steg för varje tryck, och efter den snabbaste börjar det om. Farten står i knappen.'], ['Dra i knappen', 'Håll in en av de tre figurerna och dra. Åt sidan = rakt åt sidan, fortare ju längre du drar. Uppåt = sakta framåt, neråt = sakta bakåt, snett = båda. Släpp = stanna.'], ['Uppdragen', 'Gula rutor på kartan. Kulsprutan vid kyrkan, ammunitionen på gården (granat eller fyra skott) och fienderna på gården. Ordningen väljer du själv.'],
-  ['Sikta', 'Tryck på gevärets kolv eller på siktesknappen, så lyfts geväret till ögat. Tryck på kikaren på geväret, så fyller siktet skärmen direkt.'], ['Ratten på siktet', 'Dra uppåt på ratten för att zooma in. Dra neråt för att zooma ut. Bara bilden i siktet förstoras.'], ['Bara siktet', 'Med kikarsikte: tryck på siktet medan du siktar, så fyller det skärmen. Skruven intill zoomar. Ett tryck var som helst på skärmen tar ner siktet.'], ['Byt vapen', 'Tryck på knappen med vapnet nere till vänster. Där ligger alla vapen på hyllor med data under. Tryck på det du vill ha. Med kulspruta och kulsprutepistol håller du in skjutknappen.'], ['Ladda om', 'Sker av sig självt när magasinet är tomt. Vill du ladda tidigare trycker du på ammunitionen uppe till höger.'], ['Kartan', 'Den ljusblå pilen är du, de mörkblå är dina kamrater. Rött är fiender som någon av er ser. När ingen ser fienden längre visar en pil åt vilket håll han försvann, och märket tonar bort på sju sekunder. Ett litet kors är någon som har fallit. Tryck på kartan för att göra den stor och ge order. Dra i listen under den lilla kartan för att göra den längre eller kortare. De runda symbolerna i kanten visar åt vilket håll du ser havet, staden, bergen eller kyrkspiran.'],
+  ['Sikta', 'Tryck på siktesknappen eller på geväret. Har det kikarsikte kommer du rakt in i kikaren. Där står du helt stilla, och fingret siktar var du än sätter ner det. Stora knappen skjuter, och siffran på den är skotten som är kvar.'], ['Zoomvredet', 'Sitter till vänster om kikaren. Dra uppåt för att zooma in och neråt för att zooma ut.'], ['Ta ner kikaren', 'Ett kort tryck var som helst på skärmen tar ner siktet.'], ['Byt vapen', 'Tryck på knappen med vapnet nere till vänster. Där ligger alla vapen på hyllor med data under. Tryck på det du vill ha. Med kulspruta och kulsprutepistol håller du in skjutknappen.'], ['Ladda om', 'Sker av sig självt när magasinet är tomt. Vill du ladda tidigare trycker du på ammunitionen uppe till höger.'], ['Kartan', 'Den ljusblå pilen är du, de mörkblå är dina kamrater. Rött är fiender som någon av er ser. När ingen ser fienden längre visar en pil åt vilket håll han försvann, och märket tonar bort på sju sekunder. Ett litet kors är någon som har fallit. Tryck på kartan för att göra den stor och ge order. Dra i listen under den lilla kartan för att göra den längre eller kortare. De runda symbolerna i kanten visar åt vilket håll du ser havet, staden, bergen eller kyrkspiran.'],
   ['Byt soldat', 'Tryck på en kamrat på den stora kartan, och sedan på rutan med den vanliga vyn: då spelar du som den soldaten. Ser en kamrat en fiende som du inte ser kommer en fråga om du vill byta.'], ['Hälsa och ork', 'Rutan uppe till höger. Hjärtat visar hälsan: det töms när du blir träffad och slår fortare när du är trött eller skadad. Siffran är orken du har kvar. Orken tar slut när du springer och kommer tillbaka när du vilar. Trött skytt skakar mer.'], ['Håll andan', 'Tryck när du siktar. Siktet blir mycket lugnare i tio sekunder, och helt stilla när du ligger eller har stöd. Tryck igen för att andas ut.'],
   ['Stöd', 'Stående skakar siktet lite, på knä mindre och liggande inte alls. Med geväret mot en mur blir det stadigare. Kulsprutan skakar mycket om du står.'], ['Granat', 'Tryck på Granat. Skjutknappen blir en granat. Håll in den, sving telefonens övre del bakåt och sedan framåt, och släpp. Längre bakåt och snabbare framåt ger längre kast. Lutningen när du släpper avgör höjden. Tryck på granaten igen för att ångra. Utan gyro: håll in och sikta med bågen.'], ['Nollställ gyro', 'Överst, till höger om kartan. Håll telefonen som du vill ha den och tryck. Står du still vänds kroppen dit du tittar. Är gyrot av sätts det på med samma knapp.'], ['Gyrokontroll', 'I menyn. Visar varför gyrot fungerar eller inte, låter dig prova igen och ändra känsligheten.'],
   ['Dator', 'W/S fart, A/D sidsteg, mellanslag stanna, C ner, X upp, F sikta, R ladda, G granat, Skift håll andan. Musen siktar och skjuter.']
@@ -31,18 +32,18 @@ export function skapaHud(o) {
   // ---- zoomratten: dra uppåt = zooma in, neråt = zooma ut ----
   { const el = $('rattZoom'); let d = null;
     el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } d = { id: e.pointerId, y: e.clientY, klick: 0 }; });
-    el.addEventListener('pointermove', e => { e.stopPropagation(); if (!d || d.id !== e.pointerId) return; const n = Math.trunc((d.y - e.clientY) / 7); if (n !== d.klick) { vid('zoom', n - d.klick); d.klick = n; } });
+    el.addEventListener('pointermove', e => { e.stopPropagation(); if (!d || d.id !== e.pointerId) return; const n = Math.trunc((d.y - e.clientY) / (document.body.classList.contains('helsikte') ? KLICKVAG : 7)); if (n !== d.klick) { vid('zoom', n - d.klick); d.klick = n; } });
     const slut = e => { e.stopPropagation(); if (d && d.id === e.pointerId) d = null; }; el.addEventListener('pointerup', slut); el.addEventListener('pointercancel', slut); }
-  let rattSyns = false;
-  function ratt(p) { const el = $('rattZoom'); rattSyns = p.syns; satt1('rs', p.syns, v => { el.hidden = !v; }); if (p.syns) el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`; }
-  // Helskärmssikte: allt utom siktbilden släcks. Kvar blir eldknappen och ett litet vred, som då ritas här (gevärets eget vred hamnar utanför bilden).
-  //   l: { r, bredd, hojd } = linsens radie och skärmens mått.  zoom: förstoringen, för vredets ränder och siffran intill.
-  function helsikte(pa, l, zoom, tom) {
-    const el = $('rattZoom'); satt1('ht', !!tom, v => { document.body.classList.toggle('tomt', v); }); satt1('hs', pa, v => { document.body.classList.toggle('helsikte', v); if (!v) el.hidden = !rattSyns; });
-    if (!pa) return; const R = l.rHel, st = l.hojd >= l.bredd;
-    satt1('hr', Math.round(R), v => { $('siktmask').style.setProperty('--sr', v + 'px'); });
-    el.hidden = false; el.style.transform = st ? `translate(${(l.bredd - 28).toFixed(0)}px, ${(l.hojd / 2 + R + 74).toFixed(0)}px)` : `translate(${Math.min(l.bredd - 34, l.bredd / 2 + R + 46).toFixed(0)}px, ${(l.hojd / 2 - 34).toFixed(0)}px)`;
-    satt1('hz', zoom, v => { el.dataset.zoom = v.toFixed(1).replace('.', ',') + '×'; el.style.setProperty('--vrid', ((v * 14) % 7).toFixed(1) + 'px'); });
+  let rattSyns = false, iHel = false;
+  function ratt(p) { const el = $('rattZoom'); rattSyns = p.syns; satt1('rs', p.syns, v => { if (!iHel) el.hidden = !v; }); if (p.syns && !iHel) el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`; }
+  // Helt kikarsikte: kikaren, zoomvredet och den stora skjutknappen ritas av js/helsikte.js. Här läggs de osynliga tryckytorna på samma ställen, med siffrorna intill.
+  //   m = helmatt(...): var allt sitter. zoom = förstoringen. skott = så många som är kvar i magasinet (står på skjutknappen).
+  function helsikte(pa, m, zoom, skott) {
+    const el = $('rattZoom'), b = document.body; iHel = pa; satt1('ht', pa && skott <= 0, v => { b.classList.toggle('tomt', v); }); satt1('hs', pa, v => { b.classList.toggle('helsikte', v); if (!v) { el.hidden = !rattSyns; $('eld').removeAttribute('data-skott'); forra.hk = undefined; } });
+    if (!pa) return;
+    satt1('hm', [m.x, m.y, m.R, m.ytter, m.eld.d, m.eld.hoger, m.eld.botten].map(Math.round).join(), () => { for (const [k, v] of [['x', m.x], ['y', m.y], ['r', m.R], ['ytter', m.ytter], ['eld', m.eld.d], ['eldh', m.eld.hoger], ['eldb', m.eld.botten]]) b.style.setProperty('--hs-' + k, v.toFixed(1) + 'px'); });
+    el.hidden = false; el.style.transform = `translate(${m.vred.x.toFixed(0)}px, ${m.vred.y.toFixed(0)}px)`;
+    satt1('hz', zoom, v => { el.dataset.zoom = v.toFixed(1).replace('.', ',') + '×'; }); satt1('hk', skott, v => { $('eld').dataset.skott = Math.max(0, v); });
   }
   // ---- besked ----
   let beskedT = 0; const bEl = $('besked');
@@ -68,7 +69,7 @@ export function skapaHud(o) {
   }
   // ---- träffmärket: fyra korta streck i mitten när den egna kulan tog i någon. Rött = han föll, gult = huvudet ----
   const tmEl = $('traffmark'); let tmT = 0;
-  function traff(sort) { tmT = sort === 'falld' ? 0.55 : 0.28; tmEl.className = sort; tmEl.hidden = false; }
+  function traff(sort, kikare = false) { tmT = (sort === 'falld' ? 0.55 : 0.28) * (kikare ? 1.8 : 1); tmEl.className = sort; tmEl.hidden = false; }
   // ---- skada och blixt ----
   let skadaK = 0, blixtK = 0; const skadaEl = $('skada'), blixtEl = $('blixt');
   function skada(k) { skadaK = Math.max(skadaK, k); } function blixt(k) { blixtK = Math.max(blixtK, k); }
@@ -96,7 +97,7 @@ export function skapaHud(o) {
     satt1('sko', s.skott, v => { $('ammoSkott').textContent = v; $('ammo').classList.toggle('tomt', v === 0); }); satt1('kla', s.klamrar * s.mag, v => { $('ammoKlamrar').textContent = v; });
     satt1('gr', s.granater, v => { $('granatAntal').textContent = v; $('granat').classList.toggle('av', v <= 0); });
     satt1('gv', s.granatVald, v => { $('eld').classList.toggle('granatlage', v); $('eld').setAttribute('aria-label', v ? 'Granat: håll in, sving och släpp' : 'Skjut'); $('granat').classList.toggle('pa', v); $('granatText').textContent = v ? 'Ångra' : 'Granat'; });
-    satt1('si', s.sikta, v => { $('sikta').classList.toggle('pa', v); }); satt1('an', s.ads > 0.6 && I.andningPa, v => { $('andas').hidden = !v; }); satt1('anh', s.hallerAndan, v => { $('andas').classList.toggle('pa', v); });
+    satt1('si', s.sikta, v => { $('sikta').classList.toggle('pa', v); }); satt1('an', s.ads > 0.6 && I.andningPa && (!s.hel || s.hallerAndan || s.oro > (forra.an ? 0.04 : 0.1)), v => { $('andas').hidden = !v; }); satt1('anh', s.hallerAndan, v => { $('andas').classList.toggle('pa', v); });
     satt1('eld', s.kanSkjuta || s.varfor === 'väntar' || s.granatVald, v => { $('eld').classList.toggle('av', !v); });
     satt1('mi', s.ads > 0.4 || !s.lever, v => { $('mitt').classList.toggle('dold', v); });
     satt1('up', s.uppdrag, v => { $('uppdrag').textContent = v; $('uppdrag').classList.toggle('viktig', /^(Väntar|Skyddad)/.test(v)); }); visaPoang(s.poang);

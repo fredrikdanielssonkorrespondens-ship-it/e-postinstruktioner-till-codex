@@ -46,7 +46,7 @@ export function vridning(dx, fingerfart, bredd, hojd, gangfart) {
 export const VRID_MAX = 175;          // ett enda drag vrider aldrig mer än så här många grader
 
 export function skapaRorelse(vidHandelse = () => {}) {
-  const S = { stallning: 'sta', vaxel: 0, back: false, utanOrk: false, sida: 0, sidaSnabb: false, vridDx: 0, vridDy: 0, vridFart: 0, v: 0, vs: 0, paus: 0, drag: null, tak: Infinity, sarTak: Infinity };      // drag: man drar i en ställningsknapp. tak: högsta farten just nu (hörnläget bromsar in). sarTak: den som är sårad kommer inte upp i mer (js/spelare.js)
+  const S = { stallning: 'sta', vaxel: 0, back: false, utanOrk: false, sida: 0, sidaSnabb: false, vridDx: 0, vridDy: 0, vridFart: 0, v: 0, vs: 0, paus: 0, drag: null, tak: Infinity, sarTak: Infinity, still: false };      // still: står helt stilla, vad fingrarna än gör. drag: man drar i en ställningsknapp. tak: högsta farten just nu (hörnläget bromsar in). sarTak: den som är sårad kommer inte upp i mer (js/spelare.js)
   const fingrar = new Map(); let yttre = 0, kantTryck = { kant: 0, t: -9 }, led = null, dragPa = false, dragSlut = false;                  // yttre = sidsteg från tangenterna (A och D)
   const sag = (typ) => vidHandelse(typ, S);
   function slappLed() { if (!led) return; led = null; sag('led-slut'); }
@@ -104,6 +104,8 @@ export function skapaRorelse(vidHandelse = () => {}) {
   }
   // mjuk fart: bromsar först, vänder sedan. Ger fart framåt (v) och åt sidan (vs) i m/s.
   function uppdatera(dt) {
+    // I helt kikarsikte står man helt stilla (Fredrik 31 december): det man hade på gång avbryts. Är man på väg mot en flagga på kartan går man vidare när siktet tas ner.
+    if (S.still) { if (S.vaxel && !led || S.back || S.drag || S.sida) { stanna(); slappSida(); } const b = Math.max(I.broms, 28) * dt; S.v -= Math.sign(S.v) * Math.min(Math.abs(S.v), b); S.vs -= Math.sign(S.vs) * Math.min(Math.abs(S.vs), b); return S; }
     let [mal, ms] = malfarter(); { const h = Math.hypot(mal, ms), tak = Math.min(S.tak, S.sarTak); if (h > tak) { mal *= tak / h; ms *= tak / h; } }
     if (S.paus > 0) { S.paus -= dt; S.v = 0; }
     else if (mal * S.v < 0 || Math.abs(mal) < Math.abs(S.v)) {            // bromsa (eller byta håll: bromsa till noll först)

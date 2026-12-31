@@ -1,6 +1,8 @@
 // Panorama 12 – klippkarta. Spelet säger vad soldaten ska göra ("gå", "knäa", "falla"), och den här listan
 // talar om vilket klipp i modellen som menas. Byter man soldatmodell (andra klippnamn, annat skelett) ändrar man bara här.
 // Varje rad är en önskelista: det första klippet som finns i modellen används.
+import { FALLKLIPP } from './fallen.js';
+
 export const KLIPP = {
   sta: ['Idle', 'Idle_Rifle'],                      // står
   kna: ['Launcher_Fire_Kneel', 'Crouch_Idle'],      // knästående skjutställning
@@ -38,6 +40,7 @@ export const HORNVARIANTER = {};
 for (const st of ['', 'Kna', 'Ligg']) for (const sida of ['', 'V']) if (st || sida) for (const n of ['Sta', 'Titta', 'Sikta', 'Skott', 'Kast']) HORNVARIANTER['horn' + n + st + sida] = ['horn_' + n.toLowerCase() + (st && '_' + st.toLowerCase()) + (sida && '_v')];
 // Klipp som spelas en gång och stannar på sista bilden.
 export const EN_GANG = new Set(['pekarRopar', 'bilTraffad', 'bilAv', 'bilAvV', 'fonsterNer', 'fonsterUpp', 'fonsterKnaNer', 'fonsterKnaUpp', 'fonsterSkott', 'fonsterKnaSkott', 'fonsterOppna', 'traffad', 'traffadKna', 'traffadLigg', 'dyk', 'faller', 'fallerSnabbt', 'fallerFram', 'fallerV', 'fallerH', 'sjunkerMotMur', 'teckenFram', 'teckenDar', 'teckenHalt', 'teckenFramKna', 'teckenDarKna', 'teckenHaltKna']);
+for (const k of FALLKLIPP) { KLIPP[k.namn] = [k.namn]; EN_GANG.add(k.namn); }      // fallen i modeller/soldatfall.glb heter likadant här som i filen (js/fallen.js)
 // Dyket: farten går från språng till stilla på så här lång tid (s), och sträckan är hälften av farten gånger tiden (4,3 m/s ger 1,3 m).
 export const DYK = { broms: 0.6, langd: 0.96 };
 // Den som redan sitter på knä börjar en bit in i fallet (s), där höfterna är ungefär lika lågt.

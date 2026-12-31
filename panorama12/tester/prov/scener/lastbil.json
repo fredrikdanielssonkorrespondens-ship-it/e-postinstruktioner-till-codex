@@ -6,11 +6,11 @@
  "steg": [
   {
    "namn": "lastbilen står parkerad när omgången börjar",
-   "gor": "const E=G.ensam,S=G.soldater,B=()=>G.bil,lev=s=>s.lever&&s.synlig!==false;G.I.ododlig=true;\nwindow.H={lev,tyskar:()=>E.L.alla.slice(3).filter(lev),\n start(){const P=G.spelare.P;E.starta('husbrostrid','normal');window.S0=[P.x,P.z];G.stega(30);for(const s of E.egna()){s.eldForbud=true;s.nastaSkott=99;}},\n ivag(){const f=this.tyskar().filter(s=>!s.aker).slice(0,3);for(const s of f)S.fall(s);let t=0;while(B().T.fas!=='kor'&&t<90){G.stega(30);t+=0.5;}return {vantade:t,ombord:B().ombord};},\n fram(max=120){let t=0;while((B().T.fas==='kor'||B().igang)&&t<max){G.stega(15);t+=0.25;}return +t.toFixed(1);},\n lage(){const T=B().T,l=E.lage();return {fas:T.fas,orsak:T.orsak,plats:[Math.round(T.x),Math.round(T.z)],kvar:l.kvar,antal:l.antal,ombord:B().ombord};},\n kvarSitter(){return E.L.alla.filter(s=>s.aker).length;},\n rayMotor(){const T=B().T,m=B().tur.varld(0,1.15,-2.2),o=B().tur.varld(-3,2.2,-32),d=[m[0]-o[0],m[1]-o[1],m[2]-o[2]],l=Math.hypot(...d);return G.varld.K.strale(o[0],o[1],o[2],d[0]/l,d[1]/l,d[2]/l,l+3,'kula');}};\nH.start();const b=G.bil;if(!b)return {OK:false,ingen:true};const T=b.T;return {...H.lage(),syns:b.rot.visible,gaIgenom:!G.varld.K.blockerad(T.x,T.z,0.3,T.y+0.4,T.y+1.6,'ga'),OK:T.fas==='vila'&&b.rot.visible&&!!G.varld.K.blockerad(T.x,T.z,0.3,T.y+0.4,T.y+1.6,'ga')}"
+   "gor": "const E=G.ensam,S=G.soldater,B=()=>G.bil,lev=s=>s.lever&&s.synlig!==false;G.I.ododlig=true;\nwindow.H={lev,tyskar:()=>E.L.alla.slice(3).filter(lev),\n start(){const P=G.spelare.P;E.starta('husbrostrid','normal');window.S0=[P.x,P.z];G.stega(30);for(const s of E.egna()){s.eldForbud=true;s.nastaSkott=99;}},\n ivag(){const f=this.tyskar().filter(s=>!s.aker).slice(0,4);for(const s of f)S.fall(s);let t=0;while(B().T.fas!=='kor'&&t<90){G.stega(30);t+=0.5;}return {vantade:t,ombord:B().ombord};},\n fram(max=120){let t=0;while((B().T.fas==='kor'||B().igang)&&t<max){G.stega(15);t+=0.25;}return +t.toFixed(1);},\n lage(){const T=B().T,l=E.lage();return {fas:T.fas,orsak:T.orsak,plats:[Math.round(T.x),Math.round(T.z)],kvar:l.kvar,antal:l.antal,ombord:B().ombord};},\n kvarSitter(){return E.L.alla.filter(s=>s.aker).length;},\n rayMotor(){const T=B().T,m=B().tur.varld(0,1.15,-2.2),o=B().tur.varld(-3,2.2,-32),d=[m[0]-o[0],m[1]-o[1],m[2]-o[2]],l=Math.hypot(...d);return G.varld.K.strale(o[0],o[1],o[2],d[0]/l,d[1]/l,d[2]/l,l+3,'kula');}};\nH.start();const b=G.bil;if(!b)return {OK:false,ingen:true};const T=b.T;return {...H.lage(),syns:b.rot.visible,gaIgenom:!G.varld.K.blockerad(T.x,T.z,0.3,T.y+0.4,T.y+1.6,'ga'),OK:T.fas==='vila'&&b.rot.visible&&!!G.varld.K.blockerad(T.x,T.z,0.3,T.y+0.4,T.y+1.6,'ga')}"
   },
   {
-   "namn": "den kommer med förstärkning när tre har fallit",
-   "gor": "const f=H.lage(),i=H.ivag(),n=H.lage();return {fore:f.kvar,...i,kvar:n.kvar,OK:i.ombord===3&&n.kvar===f.kvar-3}"
+   "namn": "den kommer med förstärkning när fyra har fallit",
+   "gor": "const f=H.lage(),i=H.ivag(),n=H.lage();return {fore:f.kvar,...i,kvar:n.kvar,OK:i.ombord===4&&n.kvar===f.kvar-4}"
   },
   {
    "namn": "på väg",
@@ -26,7 +26,7 @@
   },
   {
    "namn": "alla hinner av och går till anfall",
-   "gor": "const t=H.fram(40),p=M.map(s=>[s.x,s.z]);G.stall(S0[0],S0[1],0,0);G.stega(60*30);const g=M.map((s,i)=>+Math.hypot(s.x-p[i][0],s.z-p[i][1]).toFixed(1)),fast=M.filter(s=>H.lev(s)&&G.varld.K.blockerad(s.x,s.z,0.2,s.y+0.5,s.y+1.4,'ga')).length;return {sekunder:t,antal:M.length,gick:g,fast,sitter:H.kvarSitter(),OK:M.length===3&&H.kvarSitter()===0&&fast===0&&g.filter(v=>v>3).length>=2}"
+   "gor": "const t=H.fram(40),p=M.map(s=>[s.x,s.z]);G.stall(S0[0],S0[1],0,0);G.stega(60*30);const g=M.map((s,i)=>+Math.hypot(s.x-p[i][0],s.z-p[i][1]).toFixed(1)),fast=M.filter(s=>H.lev(s)&&G.varld.K.blockerad(s.x,s.z,0.2,s.y+0.5,s.y+1.4,'ga')).length;return {sekunder:t,antal:M.length,gick:g,fast,sitter:H.kvarSitter(),OK:M.length===4&&H.kvarSitter()===0&&fast===0&&g.filter(v=>v>3).length>=2}"
   },
   {
    "namn": "bilen går inte att gå igenom när den står",
@@ -34,7 +34,7 @@
   },
   {
    "namn": "föraren träffas: den rullar ut och resten hoppar av",
-   "gor": "H.start();const i=H.ivag();G.stega(60*5);const l=G.ensam.L.alla.filter(s=>s.aker),f=l.find(s=>s.aker.hall<0),k0=H.lage().kvar;G.soldater.fall(f);G.stega(4);const dod=G.bil.T.dod,t=H.fram(60),n=H.lage();return {ombord:i.ombord,dod,sekunder:t,...n,OK:i.ombord===3&&dod&&n.fas==='star'&&n.orsak==='forare'&&n.kvar===k0-1&&l.filter(s=>H.lev(s)&&s.aker).length===0}"
+   "gor": "H.start();const i=H.ivag();G.stega(60*5);const l=G.ensam.L.alla.filter(s=>s.aker),f=l.find(s=>s.aker.hall<0),k0=H.lage().kvar;G.soldater.fall(f);G.stega(4);const dod=G.bil.T.dod,t=H.fram(60),n=H.lage();return {ombord:i.ombord,dod,sekunder:t,...n,OK:i.ombord===4&&dod&&n.fas==='star'&&n.orsak==='forare'&&n.kvar===k0-1&&l.filter(s=>H.lev(s)&&s.aker).length===0}"
   },
   {
    "namn": "två riktiga skott i motorn stannar den",

@@ -10,6 +10,7 @@ import { skapaGrupp, skapaAnforare, skapaPott } from './grupp.js';
 import { SVARIGHET, SCENARIER } from './ensam.js';
 import { valjFonster, valjGluggar, skapaFonstergrupp, STILLA } from './fonster.js';
 import { basposter, skapaBasliv } from './basliv.js';
+import { skapaSprangled, skyddslista } from './sprangvis.js';
 
 export const MEDSPELARE = [{ roll: 'skytt', vapen: 'garand', figur: 'usa_a' }, { roll: 'skytt', vapen: 'garand', figur: 'usa_c' }, { roll: 'ksp', vapen: 'bar', figur: 'usa_b' }];
 // Namnen följer kroppen: byter spelaren till Miller heter hen Miller, och soldaten som blir kvar är Walker (js/kroppsbyte.js).
@@ -60,11 +61,14 @@ export function skapaGruppstrid({ soldater, spelare, ledare, nat, K, hojd, start
   const narmaste = (x, z) => { let b = null; for (const m of lag.egna(0)) { if (!m.lever || m.skyddad) continue; const d = hyp(m.x - x, m.z - z); if (!b || d < b.d) b = { x: m.x, y: m.y + 1.4, z: m.z, d }; } return b; };
   // basen: true i uppdraget = de som försvarar (och skyttarna i gluggarna) lämnar aldrig sin plats. En grupp på väg längs sin led (A.paLed) får gå klart den,
   // men är den framme hos oss (NARA_OSS meter) räknas den inte som på väg längre. Annars ligger den kvar bakom muren hur länge som helst och får aldrig ordern att trycka på.
+  let skydden = null; const motpunkt = () => { const b = L.scenario.borja || start[L.scenario.start] || start.A; return { x: b.x, y: hojd(b.x, b.z) + 1.4, z: b.z }; };      // dit tyskarna vet att vi finns
   const NARA_OSS = 60, framme = o => { const m = narmaste(o.A.x, o.A.z); return !!m && m.d < NARA_OSS; };
   const stannar = o => !!(L.scenario && L.scenario.basen && (o.A === STILLA || o.g.lage === 'forsvar')) || (!!o.A.paLed && !framme(o));
   function nyGrupp(g, gi, l) {
     let cx = 0, cz = 0; for (const s of l) { cx += s.x / l.length; cz += s.z / l.length; } if (lastbil && lastbil.tur.nara(cx, cz, 5)) { cx = l[0].x; cz = l[0].z; } const p = nat.narmast(cx, cz, 6) || [cx, cz], N = L.N, st = L.scenario.start === 'B' ? start.B : start.A;
-    const A = skapaAnforare({ nat, hojd, x: p[0], z: p[1], mal: g.lage === 'forsvar' ? [p] : [...(g.led || []).map(q => nat.narmast(q[0], q[1], 6)).filter(Boolean), [st.x, st.z]], led: !!g.led, lage: g.lage, sida: g.sida, slump, stopp: N.stopp, paus: [N.paus[0] + 2, N.paus[1] + 3], narmaste }), G = skapaGrupp({ horn, sida: 1, ledare: A, nat, K, hojd, platser, undvik, slump, pott, vid, narmast: N.stopp * 0.55 }); G.satt(l); L.grupper.push({ G, A, g, gi, l, vilar: L.tid < 1 && g.vilar || null });
+    const vanlig = (x, z, q = {}) => skapaAnforare({ nat, hojd, x, z, mal: [st.x, st.z], lage: g.lage, sida: g.sida, slump, stopp: N.stopp, paus: [N.paus[0] + 2, N.paus[1] + 3], narmaste, ...q });
+    const sp = g.sprang && g.led ? skapaSprangled({ led: g.led, skydd: skydden ||= skyddslista({ K, platser: (platser || {}).platser, matt: (platser || {}).sprang }), nat, K, hojd, x: p[0], z: p[1], mot: motpunkt(), niva: L.niva, narmaste, slump, vidare: (x, z) => { const q = nat.narmast(x, z, 6) || [x, z]; return vanlig(q[0], q[1]); } }) : null;      // från skydd till skydd, i par (js/sprangvis.js)
+    const A = sp || skapaAnforare({ nat, hojd, x: p[0], z: p[1], mal: g.lage === 'forsvar' ? [p] : [...(g.led || []).map(q => nat.narmast(q[0], q[1], 6)).filter(Boolean), [st.x, st.z]], led: !!g.led, lage: g.lage, sida: g.sida, slump, stopp: N.stopp, paus: [N.paus[0] + 2, N.paus[1] + 3], narmaste }), G = skapaGrupp({ horn, sida: 1, ledare: A, nat, K, hojd, platser, undvik, slump, pott, vid, narmast: N.stopp * 0.55 }); G.satt(l); L.grupper.push({ G, A, g, gi, l, vilar: L.tid < 1 && g.vilar || null });
   }
   // Fönsterskyttarna lämnar husen när de är ensamma kvar eller när det har varit tyst länge: ut på baksidan, dit ingen av oss ser, och sedan är de
   // vanliga soldater som letar upp spelaren. Bara den som står dold bredvid fönstret kan gå, så ingen försvinner mitt framför ögonen på någon.

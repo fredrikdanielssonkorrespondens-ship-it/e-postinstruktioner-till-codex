@@ -21,16 +21,17 @@
 // nedtryckt: sekunder i skydd efter en kula nära.  uppe / nere: sekunder uppe vid eldplatsen och nere i skyddet.
 // stopp: så nära spelaren rycker de som närmast (m).  extra: fler soldater i anfallet.  paus: sekunder mellan rycken.  skott: skott per gång uppe.
 // Huset vid bron: vägarna fram till huset, punkt för punkt, för vägsökningen räcker inte 400 m i ett stycke. Muren har en öppning vid x -0,75 och grinden vid x 63.
-// vete: genom vetet på vår sida av höjden, över bron och in genom öppningen.  hojd: från höjden, ner för västra sluttningen, rakt genom åkrarna och
-// över ån till öppningen.  vag: längs vägen, över bron och in genom grinden.  dike: västra diket och bron.
-const HUSBROBRON = [[66.2, 96.3], [62, 116], [60.9, 124.7]], HUSBROOPPNING = [[-0.75, 162], [-0.75, 174]], HUSBROGRIND = [[61.3, 139.6], [63.1, 153.1], [63.6, 171]];
+// Fredrik 31 december: "de ska ta sig ner gradvis i grupper om fyra, söka skydd bakom träd och buskar och komma närmare och närmare" (js/sprangvis.js).
 // Platser som kamraterna kan namnge i sina utrop (js/utrop.js). Den första som stämmer gäller; resten av vetet känns igen på underlaget.
 export const HUSBROPLATSER = [{ id: 'bas', x0: -88, x1: 32, z0: -178, z1: -98 }, { id: 'bron', x0: 51, x1: 77, z0: 93, z1: 119 }, { id: 'garden', x0: -78, x1: 62, z0: 169.6, z1: 232 }, { id: 'muren', x0: -78, x1: 62, z0: 146, z1: 169.6 }];
+// Lederna går där man syns från muren (mätt i spelets egna bilder), inte bakom träden i östra lunden.
+// sten: över krönet öster om basen, ner bland stenblocken, till häcken, buskaget mitt i vetet, vägens diken och bron.  vast: över krönet i väster, ner genom
+// buskarna, längs västra diket till ån.  mitt: rakt ner nedanför basen och genom vetet.  vag: från lastbilen, längs vägens diken, till bron.
 const HUSBROLED = {
-  vete: [[55, 14], [57, 44], [61, 74], ...HUSBROBRON, [30, 148], ...HUSBROOPPNING],
-  hojd: [[-73, -112], [-60, -84], [-52, -52], [-40, -25], [-25, 10], [-10, 45], [0, 84], [-2, 140], ...HUSBROOPPNING],
-  vag: [[86, 0], [82, 40], [70, 84], ...HUSBROBRON, ...HUSBROGRIND],
-  dike: [[-68, -108], [-52, -78], [-58, -46], [-66.4, -29.6], [-64.5, -2.2], [-68.9, 23.9], [-69.1, 49.9], [-64.8, 77.3], [-54, 89], [-4, 89], [46, 86], ...HUSBROBRON, ...HUSBROGRIND]
+  sten: [[16, -128], [14, -108], [4, -97], [12, -86], [23, -76], [6, -66], [-14, -58], [-8, -44], [2, -41], [16, -26], [28, -9], [24, 4], [24, 19], [34, 24], [44, 38], [58, 50], [68, 62], [72, 78], [68, 96], [64, 118], [70, 130], [80, 137], [72, 150]],
+  vast: [[-58, -140], [-62, -118], [-56, -104], [-52, -94], [-44, -76], [-42, -62], [-48, -44], [-60, -36], [-65, -22], [-65, -4], [-65, 14], [-65, 30], [-66, 46], [-66, 62], [-62, 80], [-54, 92], [-44, 110], [-34, 122], [-46, 135], [-38, 149]],
+  mitt: [[-2, -126], [-8, -108], [-22, -97], [-12, -86], [-18, -67], [-26, -48], [-34, -38], [-30, -14], [-20, 14], [-24, 26], [-10, 40], [-8, 56], [-4, 72], [4, 84], [0, 96], [-6, 112], [-10, 128], [-4, 142], [0, 151]],
+  vag: [[90, -35], [96, -18], [94, 4], [92, 26], [88, 44], [80, 62], [76, 78], [72, 90], [67, 98], [64, 118], [70, 130], [80, 137], [72, 150]]
 };
 export const SVARIGHET = {
   latt: { namn: 'Lätt', traff: 0.55, inrikt: 0.65, upptackt: 0.6, takt: 1.5, nedtryckt: 6, uppe: [3.5, 5], nere: [4, 7], stopp: 32, extra: 0, skott: [1, 1], paus: [5, 9] },
@@ -60,8 +61,8 @@ export const SCENARIER = {
     fiender: { latt: 8, normal: 10, svar: 16 }, fonster: { latt: 1, normal: 2, svar: 3 }, samtidigt: 12, tillbaka: { latt: 20, normal: 30, svar: 45 },
     grupper: [{ x: 10, z: -40, sida: 1, lage: 'anfall' }, { x: -7, z: -118, sida: 0, lage: 'anfall' }, { x: -33, z: -50, sida: -1, lage: 'anfall', vantar: { fallna: 4, tid: 120 } }, { x: 30, z: -90, sida: 1, lage: 'anfall', vantar: { fallna: 6, tid: 220 } }] },
   husbrostrid: { namn: 'husbrostrid', titel: 'Huset vid bron', bana: 'husbro', grupp: true, basen: true, start: 'B', utrop: HUSBROPLATSER, borja: { x: -28, z: 169.75, riktning: -0.02, egna: [[-33.6, 169.9], [-22.6, 169.9], [-30.4, 172.6]] }, rad: 'Du och tre kamrater ligger vid muren framför huset. Tyskarna anfaller genom vetet och över bron, och från basen på höjden skjuter en kulspruta.', mal: 'Stoppa anfallet och slå ut basen på höjden. Faller kulspruteskytten springer en annan dit.',
-    fiender: { latt: 12, normal: 14, svar: 20 }, basliv: { latt: 4, normal: 5, svar: 6 }, samtidigt: 12, tillbaka: { latt: 20, normal: 30, svar: 45 },      // basliv: så många håller basen från början (js/basliv.js)
-    grupper: [{ x: 44, z: -10, sida: 0, lage: 'anfall', antal: { latt: 3, normal: 3, svar: 3 }, led: HUSBROLED.vete }, { x: -56, z: -146, sida: -1, lage: 'anfall', antal: { latt: 3, normal: 3, svar: 3 }, led: HUSBROLED.hojd, vilar: { fallna: 2, tid: 40 } }, { x: 91, z: -28, sida: 1, lage: 'anfall', antal: { latt: 2, normal: 3, svar: 4 }, led: HUSBROLED.vag, vantar: { fallna: 3, tid: 100 }, lastbil: { vag: 'lastbil', stopp: [90, -35] } }, { x: -62, z: -137, sida: -1, lage: 'anfall', antal: { svar: 4 }, led: HUSBROLED.dike, vantar: { fallna: 7, tid: 160 } }] },
+    fiender: { latt: 12, normal: 17, svar: 22 }, basliv: { latt: 4, normal: 5, svar: 6 }, samtidigt: 14, tillbaka: { latt: 20, normal: 30, svar: 45 },      // basliv: så många håller basen från början (js/basliv.js). Resten är grupper om fyra
+    grupper: [{ x: 16, z: -128, sida: 0, lage: 'anfall', sprang: true, led: HUSBROLED.sten }, { x: -58, z: -140, sida: -1, lage: 'anfall', sprang: true, led: HUSBROLED.vast, vilar: { fallna: 1, tid: 22 } }, { x: 91, z: -28, sida: 1, lage: 'anfall', sprang: true, led: HUSBROLED.vag, vantar: { fallna: 3, tid: 100 }, lastbil: { vag: 'lastbil', stopp: [90, -35] } }, { x: -2, z: -126, sida: -1, lage: 'anfall', sprang: true, led: HUSBROLED.mitt, vantar: { fallna: 6, tid: 170 } }] },
   skogsstrid: { namn: 'skogsstrid', titel: 'Skogsstrid', bana: 'skog', grupp: true, start: 'A', rad: 'Du och tre kamrater mot tyska grupper i skogen, på ängen och vid gården. Korta håll bland stammarna, långa över ängen.', mal: 'Fäll alla. De finns i skogen, vid gården och på andra sidan ängen.',
     fiender: { latt: 8, normal: 10, svar: 16 }, fonster: { latt: 1, normal: 2, svar: 3 }, skarpa: { svar: 1.35 }, samtidigt: 12, tillbaka: { latt: 20, normal: 30, svar: 45 },
     grupper: [{ x: 4, z: -60, sida: 1, lage: 'anfall' }, { x: -35, z: -40, sida: -1, lage: 'anfall' }, { x: 40, z: 3, sida: 0, lage: 'forsvar' }, { x: -5, z: -82, sida: 1, lage: 'anfall', vantar: { fallna: 5, tid: 100 } }] },
