@@ -1,7 +1,62 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4q)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4r)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 4r – kuriren på motorcykel, och ett jämnare anfall
+
+Byggt och utlagt på eftermiddagen den 31 december 2026, bara i mappen `panorama12/prov/`. Kod `main` 41cb107, sidan `gh-pages` 7324ff1. Samma provlänk och samma nyckel. Version 7, Duell 1 och flygspelets mapp är orörda.
+Det här är samordningschattens fjortonde leverans. **Inget av detta är godkänt som färdigt.**
+**Förbindelsens version är 33** (32 i 4q), så båda spelarna måste ladda om sidan.
+
+### Nytt, på Huset vid bron
+
+- **En kurir med passagerare** kör motorcykel med sidvagn upp till tyska basen. Bara när man spelar ensam, på normal och svår.
+- **Kommer någon av dem fram kör lastbilen med förstärkning direkt.** Stoppas båda dröjer den. De två räknas inte i "kvar".
+- **Träffas föraren** viker motorcykeln av vägen, och den som lever springer vidare. Skott i motorn eller ett däck fungerar också.
+- **Sista gruppen fortsätter fram** i stället för att bli sittande 50–75 meter bort.
+- **Gräset** ligger bättre mot marken, också inne i basen. Vinlöv nära ögat syns inte längre från kanten.
+
+### Vikt
+
+Räknat från startplatsen, på den låsta sidan. Bara Huset vid bron har fått nytt innehåll:
+
+| Bana | Trianglar 4q | Trianglar 4r | Ritanrop 4q | Ritanrop 4r | Bildminne 4q | Bildminne 4r |
+|---|---|---|---|---|---|---|
+| Huset vid bron | 295 000 | 298 000 | 185 | 191 | 264 MB | 270 MB |
+| Fältet | 293 000 | 294 000 | 122 | 124 | 252 MB | 252 MB |
+| Byn | 239 000 | 247 000 | 123 | 124 | 251 MB | 251 MB |
+| Prickskyttebanan | 185 000 | 185 000 | 85 | 85 | 245 MB | 245 MB |
+
+### FUNGERAR (provat här, i dator)
+
+- **33 prov på den låsta sidan, alla gröna till slut.** 29 var gröna direkt. Två prov kände inte till kuriren och rättades. Två blev gröna vid omkörning: siktesknappen på Fältet och granaterna.
+- **Kuriren** (`tester/prov/scener/kurir.json`): kommer fram, stoppas, springer vidare, och ny omgång mitt i färden.
+- **Anfallet:** i två långa körningar var fienden innanför muren efter sju minuter.
+- **Den utlagda sidan:** 22 av 22 filer lika med bygget. Huset vid bron och Fältet startar utan fel.
+- **Storlek:** 151,4 MB (150,8 i 4q).
+- **Enhetsproven:** 91 filer gröna. Den röda är de fyra banorna som väntar på Fredriks ja.
+
+### FUNGERAR INTE eller är svagt
+
+- **Antalet granater varierar mycket:** från noll till sex per omgång på normal.
+- **Bildminnet** är över riktmärket 200 MB på alla banor.
+- **Huset vid bron** ligger över riktmärket 150 ritanrop.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon.**
+- Hur motorcykelns ljud låter.
+- Om kuriren är lagom svår att hinna träffa.
+
+### Inställningar som är nya
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| När kuriren kör iväg | 30–44 sekunder in i omgången | `kurir.tid` i `js/ensam.js` |
+| Hur mycket längre lastbilen dröjer om kuriren stoppas | 80 sekunder | `kurir.drojer` i `js/ensam.js` |
+| Antal män på motorcykeln | lätt 0, normal 2, svår 2 | `kurir.antal` i `js/ensam.js` |
+| Motorcykelns högsta fart | 38 km/h på vägen, 16 i backen | `MC` i `js/kurir.js` |
 
 ## Provversion 4q – fienden kommer över muren och kastar granat
 
