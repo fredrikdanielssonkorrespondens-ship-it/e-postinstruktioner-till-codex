@@ -1,7 +1,60 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4r)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4s)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 4s – bilderna tar mindre än hälften av minnet, och uppdraget får ett slut
+
+Byggt och utlagt på kvällen den 31 december 2026, bara i mappen `panorama12/prov/`. Kod `main` 69d2cc1, sidan `gh-pages` 0c98fa1. Samma provlänk och samma nyckel. Version 7, Duell 1 och flygspelets mapp är orörda.
+Det här är samordningschattens femtonde leverans. **Inget av detta är godkänt som färdigt.**
+**Förbindelsens version är 34** (33 i 4r), eftersom hinder har flyttats på Huset vid bron. Båda spelarna måste ladda om sidan.
+
+### Nytt
+
+- **Bilderna packas i telefonens eget format** medan banan laddas, på alla banor. Klarar telefonen inte formatet används de vanliga bilderna. Dör sidan en gång med packade bilder används de vanliga nästa gång.
+- **Den siste fienden kan ge upp** med händerna i luften, och sedan jublar en kamrat. Två korta filmer före slutrutan. Ett tryck hoppar över.
+- **Rättat: kamrater som blinkade** och inte gick att träffa, när man gick från spelet för två till att spela ensam.
+- **Rättat: saker som svävade** på Huset vid bron: en häck, tio buskar, tre träd och tre höstackar.
+- **Utseende:** berg i väster med riktig form, sol genom löven, gräs på häckarnas vallar.
+
+### Vikt
+
+Räknat från startplatsen, på den låsta sidan. Mätningen räknar nu packade bilder rätt:
+
+| Bana | Bildminne 4r | Bildminne 4s | Trianglar | Ritanrop |
+|---|---|---|---|---|
+| Huset vid bron | 270 MB | 110 MB | 300 000 | 191 |
+| Fältet | 252 MB | 92 MB | 294 000 | 124 |
+| Byn | 251 MB | 95 MB | 239 000 | 123 |
+| Prickskyttebanan | 245 MB | 94 MB | 185 000 | 85 |
+
+Hela sidan är 151,9 MB (151,4 i 4r).
+
+### FUNGERAR (provat här, i dator)
+
+- **34 prov på den låsta sidan, alla gröna.** Efter dem byttes tre rörelser i slutfilmen. Slutet, bytet av soldat och reprisen kördes om på det slutliga paketet, också gröna. Vägprovet flaggar som förut stenhon vid pumpen, som inte står på vägen.
+- **Bildminnet** är under riktmärket 200 MB på alla fyra banorna, för första gången.
+- **Slutet** (`tester/prov/scener/slutscen.json`): den siste ger upp, jublet, slutrutan och en ny omgång efteråt.
+- **Anfallet:** i två långa körningar var fienden vid muren efter 7,0 och 7,2 minuter.
+- **Den utlagda sidan:** 22 av 22 filer lika med bygget. Huset vid bron och Fältet startar utan fel.
+
+### FUNGERAR INTE eller är svagt
+
+- **Laddningen blir längre:** 5–6 sekunder längre här i dator. På telefon är det inte mätt.
+- **Huset vid bron** ligger över riktmärket 150 ritanrop.
+- **Enhetsproven:** 94 filer gröna, 2 röda. Den ena är de fyra banorna som väntar på Fredriks ja. Den andra är `slutanfall`, där en av fyra grupper blir sittande. Med 24 grupper är anfallet lika bra som i 4r (131 mot 144 sekunder), så provet är för snålt. Samordningschatten ändrar det.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon**, inte heller att packningen fungerar i en riktig iPhone.
+
+### Inställningar som är nya
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Hur ofta den siste ger upp | lätt 75 %, normal 55 %, svår 35 % | `chans` i `js/slutscen.js` |
+| Hur länge den siste är ensam kvar först | 7 sekunder om en kula slår ner intill, annars 26 | `ensam` i `js/slutscen.js` |
+| Längsta tid för att packa bilder | 20 sekunder, sedan används resten som de är | `langst` i `js/bildpack.js` |
 
 ## Provversion 4r – kuriren på motorcykel, och ett jämnare anfall
 
