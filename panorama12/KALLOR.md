@@ -230,6 +230,7 @@ Fredriks leverans "Ekbron V2 med rinnande å", gjord med ChatGPT, mejl 27 decemb
 Banan är byggd av samordningschatten, 29–30 december 2026.
 
 - **Huset** (`Maison_12_V3`), **basens byggnad** (`stab/`), **granitstenarna** (`sten/`), **brons träbild** (`texturer/aa/ek.webp`) och **gårdssakerna** (`gard/`): Fredriks leveranser, gjorda med ChatGPT. Fredrik skrev 27 december om sina leveranser: "Rättigheterna är okej så använd det som jag gjort". Jag har inte sett något licensbevis.
+- **Nytt i 4o:** taggtråd, vägbom, vinrankor, byar, fyr och fartyg, kapellruin, ärttörne, slån, sandsäckarnas väv och `gomrorelser.glb` (nio rörelser). Allt är gjort med ChatGPT-studion enligt leveransen, är internt och ligger bara i det låsta paketet.
 - **Nytt i 4n:** `soldatfall.glb` med nitton fall, egna rörelser gjorda för spelet enligt leveransen, bara i det låsta paketet. Kikarens kant, vred och knapp räknas ut i koden och har ingen bild.
 - **Nytt i 4m:** kalkstenshällarna (Berghallar V1), enligt leveransens LICENSER.txt, bara i det låsta paketet. Rökmolnet `rokpuff.webp` kom i samma leverans utan egen källrad. Gårdsljuden är CC0 från freesound.org: bin (derjuli 467224), höns (mrspivey 805157, Rudmer_Rotteveel 316921), tupp (jsbarrett 200334), gräshoppor (miklovan 198277) och lina mot mast (Tomkin90 585388).
 - **Nytt i 4l:** småfågeln (Talgoxe V1, omarbetad), hönshus och bikupor (Honshus_Bikupor V1), åkerjorden (Akerjord V1) och basens rörelser (Rorelser_Bas V1, omarbetade), enligt leveransens LICENSER.txt. De ligger bara i det låsta paketet.

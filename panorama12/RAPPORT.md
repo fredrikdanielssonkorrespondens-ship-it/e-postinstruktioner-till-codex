@@ -1,7 +1,62 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4n)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4o)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 4o – ny bas, nytt landskap och soldater som gömmer sig
+
+Byggt och utlagt på förmiddagen den 31 december 2026, bara i mappen `panorama12/prov/`. Kod `main` 28df290, sidan `gh-pages` 395d948. Samma provlänk och samma nyckel. Version 7, Duell 1 och flygspelets mapp är orörda.
+Det här är samordningschattens elfte leverans. Önskemålen kommer enligt den chatten från Fredrik den 30 och 31 december. **Inget av detta är godkänt som färdigt.**
+**Förbindelsens version är 30** (29 i 4n), så båda spelarna måste ladda om sidan.
+
+### Nytt
+
+- **Basen på Huset vid bron:** sandsäckar, taggtråd, en vägbom som öppnas för lastbilen, och en stig ner för sluttningen.
+- **Landskapet runt omkring:** hav med klippor och fyr i söder, byar i öster, berg i väster och en vingård.
+- **Soldaterna på Huset vid bron gömmer sig:** de tittar fram, siktar, skjuter och går ner igen, tittar innan de springer och ropar till varandra.
+- **På alla banor vet en soldat bara det som soldaten själv har sett eller hört.** Förut följde siktet spelaren genom muren i några sekunder.
+
+### Vikt
+
+Räknat från startplatsen, på den låsta sidan:
+
+| Bana | Trianglar 4n | Trianglar 4o | Ritanrop 4n | Ritanrop 4o | Bildminne 4n | Bildminne 4o |
+|---|---|---|---|---|---|---|
+| Huset vid bron | 381 000 | 404 000 | 251 | 276 | 263 MB | 272 MB |
+| Fältet | 297 000 | 297 000 | 124 | 124 | 251 MB | 251 MB |
+| Byn | 265 000 | 273 000 | 144 | 145 | 250 MB | 250 MB |
+| Prickskyttebanan | 203 000 | 205 000 | 110 | 111 | 244 MB | 244 MB |
+
+### FUNGERAR (provat här, i dator)
+
+- **46 prov på den låsta sidan.** 44 var gröna direkt. Reprisprovet ställde upp måltavlan fel och är rättat. Anfallet kom till 45 meter när provet kräver närmare, och till 37 meter i en omkörning på 13 minuter.
+- **Spel för två:** matcher, byten och ny bana. Duellen kördes tre gånger utan fel.
+- **Lastbilen, kikaren, reprisen** och ljuset efter tappat grafikminne.
+- **Den utlagda sidan:** 22 av 22 filer lika med bygget. Huset vid bron och Fältet startar utan fel.
+- **Storlek:** 147,2 MB (143,9 i 4n).
+- **Enhetsproven:** 84 filer gröna. Den röda är de fyra banorna som väntar på Fredriks ja.
+
+### FUNGERAR INTE eller är svagt
+
+- **Huset vid bron är tyngre än någonsin** och över riktmärkena 300 000 trianglar och 150 ritanrop.
+- **Anfallet är svagare än i 4n.** I tre körningar på 9 till 13 minuter kom ingen fiende fram till muren. I 4n var de innanför efter tio minuter. Banan kan kännas för lätt eller för lugn.
+- **Bildminnet** är över riktmärket 200 MB på alla banor.
+- **Provet om stenar på vägen** anmärker på stenhon vid husets pump. Den står i gårdsplanens kant, inte på vägen.
+- **Vägbommen** har ingen vakt och inget eget ljud än.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon.**
+- Hur soldaternas gömlek ser ut i en hel match för hand. Reprisen mellan två telefoner.
+- En andra omkörning av anfallsprovet bröts efter nio minuter när datorn startades om.
+
+### Inställningar som är nya
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Gömläget: tider, avstånd och svårighet | se filen | `GOMLAGE` i `js/gomlage.js` |
+| Lastbilen kommer efter så många fallna | 4 | `js/ensam.js` |
+| Så länge en soldat gissar vart målet är på väg | 0,45 sekunder | `FORTSATT` i `js/lag.js` |
 
 ## Provversion 4n – ny kikare, nya fall och fiender i grupper
 
