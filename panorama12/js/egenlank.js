@@ -47,7 +47,7 @@ const laggInFigurer = m => { for (const n in SYMBOLER) { const f = m.get('bilder
 if (!nycklar.length) { visaStopp('ingen-nyckel'); paket.redo = new Promise(() => {}); }
 else {
   // Titelbilden ligger i ett eget litet paket, så att startsidan blir klar direkt.
-  las(filer.start).then(m => { tillAdresser(m); laggInFigurer(m); laggInKort(m); document.documentElement.style.setProperty('--titel', 'url("' + paket.karta.get('bilder/titel.webp') + '")'); }).catch(() => { /* sidan fungerar utan bild */ });
+  las(filer.start).then(m => { laggInFigurer(m); tillAdresser(m); laggInKort(m); document.documentElement.style.setProperty('--titel', 'url("' + paket.karta.get('bilder/titel.webp') + '")'); }).catch(e => { console.warn('Startbilderna kunde inte visas', e && (e.kod || e.message)); });      // figurerna först: tillAdresser släpper filernas minne
   // Hur långt hämtningen har kommit, räknat i byte över spelets paket och banans paket tillsammans.
   const del = { spel: [0, filer.paket[1]], bana: [0, 0] }, rakna = () => { paket.andel = (del.spel[0] * del.spel[1] + del.bana[0] * del.bana[1]) / (del.spel[1] + del.bana[1]); paket.vid(); };
   paket.redo = iTur(filer.paket, a => { del.spel[0] = a; rakna(); }).then(() => { del.spel[0] = 1; rakna(); });
