@@ -11,6 +11,7 @@ import {skapaDuell} from '../js/nat/duell.js';
 import {skapaGyrolov} from '../js/gyrolov.js';
 import {skapaAxel} from '../js/stadga.js';
 import {I} from '../js/installningar.js';
+import {skapaBildvakt} from '../js/bildvakt.js';
 const las = fil => readFileSync(new URL('../js/'+fil+'.js', import.meta.url),'utf8');
 const huvud = las('huvud');
 function del(kod,a,b) {
@@ -26,10 +27,12 @@ async function prov(namn,fn) {
 }
 function spel(musik={paus:tom}) {
   const h={}, lyssna=(namn,fn)=>{h[namn]=fn};
-  const s={
-    document:{hidden:false,addEventListener:lyssna}, $:()=>({addEventListener:lyssna}),
+  const fot={textContent:''};
+  const s={fot,skapaBildvakt,bildminne:null,latt:0,bildpack:{},BY:false,laddaOm:v=>s.omladdat=v,bildtext:t=>fot.textContent=t,hamtaLagring:()=>null,senasteFel:'',setInterval:tom,borta:false,Event:class{constructor(t){this.type=t}},
+    renderer:{getContext:()=>({isContextLost:()=>s.borta})},nyversion:{gom:tom,visa:tom},
+    document:{hidden:false,addEventListener:lyssna}, $:()=>Object.assign(fot,{addEventListener:lyssna,dispatchEvent:e=>h[e.type](e)}),
     lage:'spel',vakt:null,filmKo:false,natspel:null,ljud:{paus:tom,meny:tom,S:{knapp:tom}},musik,
-    vapen:{T:{ads:0}},stallknappar:{stang:tom},spak:{slapp:tom},hud:{oppnaMeny:tom,stangMeny:tom},
+    vapen:{T:{ads:0}},stallknappar:{stang:tom},spak:{slapp:tom},hud:{oppnaMeny:i=>{fot.textContent=i.fot;s.hud.menyOppen=true},stangMeny:()=>{s.hud.menyOppen=false},menyOppen:false},
     kartlist:{mat:tom},P:{omrade:'t'},R:skapaRorelse(),VERSION:'prov',laddare:{fel:[]},
     flyt:{matt:()=>false,steg:tom},sving:{avbryt:tom},hornSlut:tom,andasUt:tom,nere:new Set(),pekare:new Map(),
     varld:{aterskapa:()=>s.ater++},ater:0,steg:dt=>s.tid+=dt,tid:0,requestAnimationFrame:tom,
@@ -55,13 +58,17 @@ await prov('1 Nekad lagring',()=>{
   } finally {namn.forEach((n,i)=>spar[i]?Object.defineProperty(globalThis,n,spar[i]):delete globalThis[n])}
 });
 await prov('2 Grafikbortfall och återkomst, 30 Hz',()=>{
-  const s=spel(); s.h.webglcontextlost({preventDefault:tom});
+  const s=spel(); s.borta=true; s.h.webglcontextlost({preventDefault:tom});
   for(let i=1;i<=30;i++)s.bild(i*1000/30);
   assert.equal(s.bilder,0); assert.equal(s.tid,0); assert.equal(s.lage,'meny');
-  s.stangMeny(); assert.equal(s.lage,'meny');
-  s.h.webglcontextrestored(); assert.equal(s.ater,1); s.stangMeny();
+  assert(/försvann/.test(s.fot.textContent)); s.stangMeny(); assert.equal(s.lage,'meny'); assert.equal(s.omladdat,undefined);
+  s.borta=false; s.h.webglcontextrestored(); assert.equal(s.ater,1); assert(/tillbaka/.test(s.fot.textContent)); s.stangMeny(); assert.equal(s.lage,'spel');
   for(let i=1;i<=30;i++)s.bild(1000+i*1000/30);
   assert.equal(s.bilder,30); assert(Math.abs(s.tid-1)<1e-8);
+});
+await prov('2b Bilden kom tillbaka men ingen sade till: Fortsätt fungerar ändå',()=>{
+  const s=spel(); s.borta=true; s.h.webglcontextlost({preventDefault:tom}); s.borta=false; s.stangMeny();
+  assert.equal(s.lage,'spel'); assert.equal(s.ater,1);
 });
 await prov('3 Kanttryck utan avslutshändelse',()=>{
   const s=spel(); s.pekare.set(7,{}); s.R.ner(7,2,100,0,1); assert.equal(s.R.S.sida,1);

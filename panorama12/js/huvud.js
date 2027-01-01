@@ -6,7 +6,9 @@ import { satt, I, SCHEMA, las as lasInstallningar, lanaVapen, valtSjalv } from '
 import { installeraFargton } from './fargton.js';
 import { MIX, VETESTEG, ROP } from './ljudkarta.js';
 import { skapaVarld } from './varld.js';
-import { BANOR, lasBana, spelbana, banlank, farBytaBana, minnesvakt } from './bana.js';
+import { BANOR, lasBana, spelbana, banlank, farBytaBana, minnesvakt, hamtaLagring } from './bana.js';
+import { skapaBildvakt } from './bildvakt.js';
+import { skapaNyversion, filmarken } from './nyversion.js';
 import { skapaBanvarld, laddaBandata } from './banvarld.js';
 import { skapaBildpack } from './bildpack.js';
 import { skapaRorelse, kantzon, vridning, VRID_MAX } from './styrning.js';
@@ -126,15 +128,27 @@ let bildpack = BY || BILDPACK_AV ? null : skapaBildpack(THREE, renderer);      /
 const packvakt = bildpack ? minnesvakt(BANA + '.pack') : null; if (packvakt && packvakt.steg) bildpack = null;      // dog sidan med packade bilder: tillbaka till de vanliga, som är väl beprövade
 const vakt = BY ? null : bildpack ? packvakt : minnesvakt(BANA);      // dog sidan förra gången medan banan var framme laddas den lättare nu
 if (vakt) vakt.framme();                          // tas bort igen när sidan göms, stängs eller laddas om i god ordning
-if (vakt && vakt.steg >= 1) kval.banbilder = 0.5; if (vakt && vakt.steg >= 2) kval.banfarg = 0.5;
+const bildminne = BY ? null : minnesvakt(BANA + '.bild');      // försvann bilden förut medan spelet syntes laddas banan också lättare. Steget höjs av bildvakten (js/bildvakt.js)
+const latt = Math.max(vakt ? vakt.steg : 0, bildminne ? bildminne.steg : 0, packvakt && packvakt.steg ? 1 : 0);      // utan packade bilder tar varje bild fyra gånger så mycket plats: då behövs den lättare laddningen direkt
+if (latt >= 1) { kval.banbilder = 0.5; kval.skuggor = Math.min(kval.skuggor, 1024); kval.pixlar = Math.min(kval.pixlar, 1.5e6); } if (latt >= 2) { kval.banfarg = 0.5; kval.pixlar = Math.min(kval.pixlar, 1.1e6); }
+// Det senaste felet visas längst ner i menyn, så att en skärmbild räcker för att se vad som hände.
+let senasteFel = ''; { const notera = f => { const t = String((f && f.message) || f || ''); if (!/abort|not ?allowed/i.test((f && f.name || '') + t)) senasteFel = t.replace(/#\S+/g, '').slice(0, 90); }; addEventListener('error', e => notera(e.error || e.message)); addEventListener('unhandledrejection', e => notera(e.reason)); }
+// Laddar om sidan och minns varför, så att startsidan kan säga det. Banan och rummet står i adressen och följer med.
+function laddaOm(varfor) { if (vakt) vakt.borta(true); try { sessionStorage.setItem('panorama12:varfor', varfor); } catch (e) { /* utan minne: ingen text på startsidan */ } setTimeout(() => location.reload(), 30); setTimeout(() => bildtext('Sidan laddades inte om. Stäng fliken och öppna länken igen.'), 7000); }
+const VARFOR = { bild: 'Telefonen tappade bilden, så spelet laddades om.', bildlatt: 'Telefonen tappade bilden. Nu startar spelet med färre detaljer.', ny: 'Ny version hämtad.' };
+const varforText = (() => { const m = hamtaLagring('sessionStorage'); try { const v = m.getItem('panorama12:varfor'); m.removeItem('panorama12:varfor'); return VARFOR[v] || ''; } catch (e) { return ''; } })();
+function bildtext(text) { if (hud.menyOppen) $('menyfot').textContent = text; else if (lage === 'start' || lage === 'spel') $('startfot').textContent = text; }
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.shadowMap.enabled = !!I.skuggorPa; renderer.shadowMap.type = THREE.PCFShadowMap;
 // Tar telefonen tillbaka grafikminnet räknas himlens ljus och gräskartan om så fort grafiken är tillbaka (js/banvarld.js aterskapa). three.js har redan laddat upp resten, för dess egen lyssnare kom först.
-const grafik = { tappad: 0, ater: 0, saknas: false };
+// Kommer den inte tillbaka på några sekunder laddas sidan om (js/bildvakt.js). Då fastnar man aldrig i pausrutan.
+const grafik = skapaBildvakt({ arTappad: () => renderer.getContext().isContextLost(), minne: hamtaLagring('sessionStorage'), tillbaka: () => $('duk').dispatchEvent(new Event('webglcontextrestored')),
+  laddaOm: ({ lattare }) => { if (lattare && bildminne) bildminne.hoj(); laddaOm(lattare ? 'bildlatt' : 'bild'); }, ledsen: () => bildtext('Telefonen orkar inte visa banan. Stäng andra flikar och tryck sedan Fortsätt.') });
 $('duk').addEventListener('webglcontextlost', e => {
-  e.preventDefault(); grafik.tappad++; grafik.saknas = true;
+  e.preventDefault(); grafik.borta(document.hidden);
   if (lage === 'spel') oppnaMeny();
 });
-$('duk').addEventListener('webglcontextrestored', () => { grafik.ater++; grafik.saknas = false; if (varld && varld.aterskapa) varld.aterskapa(); });
+$('duk').addEventListener('webglcontextrestored', () => { grafik.har(); if (varld && varld.aterskapa) varld.aterskapa(); if (hud.menyOppen) $('menyfot').textContent = 'Bilden är tillbaka. Tryck Fortsätt.'; });
+setInterval(() => grafik.kolla(document.hidden), 500);
 // Gemensam färgton för hela bilden (fargton.js). Måste sättas innan något material ritas. I prov kan adressen välja styrka: ...&ton=mycket
 const TON = installeraFargton(THREE, new URLSearchParams(location.search).get('ton') || I.fargton);
 const kamera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.05, kval.synvidd);
@@ -282,7 +296,7 @@ let harBorjat = false, gyroSvar = '', vantarVard = false, startNamn = 'Starta';
 const sattKantzon = () => document.documentElement.style.setProperty('--kz', I.kantZon + '%'); sattKantzon();
 // Texten under startknappen beror på var sidan visas. Det tas reda på direkt, innan man trycker.
 blick.lov.forbered().then(async () => {
-  const rad = blick.lov.forhand(); if (!harBorjat && rad) $('startfot').textContent = rad;
+  const rad = varforText || blick.lov.forhand(); if (!harBorjat && rad) $('startfot').textContent = rad;
   // Inne i Claude-appen: visa vägen till Safari först. Det går att spela ändå, utan gyro.
   if (blick.lov.L.sida === 'vanlig') { safari.satt(NAT.pa ? natlank(NAT, location, !NAT.vard) : location.href); return; }       // i en duell: gästen tar med sig sin inbjudan, värden sidan utan rum
   if (!blick.lov.iApp() || !await safari.hamta() || harBorjat) return;
@@ -485,8 +499,8 @@ function startaSpel() {
   if (ENSAM && !ensamIgang()) { harVisat = true; nyOmgang(); }
   if (!harVisat) { harVisat = true; hud.besked(NAT.pa ? `Motspelaren börjar ${BANINFO.motsatt}.` : BY ? 'Tre uppdrag: kulsprutan, ammunitionen och gården. Gula rutor på kartan visar vägen.' : BANINFO.titel + ': gå runt och se dig om. Här finns inga fiender än.', 7);
     if (varld.riktmarken) setTimeout(() => hud.besked(HORISONT[BANA].ledtrad, 6), 7400);      // var huvudmärket i horisonten ligger
-    if (vakt && vakt.steg) setTimeout(() => hud.besked('Spelet startar med färre detaljer efter förra avbrottet.', 6), 14000); }
-  gyroBesked(); hud.visaKanter(); ljud.paus(false);
+    if (latt) setTimeout(() => hud.besked('Spelet startar med färre detaljer efter förra avbrottet.', 6), 14000); }
+  gyroBesked(); hud.visaKanter(); ljud.paus(false); if (grafik.saknas) oppnaMeny();      // bilden försvann medan banan laddades
 }
 
 // ---------- händelser ----------
@@ -654,13 +668,15 @@ function oppnaMeny(del) { if (lage !== 'spel') return; lage = 'meny'; vapen.T.ha
     for (const id of pekare.keys()) R.avbryt(id);
     pekare.clear(); nere.clear(); R.slappSida(); hornSlut(); andasUt();
   }
-  hud.oppnaMeny({ del: typeof del === 'string' ? del : 'huvud', omrade: P.omrade, fot: VERSION + (laddare.fel.length ? ' · ' + laddare.fel.length + ' filer saknas' : '') + (flyt.matt() ? ' · ' + flyt.text(skalning, grafik.ater) : '') }); ljud.meny(true); if (!document.hidden) ljud.S.knapp(); }
+  hud.oppnaMeny({ del: typeof del === 'string' ? del : 'huvud', omrade: P.omrade, fot: grafik.saknas ? BILDTEXT : VERSION + (laddare.fel.length ? ' · ' + laddare.fel.length + ' filer saknas' : '') + (flyt.matt() ? ' · ' + flyt.text(skalning, grafik.ater) : '') + (latt ? ' · färre detaljer ' + latt : '') + (bildpack || BY ? '' : ' · opackade bilder') + (grafik.tappad ? ' · bilden borta ' + grafik.tappad + (grafik.tappad === 1 ? ' gång' : ' gånger') : '') + (senasteFel ? ' · fel: ' + senasteFel : '') }); ljud.meny(true); if (!document.hidden) ljud.S.knapp(); }
+const BILDTEXT = 'Bilden försvann. Den kommer strax tillbaka.';
 function stangMeny() {
-  if (grafik.saknas) { hud.oppnaMeny({ del: 'huvud', omrade: P.omrade, fot: 'Bilden är på väg tillbaka. Händer inget, ladda om sidan.' }); return; }      // telefonen har tagit grafikminnet: vänta på det
+  if (!grafik.fortsatt()) { hud.oppnaMeny({ del: 'huvud', omrade: P.omrade, fot: BILDTEXT }); return; }      // telefonen har tagit grafikminnet. Efter en kort väntan laddas sidan om
   hud.stangMeny(); kartlist.mat(); lage = 'spel'; forraMs = performance.now(); ljud.meny(false); }
 function menyval(g) {
   ljud.S.knapp(g === 'fortsatt' ? 'knapp_tillbaka' : g.startsWith('vapen:') ? 'val_vapen' : 'knapp');
   if (g === 'fortsatt') return stangMeny();
+  if (g === 'nyversion') { $('menyfot').textContent = 'Hämtar …'; laddaOm('ny'); return; }
   if (g === 'styr') { for (const v of ['svep', 'spak']) document.querySelector(`[data-g="styr:${v}"]`).setAttribute('aria-pressed', String((v === 'spak') === !!I.spakPa)); $('vibval').checked = !!I.vibrationPa; return; }
   if (g.startsWith('styr:')) { satt('spakPa', g === 'styr:spak'); tillampaInstallningar('spakPa'); return menyval('styr'); }
   if (g === 'vibprov') { const gick = I.vibrationPa && knack(40); $('vibsvar').textContent = !I.vibrationPa ? 'Vibrationen är avstängd.' : gick ? 'Kände du en vibration? Om du inte kände något kan stödet saknas.' : 'Den här telefonen eller webbläsaren kan inte vibrera.'; return; }
@@ -717,7 +733,7 @@ function gaTillBana(namn) {
 let avslutar = false;
 function avslutaSpelet() {
   if (avslutar) return; avslutar = true; const till = natspel && !NAT.vard ? natlank(NAT, location, false, BANA) : ''; $('avslutaText').textContent = 'Avslutar …'; $('avslutaJa').disabled = $('nyttuppdrag').disabled = true;
-  const vidare = () => { if (natspel) { natspel.stang(); natspel = null; } if (till) location.replace(till + (till.includes('#') ? '&' : '#') + 'ensam=nej'); setTimeout(() => location.reload(), till ? 60 : 0); };
+  const vidare = () => { if (natspel) { natspel.stang(); natspel = null; } if (till) location.replace(till + (till.includes('#') ? '&' : '#') + 'ensam=nej'); setTimeout(() => location.reload(), till ? 60 : 0); setTimeout(() => { avslutar = false; $('avslutaJa').disabled = $('nyttuppdrag').disabled = false; $('avslutaText').textContent = 'Sidan laddades inte om. Stäng fliken och öppna länken igen.'; }, 7000); };
   if (natspel) { natspel.avsluta(); setTimeout(vidare, 400); } else vidare();
 }
 function duellHandelse(h) {
@@ -838,7 +854,7 @@ function tillampaInstallningar(id) {
   sattKantzon();
   ljud.volym(I.volym); ljud.bakgrund(); if (faglar) faglar.satt(!!I.faglarPa); if (smafaglar) smafaglar.satt(!!I.faglarPa); if (katt) katt.satt(!!I.faglarPa); if (betesdjur) betesdjur.satt(!!I.faglarPa); if (lackage) lackage.satt(!!I.lackagePa); if (spar) spar.satt(!!I.sparPa); if (glasrutor) glasrutor.satt(!!I.glasPa); renderer.shadowMap.enabled = !!I.skuggorPa; if (varld) { varld.visaFormer(!!I.visaFormer); if (varld.gras) varld.gras.mesh.visible = !!I.grasPa; if (varld.ljus && varld.ljus.sol) varld.ljus.sol.castShadow = !!I.skuggorPa; if (varld.anslutHimmelsljus) varld.anslutHimmelsljus(!!I.himmelsljusPa); if (varld.vind) varld.vind.styrka(I.vindPa ? I.vindStyrka : 0); }
   if (vapen && I.vapen !== vapen.id) { vapen.valj(I.vapen); hud.valtVapen(I.vapen); }
-  if (id === 'kvalitet') { if (vakt) vakt.nollstall(); if (packvakt) packvakt.nollstall(); hud.besked('Ladda om för att se den nya bildkvaliteten.', 3.5); }
+  if (id === 'kvalitet') { if (vakt) vakt.nollstall(); if (packvakt) packvakt.nollstall(); if (bildminne) bildminne.nollstall(); hud.besked('Ladda om för att se den nya bildkvaliteten.', 3.5); }
 }
 
 // ---------- pekare, mus och tangenter ----------
@@ -896,7 +912,11 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { nere.delete(e.code); if (lage !== 'spel') return; if (/^(Key[AD]|Arrow(Left|Right))$/.test(e.code)) R.sida(tangentSida()); if (e.code === 'KeyG') handling('granat-upp'); if (e.code === 'ShiftLeft') handling('andas', false); });
 addEventListener('pagehide', () => { if (vakt) vakt.borta(); });        // sidan stängs eller laddas om i god ordning: ingen krasch
-document.addEventListener('visibilitychange', () => { musik.paus(document.hidden); if (vakt) { if (document.hidden) vakt.borta(); else vakt.framme(); } if (document.hidden) { if (lage === 'film') film.avbryt(true); if (lage === 'spel') oppnaMeny(); ljud.paus(true); if (natspel) natspel.uppdatera(0, false); } else ljud.paus(false); });      // i menyn är världen tyst, så ljudet får gå igång direkt
+// En flik som har legat öppen har kvar den gamla versionen. Är man tillbaka efter en stund hämtas den nya, utom mitt i en match för två: då finns en knapp i menyn.
+const nyversion = skapaNyversion({ mina: filmarken([...document.scripts].map(s => s.src + ' ' + s.textContent).join(' ')), hamta: () => fetch(location.pathname + '?koll=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(r => r.ok ? r.text() : ''),
+  vid: borta => { if (!natspel && (lage === 'start' || (lage === 'meny' && borta >= 180))) laddaOm('ny'); else $('menyNy').hidden = false; } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) nyversion.gom(); else nyversion.visa();
+  musik.paus(document.hidden); if (vakt) { if (document.hidden) vakt.borta(); else vakt.framme(); } if (document.hidden) { if (lage === 'film') film.avbryt(true); if (lage === 'spel') oppnaMeny(); ljud.paus(true); if (natspel) natspel.uppdatera(0, false); } else ljud.paus(false); });      // i menyn är världen tyst, så ljudet får gå igång direkt
 
 // ---------- spelets gång ----------
 const flyt = skapaFlyt(); let provStyrd = false, fpsJamn = 60, trogT = 0, snabbT = 0, fpsText = '', fpsT = 0;
