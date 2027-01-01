@@ -1,7 +1,47 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4x)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4y)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 4y – murar, titta över med telefonen och ett streck för varje fälld fiende
+
+Byggt och utlagt på kvällen den 1 januari 2027, bara i mappen `panorama12/prov/`. Kod `main` a3998cc, sidan `gh-pages` c7db2c2. Samma provlänk och samma nyckel. Version 7, Duell 1 och flygspelets mapp är orörda. Bygger på Fredriks lista från samma kväll. **Hur det löstes och ser ut är inte godkänt.** Förbindelsens version är höjd till 36, för att en häck på Prickskyttebanan är flyttad.
+
+### Nytt
+
+- **Muren:** man stannar av sig själv vid murar och tydligt skydd. Går man igen kommer man vidare.
+- **Titta över:** på huk bakom muren följer huvudet med när telefonen lyfts rakt upp, steglöst. Vid sikte ligger vapnet på muren tills telefonen dras ner.
+- **Belöning:** ett streck med ljud för varje fälld fiende, "Huvudträff" när det var i huvudet, och tydligare träffmärke i siktet.
+- **Hårkorset** är bredare, och skott utan sikte sprider inom strecken.
+- **Träff på en egen kamrat** visas med kamratens namn.
+- **Gräset** böjer sig undan nära spelaren, fönstren ska blinka mindre, och en hare springer undan.
+
+### FUNGERAR (provat här, i dator)
+
+- **34 av 35 prov på den låsta sidan var gröna i första rundan.** Kikarprovet på Fältet var rött en gång: kikaren kom upp, men senare än provet väntar. Det var grönt tre gånger av tre när det kördes ensamt. Troligen var datorn hårt lastad, men det är inte bevisat.
+- **Alla fyra banor** startar och går att skjuta på. Spelet startar igen när bilden tas bort med flit. 22 av 22 filer på sidan är lika med bygget.
+
+### FUNGERAR INTE eller är svagt
+
+- **De långa proven kördes efter utläggningen,** för att länken skulle komma snabbt.
+- **Enhetsproven:** alla gröna utom ett, de fyra banorna som väntar på Fredriks ja.
+- **Huset vid bron och Prickskyttebanan** ligger fortfarande över riktmärket för hur mycket som ritas. Vikten är inte mätt om i 4y.
+
+### INTE TESTAT
+
+- **Telefon.** Lyftet vid muren är bara provat av samordningschatten, med påhittade rörelser i dator. Det är det viktigaste att känna på.
+- Lyftet när två spelar mot varandra, hur det nya ljudet låter, och bildflytet på telefon.
+
+### Nya inställningar
+
+| Inställning | Värde | Var |
+|---|---|---|
+| Titta över en mur genom att lyfta telefonen | på | menyn, Förbättringar |
+| Så mycket huvudet följer med | 1,0 × (0,4–2,5) | menyn, Förbättringar |
+| Hårkorsets glapp: stå, knä, ligg | 30, 24, 19 punkter | `js/hoftkors.js` |
+| Streck per grupp, texten syns | 5 streck, 2,6 sekunder | `js/fallstreck.js` |
+
+Hela sidan är 108,7 MB (109,0 i 4x).
 
 ## Provversion 4x – mindre grafikminne, lättare gräs på håll och en häst i Byn
 

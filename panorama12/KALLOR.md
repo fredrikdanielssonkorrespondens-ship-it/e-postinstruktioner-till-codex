@@ -231,6 +231,7 @@ Banan är byggd av samordningschatten, 29–30 december 2026.
 
 - **Huset** (`Maison_12_V3`), **basens byggnad** (`stab/`), **granitstenarna** (`sten/`), **brons träbild** (`texturer/aa/ek.webp`) och **gårdssakerna** (`gard/`): Fredriks leveranser, gjorda med ChatGPT. Fredrik skrev 27 december om sina leveranser: "Rättigheterna är okej så använd det som jag gjort". Jag har inte sett något licensbevis.
 - **Nytt i 4x:** den bundna hästen, höhäcken och bindbommen i Byn: Spelstudion, internt material. Bara i Byns låsta paket.
+- **Nytt i 4y:** haren (`modeller/hare/`): Spelstudion, internt material. Bara i det låsta paketet.
 - **Nytt i 4v:** kor, arbetshästar, vindflöjlar, grammofonens bänk, den sårade kamratens rörelser, växterna vid husen och byarnas ljud: Spelstudion, internt material. Gårdsljuden: inspelningar, CC0. Murens klätterljud: egna, med delar ur RPG Sound Pack (artisticdude) och grus av Sonicquinn (Freesound 435836), båda CC0. Träet på bänken: Poly Haven, CC0. Allt enligt leveransens licenslistor och bara i de låsta paketen.
 - **Nytt i 4s:** rörelserna i slutscenen (Slutscen_V1): Spelstudion, internt material. Bara i det låsta paketet. Formkartan till bergen ligger i banans låsta paket. Bildpackaren är egen kod.
 - **Nytt i 4r:** motorcykeln med sidovagn och männens rörelser på den: Spelstudion, internt material. Motorcykelns ljud: inspelningar på Freesound, CC0 enligt leveransens licenslista (Noizemaker 23219, kyles 453764, Sonicquinn 435836). Bara i det låsta paketet.
