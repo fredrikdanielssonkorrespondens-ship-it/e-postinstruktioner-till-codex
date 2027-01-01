@@ -4,7 +4,7 @@ SPELET
 
 Vapenmodeller (M1 Garand, Kar 98k, Gewehr 43, BAR, Thompson, M1 Carbine, Colt M1911 Walther P38 och soldaternas vapen, och troligen också kulsprutan MG 42, Springfield och Lee-Enfield):
 Gun models by TastyTony (https://sketchfab.com/TastyTony) and Pichuliru (https://www.patreon.com/Pichuliru), "Ultimate Low Poly Guns", https://opengameart.org/content/ultimate-low-poly-guns, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified.
-Bilderna i vapenmenyn är ritade av samma modeller. Träet på hyllorna och väggen bakom kommer från Poly Haven (wood_table_worn och dark_wooden_planks, CC0).
+Bilderna i vapenmenyn är ritade av samma modeller. Träet på hyllorna och väggen bakom kommer från Poly Haven (wood_table_worn och dark_wooden_planks, CC0). Grammofonen och skivorna är egna modeller, och träet på bänken under dem kommer från Poly Haven (brown_planks_09, CC0).
 
 Spelarens händer och ärmar: händerna bygger på Godot XR Tools och MakeHuman (CC0), tyget på ambientCG Fabric043 (CC0) och träet på Poly Haven walnut_veneer_02 (CC0). Kikarsiktena är byggda för spelet.
 
@@ -25,6 +25,8 @@ This work is based on "WW2 German Wehrmacht Soldier" (https://sketchfab.com/3d-m
 Fåglarna på Fältet (kråka, höna och tupp). Alla tre är CC0, alltså fria utan krav, men upphovspersonerna ska ha tack:
 "Raven" by Teh_Bucket, https://opengameart.org/content/raven-0
 "Chicken (animated)" and "Rooster (Animated)" by Čestmír Dammer (CDmir), https://opengameart.org/content/chicken-animated and https://opengameart.org/content/rooster-animated
+
+Grammofonen och skivorna, vindflöjlarna, korna med sitt vattenkar och sina ljud, arbetshästarna och deras ljud, den sårade kamratens rörelser och ljuden från gårdarna och byarna är egna, gjorda för spelet. De får inte användas i andra sammanhang utan lov.
 
 Three.js r160: MIT License, Copyright 2010-2023 three.js authors.
 
@@ -158,9 +160,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+Växterna vid husen (skog/stockblomma, klatterros, lavendelblomma, hortensia_a, solrosblomma_a, vildvin_a, fonsterlada_a, _b, _c, bilder/husvaxter*.webp) och gårdssakerna honshus_b, bikupa_a, bikupa_b, bikupa_c (bilder/N44_Gardssaker_*): egna modeller från Spelstudion (ChatGPT), gjorda åt Fredrik för det här spelet. Löven och grästuvorna (bilder/N44_lov3_*, N44_grastuva_v5_farg.webp): egna bilder, ritade i 3D i miljöchatten.
 
-
-gard/ och bilder/N44_gard_*: egna modeller för spelet (Normandie innergård V3), gjorda med ChatGPT och omgjorda till spelets format.
+Byarnas ljud (ljud/fonsterlucka_*, plat_skallra_*, kyrkklocka_fjarran_1, brunn_dropp_1): egen syntes från Spelstudion (ChatGPT), gjord åt Fredrik för det här spelet. Gårdsljuden (ljud/bin_kupa, grashoppor, hons_*, tupp_*): inspelningar fria att använda (CC0), samma filer som på Huset vid bron.
+- bilder/akerkant.webp, angstuvor.webp, N44_vass_v2.webp: åkerkanter, ängsväxter (Angstuvor V1 och V2) och vass (Vass V2)
+- bilder/N44_vete_v3_farg.webp, N44_grastuva_v3_farg.webp, N44_grastuva_v4_farg.webp, N44_sval.webp, N44_svaltopp.webp, N44_skogsvaxt_v2_farg.webp, N44_lov3_farg.webp, N44_lov3_normal.webp: vete, gräs, ormbunkar och löv (barkremsan i lövbilden är spelets gamla)
 
 BANAN FALT
 
@@ -189,9 +193,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+Växterna vid husen (skog/stockblomma, klatterros, lavendelblomma, hortensia_a, solrosblomma_a, vildvin_a, fonsterlada_a, _b, _c, bilder/husvaxter*.webp) och gårdssakerna honshus_b, bikupa_a, bikupa_b, bikupa_c (bilder/N44_Gardssaker_*): egna modeller från Spelstudion (ChatGPT), gjorda åt Fredrik för det här spelet. Löven och grästuvorna (bilder/N44_lov3_*, N44_grastuva_v5_farg.webp): egna bilder, ritade i 3D i miljöchatten.
 
-
-gard/ och bilder/N44_gard_*: egna modeller för spelet (Normandie innergård V3), gjorda med ChatGPT och omgjorda till spelets format.
+Byarnas ljud (ljud/fonsterlucka_*, plat_skallra_*, kyrkklocka_fjarran_1, brunn_dropp_1): egen syntes från Spelstudion (ChatGPT), gjord åt Fredrik för det här spelet. Gårdsljuden (ljud/bin_kupa, grashoppor, hons_*, tupp_*): inspelningar fria att använda (CC0), samma filer som på Huset vid bron.
+- bilder/akerkant.webp, angstuvor.webp, N44_vass_v2.webp: åkerkanter, ängsväxter (Angstuvor V1 och V2) och vass (Vass V2)
+- bilder/N44_vete_v3_farg.webp, N44_grastuva_v3_farg.webp, N44_grastuva_v4_farg.webp, N44_sval.webp, N44_svaltopp.webp, N44_skogsvaxt_v2_farg.webp, N44_lov3_farg.webp, N44_lov3_normal.webp: vete, gräs, ormbunkar och löv (barkremsan i lövbilden är spelets gamla)
 
 BANAN HUSBRO
 
@@ -235,13 +241,16 @@ Framtaget för spelet med ChatGPT, internt bruk i Fredriks privata projekt (inte
 - ljud/lastbil_*.mp3: lastbilens ljud (Lastbil_Ljud V1, omarbetade)
 - modeller/mc_lod0.glb, _lod1, _lod2 och bilder/N44_Mc_*: motorcykeln med sidovagn (Motorcykel V1 och V2)
 - modeller/mc_rorelser.glb: männens rörelser på motorcykeln (Rorelser_Motorcykel V1, omarbetade)
+- ljud/mur_*.mp3: klättringen över muren (Mur_Ljud V1). Egna effekter, med beslag ur RPG Sound Pack, artisticdude, https://opengameart.org/content/rpg-sound-pack, och grus av Sonicquinn, Freesound 435836. Båda CC0
+- ljud/fonsterlucka_*.mp3, plat_skallra_*.mp3, kyrkklocka_fjarran_1.mp3: byarnas ljud (Byljud V1). Egen syntes, inga inspelningar
 - ljud/mc_*.mp3: motorcykelns ljud (Motorcykel_Ljud V1). Inspelningar på Freesound, CC0: Noizemaker 23219, kyles 453764, Sonicquinn 435836
 - berg/hall_*.glb: kalkstenshällarna (Berghallar V1)
 - modeller/kikare.glb: fältkikaren (Kikare V1)
 - modeller/smafagel.glb: småfåglarna (Talgoxe V1, omarbetad)
-- gardar/honshus_b, bikupa_a, bikupa_b och bilder/N44_Gardssaker_*: hönshuset och bikuporna (Honshus_Bikupor V1)
+- gardar/honshus_b, bikupa_a, bikupa_b, bikupa_c och bilder/N44_Gardssaker_*: hönshuset och bikuporna (Honshus_Bikupor V1)
 - bilder/Akerjord_*: jorden under vetet (Akerjord V1)
 - modeller/bas_rorelser.glb: mannen som bär ammunition och officerens arm (Rorelser_Bas V1, omarbetade)
+- skog/stockblomma, klatterros, lavendelblomma och bilder/husvaxter.webp: blommorna vid husets väggar (Husväxter V1)
 - bilder/akerkant.webp, angstuvor.webp, N44_vass_v2.webp: åkerkanter, ängsväxter (Angstuvor V1 och V2) och vass (Vass V2)
 - stab/taggtrad_*.glb, stab/vagbom_*.glb och bilder/N44_Taggtrad.webp, N44_Vagbom.webp: taggtråden och vägbommen (Taggtrad V1, Vagbom V1)
 - vin/vinrad_*.glb och bilder/N44_Vinrader.webp: vinrankorna (Vinrader V1 och V2, omarbetade)
@@ -303,6 +312,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+Växterna vid husen (skog/stockblomma, klatterros, lavendelblomma, hortensia_a, solrosblomma_a, vildvin_a, fonsterlada_a, _b, _c, bilder/husvaxter*.webp) och gårdssakerna honshus_b, bikupa_a, bikupa_b, bikupa_c (bilder/N44_Gardssaker_*): egna modeller från Spelstudion (ChatGPT), gjorda åt Fredrik för det här spelet. Löven och grästuvorna (bilder/N44_lov3_*, N44_grastuva_v5_farg.webp): egna bilder, ritade i 3D i miljöchatten.
 
-
-gard/ och bilder/N44_gard_*: egna modeller för spelet (Normandie innergård V3), gjorda med ChatGPT och omgjorda till spelets format.
+Byarnas ljud (ljud/fonsterlucka_*, plat_skallra_*, kyrkklocka_fjarran_1, brunn_dropp_1): egen syntes från Spelstudion (ChatGPT), gjord åt Fredrik för det här spelet. Gårdsljuden (ljud/bin_kupa, grashoppor, hons_*, tupp_*): inspelningar fria att använda (CC0), samma filer som på Huset vid bron.
+- bilder/akerkant.webp, angstuvor.webp, N44_vass_v2.webp: åkerkanter, ängsväxter (Angstuvor V1 och V2) och vass (Vass V2)
+- bilder/N44_vete_v3_farg.webp, N44_grastuva_v3_farg.webp, N44_grastuva_v4_farg.webp, N44_sval.webp, N44_svaltopp.webp, N44_skogsvaxt_v2_farg.webp, N44_lov3_farg.webp, N44_lov3_normal.webp: vete, gräs, ormbunkar och löv (barkremsan i lövbilden är spelets gamla)
