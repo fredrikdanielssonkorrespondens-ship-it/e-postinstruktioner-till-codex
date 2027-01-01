@@ -83,8 +83,8 @@ export function skapaPackare() {
       for (let c = 0; c < 4; c++) { const a = px[i + c], b = px[i + c + dx], d = px[i + c + dy], e = px[i + c + dx + dy]; u[o + c] = !farg || c === 3 ? (a + b + d + e + 2) >> 2 : SRGB[((vag ? (LJUS[a] * A + LJUS[b] * B + LJUS[d] * D + LJUS[e] * F) / S * 4 : LJUS[a] + LJUS[b] + LJUS[d] + LJUS[e]) * 1024 + 0.5) | 0]; } }
     return { px: u, w: W2, h: H2 };
   }
-  // hela bilden: alla storlekar ner till en bildpunkt
-  function bild(px, w, h, farg) { let alfa = false; for (let i = 3; i < px.length; i += 4) if (px[i] < 255) { alfa = true; break; } const ut = []; let n = { px, w, h }; for (;;) { ut.push({ data: packa(n.px, n.w, n.h, alfa), width: n.w, height: n.h }); if (n.w === 1 && n.h === 1) break; n = halv(n.px, n.w, n.h, farg); } return ut; }
+  // hela bilden: alla storlekar ner till en bildpunkt. enkel = bara den största (himlen läses aldrig i mindre storlek)
+  function bild(px, w, h, farg, enkel) { let alfa = false; for (let i = 3; i < px.length; i += 4) if (px[i] < 255) { alfa = true; break; } const ut = []; let n = { px, w, h }; for (;;) { ut.push({ data: packa(n.px, n.w, n.h, alfa), width: n.w, height: n.h }); if (enkel || (n.w === 1 && n.h === 1)) break; n = halv(n.px, n.w, n.h, farg); } return ut; }
   return { packa, halv, bild };
 }
 
@@ -116,11 +116,11 @@ export function skapaBildpack(THREE, renderer, { antal = 3, minst = 16384, tid =
   const stat = { bilder: 0, fore: 0, efter: 0, ms: 0, fel: 0, arbete: 0, over: 0 }, kallor = new WeakMap(), vantar = new Map(), ko = []; let lag = [], nr = 0, egen = null, utanLag = false, ute = 0, igang = 0, fran = 0;
   // högst så många bilder är upplästa samtidigt: annars hade laddningens minnestopp blivit högre än det som sparas
   const plats = () => ute <= antal ? (ute++, null) : new Promise(r => ko.push(r)), lamna = () => { const r = ko.shift(); if (r) r(); else ute--; };
-  const direkt = (px, w, h, farg) => (egen = egen || skapaPackare()).bild(px, w, h, farg);
+  const direkt = (px, w, h, farg, enkel) => (egen = egen || skapaPackare()).bild(px, w, h, farg, enkel);
   // Arbetarna är små trådar vid sidan av spelet. De får packarens egen text, så inget extra behöver hämtas.
   function lagen() {
     if (lag.length || utanLag) return lag; let adr; try {
-      adr = URL.createObjectURL(new Blob([`const P = (${skapaPackare.toString()})(); onmessage = e => { const d = e.data; try { const u = P.bild(d.px, d.w, d.h, d.farg); postMessage({ id: d.id, u }, u.map(n => n.data.buffer)); } catch (f) { postMessage({ id: d.id, fel: String(f) }); } };`], { type: 'text/javascript' }));
+      adr = URL.createObjectURL(new Blob([`const P = (${skapaPackare.toString()})(); onmessage = e => { const d = e.data; try { const u = P.bild(d.px, d.w, d.h, d.farg, d.enkel); postMessage({ id: d.id, u }, u.map(n => n.data.buffer)); } catch (f) { postMessage({ id: d.id, fel: String(f) }); } };`], { type: 'text/javascript' }));
       const n = Math.max(2, Math.min(antal, (navigator.hardwareConcurrency || 4) - 1));      // telefonen uppger ofta färre kärnor än den har
        for (let i = 0; i < n; i++) { const w = new Worker(adr); w.ute = 0; w.onmessage = e => { const v = vantar.get(e.data.id); if (v) v(e.data.u || null); }; w.onerror = () => { utanLag = true; for (const v of [...vantar.values()]) v(null); }; lag.push(w); } setTimeout(() => URL.revokeObjectURL(adr), 60000);
     } catch (e) {
@@ -128,9 +128,9 @@ export function skapaBildpack(THREE, renderer, { antal = 3, minst = 16384, tid =
       if (adr) URL.revokeObjectURL(adr);
     } return lag;
   }
-  function kor(px, w, h, farg) {
-    const l = lagen(); if (!l.length) return Promise.resolve(direkt(px, w, h, farg)); const a = l.reduce((b, x) => x.ute < b.ute ? x : b), id = ++nr; a.ute++;
-    return new Promise(ok => { const slut = u => { clearTimeout(t); vantar.delete(id); a.ute--; ok(u); }, t = setTimeout(() => slut(null), tid); vantar.set(id, slut); a.postMessage({ id, px, w, h, farg }, [px.buffer]); });
+  function kor(px, w, h, farg, enkel) {
+    const l = lagen(); if (!l.length) return Promise.resolve(direkt(px, w, h, farg, enkel)); const a = l.reduce((b, x) => x.ute < b.ute ? x : b), id = ++nr; a.ute++;
+    return new Promise(ok => { const slut = u => { clearTimeout(t); vantar.delete(id); a.ute--; ok(u); }, t = setTimeout(() => slut(null), tid); vantar.set(id, slut); a.postMessage({ id, px, w, h, farg, enkel }, [px.buffer]); });
   }
   // Läser bildens egna värden. En vanlig rityta (2D) hade gjort de genomskinliga delarna svarta.
   function las(bild, vand) {
@@ -149,15 +149,16 @@ export function skapaBildpack(THREE, renderer, { antal = 3, minst = 16384, tid =
     return bra && !gl.getError() ? px : null;
   }
   const duger = t => { const b = t && t.image; return !!b && t.isTexture && !t.isCompressedTexture && !t.isDataTexture && !t.isVideoTexture && !t.isRenderTargetTexture && !t.isCanvasTexture && ((typeof HTMLImageElement !== 'undefined' && b instanceof HTMLImageElement && b.complete && b.naturalWidth > 0) || (typeof ImageBitmap !== 'undefined' && b instanceof ImageBitmap)) && b.width * b.height >= minst && t.minFilter !== THREE.LinearFilter && t.minFilter !== THREE.NearestFilter; };
-  async function packa(t, farg) {
+  async function packa(t, farg, enkel) {
     await plats(); const t0 = performance.now(), { width: w, height: h } = t.image; if (!igang++) fran = t0; try {
       if (stat.arbete + t0 - fran > langst) { stat.over++; return null; }      // en långsam telefon: resten av bilderna används som de är, så att laddningen inte drar ut på tiden
-      const px = las(t.image, t.flipY); if (!px) throw new Error('bilden gick inte att läsa'); let n = await kor(px, w, h, farg); if (!n) { const igen = las(t.image, t.flipY); if (!igen) throw new Error('bilden gick inte att läsa'); n = direkt(igen, w, h, farg); }
-      const u = new THREE.CompressedTexture(n, w, h, THREE.RGBA_ASTC_4x4_Format, THREE.UnsignedByteType); stat.bilder++; stat.fore += w * h * 16 / 3; stat.efter += n.reduce((s, x) => s + x.data.length, 0); return u;
+      const px = las(t.image, t.flipY); if (!px) throw new Error('bilden gick inte att läsa'); let n = await kor(px, w, h, farg, enkel); if (!n) { const igen = las(t.image, t.flipY); if (!igen) throw new Error('bilden gick inte att läsa'); n = direkt(igen, w, h, farg, enkel); }
+      const u = new THREE.CompressedTexture(n, w, h, THREE.RGBA_ASTC_4x4_Format, THREE.UnsignedByteType); stat.bilder++; stat.fore += w * h * (enkel ? 4 : 16 / 3); stat.efter += n.reduce((s, x) => s + x.data.length, 0); return u;
     } catch (e) { stat.fel++; console.warn('bildpack', t.name, e); return null; } finally { lamna(); const nu = performance.now(); stat.ms += nu - t0; if (!--igang) stat.arbete += nu - fran; }
   }
-  async function gor(t) {
-    if (!duger(t)) return t; const farg = t.colorSpace === THREE.SRGBColorSpace, nyckel = (t.flipY ? 1 : 0) + (farg ? 2 : 0); let k = kallor.get(t.source); if (!k) kallor.set(t.source, k = []); const bas = await (k[nyckel] = k[nyckel] || packa(t, farg)); if (!bas) return t;
+  // Ställ in flipY, colorSpace och upprepning på bilden innan den packas. enkel: se bild() ovan.
+  async function gor(t, { enkel = false } = {}) {
+    if (!duger(t)) return t; const farg = t.colorSpace === THREE.SRGBColorSpace, nyckel = (t.flipY ? 1 : 0) + (farg ? 2 : 0) + (enkel ? 4 : 0); let k = kallor.get(t.source); if (!k) kallor.set(t.source, k = []); const bas = await (k[nyckel] = k[nyckel] || packa(t, farg, enkel)); if (!bas) return t;
     const u = bas.clone(); u.name = t.name; u.mapping = t.mapping; u.channel = t.channel; u.wrapS = t.wrapS; u.wrapT = t.wrapT; u.magFilter = t.magFilter; u.minFilter = t.minFilter; u.anisotropy = t.anisotropy; u.colorSpace = t.colorSpace; u.offset.copy(t.offset); u.repeat.copy(t.repeat); u.center.copy(t.center); u.rotation = t.rotation; u.matrixAutoUpdate = t.matrixAutoUpdate; u.matrix.copy(t.matrix); u.userData = { ...t.userData }; u.needsUpdate = true; return u;
   }
   // Allt som redan sitter på något i scenen: soldater, vapen, händer, husen. Körs sist i laddningen, när ingen läser ur bilderna längre.

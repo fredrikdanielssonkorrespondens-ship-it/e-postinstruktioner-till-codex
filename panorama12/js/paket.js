@@ -192,16 +192,30 @@ export async function hamtaOppna(url,storlek,nycklar,vid=()=>{},o={}) {
   const s=(o.krypto||globalThis.crypto).subtle, ta=mottagare(o);
   const hämta=o.fetch||globalThis.fetch.bind(globalThis), vanta=o.vanta||(ms=>new Promise(r=>setTimeout(r,ms)));
   if (!Array.isArray(nycklar)) nycklar=[nycklar];
-  let h,ny,klara=0,rest=null,m,andel=0,nadda=0;
+  let h,ny,klara=0,rest=null,m,andel=0,nadda=0,hel=false;
   const fram = a => { if(a>andel) vid(andel=a); };
   for (let försök=1;försök<=FORSOK;försök++) {
     let lasare, slut=false;
     try {
-      const fran=klara?H+klara*(B+TAG):0;
-      const svar=await nat(()=>hämta(url,fran?{headers:{Range:'bytes='+fran+'-'}}:{}));
-      if (!svar.ok) throw new Avbrott();
+      const fran=klara && !hel ? H+klara*(B+TAG) : 0;
+      const val=fran ? {headers:{Range:'bytes='+fran+'-'},cache:'no-store'} : hel ? {cache:'no-store'} : {};
+      const svar=await nat(()=>hämta(url,val));
       const del=svar.status===206;
-      if (del && (!fran || svar.headers?.get('Content-Range')!=='bytes '+fran+'-'+(hela(h)-1)+'/'+hela(h))) felFil();
+      // Frigör även svar som avvisas innan en läsare har skapats.
+      const avvisa=async()=>{ try { await svar.body?.cancel?.(); } catch {} };
+      if (!svar.ok) {
+        await avvisa();
+        if (fran && svar.status===416) hel=true;
+        throw new Avbrott();
+      }
+      if (del) {
+        const r=/^bytes ([0-9]+)-([0-9]+)\/([0-9]+|\*)$/i.exec(svar.headers?.get('Content-Range')||'');
+        if (!fran || !r || +r[1]!==fran || +r[2]<fran || +r[2]>=hela(h) ||
+            (r[3]!=='*' && +r[3]!==hela(h))) { await avvisa(); felFil(); }
+        // Servern får skicka endast en del av det begärda intervallet.
+        // Begär då hela filen och kontrollera prefixet utan ny utlämning.
+        if (+r[2]!==hela(h)-1) { await avvisa(); hel=true; throw new Avbrott(); }
+      }
       let bit=null,p=0,pos=del?fran:0;
       if (svar.body?.getReader) lasare=svar.body.getReader();
       else bit=new Uint8Array(await nat(()=>svar.arrayBuffer()));

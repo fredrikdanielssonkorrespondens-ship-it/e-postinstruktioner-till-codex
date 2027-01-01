@@ -58,10 +58,12 @@ const BERGFORR = `if ( fjBerg > 0.01 ) { fjNy = bergrikt( vVarld, fjN, fjBerg );
             vec3 gr = mix( vec3( 0.205, 0.225, 0.105 ), vec3( 0.215, 0.150, 0.120 ), ljung * 0.75 ); gr = mix( gr, vec3( 0.105, 0.135, 0.062 ), smoothstep( 14.0, 7.0, hj ) * 0.62 ); vec3 st = vec3( 0.315, 0.295, 0.262 ) * bergton( vVarld, fjNy ); fjYta = mix( fjYta, mix( gr * ( 0.80 + 0.40 * bgb( vVarld.xz * 0.33 ) ), st, klippa ), fjBerg ); }`;      // banor utan formkarta (berg.webp)
 const BERGNY = 'if ( fjBerg > 0.01 ) { fjNy = bergform( vVarld, fjN, fjKarta, fjPunkt ); fjYta = mix( fjYta, bergfarg( vVarld, fjNy, fjKarta.b, fjPunkt ), fjBerg ); fjNy = normalize( mix( fjN, fjNy, fjBerg ) ); }';
 const BITAR = 16;
-export async function laddaFjarran(laddare, mapp) {
+export async function laddaFjarran(laddare, mapp, pack = null) {
   const info = await laddare.json(mapp + 'fjarran/fjarran.json'); if (!info) return null;
   const filer = [...new Set((info.modeller || []).map(q => q.fil))], [data, trad, falt, berg, ...glb] = await Promise.all([laddare.buffert(mapp + 'fjarran/' + info.data), laddare.textur(mapp + 'fjarran/' + info.textur), laddare.textur(mapp + 'fjarran/' + info.falt), info.berg ? laddare.textur(mapp + 'fjarran/' + info.berg.fil) : null, ...filer.map(f => laddare.glb(mapp + 'fjarran/' + f))]);
-  return data && trad.image && trad.image.width > 8 && falt.image && falt.image.width > 8 ? { info, data, trad, falt, berg: berg && berg.image && berg.image.width > 8 ? berg : null, modeller: new Map(filer.map((f, i) => [f, glb[i]])) } : null;
+  const finns = b => !!(b && b.image && b.image.width > 8); if (!data || !finns(trad) || !finns(falt)) return null;
+  const packad = (b, farg, vand) => { b.flipY = vand; b.colorSpace = farg ? 'srgb' : ''; return pack ? pack.gor(b) : b; }, [t, f, n] = await Promise.all([packad(trad, false, true), packad(falt, true, false), finns(berg) ? packad(berg, false, false) : null]);      // packade: en fjärdedel av minnet (js/bildpack.js). Samma inställningar som i skapaFjarran: bilden läses med dem
+  return { info, data, trad: t, falt: f, berg: n, modeller: new Map(filer.map((f, i) => [f, glb[i]])) };
 }
 // markmaterial = banans gräsyta (samma bild och samma ljus, så att skarven inte syns).
 export function skapaFjarran(THREE, { info, data, trad, falt, berg = null, modeller = new Map() }, { markmaterial, solRiktning, himmel = null }) {

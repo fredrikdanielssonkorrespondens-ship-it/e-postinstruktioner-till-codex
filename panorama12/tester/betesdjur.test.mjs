@@ -3,8 +3,9 @@ import fs from 'node:fs';
 import { KO, HAST, ARTER, HAGAR, BETESSAKER, SAKMATT, sakladorna, inomHage, skapaHjord } from '../js/betesregler.js';
 let fel = 0, ok = 0; const prov = (namn, v, mer = '') => { if (v) ok++; else { fel++; console.log('FEL:', namn, mer); } };
 const avst = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), dt = 1 / 60;
-for (const [bana, H] of Object.entries(HAGAR)) {
-  const V = ARTER[H.art || 'ko'], hagar = H.hagar || [H.hage], start = H.kor.map(([x, z, , , , h = 0]) => ({ x, z, h })), sakerna = BETESSAKER[bana] || [];
+for (const [bana, H0] of Object.entries(HAGAR)) {
+  const H = { ...H0, kor: H0.kor.filter(k => k[4] !== 'bunden') };      // den bundna hästen har egna prov: tester/hastplats.test.mjs
+  const V = ARTER[H.art || 'ko'], hagar = H.hagar || [H.hage], start = H.kor.map(([x, z, , , , h = 0]) => ({ x, z, h })), sakerna = (BETESSAKER[bana] || []).filter(q => ['ho', 'salt', 'a', 'b', 'c'].includes(q[0]));
   prov(bana + ': alla djur börjar i sin hage', start.every(k => inomHage(hagar[k.h], k.x, k.z)));
   prov(bana + ': djuren börjar en bit från varandra', start.every((k, i) => start.every((o, j) => i >= j || avst(k, o) >= V.avstand)));
   prov(bana + ': sorterna finns', H.kor.every(k => 'AB'.includes(k[3]) && ['betar', 'star', 'ligger'].includes(k[4])));

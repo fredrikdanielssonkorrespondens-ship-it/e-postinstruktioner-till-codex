@@ -47,10 +47,10 @@ button { font: inherit; color: inherit; touch-action: none; cursor: pointer; }
 /* Uppe till vänster finns bara Nollställ. Gyrolådans mätare är dold; känsligheten nås i menyn under Gyrokontroll. */
 .gyrobox-rot .gyrobox-chip { display: none; } .gyrobox-rot .gyrobox-noll { position: static; min-height: 32px; padding: 5px 13px; font-size: 13px; }
 #sta { grid-area: sta; } #kna { grid-area: kna; } #ligg { grid-area: ligg; } #stopp { grid-area: stopp; --k: clamp(64px, 17.5vmin, 82px); align-self: end; margin-top: -40px; border-color: rgba(255, 190, 170, 0.6); } #stopp svg { fill: currentColor; stroke: none; }
-/* kantzoner för sidsteg: en liten markering vid varje kant. Zonen lyser när fingret hålls där, och visas en stund när spelet börjar. */
+/* kantzoner för sidsteg: en liten markering vid varje kant, med ett mjukt sken utan raka kanter. Zonen lyser när fingret hålls där, och visas en stund när spelet börjar. */
 .kant { position: absolute; top: 24%; bottom: 20%; left: 0; width: var(--kz, 20%); } .kant.hoger { left: auto; right: 0; }
-.kant::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(224, 241, 164, 0.46), rgba(224, 241, 164, 0.1) 70%, rgba(224, 241, 164, 0)); opacity: 0; transition: opacity 0.16s; }
-.kant.hoger::before { background: linear-gradient(270deg, rgba(224, 241, 164, 0.46), rgba(224, 241, 164, 0.1) 70%, rgba(224, 241, 164, 0)); } .kant.pa::before { opacity: 1; }
+.kant::before { content: ""; position: absolute; inset: 0; background: radial-gradient(100% 50% at 0 50%, rgba(224, 241, 164, 0.5), rgba(224, 241, 164, 0.3) 38%, rgba(224, 241, 164, 0.1) 72%, rgba(224, 241, 164, 0)); opacity: 0; transition: opacity 0.16s; }
+.kant.hoger::before { background: radial-gradient(100% 50% at 100% 50%, rgba(224, 241, 164, 0.5), rgba(224, 241, 164, 0.3) 38%, rgba(224, 241, 164, 0.1) 72%, rgba(224, 241, 164, 0)); } .kant.pa::before { opacity: 1; }
 .kant i { position: absolute; top: 44%; left: calc(var(--sv) + 3px); width: 18px; height: 56px; margin-top: -28px; display: grid; place-items: center; border-radius: 9px; background: var(--glas); border: 1px solid var(--kant); font-style: normal; font-size: 18px; line-height: 1; padding-bottom: 2px; opacity: 0.55; transition: opacity 0.16s, background 0.16s, color 0.16s; }
 .kant.hoger i { left: auto; right: calc(var(--sh) + 3px); } .kant.pa i { opacity: 1; background: var(--gul); border-color: var(--gul); color: var(--mork); }
 #hud.kantvisa .kant::before { animation: kantVisa 3.6s ease-out 1; } @keyframes kantVisa { 0%, 100% { opacity: 0; } 12%, 68% { opacity: 0.9; } }

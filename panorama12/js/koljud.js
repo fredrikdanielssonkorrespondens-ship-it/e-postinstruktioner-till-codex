@@ -15,7 +15,9 @@ export const HASTLJUD = {
   id: 'hast', mapp: 'modeller/hast/', filer: ['hast_beta', ...nr('hast_frust', 2), ...nr('hast_gras', 3), ...nr('hast_grus', 3)],
   beta: { ...KOLJUD.beta, fil: 'hast_beta' },
   frust: { ...KOLJUD.frust, filer: nr('hast_frust', 2), ref: 12, ut: 80, vakt: 0.8, sjalv: 0.18 },
-  klov: { filer: { gras: nr('hast_gras', 3), hart: nr('hast_grus', 3) }, Ga: { tid: 1.2, slag: [0, 0.3, 0.6, 0.9], ref: 3, ut: 18, volym: 0.5 }, Spring: { tid: 0.8, slag: [0, 0.4], par: 0.71, ref: 9, ut: 55, volym: 0.9 }, fore: 0.032, antal: 2 }
+  klov: { filer: { gras: nr('hast_gras', 3), hart: nr('hast_grus', 3) }, Ga: { tid: 1.2, slag: [0, 0.3, 0.6, 0.9], ref: 3, ut: 18, volym: 0.5 }, Spring: { tid: 0.8, slag: [0, 0.4], par: 0.71, ref: 9, ut: 55, volym: 0.9 },
+    // den bundna hästen står kvar men trampar (stilla): rycket i repet, oron och hoven som skrapar
+    Ryck: { tid: 1.4, slag: [0.725, 0.85], stilla: true, ref: 9, ut: 50, volym: 0.85 }, Orolig: { tid: 4, slag: [0.692, 1.658, 2.558, 3.625], stilla: true, ref: 4, ut: 28, volym: 0.55 }, Skrapa: { tid: 2.4, slag: [0.667, 1.867], stilla: true, ref: 4, ut: 28, volym: 0.5 }, fore: 0.032, antal: 2 }
 };
 export const DJURLJUD = { ko: KOLJUD, hast: HASTLJUD };
 const HARDA = new Set(['grus', 'makadam', 'sten', 'klapper']);
@@ -36,12 +38,13 @@ export function skapaKoljud({ ljud, slump = Math.random, art = 'ko', underlag = 
     nara.forEach(({ d, l }, plats) => {
       const k = d.k; let m = minne.get(k.id); if (!m) minne.set(k.id, m = { lage: k.lage, frust: 0, sist: -99, klipp: '', slag: 0 });
       // betet
-      if (k.lage === 'betar' && k.klipp === 'Beta' && l < V.beta.ut && valda.size < V.beta.antal) { valda.add(k.id); pa.set(k.id, tid); ljud.S.slinga(namn + k.id, V.beta.fil, huvudet(k), { ...V.beta, fas: fas(d) }); }
+      const ater = k.lage === 'ater';      // ur höhäcken: samma takt i käken men ett kortare klipp, så tiden räknas av reglerna (k.at)
+      if ((ater || (k.lage === 'betar' && k.klipp === 'Beta')) && l < V.beta.ut && valda.size < V.beta.antal) { valda.add(k.id); pa.set(k.id, tid); ljud.S.slinga(namn + k.id, V.beta.fil, huvudet(k), { ...V.beta, fas: ater ? (k.at || 0) % V.beta.hel : fas(d) }); }
       // frustningen
-      if (k.lage !== m.lage) { m.lage = k.lage; if (['lyfter', 'springer', 'reser'].includes(k.lage) && slump() < (k.hx !== null && k.hx !== undefined ? V.frust.vakt : V.frust.sjalv)) m.frust = slumpMellan(V.frust.efter, slump); }
+      if (k.lage !== m.lage) { m.lage = k.lage; if (['lyfter', 'springer', 'reser', 'rycker'].includes(k.lage) && slump() < (k.hx !== null && k.hx !== undefined ? V.frust.vakt : V.frust.sjalv)) m.frust = slumpMellan(V.frust.efter, slump); }
       if (m.frust > 0 && (m.frust -= dt) <= 0) { m.frust = 0; if (l < V.frust.ut && tid - m.sist > V.frust.paus && tid - sistFrust > V.frust.flock) { m.sist = sistFrust = tid; sistFil = annan(2, sistFil); ljud.spela(V.frust.filer[sistFil], { pos: huvudet(k), ref: V.frust.ref, volym: V.frust.volym, slump: 0.1 }); } }
       // klövarna
-      const S = V.klov[k.klipp]; if (!S || !(k.fart > 0.25)) { m.klipp = ''; return; }
+      const S = V.klov[k.klipp]; if (!S || !(k.fart > 0.25 || S.stilla)) { m.klipp = ''; return; }
       const nu = (fas(d) + V.klov.fore * (k.takt || 1)) % S.tid, forr = m.slag; m.slag = nu; if (m.klipp !== k.klipp) { m.klipp = k.klipp; return; }
       if (plats < V.klov.antal && l < S.ut && S.slag.some(c => passerat(forr, nu, c % S.tid))) {
         const hart = V.klov.filer.hart && underlag && HARDA.has(underlag(k.x, k.z)), F = hart ? V.klov.filer.hart : V.klov.filer.gras;

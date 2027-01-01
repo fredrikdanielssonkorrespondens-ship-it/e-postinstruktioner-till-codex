@@ -66,6 +66,8 @@ export function skapaLjus(THREE, scen, himmel, kvalitet, val = {}) {
   const sol = new THREE.DirectionalLight(val.sol ?? 0xffe6bd, val.solStyrka ?? 3.1); sol.castShadow = true;
   const px = kvalitet === 'lag' ? 1024 : 2048, R = kvalitet === 'hog' ? 46 : 40;
   sol.shadow.mapSize.set(px, px); Object.assign(sol.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 260 }); sol.shadow.bias = -0.0005; sol.shadow.normalBias = 0.045;
+  // Skuggans djup avgör bara vilken yta som ligger närmast solen: 16 bitar är 4 mm på 259 m och tar halva minnet. Själva skuggan lagras som förut.
+  { const djup = new THREE.DepthTexture(px, px, THREE.UnsignedShortType); djup.minFilter = djup.magFilter = THREE.NearestFilter; sol.shadow.map = new THREE.WebGLRenderTarget(px, px, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: djup }); sol.shadow.map.texture.name = 'sol.skugga'; sol.shadow.camera.updateProjectionMatrix(); }
   scen.add(sol); scen.add(sol.target);
   const steg = 2 * R / px * 4, tmp = new THREE.Vector3();
   return { hemi, sol, R, folj(p) { tmp.set(Math.round(p.x / steg) * steg, Math.round(p.y), Math.round(p.z / steg) * steg); sol.target.position.copy(tmp); sol.position.copy(tmp).addScaledVector(himmel.solRiktning, 130); sol.target.updateMatrixWorld(); } };

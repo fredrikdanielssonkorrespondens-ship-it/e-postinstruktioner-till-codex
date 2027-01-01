@@ -5,17 +5,20 @@ import { hojd, normal as marknormal } from './mark.js';
 import { skapaBlobbskuggor } from './bana/ljus.js';
 import { klona } from './faglar.js';
 import { kulaMotDjur } from './djurregler.js';
-import { HAGAR, skapaHjord } from './betesregler.js';
+import { HAGAR, HASTPLATS, HASTMATT, hastpunkt, skapaHjord } from './betesregler.js';
+import { skapaRep } from './grimskaft.js';
 import { skapaKoljud } from './koljud.js';
 
-export const KOBILD = { nivaer: [13, 34], skuggaInom: 38, synsInom: 420, granat: 5, glest: 90 };
+// Grimmans ring på hästens vänstra sida, räknad ur två leder (Hast_Orolig från ChatGPT). Repet ritas inom repInom meter och blir lite tjockare på håll, så att det inte flimrar.
+const RING = { a: [-0.08785702, -0.32891795, 0.31555289], b: [-0.09019329, -0.24579484, 0.18227192], del: 0.77497022 };
+export const KOBILD = { repInom: 140, nivaer: [13, 34], skuggaInom: 38, synsInom: 420, granat: 5, glest: 90 };
 // klot = träffytan i ledernas egna mått: [led, framåt, uppåt, radie, del]. rymd = [höjd, radie] för hela djuret. flack = skuggan på marken [bredd stående, bredd liggande, längd]. mitt = var blodet syns [stående, liggande].
 export const ARTBILD = {
   ko: { fil: 'modeller/ko/ko_normande.glb', rymd: [0.75, 2.3], flack: [0.95, 1.5, 2.3], mitt: [1, 0.5], klot: [['Kropp', -0.5, 0.02, 0.4, 'kropp'], ['Kropp', 0, -0.08, 0.42, 'kropp'], ['Bringa', 0.4, -0.02, 0.38, 'kropp'], ['Hals', 0.3, 0.12, 0.22, 'kropp'], ['Huvud', 0.12, -0.08, 0.19, 'huvud']] },
   hast: { fil: 'modeller/hast/percheron.glb', rymd: [1.05, 2.3], flack: [0.95, 1.6, 2.4], mitt: [1.2, 0.5], klot: [['Kropp', -0.88, 0.02, 0.33, 'kropp'], ['Kropp', -0.5, 0, 0.43, 'kropp'], ['Kropp', -0.03, -0.06, 0.45, 'kropp'], ['Bringa', 0.36, -0.02, 0.43, 'kropp'], ['Hals', 0.24, 0, 0.31, 'kropp'], ['Hals', 0.34, 0.28, 0.25, 'kropp'], ['Hals', 0.48, 0.55, 0.2, 'kropp'], ['Huvud', 0.04, 0, 0.17, 'huvud'], ['Huvud', 0.24, -0.24, 0.15, 'huvud']] }
 };
 const TOM = { lista: [], uppdatera() {}, small() {}, strale: () => null, traffad() {}, sprang: () => 0, satt() {}, nollstall() {}, tillstand: () => null };
-export function skapaBetesdjur(THREE, { scen, K, modell, bana, fro = 1944, pa = true, fx = null, ljud = null, underlag = null }) {
+export function skapaBetesdjur(THREE, { scen, K, modell, bana, fro = 1944, pa = true, fx = null, ljud = null, underlag = null, extra = null }) {
   const plats = HAGAR[bana]; if (!plats || !modell) return TOM; const art = plats.art || 'ko', BILD = ARTBILD[art];
   const vatten = K.vatten ?? -99, grupp = new THREE.Group(); grupp.name = 'betesdjuren'; scen.add(grupp);
   const fri = (x, z) => { const y = hojd(x, z); return y > vatten + 0.15 && !K.blockerad(x, z, 0.75, y + 0.3, y + 1.5) && Math.hypot(hojd(x + 0.6, z) - hojd(x - 0.6, z), hojd(x, z + 0.6) - hojd(x, z - 0.6)) < 0.5; };
@@ -27,8 +30,9 @@ export function skapaBetesdjur(THREE, { scen, K, modell, bana, fro = 1944, pa = 
     for (const o of alla) { const m = /_([AB])_lod(\d)/.exec(o.name); o.removeFromParent(); if (!m || m[1] !== k.sort) continue; nat[+m[2]] = o; o.receiveShadow = true; o.castShadow = false; o.userData.roll = 'rorlig'; o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, BILD.rymd[0], 0), BILD.rymd[1]); for (const q of [].concat(o.material)) { q.envMapIntensity = 0.4; q.side = THREE.FrontSide; } }
     lod.name = 'djurlod'; lod.autoUpdate = true; for (const o of nat) if (o) lod.add(o); hem.add(lod); let niva = 0;
     lod.update = kam => { const d = A.setFromMatrixPosition(yttre.matrixWorld).distanceTo(B.setFromMatrixPosition(kam.matrixWorld)) * Math.tan((kam.fov || 60) * Math.PI / 360), [a, b] = KOBILD.nivaer; niva = d < a * (niva === 0 ? 1.1 : 1) ? 0 : d < b * (niva === 1 ? 1.1 : 1) ? 1 : 2; for (let q = 0; q < 3; q++) if (nat[q]) nat[q].visible = q === niva; };
-    for (const a of modell.animations) klipp[a.name] = mixer.clipAction(a); grupp.add(yttre);
-    return { k, i, kropp, yttre, mixer, klipp, ben, nat, byte: -1, nu: null, lut: 0, rull: 0, spara: 0, ren: { Hals: ben.Hals.quaternion.clone(), Huvud: ben.Huvud.quaternion.clone() } };
+    for (const a of [...modell.animations, ...(k.bunden && extra ? extra.animations : [])]) klipp[a.name] = mixer.clipAction(a); grupp.add(yttre); let rep = null;
+    if (k.bunden && HASTPLATS[bana]) { const [x, z] = hastpunkt(HASTPLATS[bana], HASTMATT.fast[0], HASTMATT.fast[2]), [bx, bz] = hastpunkt(HASTPLATS[bana], HASTMATT.bom[0], HASTMATT.bom[1]); rep = skapaRep(THREE, { langd: HASTMATT.rep, mark: hojd }); rep.fast = new THREE.Vector3(x, hojd(bx, bz) - 0.02 + HASTMATT.fast[1], z); rep.ring = new THREE.Vector3(); rep.b = new THREE.Vector3(); grupp.add(rep.mesh); }
+    return { k, i, kropp, yttre, mixer, klipp, ben, nat, rep, byte: -1, nu: null, lut: 0, rull: 0, spara: 0, ren: { Hals: ben.Hals.quaternion.clone(), Huvud: ben.Huvud.quaternion.clone() } };
   });
   function bytKlipp(d) {
     const k = d.k, a = d.klipp[k.klipp]; d.byte = k.byte; if (!a) return; const forr = d.nu; a.reset(); a.enabled = true; a.setLoop(k.engang ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = k.engang; a.timeScale = k.bak ? -1 : 1; a.time = k.fran !== null && k.fran !== undefined ? k.fran : k.bak ? a.getClip().duration : 0;
@@ -40,7 +44,12 @@ export function skapaBetesdjur(THREE, { scen, K, modell, bana, fro = 1944, pa = 
     const q = k.blick * 0.5; if (Math.abs(q) > 0.01) for (const n in d.ren) d.ben[n].quaternion.premultiply(QY.setFromAxisAngle(UPP, -q));      // tittar åt sidan med hals och huvud
     k.y = hojd(k.x, k.z); marknormal(k.x, k.z, nrm); const s = Math.sin(k.v), c = -Math.cos(k.v), lut = Math.atan2(nrm.x * s + nrm.z * c, nrm.y), rull = Math.atan2(nrm.x * -c + nrm.z * s, nrm.y) * 0.8, m = Math.min(1, dt * 5) || 1; d.lut += (lut - d.lut) * m; d.rull += (rull - d.rull) * m;
     d.yttre.position.set(k.x, k.y, k.z); d.yttre.rotation.set(d.lut, Math.PI - k.v, d.rull); const nara = Math.hypot(k.x - px, k.z - pz) < KOBILD.skuggaInom; for (const o of d.nat) if (o) o.castShadow = nara;
+    if (d.rep) repet(d, px, pz);
     flack.satt(d.i, k.x, k.y, k.z, k.lage === 'ligger' || k.dod ? BILD.flack[1] : BILD.flack[0], BILD.flack[2], -k.v, nrm);
+  }
+  function repet(d, px, pz) {
+    const R = d.rep, l = Math.hypot(d.k.x - px, d.k.z - pz); R.mesh.visible = l < KOBILD.repInom; if (!R.mesh.visible && px < 1e5) return; d.yttre.updateMatrixWorld(true);
+    R.ring.fromArray(RING.a).applyMatrix4(d.ben.Huvud.matrixWorld); R.b.fromArray(RING.b).applyMatrix4(d.ben.Kake.matrixWorld); R.ring.lerp(R.b, RING.del); R.satt(R.fast, R.ring, Math.max(1, l / 22)); R.mesh.castShadow = l < KOBILD.skuggaInom;
   }
   // Hur länge någon har varit på samma plats: den vänjer sig korna vid.
   const stilla = (o, fart, dT) => { const t = fart < 0.35 ? (still.get(o) || 0) + dT : 0; still.set(o, t); return t; };

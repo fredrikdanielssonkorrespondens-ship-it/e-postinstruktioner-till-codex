@@ -26,9 +26,9 @@ async function prov(namn,fn) {
   catch(e) { ++fel; console.error('FEL',namn,e.message); }
 }
 function spel(musik={paus:tom}) {
-  const h={}, lyssna=(namn,fn)=>{h[namn]=fn};
+  const h={}, lista={}, lyssna=(namn,fn,fore)=>{const l=(lista[namn]??=[]);fore?l.unshift(fn):l.push(fn);h[namn]=(e={})=>{let stopp=false;const E={preventDefault:tom,...e,stopImmediatePropagation(){stopp=true}};for(const f of l){f(E);if(stopp)break}}};
   const fot={textContent:''};
-  const s={fot,skapaBildvakt,bildminne:null,latt:0,bildpack:{},BY:false,laddaOm:v=>s.omladdat=v,bildtext:t=>fot.textContent=t,hamtaLagring:()=>null,senasteFel:'',setInterval:tom,borta:false,Event:class{constructor(t){this.type=t}},
+  const s={fot,skapaBildvakt,bildminne:null,latt:0,bildpack:{},BY:false,laddaOm:v=>s.omladdat=v,omladdning:false,byggfel:false,reserv:null,film:null,console:{warn:tom},erbjudOm:t=>s.knapp=t,hamtaLagring:()=>null,senasteFel:'',setInterval:tom,borta:false,Event:class{constructor(t){this.type=t}},
     renderer:{getContext:()=>({isContextLost:()=>s.borta})},nyversion:{gom:tom,visa:tom},
     document:{hidden:false,addEventListener:lyssna}, $:()=>Object.assign(fot,{addEventListener:lyssna,dispatchEvent:e=>h[e.type](e)}),
     lage:'spel',vakt:null,filmKo:false,natspel:null,ljud:{paus:tom,meny:tom,S:{knapp:tom}},musik,
@@ -41,7 +41,7 @@ function spel(musik={paus:tom}) {
     gom:ja=>{s.document.hidden=ja;h.visibilitychange()},h
   };
   runInNewContext([
-    del(huvud,'const grafik =','// Gemensam färgton'),
+    del(huvud,'const tappadNu =','// Gemensam färgton'),
     del(huvud,'function oppnaMeny(del)','function menyval('),
     del(huvud,"document.addEventListener('visibilitychange',","// ---------- spelets gång"),
     del(huvud,'function bild(ms)','requestAnimationFrame(ms =>')
@@ -62,7 +62,7 @@ await prov('2 Grafikbortfall och återkomst, 30 Hz',()=>{
   for(let i=1;i<=30;i++)s.bild(i*1000/30);
   assert.equal(s.bilder,0); assert.equal(s.tid,0); assert.equal(s.lage,'meny');
   assert(/försvann/.test(s.fot.textContent)); s.stangMeny(); assert.equal(s.lage,'meny'); assert.equal(s.omladdat,undefined);
-  s.borta=false; s.h.webglcontextrestored(); assert.equal(s.ater,1); assert(/tillbaka/.test(s.fot.textContent)); s.stangMeny(); assert.equal(s.lage,'spel');
+  s.borta=false; s.h.webglcontextrestored(); s.h.webglcontextrestored(); assert.equal(s.ater,1); assert(/tillbaka/.test(s.fot.textContent)); s.stangMeny(); assert.equal(s.lage,'spel');
   for(let i=1;i<=30;i++)s.bild(1000+i*1000/30);
   assert.equal(s.bilder,30); assert(Math.abs(s.tid-1)<1e-8);
 });

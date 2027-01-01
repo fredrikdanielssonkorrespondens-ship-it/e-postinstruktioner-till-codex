@@ -15,6 +15,7 @@
 // Version 5: nära kameran försvinner löven fläck för fläck i lövens egen storlek (LOVBRUS), i stället för i ett prickmönster som syntes på skärmen när man satt i en buske eller stod vid ett övervuxet hörn. Fläckarna sitter fast på löven när man rör sig.
 import { siktNara, VAXTKORT } from './siktnara.js';
 import { putsad, PUTSMUR } from './puts.js';
+import { glesaTuvor, TUVNIVA } from './tuvniva.js';
 const LOVBRUS = `
  float lovHash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
  float lovVarde( vec2 p ) { vec2 i = floor( p ), f = p - i; f = f * f * ( 3.0 - 2.0 * f );
@@ -134,6 +135,7 @@ export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45
   const lodar = [];
   // Växter som kan dölja en soldat ritas på alla avstånd, för ögat och i kikarsiktet, och lika hos båda spelarna (REGLER_VEGETATION.md). Annars syns den som gömt sig i gräset långt bort.
   // ?gras=kort i adressen ger det gamla sättet, för jämförelse.
+  const BRED = bana.bana ? (bana.bana.x1 - bana.bana.x0) / (bana.bana.z1 - bana.bana.z0) > 0.8 : false;      // en bred bana: gräset syns från alla håll
   const doljer = namn => !GRAS_KORT && GOMVAXT.test(namn);
   async function rutor(namn, nivaer, roll, { tathet = 1, kastar: murskugga = false, slut = 0, skuggmodell = false } = {}) {
     const scener = await Promise.all(nivaer.map((_, i) => fil(`${N}/${N}_${namn}${nivaer.length > 1 ? '_lod' + i : ''}.glb`, roll === 'mark'))), delar = new Map();
@@ -141,6 +143,7 @@ export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45
     for (const [n, l] of delar) {
       const c = new THREE.Box3().setFromObject(l.find(Boolean)).getCenter(new THREE.Vector3()), lod = new THREE.LOD(); lod.autoUpdate = false; lodar.push(lod); lod.position.copy(c); lod.name = n; lod.userData.roll = roll;
       l.forEach((o, i) => { o.traverse(m => { if (m.isMesh) { m.receiveShadow = true; m.castShadow = murskugga && i < 2 && /stenmur/.test(m.material.name); m.userData.himmelTathet = tathet; if (skuggmodell) { m.castShadow = true; m.receiveShadow = false; m.material = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); m.renderOrder = -1; m.userData.roll = 'effekt'; } } }); o.position.sub(c); lod.addLevel(o, l.length === 1 || i === l.findIndex(Boolean) ? 0 : nivaer[i]); });
+      if (l.length === 1 && l[0].isMesh && /tuvor/.test(namn) && doljer(namn)) { const g = glesaTuvor(THREE, l[0].geometry, { kryss: BRED }); if (g) { const f = l[0].clone(false); f.geometry = g; lod.addLevel(f, TUVNIVA.avstand); } }      // gräset ritas på alla avstånd, men lättare på håll
       if (slut && !doljer(namn)) lod.addLevel(new THREE.Object3D(), slut); grupp.add(lod);
     }
   }

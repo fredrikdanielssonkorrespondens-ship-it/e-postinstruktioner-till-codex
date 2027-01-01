@@ -51,8 +51,8 @@ import { skapaKatt } from './katt.js';
 import { skapaBetesdjur, ARTBILD } from './betesdjur.js';
 import { DJURLJUD } from './koljud.js';
 import { skyddadPaVagen } from './traffyta.js';
-import { skapaBetessaker } from './betessaker.js';
-import { HAGAR, BETESSAKER } from './betesregler.js';
+import { skapaBetessaker, sakfil } from './betessaker.js';
+import { HASTPLATS, HAGAR, BETESSAKER } from './betesregler.js';
 import { VIB, skottvib, smallvib } from './vibration.js';
 import { skapaGrammofon, GRAMMOFONPLATS, GRAMMOFON } from './grammofon.js';
 import { skapaMusik } from './musik.js';
@@ -134,20 +134,59 @@ if (latt >= 1) { kval.banbilder = 0.5; kval.skuggor = Math.min(kval.skuggor, 102
 // Det senaste felet visas längst ner i menyn, så att en skärmbild räcker för att se vad som hände.
 let senasteFel = ''; { const notera = f => { const t = String((f && f.message) || f || ''); if (!/abort|not ?allowed/i.test((f && f.name || '') + t)) senasteFel = t.replace(/#\S+/g, '').slice(0, 90); }; addEventListener('error', e => notera(e.error || e.message)); addEventListener('unhandledrejection', e => notera(e.reason)); }
 // Laddar om sidan och minns varför, så att startsidan kan säga det. Banan och rummet står i adressen och följer med.
-function laddaOm(varfor) { if (vakt) vakt.borta(true); try { sessionStorage.setItem('panorama12:varfor', varfor); } catch (e) { /* utan minne: ingen text på startsidan */ } setTimeout(() => location.reload(), 30); setTimeout(() => bildtext('Sidan laddades inte om. Stäng fliken och öppna länken igen.'), 7000); }
+let omladdning = false, reserv = null, byggfel = false;
+function erbjudOm(text) {
+  if (!reserv) {
+    reserv = document.createElement('button');
+    reserv.id = 'bildreserv'; reserv.type = 'button';
+    reserv.style.cssText = 'position:fixed;z-index:2147483647;left:5%;top:38%;width:90%;height:auto;min-height:56px;padding:18px;background:#18231f;color:white;font:600 17px/1.4 system-ui;white-space:normal;pointer-events:auto;touch-action:manipulation;border:2px solid white;border-radius:12px';
+    reserv.onclick = () => { if (!document.hidden) { if (grafik.saknas && !byggfel && !tappadNu()) grafik.fortsatt(); else laddaOm('bild'); } };
+    document.body.appendChild(reserv);
+  }
+  reserv.textContent = text; reserv.hidden = false;
+}
+function laddaOm(varfor) {
+  if (omladdning || document.hidden) return;
+  omladdning = true;
+  if (vakt) vakt.borta(true);
+  try { sessionStorage.setItem('panorama12:varfor', varfor); } catch (e) { /* utan minne */ }
+  // Ett enda navigeringsförsök. Vid utebliven navigering kan även intro och film nå knappen.
+  const fel = () => { omladdning = false; erbjudOm('Sidan är kvar. Tryck här för att ladda om igen.'); };
+  const id = setTimeout(fel, 7000);
+  try { location.reload(); } catch { clearTimeout(id); fel(); }
+}
 const VARFOR = { bild: 'Telefonen tappade bilden, så spelet laddades om.', bildlatt: 'Telefonen tappade bilden. Nu startar spelet med färre detaljer.', ny: 'Ny version hämtad.' };
 const varforText = (() => { const m = hamtaLagring('sessionStorage'); try { const v = m.getItem('panorama12:varfor'); m.removeItem('panorama12:varfor'); return VARFOR[v] || ''; } catch (e) { return ''; } })();
-function bildtext(text) { if (hud.menyOppen) $('menyfot').textContent = text; else if (lage === 'start' || lage === 'spel') $('startfot').textContent = text; }
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.shadowMap.enabled = !!I.skuggorPa; renderer.shadowMap.type = THREE.PCFShadowMap;
 // Tar telefonen tillbaka grafikminnet räknas himlens ljus och gräskartan om så fort grafiken är tillbaka (js/banvarld.js aterskapa). three.js har redan laddat upp resten, för dess egen lyssnare kom först.
 // Kommer den inte tillbaka på några sekunder laddas sidan om (js/bildvakt.js). Då fastnar man aldrig i pausrutan.
-const grafik = skapaBildvakt({ arTappad: () => renderer.getContext().isContextLost(), minne: hamtaLagring('sessionStorage'), tillbaka: () => $('duk').dispatchEvent(new Event('webglcontextrestored')),
-  laddaOm: ({ lattare }) => { if (lattare && bildminne) bildminne.hoj(); laddaOm(lattare ? 'bildlatt' : 'bild'); }, ledsen: () => bildtext('Telefonen orkar inte visa banan. Stäng andra flikar och tryck sedan Fortsätt.') });
+const tappadNu = () => renderer.getContext().isContextLost();
+const grafik = skapaBildvakt({ arTappad: tappadNu, minne: hamtaLagring('sessionStorage'),
+  automatisk: () => !natspel && !document.hidden && !omladdning,
+  tillbaka: () => { if (!document.hidden && !byggfel && !tappadNu()) $('duk').dispatchEvent(new Event('webglcontextrestored')); },
+  laddaOm: ({ lattare }) => { if (lattare && bildminne) bildminne.hoj(); laddaOm(lattare ? 'bildlatt' : 'bild'); },
+  ledsen: () => erbjudOm(natspel ? 'Bilden saknas. Tryck här för att ladda om. Ställningen i matchen finns kvar.' : 'Bilden saknas. Stäng andra flikar och tryck här för att ladda om.') });
 $('duk').addEventListener('webglcontextlost', e => {
-  e.preventDefault(); grafik.borta(document.hidden);
+  e.preventDefault(); aterVantar = byggfel = false; grafik.borta(document.hidden);
+  if (lage === 'film' && film) film.avbryt(true);
   if (lage === 'spel') oppnaMeny();
 });
-$('duk').addEventListener('webglcontextrestored', () => { grafik.har(); if (varld && varld.aterskapa) varld.aterskapa(); if (hud.menyOppen) $('menyfot').textContent = 'Bilden är tillbaka. Tryck Fortsätt.'; });
+// Filtrera dubbletter före Three.js vanliga lyssnare. Vänta med världens resurser tills sidan syns.
+let aterVantar = false;
+$('duk').addEventListener('webglcontextrestored', e => {
+  if (!grafik.saknas || tappadNu() || aterVantar) e.stopImmediatePropagation();
+}, true);
+function aterstallBild() {
+  if (document.hidden || !grafik.saknas || tappadNu()) return;
+  aterVantar = false;
+  try { if (varld && varld.aterskapa) varld.aterskapa(); }
+  catch (e) { byggfel = true; console.warn('Bildåterställning', e); erbjudOm('Bilden kunde inte byggas upp. Tryck här för att ladda om.'); return; }
+  grafik.har();
+  if (grafik.saknas) return;
+  byggfel = false; if (reserv) reserv.hidden = true;
+  if (hud.menyOppen) $('menyfot').textContent = 'Bilden är tillbaka. Tryck Fortsätt.';
+}
+$('duk').addEventListener('webglcontextrestored', () => { aterVantar = true; aterstallBild(); });
 setInterval(() => grafik.kolla(document.hidden), 500);
 // Gemensam färgton för hela bilden (fargton.js). Måste sättas innan något material ritas. I prov kan adressen välja styrka: ...&ton=mycket
 const TON = installeraFargton(THREE, new URLSearchParams(location.search).get('ton') || I.fargton);
@@ -161,7 +200,7 @@ let visadAndel = 0;
 const laddare = skapaLaddare(THREE, GLTFLoader, () => framsteg(), globalThis.P12PAKET || null);      // P12PAKET finns bara på sidan med egen länk (egenlank.js)
 Promise.resolve(globalThis.P12PAKET ? globalThis.P12PAKET.redo : 0).then(() => hud.bilder(laddare.adress)).catch(() => { /* utan paket syns inga vapenbilder */ });
 const ljud = skapaLjud(laddare, { bana: BANA }), R = skapaRorelse(rorelseHandelse), blick = skapaBlick(THREE), safari = skapaTillSafari(); ljud.markAv(stegunderlag);
-const intro = skapaIntro({ blick, ljud, harGyro: () => blick.B.gyro, vidStang: (spela) => { if (lage === 'ovning') { lage = 'spel'; forraMs = performance.now(); return; } if (redo) startaSpel(); else { villStarta = true; lage = 'start'; $('start').hidden = false; $('starta').disabled = true; $('starta').textContent = 'Laddar …'; } } });
+const intro = skapaIntro({ blick, ljud, harGyro: () => blick.B.gyro, vidStang: (spela) => { if (lage === 'ovning') { lage = 'spel'; forraMs = performance.now(); if (grafik.saknas) oppnaMeny(); return; } if (redo) startaSpel(); else { villStarta = true; lage = 'start'; $('start').hidden = false; $('starta').disabled = true; $('starta').textContent = 'Laddar …'; } } });
 // Medan det laddar: en kort order om läget, och sedan ett råd i taget. Övningen med fingret (js/intro.js) kommer första gången man spelar.
 const LADDTIPS = ['Normandie, juni 1944. Byn är splittrad mellan oss och dem. Den som syns blir beskjuten.', 'Tryck på kikaren på geväret: siktet fyller skärmen direkt.', 'Buskar och hög säd döljer dig, men de stoppar inga kulor. Bakom sten är du säker.', 'Håll andan i tio sekunder. Liggande eller med stöd står siktet helt stilla.', 'Smyg längs väggen till hörnet. Soldaten stannar själv. Vänd dig lite mot hörnet för att titta runt. Ta upp siktet och luta telefonen för att skjuta.', 'Viner kulorna tätare och starkare? Då har någon hittat dig. Byt plats.', 'Lägg geväret mot en mur eller ett fönster, så skakar det mindre.', 'Ett skott i huvudet räcker. I kroppen krävs fem.'];
 { let i = 0; const el = $('laddtips'), nasta = () => { if (!el || $('start').hidden) return; el.classList.remove('syns'); setTimeout(() => { el.textContent = LADDTIPS[i++ % LADDTIPS.length]; el.classList.add('syns'); }, 350); }; if (el) { el.textContent = LADDTIPS[i++]; el.classList.add('syns'); setInterval(nasta, 5500); } }
@@ -182,7 +221,7 @@ const gomfil = KANENSAM ? laddare.glb('modeller/gomrorelser.glb').catch(() => nu
 const natfil = KANENSAM ? laddare.glb('modeller/hjalmnat.glb').catch(() => null) : Promise.resolve(null);      // nätet med löv på hjälmarna (js/hjalm.js). Saknas filen är hjälmarna bara
 // Korna eller hästarna på betet (js/betesdjur.js). Deras filer ligger i banans eget paket (BARA_BANAN i verktyg/bygg_lank.mjs), så det måste vara hämtat först. Saknas filen är hagen tom.
 const DJURART = HAGAR[BANA] ? HAGAR[BANA].art || 'ko' : null, urBanan = fil => laddare.bana(BANA).then(() => laddare.glb(fil)).catch(() => null), djurfil = DJURART ? urBanan(ARTBILD[DJURART].fil) : Promise.resolve(null);
-const betesfil = BETESSAKER[BANA] ? urBanan('modeller/ko/bete.glb') : Promise.resolve(null);      // vattenhon, saltstenen och komockorna (js/betessaker.js)
+const oroligfil = HASTPLATS[BANA] ? urBanan('modeller/hastplats/hast_orolig.glb') : Promise.resolve(null), betesfil = BETESSAKER[BANA] ? urBanan(sakfil(BANA)) : Promise.resolve(null);      // vattenhon, saltstenen och komockorna (js/betessaker.js)
 const flojelfil = FLOJLAR[BANA] ? laddare.glb('modeller/vindflojel/vindflojel.glb').catch(() => null) : Promise.resolve(null);      // tuppen på takåsen (js/vindflojel.js). Saknas filen blir det ingen
 const grammofonfiler = GRAMMOFONPLATS[BANA] ? Promise.all(GRAMMOFON.filer.map(f => laddare.glb(f).catch(() => null))) : null;      // grammofonen, bänken och skivlådan
 const laddfil = Promise.all([laddare.glb('modeller/klipp_ladda.glb'), laddare.glb('modeller/ladd_garand.glb')]).catch(() => [null, null]);      // omladdningen med hela kroppen. Saknas filerna gäller den uträknade handrörelsen
@@ -211,13 +250,13 @@ async function bygg() {
   // Horisonten: bakgrundskulissen med ett fast landmärke per bana och flyg långt borta (js/landskap.js, Fredriks leverans Horisont v4). ?miljo=av stänger av, ?miljo=kust|stad|berg|by väljer motiv.
   { const vy = new URLSearchParams(location.search), H = HORISONT[BANA], val = vy.get('miljo'), typ = ['kust', 'stad', 'berg', 'by'].includes(val) ? val : H && H.typ; if (H && val !== 'av') {
     if (varld.fjarran) { kamera.far = Math.max(kamera.far, varld.fjarran.synvidd); kamera.updateProjectionMatrix(); }
-    const riktig = !!varld.fjarran && !val, bild = riktig ? new THREE.DataTexture(new Uint8Array(4), 1, 1) : await laddare.textur('texturer/horisont/' + typ + '.webp'); if (riktig || (bild.image && bild.image.width > 8)) { varld.fond = await skapaLandskap(THREE, scen, BANA, varld.bana && varld.bana.bana, { bild, typ, hav: mittvinkel(H), sektor: H.sektor, hojd: H.hojd, djup: H.djup, flyg: vy.get('flyg') || 'auto', rok: vy.get('rok') !== '0' && !FJARROK[BANA] }); varld.fond.visible = !riktig; varld.riktmarken = riktmarkenFor(BANA, varld.bana && varld.bana.bana); } }
+    const riktig = !!varld.fjarran && !val, ra = riktig ? new THREE.DataTexture(new Uint8Array(4), 1, 1) : await laddare.textur('texturer/horisont/' + typ + '.webp'); ra.colorSpace = THREE.SRGBColorSpace; const bild = bildpack && !riktig ? await bildpack.gor(ra) : ra; if (riktig || (bild.image && bild.image.width > 8)) { varld.fond = await skapaLandskap(THREE, scen, BANA, varld.bana && varld.bana.bana, { bild, typ, hav: mittvinkel(H), sektor: H.sektor, hojd: H.hojd, djup: H.djup, flyg: vy.get('flyg') || 'auto', rok: vy.get('rok') !== '0' && !FJARROK[BANA] }); varld.fond.visible = !riktig; varld.riktmarken = riktmarkenFor(BANA, varld.bana && varld.bana.bana); } }
     // rök, eldsken och ljusblixtar långt bort (js/fjarrok.js). ?rok=0 stänger av
     if (FJARROK[BANA] && vy.get('rok') !== '0' && val !== 'av') { const b = await laddare.textur('texturer/himmel/rokpuff.webp'); if (b.image && b.image.width > 8) varld.fjarrok = skapaFjarrok(THREE, scen, BANA, varld.bana && varld.bana.bana, { bild: b, solRiktning: varld.himmel && varld.himmel.solRiktning, vidBlixt: q => { if (ljud.S.fjarrblixt) ljud.S.fjarrblixt(q.x, q.z, q.om); } }); } }
   await tva();
   if (varld.vaning) varld.vaning.vid = (typ, q) => ljud.S.dorr({ x: q.x, y: q.y + (q.f ? 0 : 1), z: q.z }, typ === 'oppnar' || typ === 'fonster-oppnas' ? 'oppna' : 'stang');
   spelare = skapaSpelare(THREE, varld.K, R, blick, kamera, spelarHandelse, varld.plats || null); P = spelare.P;
-  fx = skapaEffekter(THREE, scen, kamera, renderer, atlas, kval.namn);
+  atlas.colorSpace = THREE.SRGBColorSpace; atlas.flipY = false; fx = skapaEffekter(THREE, scen, kamera, renderer, bildpack ? await bildpack.gor(atlas) : atlas, kval.namn);
   // Skottmärken: sitter på den riktiga ytan, inte på kollisionens låda. På Fältet läses husens och murarnas finaste nivå, i byn allt som är byggt.
   if (markdata && markdata.grupper && markbild.image && markbild.image.width > 8) {
     marken = skapaSkottmarken(THREE, { scen, bild: markbild, data: markdata, max: I.skottmarkenMax, storlek: () => I.skottmarkeStorlek, markbild: await laddare.textur('texturer/marken/markhal_a.webp').catch(() => null), markhojd });
@@ -263,7 +302,7 @@ async function bygg() {
     if (GRAMMOFONPLATS[BANA]) grammofon = skapaGrammofon(THREE, { scen, K: varld.K, hojd: markhojd, plats: GRAMMOFONPLATS[BANA], filer: await grammofonfiler });
     const km = await kattfil; if (km) katt = skapaKatt(THREE, { scen, K: varld.K, modell: km, bana: BANA, pa: !!I.faglarPa, vid: fagelHandelse, fx });
     if (BETESSAKER[BANA]) betessaker = skapaBetessaker(THREE, { scen, K: varld.K, modell: await betesfil, bana: BANA, marken });      // före korna: de går runt karet
-    const nm = await djurfil; if (nm) betesdjur = skapaBetesdjur(THREE, { scen, K: varld.K, modell: nm, bana: BANA, pa: !!I.faglarPa, fx, ljud, underlag: stegunderlag, fro: Math.floor(Date.now() / 6e4) });
+    const nm = await djurfil; if (nm) betesdjur = skapaBetesdjur(THREE, { scen, K: varld.K, modell: nm, extra: await oroligfil, bana: BANA, pa: !!I.faglarPa, fx, ljud, underlag: stegunderlag, fro: Math.floor(Date.now() / 6e4) });
     bisvarm = skapaBisvarm(THREE, { scen, bana: BANA, hojd: markhojd }); flojlar = skapaVindflojlar(THREE, { scen, bana: BANA, glb: await flojelfil, vind: varld.vind, ljud });
     if (GARDSLJUD[BANA]) gardsljud = skapaGardsljud({ bana: BANA, ljud, hojd: markhojd, underlag: stegunderlag, ...bytrakten(), fjaderfan: () => I.faglarPa && faglar ? faglar.lista : [] });
     if ((faglar && faglar.antal) || smafaglar || katt || betesdjur || gardsljud) { const skott = ljud.S.skott; ljud.S.skott = function (namn, pos, ...mer) { if (pos) skramDjur(pos.x, pos.z, 'skott'); return skott.call(this, namn, pos, ...mer); }; } }      // andras skott skrämmer också
@@ -671,6 +710,9 @@ function oppnaMeny(del) { if (lage !== 'spel') return; lage = 'meny'; vapen.T.ha
   hud.oppnaMeny({ del: typeof del === 'string' ? del : 'huvud', omrade: P.omrade, fot: grafik.saknas ? BILDTEXT : VERSION + (laddare.fel.length ? ' · ' + laddare.fel.length + ' filer saknas' : '') + (flyt.matt() ? ' · ' + flyt.text(skalning, grafik.ater) : '') + (latt ? ' · färre detaljer ' + latt : '') + (bildpack || BY ? '' : ' · opackade bilder') + (grafik.tappad ? ' · bilden borta ' + grafik.tappad + (grafik.tappad === 1 ? ' gång' : ' gånger') : '') + (senasteFel ? ' · fel: ' + senasteFel : '') }); ljud.meny(true); if (!document.hidden) ljud.S.knapp(); }
 const BILDTEXT = 'Bilden försvann. Den kommer strax tillbaka.';
 function stangMeny() {
+  if (natspel && grafik.saknas && tappadNu()) {
+    erbjudOm('Vänta på bilden, eller tryck här för att ladda om. Ställningen i matchen finns kvar.'); return;
+  }
   if (!grafik.fortsatt()) { hud.oppnaMeny({ del: 'huvud', omrade: P.omrade, fot: BILDTEXT }); return; }      // telefonen har tagit grafikminnet. Efter en kort väntan laddas sidan om
   hud.stangMeny(); kartlist.mat(); lage = 'spel'; forraMs = performance.now(); ljud.meny(false); }
 function menyval(g) {
@@ -912,10 +954,12 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { nere.delete(e.code); if (lage !== 'spel') return; if (/^(Key[AD]|Arrow(Left|Right))$/.test(e.code)) R.sida(tangentSida()); if (e.code === 'KeyG') handling('granat-upp'); if (e.code === 'ShiftLeft') handling('andas', false); });
 addEventListener('pagehide', () => { if (vakt) vakt.borta(); });        // sidan stängs eller laddas om i god ordning: ingen krasch
-// En flik som har legat öppen har kvar den gamla versionen. Är man tillbaka efter en stund hämtas den nya, utom mitt i en match för två: då finns en knapp i menyn.
+// En flik som har legat öppen har kvar den gamla versionen. Är man tillbaka efter en stund hämtas den nya, bara före start. I övriga lägen finns en knapp i menyn.
 const nyversion = skapaNyversion({ mina: filmarken([...document.scripts].map(s => s.src + ' ' + s.textContent).join(' ')), hamta: () => fetch(location.pathname + '?koll=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(r => r.ok ? r.text() : ''),
-  vid: borta => { if (!natspel && (lage === 'start' || (lage === 'meny' && borta >= 180))) laddaOm('ny'); else $('menyNy').hidden = false; } });
-document.addEventListener('visibilitychange', () => { if (document.hidden) nyversion.gom(); else nyversion.visa();
+  vid: borta => { if (!document.hidden && !grafik.saknas && !natspel && !harBorjat && lage === 'start') laddaOm('ny'); else $('menyNy').hidden = false; } });
+document.addEventListener('visibilitychange', () => { grafik.synlighet(document.hidden);
+  if (document.hidden) nyversion.gom();
+  else { if (aterVantar) aterstallBild(); nyversion.visa(); }
   musik.paus(document.hidden); if (vakt) { if (document.hidden) vakt.borta(); else vakt.framme(); } if (document.hidden) { if (lage === 'film') film.avbryt(true); if (lage === 'spel') oppnaMeny(); ljud.paus(true); if (natspel) natspel.uppdatera(0, false); } else ljud.paus(false); });      // i menyn är världen tyst, så ljudet får gå igång direkt
 
 // ---------- spelets gång ----------

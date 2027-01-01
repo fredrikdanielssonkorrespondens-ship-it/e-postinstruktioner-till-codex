@@ -108,25 +108,25 @@ export function vindvikt(THREE, geometri, maxMeter = 2.5) {
 // ---------- spår (js/spar.js) ----------
 // Växtkorten är breda skivor (vetet upp till fem meter), så ett smalt spår går inte att böja fram med hörnen. I stället trycks stråna ner i själva bilden:
 // varje bildpunkt läser spårkartan där den står och hämtar strået högre upp i kortets bild, lite åt det håll någon kröp. Några strån står kvar.
-// sparvikt räknar ut det som behövs per hörn: spA = (bild uppåt per meter, bild i sidled per meter gånger kortets riktning x och z, kortets höjd).
+// sparvikt räknar ut det som behövs per hörn: spA = (bild uppåt per meter, bild i sidled per meter gånger kortets riktning x och z, kortets höjd), spKA = (meter från kortets mitt i sidled, halva bredden).
 export function sparvikt(THREE, geometri) {
   const P = geometri.attributes.position, uv = geometri.attributes.uv, ix = geometri.index, h = geometri.attributes.vind; if (!P || !uv || !ix || !h || geometri.attributes.spA) return 0;
   const I = ix.array, n = P.count, far = new Int32Array(n); for (let i = 0; i < n; i++) far[i] = i; const hitta = i => { while (far[i] !== i) { far[i] = far[far[i]]; i = far[i]; } return i; };
   for (let i = 0; i + 2 < I.length; i += 3) { const a = hitta(I[i]), b = hitta(I[i + 1]), c = hitta(I[i + 2]); far[b] = a; far[c] = a; }
-  const kort = new Map(); for (let i = 0; i < n; i++) { const q = hitta(i); if (!kort.has(q)) kort.set(q, []); kort.get(q).push(i); } const A = new Float32Array(n * 4); let antal = 0;
+  const kort = new Map(); for (let i = 0; i < n; i++) { const q = hitta(i); if (!kort.has(q)) kort.set(q, []); kort.get(q).push(i); } const A = new Float32Array(n * 4), K = new Float32Array(n * 2); let antal = 0;
   for (const k of kort.values()) { if (k.length !== 4) continue; const s = k.slice().sort((a, b) => P.getY(a) - P.getY(b) || a - b), H = Math.max(...k.map(i => h.getX(i))); if (H < 0.05) continue;
     const upp = k.filter(i => h.getX(i) > H * 0.5), ner = k.filter(i => h.getX(i) <= H * 0.5); if (upp.length !== 2 || ner.length !== 2) continue; const [a, b] = ner, dx = P.getX(b) - P.getX(a), dz = P.getZ(b) - P.getZ(a), L = Math.hypot(dx, dz); if (L < 0.02) continue;
-    const m = (uv.getX(b) - uv.getX(a)) / L, y0 = (uv.getY(a) + uv.getY(b)) / 2, y1 = (uv.getY(upp[0]) + uv.getY(upp[1])) / 2; for (const i of k) A.set([(y1 - y0) / H, m * dx / L, m * dz / L, H], i * 4); antal++; }
-  geometri.setAttribute('spA', new THREE.BufferAttribute(A, 4)); return antal;
+    const m = (uv.getX(b) - uv.getX(a)) / L, y0 = (uv.getY(a) + uv.getY(b)) / 2, y1 = (uv.getY(upp[0]) + uv.getY(upp[1])) / 2; for (const i of k) { A.set([(y1 - y0) / H, m * dx / L, m * dz / L, H], i * 4); K.set([(uv.getX(i) - (uv.getX(a) + uv.getX(b)) / 2) / (m || 1), L / 2], i * 2); } antal++; }
+  geometri.setAttribute('spA', new THREE.BufferAttribute(A, 4)); geometri.setAttribute('spKA', new THREE.BufferAttribute(K, 2)); return antal;
 }
 export const SPARKOD = { reser: [4, 45], kvar: 0.4, tid: 4, ner: 0.72, luta: 0.45, darr: 0.16, stra: 0.03, star: 0.82, oppen: 0.5 };
 const sparVert = inst => `
-  spV = spA; spH = vind; vec4 spW = vec4( position, 1.0 );
+  spV = spA; spH = vind; spK = spKA; vec4 spW = vec4( position, 1.0 );
   ${inst ? '#ifdef USE_INSTANCING\n  spW = instanceMatrix * spW; { vec3 q = mat3( instanceMatrix ) * vec3( spA.y, 0.0, spA.z ); float l = length( instanceMatrix[ 0 ].xyz ); spV.yz = q.xz / max( l * l, 0.0001 ); }\n#endif' : ''}
   spP = ( modelMatrix * spW ).xz;
 `;
-const SPAR_HUVUD = 'uniform sampler2D uSpar; uniform sampler2D uDarr; uniform vec4 uSparR; uniform vec4 uSparO; uniform vec2 uSparT; varying vec4 spV; varying float spH; varying vec2 spP;';
-const sparFrag = S => `#ifdef USE_MAP
+const SPAR_HUVUD = 'uniform sampler2D uSpar; uniform sampler2D uDarr; uniform vec4 uSparR; uniform vec4 uSparO; uniform vec2 uSparT; varying vec4 spV; varying float spH; varying vec2 spP; varying vec2 spK;';
+const sparFrag = ( S, sad ) => `#ifdef USE_MAP
   vec2 spUv = vMapUv; float spMork = 1.0;
   if ( uSparT.y > 0.5 && spV.w > 0.0 ) {
     vec2 st = ( spP - uSparR.xy ) * uSparR.zw; vec4 sp = texture2D( uSpar, st ); float dr = texture2D( uDarr, st ).r;
@@ -143,9 +143,18 @@ const sparFrag = S => `#ifdef USE_MAP
       spUv += vec2( lut * spH + ( h2 - 0.5 ) * perM * 0.16 * ls * spH - dot( spV.yz, dallr ), spV.x * ( ny - spH ) ); spMork = 1.0 - 0.16 * l;
     }
   }
-  vec4 sampledDiffuseColor = textureGrad( map, spUv, dFdx( vMapUv ), dFdy( vMapUv ) ); diffuseColor *= sampledDiffuseColor; diffuseColor.rgb *= spMork;
+  ${sad ? sadKant(SADKANT) : ''}vec4 sampledDiffuseColor = textureGrad( map, spUv, dFdx( vMapUv ), dFdy( vMapUv ) ); diffuseColor *= sampledDiffuseColor; diffuseColor.rgb *= spMork;
 #endif`;
 
+// Säden är breda kort. Ytterst i fältet syntes sidorna som raka, lodräta kanter och alla strån var lika höga. Här glesnar korten strå för strå mot sidan, och de yttersta stråna är kortare.
+export const SADKANT = { glest: 0.42, kort: [0.06, 0.30], in: 0.9, stra: 0.03, vag: 0.06, smal: 0.45 };      // meter in där det glesnar, hur mycket kortare (minst, mer per strå), meter in där det tar slut, stråets bredd, hur mycket höjden varierar mjukt över fältet, och halva bredden på de små korten intill ögat, som lämnas hela
+const sadKant = S => `
+  if ( spK.y > 0.01 ) { float kD = spK.y - abs( spK.x ), kM = max( length( spV.yz ), 0.0001 ), kF = 1.0 - ${tal(S.vag)} * ( 0.5 + 0.5 * sin( spP.x * 1.9 + 1.3 * sin( spP.y * 1.1 ) ) * sin( spP.y * 1.7 + 1.1 * sin( spP.x * 0.9 ) ) );
+    if ( kD < ${tal(S.in)} && spK.y > ${tal(S.smal)} ) {
+      float kW = ${tal(S.stra)} * exp2( ceil( log2( max( 1.0, fwidth( vMapUv.x ) / kM * 1.5 / ${tal(S.stra)} ) ) ) ), kI = floor( vMapUv.x / ( kM * kW ) ) + floor( spK.y * 917.0 ), k1 = fract( sin( kI * 12.9898 ) * 43758.5453 ), k2 = fract( sin( kI * 78.233 + 1.3 ) * 12543.123 );
+      if ( kD < min( ${tal(S.glest)}, spK.y * 0.7 ) * k1 ) discard; kF *= 1.0 - ( ${tal(S.kort[0])} + ${tal(S.kort[1])} * k2 ) * ( 1.0 - smoothstep( 0.0, min( ${tal(S.in)}, spK.y * 1.3 ), kD ) ); }
+    float kN = spH / kF; if ( kN > spV.w ) discard; spUv.y += spV.x * ( kN - spH ); }
+`;
 // Nere mellan stråna i ett sädesfält är det skugga. Utan den syntes kortens raka fot som en linje mot marken, när man sitter eller ligger i fältet.
 const FOTSKUGGA = '\n { float fN = 1.0 - smoothstep( 7.0, 16.0, length( vViewPosition ) ); diffuseColor.rgb *= mix( vec3( 1.0 ), mix( vec3( 0.40, 0.42, 0.36 ), vec3( 1.0 ), smoothstep( - 0.02, 0.36, spH + 0.05 * sin( spP.x * 23.0 + 2.0 * sin( spP.y * 17.0 ) ) ) ), fN ); }\n';
 
@@ -170,10 +179,10 @@ export function skapaVind(THREE, { motGrader = VIND.motGrader, styrka = 1, tal: 
     const forr = mat.onBeforeCompile, forrNyckel = Object.prototype.hasOwnProperty.call(mat, 'customProgramCacheKey') ? mat.customProgramCacheKey : null;
     mat.onBeforeCompile = function (s, rend) {
       if (forr) forr.call(this, s, rend); s.uniforms.uVind = U; s.uniforms.uTryck = Ner; if (s.vertexShader.includes('vindVag(')) return; if (skak) Object.assign(s.uniforms, Sp);
-      if (spar && s.fragmentShader) { Object.assign(s.uniforms, Sp); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SPAR_HUVUD).replace('#include <map_fragment>', sparFrag(SPARKOD) + (sad ? FOTSKUGGA : '')); }
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + (sort === 'kort' || spar ? 'attribute float vind;\n' : '') + (spar ? 'attribute vec4 spA; varying vec4 spV; varying float spH; varying vec2 spP;\n' : '') + (skak ? SKAK_HUVUD : '') + GEMENSAM).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (spar ? sparVert(sort === 'ort') : '') + kod + (skak ? skakkod(sort) : ''));
+      if (spar && s.fragmentShader) { Object.assign(s.uniforms, Sp); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SPAR_HUVUD).replace('#include <map_fragment>', sparFrag(SPARKOD, sad) + (sad ? FOTSKUGGA : '')); }
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + (sort === 'kort' || spar ? 'attribute float vind;\n' : '') + (spar ? 'attribute vec4 spA; attribute vec2 spKA; varying vec4 spV; varying float spH; varying vec2 spP; varying vec2 spK;\n' : '') + (skak ? SKAK_HUVUD : '') + GEMENSAM).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (spar ? sparVert(sort === 'ort') : '') + kod + (skak ? skakkod(sort) : ''));
     };
-    mat.customProgramCacheKey = function () { return (forrNyckel ? forrNyckel.call(this) : '') + '|vind2:' + sort + (spar ? sad ? ':spar4' : ':spar2b' : '') + (skak ? ':skak1' : ''); };
+    mat.customProgramCacheKey = function () { return (forrNyckel ? forrNyckel.call(this) : '') + '|vind2:' + sort + (spar ? sad ? ':spar5' : ':spar2c' : '') + (skak ? ':skak1' : ''); };
     mat.needsUpdate = true; antal[sort]++; return true;
   }
   // Går igenom allt under rot. Körs en gång när banan är byggd, före himmelsljusets anslutScen.

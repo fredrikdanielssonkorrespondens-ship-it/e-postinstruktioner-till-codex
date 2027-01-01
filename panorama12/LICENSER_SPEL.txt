@@ -24,7 +24,7 @@ Fåglarna på Fältet (kråka, höna och tupp). Alla tre är CC0, alltså fria u
 "Raven" by Teh_Bucket, https://opengameart.org/content/raven-0
 "Chicken (animated)" and "Rooster (Animated)" by Čestmír Dammer (CDmir), https://opengameart.org/content/chicken-animated and https://opengameart.org/content/rooster-animated
 
-Grammofonen och skivorna, vindflöjlarna, korna med sitt vattenkar och sina ljud, arbetshästarna och deras ljud, den sårade kamratens rörelser och ljuden från gårdarna och byarna är egna, gjorda för spelet. De får inte användas i andra sammanhang utan lov.
+Grammofonen och skivorna, vindflöjlarna, korna med sitt vattenkar och sina ljud, arbetshästarna och deras ljud, höhäcken och bindbommen i Byn, den sårade kamratens rörelser och ljuden från gårdarna och byarna är egna, gjorda för spelet. De får inte användas i andra sammanhang utan lov.
 
 Three.js r160: MIT License, Copyright 2010-2023 three.js authors.
 
