@@ -1,5 +1,5 @@
 // Prov: vibrationernas styrka, grammofonens ljud på avstånd och låtlistan. Kör: node tester/musik.test.mjs
-import { VIB, skottvib, smallvib } from '../js/vibration.js'; import { grammofonljud, latnamn, nasta, MUSIK } from '../js/musik.js'; import { GRAMMOFONPLATS } from '../js/grammofon.js'; import { knack } from '../js/delat/haptik.js';
+import { VIB, skottvib, smallvib } from '../js/vibration.js'; import { grammofonljud, latnamn, nasta, MUSIK } from '../js/musik.js'; import { GRAMMOFONPLATS, GRAMMOFON, etikettrader, laggHinder } from '../js/grammofon.js'; import { knack } from '../js/delat/haptik.js';
 let ok = 0, fel = 0; const prov = (n, v) => { if (v) ok++; else { fel++; console.log('FEL: ' + n); } };
 prov('geväret känns mer än pistolen', skottvib('kar98k') > skottvib('colt')); prov('kulsprutan känns mindre per skott än geväret', skottvib('mg42', { auto: true }) < skottvib('garand')); prov('kpist är lättast', skottvib('mp40', { auto: true }) <= skottvib('p38'));
 prov('nära smäll starkare', smallvib(2) > smallvib(12) && smallvib(12) > smallvib(28)); prov('långt bort känns inget', smallvib(30) === 0 && smallvib(80) === 0); prov('högst ' + VIB.explosionMest, smallvib(0) <= VIB.explosionMest);
@@ -8,5 +8,14 @@ const g = { x: 0, z: 0 }; prov('starkast intill', grammofonljud({ x: 0, z: 0.1 }
 prov('till höger när den är öster om en som tittar norrut', grammofonljud({ x: -5, z: 0 }, 0, g).pan > 0.5); prov('till vänster åt andra hållet', grammofonljud({ x: 5, z: 0 }, 0, g).pan < -0.5); prov('mitt fram i mitten', Math.abs(grammofonljud({ x: 0, z: 5 }, 0, g).pan) < 0.01);
 prov('vrider man sig åt höger (yaw +) hörs den mer till vänster', grammofonljud({ x: 0, z: 5 }, 0.5, g).pan < -0.2);
 prov('namnet utan ändelse', latnamn('Min_egen låt.mp3') === 'Min egen låt'); prov('tomt namn', latnamn('') === 'Låt'); const l = [{ id: 1 }, { id: 4 }]; prov('nästa låt', nasta(l, 1).id === 4 && nasta(l, 4).id === 1 && nasta([], 1) === null);
-prov('alla tre banorna har en bänk', ['falt', 'byn', 'prick'].every(b => GRAMMOFONPLATS[b]));
+prov('alla fyra banorna har en bänk', ['falt', 'byn', 'prick', 'husbro'].every(b => GRAMMOFONPLATS[b]));
+{ // hindren står där bänken och grammofonen syns: lokal x längs bänken, framsidan (+z) dit den som sitter tittar
+  const L = [], p = GRAMMOFONPLATS.husbro, v = Math.PI - p.rot, c = Math.cos(v), s = Math.sin(v); laggHinder({ laggLada: o => L.push(o) }, p, 6.58); const [bank, gram] = L, nara = (a, b, d = 1e-6) => Math.abs(a - b) < d;
+  prov('två hinder: bänken av trä och grammofonen av plåt', L.length === 2 && bank.material === 'tra' && gram.material === 'metall' && !gram.ga && gram.y0 >= bank.y1);
+  prov('framsidan pekar åt platsens riktning', nara(s, Math.sin(p.rot)) && nara(c, -Math.cos(p.rot)) && nara(bank.rot, v)); prov('grammofonen står på bänken', Math.abs((gram.x - p.x) * c - (gram.z - p.z) * s - GRAMMOFON.pa) < 0.001 && Math.abs((gram.x - p.x) * s + (gram.z - p.z) * c) < 0.05);
+  // huset på Huset vid bron: mitten, vridning och väggens utsida 3,0 m från mitten. Dörrens trappa är 0,78 m åt var sida.
+  const h = { x: -43.25, z: 181.84, rot: 2.240641830203 }, hc = Math.cos(h.rot), hs = Math.sin(h.rot), dx = p.x - h.x, dz = p.z - h.z, lx = dx * hc - dz * hs, lz = dx * hs + dz * hc;
+  prov('bänken står fri från husets två blomkrukor', [-3.695, 1.69].every(k => Math.abs(lx - k) > 0.76 + 0.3));
+  prov('bänken står längs husväggen, bredvid dörren och fri från trappan', Math.abs(Math.sin(v - h.rot)) < 0.01 && lz - 0.2 >= 3 && lz < 3.4 && Math.abs(lx) - 0.76 > 0.8 && Math.abs(lx) + 0.76 < 4.5, [lx, lz]); }
+prov('etiketten: högst två rader på 15 tecken', etikettrader('La vie en rose på dragspel med orkester').length === 2 && etikettrader('La vie en rose på dragspel med orkester').every(q => q.length <= 15) && etikettrader('Vals')[0] === 'Vals' && etikettrader('')[0] === '78 tours');
 console.log(fel ? `MUSIK: ${fel} FEL av ${ok + fel}` : `MUSIK: alla ${ok} prov godkända`); process.exit(fel ? 1 : 0);

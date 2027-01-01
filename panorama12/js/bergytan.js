@@ -33,13 +33,13 @@ export const BERGYTA = `
   }
   vec3 bergfarg( vec3 v, vec3 n, float dal, float fp ) {
     vec2 p = bergsida( v ); float a = bgb( v.xz * 0.011 + 5.0 ), b = bgb( p * 0.041 + 2.0 ), c = bgb( p * 0.13 + 7.0 ), d = mix( 0.5, bgb( p * 0.42 + 1.0 ), 1.0 - smoothstep( 1.4, 4.5, fp ) ), e = mix( 0.5, bgb( p * 1.9 ), 1.0 - smoothstep( 0.3, 1.2, fp ) );
-    float kant = 0.50 * ( b - 0.5 ) + 0.42 * ( c - 0.5 ) + 0.26 * ( d - 0.5 );
+    float kant = 0.50 * ( b - 0.5 ) + 0.42 * ( c - 0.5 ) + 0.26 * ( d - 0.5 ) + 0.17 * ( e - 0.5 );
     vec3 g = mix( vec3( 0.170, 0.192, 0.086 ), vec3( 0.252, 0.230, 0.122 ), smoothstep( - 0.10, 0.07, kant + 0.7 * ( a - 0.5 ) + 0.55 * ( dal - 0.5 ) ) );      // friskt gräs i sänkorna, torrt på åsarna
     g = mix( g, vec3( 0.160, 0.132, 0.080 ), 0.75 * smoothstep( 0.04, 0.12, kant - 0.8 * ( a - 0.40 ) ) ); g *= 0.76 + 0.22 * d + 0.26 * e;                          // ormbunke i fläckar
     float tat = clamp( 0.10 + 0.75 * smoothstep( 0.54, 0.24, dal ) + 0.45 * smoothstep( 0.54, 0.72, b ), 0.0, 0.9 ) * smoothstep( 235.0, 120.0, v.y ), mj = 0.05 + 0.6 * fp;
     float nara = 1.0 - smoothstep( 0.12, 0.5, fp ), lov = nara > 0.0 ? mix( 0.5, bgb( p * 2.9 + 3.0 ) * 0.55 + bgb( p * 6.7 ) * 0.45, nara ) : 0.5, flik = 1.5 * ( e - 0.5 ) + 0.9 * ( lov - 0.5 ); 
     vec3 b1 = bgbuske( p, 7.4, 0.0, tat, mj, flik ), b2 = bgbuske( p, 4.1, 9.3, tat, mj, flik * 0.7 ), bu = b1.x > b2.x ? b1 : b2; float langt = smoothstep( 1.2, 3.4, fp ), sly = mix( bu.x, tat * 0.26, langt ); g *= 1.0 - 0.34 * max( b1.z, b2.z ) * ( 1.0 - langt );
     vec3 lo = mix( vec3( 0.094, 0.116, 0.050 ), vec3( 0.036, 0.050, 0.024 ), smoothstep( - 0.8, 0.9, bu.y + 1.1 * ( lov - 0.5 ) ) ) * ( 0.62 + 0.36 * d + 0.55 * lov );
-    float klippa = smoothstep( 0.02, 0.11, ( 0.775 - n.y ) * 2.3 + ( dal - 0.5 ) * 0.55 + kant * 1.25 ); vec3 st = mix( vec3( 0.300, 0.282, 0.250 ), vec3( 0.268, 0.262, 0.215 ), c ) * bgklippa( p, fp );
+    float klippa = smoothstep( 0.00, 0.14, ( 0.775 - n.y ) * 2.3 + ( dal - 0.5 ) * 0.55 + kant * 1.25 ); vec3 st = mix( vec3( 0.300, 0.282, 0.250 ), vec3( 0.268, 0.262, 0.215 ), c ) * bgklippa( p, fp );
     return mix( mix( g, st, klippa ), lo, sly * ( 1.0 - 0.75 * klippa ) );
   }`;

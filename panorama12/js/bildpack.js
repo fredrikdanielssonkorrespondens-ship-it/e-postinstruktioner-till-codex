@@ -119,11 +119,14 @@ export function skapaBildpack(THREE, renderer, { antal = 3, minst = 16384, tid =
   const direkt = (px, w, h, farg) => (egen = egen || skapaPackare()).bild(px, w, h, farg);
   // Arbetarna är små trådar vid sidan av spelet. De får packarens egen text, så inget extra behöver hämtas.
   function lagen() {
-    if (lag.length || utanLag) return lag; try {
-      const adr = URL.createObjectURL(new Blob([`const P = (${skapaPackare.toString()})(); onmessage = e => { const d = e.data; try { const u = P.bild(d.px, d.w, d.h, d.farg); postMessage({ id: d.id, u }, u.map(n => n.data.buffer)); } catch (f) { postMessage({ id: d.id, fel: String(f) }); } };`], { type: 'text/javascript' }));
+    if (lag.length || utanLag) return lag; let adr; try {
+      adr = URL.createObjectURL(new Blob([`const P = (${skapaPackare.toString()})(); onmessage = e => { const d = e.data; try { const u = P.bild(d.px, d.w, d.h, d.farg); postMessage({ id: d.id, u }, u.map(n => n.data.buffer)); } catch (f) { postMessage({ id: d.id, fel: String(f) }); } };`], { type: 'text/javascript' }));
       const n = Math.max(2, Math.min(antal, (navigator.hardwareConcurrency || 4) - 1));      // telefonen uppger ofta färre kärnor än den har
        for (let i = 0; i < n; i++) { const w = new Worker(adr); w.ute = 0; w.onmessage = e => { const v = vantar.get(e.data.id); if (v) v(e.data.u || null); }; w.onerror = () => { utanLag = true; for (const v of [...vantar.values()]) v(null); }; lag.push(w); } setTimeout(() => URL.revokeObjectURL(adr), 60000);
-    } catch (e) { utanLag = true; lag = []; } return lag;
+    } catch (e) {
+      utanLag = true; for (const w of lag) w.terminate(); lag = [];
+      if (adr) URL.revokeObjectURL(adr);
+    } return lag;
   }
   function kor(px, w, h, farg) {
     const l = lagen(); if (!l.length) return Promise.resolve(direkt(px, w, h, farg)); const a = l.reduce((b, x) => x.ute < b.ute ? x : b), id = ++nr; a.ute++;
@@ -131,11 +134,19 @@ export function skapaBildpack(THREE, renderer, { antal = 3, minst = 16384, tid =
   }
   // Läser bildens egna värden. En vanlig rityta (2D) hade gjort de genomskinliga delarna svarta.
   function las(bild, vand) {
-    const w = bild.width, h = bild.height, t = gl.createTexture(), f = gl.createFramebuffer(), px = new Uint8Array(w * h * 4); while (gl.getError()) { /* töm gamla fel */ }
-    gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !!vand); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, bild); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
-    const bra = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; if (bra) { gl.pixelStorei(gl.PACK_ALIGNMENT, 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f); gl.bindTexture(gl.TEXTURE_2D, null); gl.deleteTexture(t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); renderer.resetState(); return bra && !gl.getError() ? px : null;
+    const w = bild.width, h = bild.height, px = new Uint8Array(w * h * 4); while (gl.getError()) { /* töm gamla fel */ }
+    const t = gl.createTexture(); let f, bra;
+    try {
+      f = gl.createFramebuffer();
+      gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !!vand); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, bild); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+      bra = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; if (bra) { gl.pixelStorei(gl.PACK_ALIGNMENT, 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); }
+    } finally {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); if (f) gl.deleteFramebuffer(f);
+      gl.bindTexture(gl.TEXTURE_2D, null); gl.deleteTexture(t);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); renderer.resetState();
+    }
+    return bra && !gl.getError() ? px : null;
   }
   const duger = t => { const b = t && t.image; return !!b && t.isTexture && !t.isCompressedTexture && !t.isDataTexture && !t.isVideoTexture && !t.isRenderTargetTexture && !t.isCanvasTexture && ((typeof HTMLImageElement !== 'undefined' && b instanceof HTMLImageElement && b.complete && b.naturalWidth > 0) || (typeof ImageBitmap !== 'undefined' && b instanceof ImageBitmap)) && b.width * b.height >= minst && t.minFilter !== THREE.LinearFilter && t.minFilter !== THREE.NearestFilter; };
   async function packa(t, farg) {

@@ -25,10 +25,49 @@ const mjuk = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))
 // Reglerna, utan bild. platser: [[x, z, art, h]]. hojd(x, z) = marken. vid(flock, orsak) när en flock lyfter: orsak { sort, x, z, vem } eller null om den lyfter av sig själv.
 export function skapaFlockar({ platser, hojd, vid = () => {}, fro = 1944, F = SMAFAGLAR }) {
   let slump = slumpare(fro), tid = 0, lugnT = F.lugn[0]; const flockar = [], tagen = new Set(), mellan = a => a[0] + (a[1] - a[0]) * slump();
-  function nyOmgang(n = 0) {
-    slump = slumpare(fro * 31 + n * 7919 + 17); tid = 0; lugnT = F.lugn[0]; flockar.length = 0; tagen.clear(); const kvar = platser.map((p, i) => i);
+  // Bara husbro-duell. En post i fliken. Ingen positionshistorik eller nättrafik.
+  const nyckel = 'panorama12:landning:1';
+  let minnesId = null;
+  function sparaVila() {
+    if (!minnesId || flockar.some(f => f.lage !== 'sitter')) return;
+    try {
+      const p = flockar.map(f => f.plats), vila = flockar.map(f => Math.max(0, Math.round(1000 * (f.vilar - tid))));
+      sessionStorage.setItem(nyckel, JSON.stringify({ id: minnesId, t: Date.now(), p, vila, s: slump.las(), lugnT }));
+    } catch { /* privat läge eller full lagring */ }
+  }
+  function aterlas() {
+    if (!minnesId) return;
+    try {
+      const a = JSON.parse(sessionStorage.getItem(nyckel) || 'null');
+      if (!a) return;
+      const dt = Date.now() - a.t;
+      if (a.id !== minnesId || !Number.isSafeInteger(a.t) || dt < 0 || dt >= 43200000) {
+        sessionStorage.removeItem(nyckel); return;
+      }
+      const { p, vila, s } = a;
+      if (!Array.isArray(p) || p.length !== flockar.length || new Set(p).size !== p.length ||
+          !Array.isArray(vila) || vila.length !== p.length ||
+          !vila.every(v => Number.isInteger(v) && v >= 0 && v <= F.vila * 1000) ||
+          s !== (s >>> 0) || !Number.isFinite(a.lugnT) || a.lugnT <= 0 || a.lugnT > F.lugn[0]) return;
+      if (!p.every((i, j) => Number.isInteger(i) && platser[i] && (platser[i][2] ? 1 : 0) === flockar[j].art)) return;
+      tagen.clear();
+      flockar.forEach((f, j) => {
+        const i = p[j], q = platser[i];
+        f.plats = i; f.x = q[0]; f.z = q[1]; f.h0 = q[3] || 0.35;
+        f.vilar = Math.max(0, vila[j] - dt) / 1000;
+        tagen.add(i);
+      });
+      slump.aterstall(s);
+      // Ingen serie av försenade spontana uppflog när sidan öppnas igen.
+      lugnT = Math.max(0.1, a.lugnT - dt / 1000);
+    } catch { /* använd vanlig matchstart om posten saknas eller är skadad */ }
+  }
+  function nyOmgang(n = 0, grund = fro, id = null) {
+    minnesId = id;
+    slump = slumpare(grund * 31 + n * 7919 + 17); tid = 0; lugnT = F.lugn[0]; flockar.length = 0; tagen.clear(); const kvar = platser.map((p, i) => i);
     for (let i = kvar.length - 1; i > 0; i--) { const j = Math.floor(slump() * (i + 1)); [kvar[i], kvar[j]] = [kvar[j], kvar[i]]; }
     for (const i of kvar) { if (flockar.length >= F.flockar) break; const p = platser[i]; if (flockar.some(f => Math.hypot(f.x - p[0], f.z - p[1]) < F.isar)) continue; ny(i, p); }
+    aterlas();
   }
   function ny(i, p) {
     const art = p[2] ? 1 : 0, med = []; for (let k = Math.round(mellan(F.antal[art])); k > 0; k--) { const a = slump() * 6.283, r = 0.4 + 1.7 * Math.sqrt(slump()); med.push({ ox: Math.sin(a) * r, oz: Math.cos(a) * r, oy: slump(), d: med.length ? slump() * F.droj : 0, v: 0.95 + slump() * 0.1, fas: slump() * 6.283, takt: 0.8 + slump() * 0.5 }); }
@@ -57,7 +96,7 @@ export function skapaFlockar({ platser, hojd, vid = () => {}, fro = 1944, F = SM
     ut.y = mark + w.h0 + (w.h1 - w.h0) * k + upp * (w.H + (m.oy - 0.5) * 2.4 + 0.45 * Math.sin(v * 3.1)); ut.slag = 0.35 + 0.65 * mjuk(-0.35, 0.5, Math.cos(v * 3.1)) + 0.4 * (1 - mjuk(0.1, 0.3, k)); return true;
   }
   function steg(dt, gar = []) {
-    tid += dt; for (const f of flockar) if (f.lage === 'flyger') { f.t += dt; if (f.t > 0.9 * f.vag.L / f.vag.v && f.med.every((m, i) => f.t > m.d && !lage(f, i, f.t, TMP))) { f.x = f.vag.x1; f.z = f.vag.z1; f.h0 = f.vag.h1; f.lage = 'sitter'; f.vilar = tid + F.vila; } }
+    tid += dt; for (const f of flockar) if (f.lage === 'flyger') { f.t += dt; if (f.t > 0.9 * f.vag.L / f.vag.v && f.med.every((m, i) => f.t > m.d && !lage(f, i, f.t, TMP))) { f.x = f.vag.x1; f.z = f.vag.z1; f.h0 = f.vag.h1; f.lage = 'sitter'; f.vilar = tid + F.vila; sparaVila(); } }
     if ((lugnT -= dt) <= 0) { lugnT = F.lugn[0]; if (slump() < F.lugn[1]) { const l = flockar.filter(f => f.lage === 'sitter' && tid > f.vilar && !gar.some(m => Math.hypot(m.x - f.x, m.z - f.z) < F.fritt)); if (l.length) lyft(l[Math.floor(slump() * l.length)], null, gar); } }
   }
   const TMP = {};
@@ -104,7 +143,7 @@ export function skapaSmafaglar(THREE, { scen, modell, platser, hojd, pa = true, 
     nat.forEach((o, i) => { if (n[i] || o.m.count) { o.m.count = n[i]; o.m.instanceMatrix.needsUpdate = true; o.v.needsUpdate = true; } });
   }
   // n = omgångens nummer. I en duell är det matchens nummer, så att båda telefonerna väljer samma platser.
-  function nollstall(n = 0) { senast.clear(); gar = []; naraT = 0; R.nyOmgang(n); for (const o of nat) o.m.count = 0; }
+  function nollstall(n = 0, grund = fro, id = null) { senast.clear(); gar = []; naraT = 0; R.nyOmgang(n, grund, id); for (const o of nat) o.m.count = 0; }
   function satt(nu) { igang = !!nu; for (const o of nat) o.m.visible = igang; }
   satt(igang); return { antal: R.flockar.length, flockar: R.flockar, R, nat, uppdatera, small: (x, z, sort) => { if (igang) R.small(x, z, sort, gar); }, nollstall, satt };
 }

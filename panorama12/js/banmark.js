@@ -24,6 +24,7 @@ export function skapaBanmark({ hojdnat, ytor = {} }) {
       bitar.push({ ax, az, dx, dz, l2: dx * dx + dz * dz, halv, slag, x0: Math.min(ax, bx) - halv, x1: Math.max(ax, bx) + halv, z0: Math.min(az, bz) - halv, z1: Math.max(az, bz) + halv }); }
   }
   for (const v of ytor.vagar || []) lagg(v.punkter, v.bredd / 2, GRUS.has(v.typ) ? 'grus' : 'jord');
+  for (const v of ytor.trampat || []) lagg(v.punkter, v.bredd / 2, GRUS.has(v.typ) ? 'grus' : 'jord');      // gårdsplan och stigar som inte ritas på kartan
   for (const d of ytor.diken || []) lagg(d.punkter, DIKESBREDD, 'jord');
   // Vad som ligger under punkten: 'grus', 'jord' eller '' (gräs). Grus går före jord, till exempel där en bruksväg möter landsvägen.
   function yta(x, z) {

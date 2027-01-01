@@ -5,10 +5,10 @@ let ok = 0; const t = (n, f) => { f(); ok++; console.log('ok ', n); };
 function rigg(o = {}) {
   const slingor = {}, spelade = []; let fro = 7; const slump = () => (fro = (fro * 16807) % 2147483647) / 2147483647;
   const ljud = { S: { slinga: (id, fil, pos, d) => { slingor[id] = pos ? { fil, pos, ...d } : null; } }, spela: (namn, d) => { spelade.push({ namn, ...d }); } };
-  const G = skapaGardsljud({ bana: 'husbro', ljud, hojd: () => 6, underlag: o.underlag || (() => 'gras'), fjaderfan: () => o.hons || [], slump }); return { G, slingor, spelade };
+  const G = skapaGardsljud({ bana: o.bana || 'husbro', ljud, hojd: () => 6, underlag: o.underlag || (() => 'gras'), fjaderfan: () => o.hons || [], hus: o.hus, tornet: o.tornet, vindby: o.vindby, slump }); return { G, slingor, spelade };
 }
 const ga = (G, s, P, fart = 0) => { for (let i = 0; i < s * 20; i++) G.uppdatera(0.05, P, fart); };
-t('andra banor har inga gårdsljud och kraschar inte', () => { const G = skapaGardsljud({ bana: 'falt', ljud: {} }); G.uppdatera(0.1, { x: 0, z: 0 }); G.small(0, 0, 'skott'); G.larm({ x: 0, z: 0 }); });
+t('andra banor har inga gårdsljud och kraschar inte', () => { const G = skapaGardsljud({ bana: 'skog', ljud: {} }); G.uppdatera(0.1, { x: 0, z: 0 }); G.small(0, 0, 'skott'); G.larm({ x: 0, z: 0 }); });
 t('bina hörs bara nära kuporna', () => { const { G, slingor } = rigg(); ga(G, 1, { x: -80, z: 203 }); assert.equal(slingor.bin.fil, 'bin_kupa'); assert.equal(slingor.mast, null); ga(G, 1, { x: -20, z: 170 }); assert.equal(slingor.bin, null); });
 t('linan hörs vid masten', () => { const { G, slingor } = rigg(); ga(G, 1, { x: -40, z: -128 }); assert.equal(slingor.mast.fil, 'mast_rep'); assert.equal(slingor.bin, null); });
 t('gräshopporna sitter still och byter plats först när man går', () => { const { G, slingor } = rigg(); ga(G, 1, { x: 10, z: 40 }); const a = { ...slingor.gras.pos }; ga(G, 5, { x: 10.2, z: 40 }); assert.deepEqual(slingor.gras.pos, a); });
@@ -28,4 +28,16 @@ t('havet hörs från muren och starkare längre söderut, men inte från basen',
 t('måsarna skriker då och då från havet, aldrig samma läte två gånger i rad', () => { const { G, spelade } = rigg(), P = { x: -28, z: 170 }; ga(G, 400, P); const m = spelade.filter(s => /^mas_/.test(s.namn)); assert.ok(m.length >= 9 && m.length <= 28, 'antal ' + m.length); for (let i = 1; i < m.length; i++) assert.notEqual(m[i].namn, m[i - 1].namn); assert.ok(m.every(s => s.pos.z > 350)); const n = spelade.length; ga(G, 200, { x: -30, z: -128 }); assert.equal(spelade.slice(n).filter(s => /^mas_/.test(s.namn)).length, 0); });
 t('närmaste stranden ligger på strandlinjen', () => { const K = GARDSLJUD.husbro.hav.kust, k = narmasteKust(K, 0, 170); assert.ok(k.z > 378 && k.z < 386 && Math.abs(k.x) < 30 && Math.abs(k.d - Math.hypot(k.x, k.z - 170)) < 1e-6); });
 t('alla filer som används finns i listan', () => { const D = GARDSLJUD.husbro; for (const s of D.slingor) assert.ok(D.filer.includes(s.fil)); assert.ok(D.filer.includes(D.gras.fil) && D.filer.includes(D.hav.fil)); for (let i = 1; i <= D.mas.filer; i++) assert.ok(D.filer.includes('mas_0' + i)); });
+// Byarnas ljud: luckor och plåt när det blåser, brunnen på nära håll och kyrkklockan långt borta
+const HUS = [{ x: -19.5, y: 0.2, z: 76.3, v: 0.3, b: 5.2, d: 3.2 }, { x: 16, y: 0, z: 76.4, v: 0, b: 5.2, d: 3.2 }], av = (spelade, re) => spelade.filter(s => re.test(s.namn));
+t('luckorna slår bara när vinden tar i, och ljudet kommer från husets fasad', () => {
+  const lugnt = rigg({ bana: 'falt', hus: HUS, vindby: () => 0.5 }), P = { x: -10, z: 70 }; ga(lugnt.G, 300, P); assert.equal(av(lugnt.spelade, /lucka|plat/).length, 0);
+  const blast = rigg({ bana: 'falt', hus: HUS, vindby: () => 0.9 }); ga(blast.G, 600, P); const l = av(blast.spelade, /lucka/); assert.ok(l.length >= 9 && l.length <= 30, 'antal ' + l.length); assert.ok(av(blast.spelade, /plat/).length >= 4);
+  for (const s of l) assert.ok(HUS.some(h => { const dx = s.pos.x - h.x, dz = s.pos.z - h.z, lx = dx * Math.cos(h.v) - dz * Math.sin(h.v), lz = dx * Math.sin(h.v) + dz * Math.cos(h.v); return Math.abs(Math.abs(lz) - h.d) < 1e-6 && Math.abs(lx) <= h.b - 1 + 1e-6; }), 'på fasaden');
+});
+t('luckorna hörs inte ute på fältet', () => { const { G, spelade } = rigg({ bana: 'falt', hus: HUS }); ga(G, 300, { x: 0, z: 0 }); assert.equal(av(spelade, /lucka|plat/).length, 0); });
+t('kyrkklockan kommer från kyrktornet och hörs glest', () => { const { G, spelade } = rigg({ bana: 'byn', tornet: { x: -400, z: -380 } }); ga(G, 125, { x: 0, z: 0 }); const k = av(spelade, /klocka/); assert.equal(k.length, 1); assert.equal(k[0].pos.x, -400); ga(G, 900, { x: 0, z: 0 }); const n = av(spelade, /klocka/).length; assert.ok(n >= 3 && n <= 6, 'antal ' + n); });
+t('det droppar i brunnen bara när man står vid den', () => { const { G, spelade } = rigg({ bana: 'prick' }); ga(G, 60, { x: 4, z: 150 }); assert.ok(av(spelade, /dropp/).length >= 3); const n = spelade.length; ga(G, 60, { x: 4, z: 120 }); assert.equal(av(spelade, /dropp/).length, av(spelade.slice(0, n), /dropp/).length); });
+t('varje ljud som används finns i banans lista', () => { for (const [b, D] of Object.entries(GARDSLJUD)) for (const g of [...D.slingor.map(s => ({ filer: [s.fil] })), { filer: [D.gras.fil] }, ...D.strodda]) for (const f of g.filer) assert.ok(D.filer.includes(f), b + ' ' + f); });
+t('utan hus och torn är det tyst men inget går sönder', () => { const { G, spelade } = rigg({ bana: 'byn' }); ga(G, 300, { x: 60, z: 60 }); assert.equal(av(spelade, /lucka|plat|klocka|dropp/).length, 0); });
 console.log(ok + ' prov ok');

@@ -138,7 +138,7 @@ export function skapaVapen(THREE, o) {
     const g = I.kulfall ? 9.81 : 0, dtS = 22 / D.v0; fart.copy(r).multiplyScalar(D.v0); pv.copy(o); let langd = 0, traff = null;
     for (let i = 0; i < 60 && !traff; i++) {
       slut.copy(pv).addScaledVector(fart, dtS); slut.y -= 0.5 * g * dtS * dtS; sr.copy(slut).sub(pv); const L = sr.length(); sr.multiplyScalar(1 / L);
-      const tr = K.strale(pv.x, pv.y, pv.z, sr.x, sr.y, sr.z, L, 'kula'), ts = soldater ? soldater.strale(pv, sr, tr ? tr.t : L) : null; if (passerat && soldater && soldater.forbi) soldater.forbi(pv, sr, tr ? tr.t : L);
+      const t0 = K.strale(pv.x, pv.y, pv.z, sr.x, sr.y, sr.z, L + 0.7, 'kula'), tr = t0 && t0.t <= L ? t0 : null, ts = soldater ? soldater.strale(pv, sr, tr ? tr.t : L, t0 ? t0.t : Infinity) : null; if (passerat && soldater && soldater.forbi) soldater.forbi(pv, sr, tr ? tr.t : L);
       if (ts) traff = { typ: 'soldat', t: langd + ts.t, x: pv.x + sr.x * ts.t, y: pv.y + sr.y * ts.t, z: pv.z + sr.z * ts.t, soldat: ts.soldat, del: ts.del, material: 'kropp', nx: -sr.x, ny: -sr.y, nz: -sr.z };
       else if (tr) traff = { typ: 'form', t: langd + tr.t, x: tr.x, y: tr.y, z: tr.z, material: tr.material, form: tr.form, nx: tr.nx, ny: tr.ny, nz: tr.nz, mark: tr.mark };
       // måltavlor som kulan gick förbi (för målkikaren)
@@ -165,7 +165,7 @@ export function skapaVapen(THREE, o) {
     tillVarld(D.mynning, M); fx.mynning(M, rikt, true, T.ads); ljud.S.skott(D.ljud); if (D.auto) T.skur = true; if (D.repeter) { T.cykel = T.skott > 0 ? 0 : -1; T.utkast = false; } else kastaHylsa();
     const sedd = underPunkten(soldater);
     const passerat = [], bana = banan(oga, rikt, soldater, malLista, passerat); let { traff, langd } = bana;
-    // En synlig fiende under hårkorset är alltid en träff, också när de enkla skydds- och träffytorna säger annat.
+    // En synlig fiende under hårkorset är alltid en träff, också när de enkla skydds- och träffytorna säger annat. Kanten på 1,4 punkter är generös med flit (tester/skyddskant.test.mjs).
     if (sedd && (!traff || traff.soldat !== sedd)) { const n = soldater.narmastDel(sedd, oga, rikt); sr.copy(rikt); traff = { typ: 'soldat', t: n.t, x: oga.x + rikt.x * n.t, y: oga.y + rikt.y * n.t, z: oga.z + rikt.z * n.t, soldat: sedd, del: n.del, material: 'kropp', nx: -sr.x, ny: -sr.y, nz: -sr.z, sedd: true }; }
     if (traff) {
       pv.set(traff.x, traff.y, traff.z); tn.set(traff.nx, traff.ny, traff.nz); const yta = fx.traff(traff.material, pv, tn, sr);

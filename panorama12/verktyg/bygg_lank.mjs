@@ -18,7 +18,8 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { deflateRawSync } from 'node:zlib';
 import { build } from 'esbuild';
-import { packa, oppna, nyNyckel, nyckelUrLank } from '../js/paket.js';
+import { packa3, oppna, nyNyckel, nyckelUrLank } from '../js/paket.js';
+import { packaModell, vecklaModell, skillnad } from '../js/modellklam.js';
 import { vapenpaket } from '../js/vapenhander.js';
 import { BARA_OVNINGSBYN } from '../js/bana.js';
 import { LJUDFILER } from '../js/ljud.js';
@@ -28,12 +29,17 @@ const flaggor = process.argv.slice(2).filter(a => a.startsWith('--')), [ut, adre
 const rot = join(dirname(fileURLToPath(import.meta.url)), '..');
 if (flaggor.some(f => f !== '--nat')) { console.error('Okänd flagga: ' + flaggor.join(' ')); process.exit(1); }
 if (!ut) { console.error('Ange en utmapp.'); process.exit(1); }
-const TYPER = { '.glb': 'model/gltf-binary', '.json': 'application/json', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
-const BANTYPER = { ...TYPER, '.jpg': 'image/jpeg', '.bin': 'application/octet-stream' };          // det en bana består av (se verktyg/packa_bana.py)
+const TYPER = { '.glb': 'model/gltf-binary', '.json': 'application/json', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.bin': 'application/octet-stream' };      // .bin: himlens mjuka ton (texturer/himmel/dag_ton.bin)
+const BANTYPER = { ...TYPER, '.jpg': 'image/jpeg' };          // det en bana består av (se verktyg/packa_bana.py)
 const alla = m => readdirSync(join(rot, m), { withFileTypes: true }).flatMap(d => d.isDirectory() ? alla(join(m, d.name)) : [join(m, d.name)]);
 const las = namn => ({ namn: namn.split(sep).join('/'), typ: BANTYPER[extname(namn)], data: new Uint8Array(readFileSync(join(rot, namn))) });
 const en = (t, a, b) => { if (t.split(a).length !== 2) throw new Error('Hittade inte exakt en gång: ' + a.slice(0, 80)); return t.replace(a, () => b); };
 const klam = d => new Uint8Array(deflateRawSync(d, { level: 9 }));          // modeller och tabeller kläms ihop: en tredjedel mindre att hämta
+// Modellerna packas först med js/modellklam.js: måtten avrundas (banorna högst en kvarts millimeter, figurer, händer och vapen högst en femtondel) och sparas som skillnader. Då blir de mindre än hälften så stora.
+const modellklam = f => {
+  if (!f.namn.endsWith('.glb')) return f; const val = f.namn.startsWith('modeller/') ? { meter: 8192, normal: 1024, uv: 16384 } : { meter: 2048 }, d = packaModell(f.data, val); if (!d || klam(d).length > klam(f.data).length * 0.97) return f;
+  const fel = skillnad(f.data, vecklaModell(d), val); if (fel) throw new Error('Modellen blev inte densamma igen: ' + f.namn + ': ' + fel); return { ...f, data: d };
+};
 const marke = d => createHash('sha256').update(d).digest('hex').slice(0, 10);
 
 // ---- nyckeln ----
@@ -49,29 +55,42 @@ if (adress && !NAT) writeFileSync(adressfil, JSON.stringify({ lank: new URL(adre
 const ANVANDA = new Set(LJUDFILER.map(n => 'ljud/' + n + '.mp3')), oanvant = n => { const s = n.split(sep).join('/'); return s.startsWith('ljud/') && !s.startsWith('ljud/extra/') && !ANVANDA.has(s); };      // ljud/extra: lösa ljud som en modul läser själv (ljud.extra i js/ljud.js)
 // Bakgrundskulissen vid horisonten ligger i sin egen banas paket, så att ingen hämtar de andra banornas. Motiv som ingen bana har följer inte med.
 const kuliss = n => n.split(sep).join('/').startsWith('texturer/horisont/');
-// Bilder och modeller som bara en bana använder ligger i den banans paket. Ån, ekbron och stenarna i ån finns på Fältet. Huset vid bron använder samma träbild till sin bro. En mapp slutar med /, annars är det en enda fil.
-const BARA_BANAN = { falt: ['texturer/aa/', 'modeller/sten/'], husbro: ['texturer/aa/ek.webp'] }, banans = Object.values(BARA_BANAN).flat(), bananseget = n => banans.some(m => n.split(sep).join('/').startsWith(m));
-const allaFiler = ['modeller', 'texturer', 'ljud'].flatMap(alla).filter(n => TYPER[extname(n)] && !n.endsWith('.glb.json') && !oanvant(n) && !kuliss(n) && !bananseget(n) && !(NAT && BARA_OVNINGSBYN.test(n.split(sep).join('/')))).sort().map(las);
+// Himlar som spelet inte visar följer inte med: den gamla dagshimlen i ett lager, kvällshimlen (bara för prov) och den gamla rökpelaren.
+const gammalHimmel = n => /^texturer\/himmel\/(dag\.webp|kvall|rokpelare)/.test(n.split(sep).join('/'));
+// Bilder och modeller som bara en bana använder ligger i den banans paket. Ån, ekbron och stenarna i ån finns på Fältet. Huset vid bron använder samma träbild till sin bro. Korna går på de två banorna, arbetshästarna i Byn och på Prickskyttebanan. En mapp slutar med /, annars är det en enda fil.
+const BARA_BANAN = { falt: ['texturer/aa/', 'modeller/sten/', 'modeller/ko/'], husbro: ['texturer/aa/ek.webp', 'modeller/ko/'], byn: ['modeller/hast/'], prick: ['modeller/hast/'] }, banans = Object.values(BARA_BANAN).flat(), bananseget = n => banans.some(m => n.split(sep).join('/').startsWith(m));
+const allaFiler = ['modeller', 'texturer', 'ljud'].flatMap(alla).filter(n => TYPER[extname(n)] && !n.endsWith('.glb.json') && !oanvant(n) && !kuliss(n) && !gammalHimmel(n) && !bananseget(n) && !(NAT && BARA_OVNINGSBYN.test(n.split(sep).join('/')))).sort().map(las);
 // Vapnens paket. Ett vapen som saknar alla sina filer får inget paket (då används den gamla modellen). Saknas bara några är något fel, och bygget stoppas.
+// Byggkontroll även för titeln. Kontrollera filnamn, typ och varje byte.
+async function packa(filer, n, klam) {
+  const p = await packa3(filer,n,klam);
+  const m = await oppna(p,n);
+  if (m.size !== filer.length) throw new Error('Fel antal filer i NPK3');
+  for (const f of filer) {
+    const g=m.get(f.namn);
+    if (!g || g.typ!==f.typ || !Buffer.from(g.data).equals(Buffer.from(f.data)))
+      throw new Error('Fel efter återläsning av NPK3: '+f.namn);
+  }
+  return p;
+}
 const VP = vapenpaket(), iDel = new Map(), delar = {}; for (const [n, l] of Object.entries(VP)) for (const s of l) iDel.set(s, n);
 for (const [n, l] of Object.entries(VP)) {
   const f = allaFiler.filter(x => iDel.get(x.namn) === n); if (!f.length) continue;
   if (f.length !== l.length) throw new Error('Vapnet ' + n + ' saknar filer: ' + l.filter(s => !f.some(x => x.namn === s)).join(', '));
-  const p = await packa(f, nyckel); if ((await oppna(p, nyckel)).size !== f.length) throw new Error('Vapnets paket gick inte att öppna igen: ' + n);
+  const p = await packa(f.map(modellklam), nyckel, klam);
   delar['vapen_' + n] = { data: p, filer: f.map(x => x.namn) };
 }
 const filer = allaFiler.filter(x => !delar['vapen_' + iDel.get(x.namn)]);
+for (const n of ['dag_moln.webp', 'dag_ton.bin']) if (!filer.some(x => x.namn === 'texturer/himmel/' + n)) throw new Error('Himlen saknas i paketet: texturer/himmel/' + n);      // utan dem ritar spelet den gamla himlen
 // Startpaketet: titelbilden, bankorten och figurerna på knapparna. Det är litet och öppnas först, så att startsidan blir klar direkt.
 const SYMBOLER = ['sta', 'kna', 'ligg', 'springer'].map(n => 'bilder/symboler/symbol_' + n + '.png').concat('bilder/symboler/figurer.webp', ...['a', 'b', 'c'].map(n => 'bilder/symboler/portratt_' + n + '.webp'));      // figurer.webp: de rörliga figurerna på fartknapparna
 const KORT = existsSync(join(rot, 'bilder/bankort')) ? alla('bilder/bankort').filter(n => extname(n) === '.webp').sort().map(las) : [];
 for (const d of existsSync(join(rot, 'banor')) ? readdirSync(join(rot, 'banor')) : []) if (existsSync(join(rot, 'banor', d, 'LICENSER.txt')) && !KORT.some(k => k.namn === `bilder/bankort/${d}.webp`)) throw new Error('Banan ' + d + ' saknar bankort: bilder/bankort/' + d + '.webp');
-const start = await packa([las('bilder/titel.webp'), ...KORT, ...SYMBOLER.map(n => ({ namn: n, typ: n.endsWith('.webp') ? 'image/webp' : 'image/png', data: new Uint8Array(readFileSync(join(rot, n))) }))], nyckel), paket = await packa(filer, nyckel, klam);
-if ((await oppna(paket, nyckel)).size !== filer.length) throw new Error('Paketet gick inte att öppna igen.');
+const start = await packa([las('bilder/titel.webp'), ...KORT, ...SYMBOLER.map(n => ({ namn: n, typ: n.endsWith('.webp') ? 'image/webp' : 'image/png', data: new Uint8Array(readFileSync(join(rot, n))) }))], nyckel), paket = await packa(filer.map(modellklam), nyckel, klam);
 const banor = {}, licenser = [];
 for (const d of existsSync(join(rot, 'banor')) ? readdirSync(join(rot, 'banor'), { withFileTypes: true }).filter(d => d.isDirectory()) : []) {
   const H = HORISONT[d.name], bild = H && join('texturer', 'horisont', H.typ + '.webp'); if (bild && !existsSync(join(rot, bild))) throw new Error('Banan ' + d.name + ' saknar sin bakgrundskuliss: ' + bild);
-  const f = [...alla(join('banor', d.name)).filter(n => BANTYPER[extname(n)] && !n.endsWith('packat.json')), ...(bild ? [bild] : []), ...(BARA_BANAN[d.name] || []).filter(m => existsSync(join(rot, m))).flatMap(m => m.endsWith('/') ? alla(m.slice(0, -1).split('/').join(sep)) : [m.split('/').join(sep)]).filter(n => TYPER[extname(n)])].sort().map(las), p = await packa(f, nyckel, klam);
-  if ((await oppna(p, nyckel)).size !== f.length) throw new Error('Banans paket gick inte att öppna igen: ' + d.name);
+  const f = [...alla(join('banor', d.name)).filter(n => BANTYPER[extname(n)] && !n.endsWith('packat.json')), ...(bild ? [bild] : []), ...(BARA_BANAN[d.name] || []).filter(m => existsSync(join(rot, m))).flatMap(m => m.endsWith('/') ? alla(m.slice(0, -1).split('/').join(sep)) : [m.split('/').join(sep)]).filter(n => TYPER[extname(n)])].sort().map(las), p = await packa(f.map(modellklam), nyckel, klam);
   const lic = join(rot, 'banor', d.name, 'LICENSER.txt'); if (!existsSync(lic)) throw new Error('Banan ' + d.name + ' saknar LICENSER.txt. Kör verktyg/packa_bana.py.');
   licenser.push('BANAN ' + d.name.toUpperCase() + '\n\n' + readFileSync(lic, 'utf8').trim()); banor[d.name] = { data: p, antal: f.length };
 }

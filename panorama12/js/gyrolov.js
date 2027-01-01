@@ -15,17 +15,17 @@ const TEXTER = {
   'vantar': ['Väntar på svar om rörelse …', 'Svara på frågan som visas.'],
   'ja': ['Gyro på: luta telefonen för att sikta.', 'Gyrot fungerar. Luta och vrid telefonen för att sikta.'],
   'app': ['Gyro går inte i Claude-appen. Öppna sidan i Safari.', 'Här får sidan inte läsa telefonens rörelser. Så är det inne i Claude-appen. Öppna samma länk i Safari i stället. Du kan spela ändå och sikta med fingret.'],
-  'stangt': ['Gyro släpps inte fram här. Prova i Safari.', 'Claude-sidan släpper inte fram telefonens rörelser här. Inne i Claude-appen går det aldrig: öppna då samma länk i Safari. Är du redan i Safari: ladda om sidan och tryck Prova gyro igen. Du kan spela ändå och sikta med fingret.'],
-  'dator': ['Ingen gyro här. Sikta med musen.', 'Här finns ingen gyro att läsa. Sikta med musen. På telefonen: öppna länken i Safari, inte i Claude-appen.'],
+  'stangt': ['Gyro släpps inte fram här. Prova i Safari.', 'Öppna länken i Safari. Är du redan där, ladda om och tryck på Prova gyro igen. Du kan också sikta med fingret till höger.'],
+  'dator': ['Sikta med musen.', 'Här finns ingen gyro att läsa. Sikta med musen. På telefonen: öppna länken i Safari, inte i Claude-appen.'],
   'laddar-om': ['Tillåtet. Sidan laddas om – tryck Starta igen.', 'Du har tillåtit rörelse för sidan. Sidan laddas om. Tryck sedan Starta och svara Tillåt en gång till när telefonen frågar.'],
-  'vard-nej': ['Rörelse är avstängt för den här sidan.', 'Du har svarat nej när Claude frågade om rörelse. Tryck Öppna tillstånd och tillåt rörelse. Ladda sedan om sidan.'],
+  'vard-nej': ['Rörelse är avstängd här.', 'Tryck på Öppna tillstånd och tillåt rörelse. Ladda sedan om sidan.'],
   'vard-vantar': ['Svara Tillåt när Claude frågar om rörelse.', 'Claude-sidan har inte fått något svar på frågan om rörelse. Tryck Prova gyro igen och svara Tillåt. Sidan laddas då om.'],
-  'telefon-nej': ['Telefonen nekar rörelse. Stäng Safari helt och försök igen.', 'Telefonen har fått svaret Nej på frågan om rörelse och orientering. Safari minns det tills appen stängs. Stäng Safari helt (svep bort den), öppna sidan igen och svara Tillåt.'],
-  'okant-nej': ['Rörelse släpps inte fram hit.', 'Rörelserna släpps inte fram. Öppnar du sidan inne i Claude-appen går det inte: öppna länken i Safari. I Safari: stäng Safari helt, öppna sidan igen och svara Tillåt på frågorna.'],
+  'telefon-nej': ['Gyrot är nekat. Stäng Safari helt och öppna spelet igen.', 'Telefonen nekade gyrot, och Safari minns svaret. Stäng Safari helt (svep bort appen), öppna spelet igen och välj Tillåt.'],
+  'okant-nej': ['Gyrot är av.', 'Sikta med fingret till höger. För gyro öppnar du länken i Safari och väljer Tillåt om telefonen frågar om rörelse.'],
   'osaker': ['Gyro kräver en säker adress (https).', 'Sidan visas utan säker anslutning. Då lämnar telefonen inte ut rörelser. Öppna sidan med en adress som börjar på https.'],
-  'saknas': ['Ingen gyro här. Sikta med fingret eller musen.', 'Den här webbläsaren har ingen gyro. Sikta med fingret till höger om mitten, eller med musen.'],
+  'saknas': ['Gyrot är av. Sikta med fingret eller musen.', 'Dra på skärmens högra sida för att sikta. På datorn använder du musen.'],
   'app-visare': ['Gyro släpps inte fram i den här appen. Öppna länken i Safari.', 'Sidan visas inne i en app som inte släpper fram telefonens rörelser. Öppna samma länk i Safari i stället. Du kan spela ändå och sikta med fingret.'],
-  'tyst': ['Inga rörelser kommer fram. Sikta med fingret eller musen.', 'Inget hindrar gyrot, men inga rörelser kommer fram. På en dator är det normalt. På en telefon: ladda om sidan och tryck Prova gyro igen.']
+  'tyst': ['Inga rörelser kommer fram. Sikta med fingret eller musen.', 'Inga rörelser registreras. Ladda om sidan på telefonen och tryck på Prova gyro igen. På datorn siktar du med musen.']
 };
 // En rad till startsidan, innan något har frågats: vad som väntar när man trycker Starta.
 const FORHAND = {
@@ -33,8 +33,8 @@ const FORHAND = {
   stangt: 'Gyro släpps inte fram här. Visas sidan i Claude-appen? Öppna då länken i Safari. Du kan spela ändå och sikta med fingret.',
   dator: 'På datorn siktar du med musen. Gyro finns på telefonen: öppna länken i Safari där.',
   prompt: 'Första gången får du två frågor om rörelse. Svara Tillåt på båda. Sidan laddas om mellan frågorna.',
-  denied: 'Rörelse är avstängt för den här sidan. Starta och öppna Gyrokontroll i menyn.',
-  granted: 'Svara Tillåt när telefonen frågar om rörelse. Bäst med telefonen på bredden och ljudet på.',
+  denied: 'Rörelse är avstängd. Starta spelet och välj Gyrokontroll i menyn.',
+  granted: 'Välj Tillåt när telefonen frågar om rörelse.',
   vanlig: 'Tryck Starta och svara Tillåt när telefonen frågar om rörelse.',
   osaker: 'Gyro kräver en säker adress (https). Du kan spela ändå och sikta med fingret.'
 };

@@ -65,6 +65,8 @@ export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
 
   // ---------- se ----------
   const ogon = s => s.huvud ? s.huvud.y : s.y + val.oga[s.dold ? 'dold' : s.stallning], ox = s => s.huvud ? s.huvud.x : s.x, oz = s => s.huvud ? s.huvud.z : s.z;      // lutar han sig ut runt ett hörn ser han därifrån
+  // En spelare som ligger i högt gräs upptäcks på kortare håll, ju mindre som sticker upp (js/hoggras.js). Eldar hen från gräset avslöjar flamman platsen en stund.
+  const gras = (s, m) => K.hoggras && m.arSpelare && !rojd(m) ? K.hoggras.avstand(m, ox(s), ogon(s), oz(s)) : 1;
   const fri = (s, m, d = 99) => { L.stralar++; return K.fritt(ox(s), ogon(s), oz(s), m.x, m.y + Math.max(0.22, m.oga - 0.1), m.z, d < val.buske[m.stallning] ? 'kula' : 'sikt') || (!!m.huvud && K.fritt(ox(s), ogon(s), oz(s), m.huvud.x, m.huvud.y, m.huvud.z, 'sikt')) || (rojd(m) && d > val.lovdjup + 1 && genomLov(s, m, d)); };
   // Den som skjuter ur en buske syns en stund, men bara genom löven närmast honom. En häck längre fram skymmer som vanligt.
   const rojd = m => m.skotT !== undefined && L.tid - m.skotT < val.rojd;
@@ -80,7 +82,7 @@ export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
       const dv = Math.abs(vink(Math.atan2(m.x - s.x, -(m.z - s.z)) - s.riktning)); if (d > val.nara && dv > (vaken ? 2.2 : s.titta ? val.titta : val.synfalt)) continue;
       kand.push({ m, d, langst, dv });
     }
-    const prova = k => { const e = syn.get(k.m.id) || { t: 9, u: 0, m: k.m }; const ser = fri(s, k.m, k.d); e.nu = ser; if (ser) { const m = k.m, dT = e.tid === undefined ? 9 : L.tid - e.tid; e.vx = dT > 0.05 && dT < 0.7 ? (m.x - e.x) / dT : 0; e.vz = dT > 0.05 && dT < 0.7 ? (m.z - e.z) / dT : 0; e.x = m.x; e.y = m.y; e.z = m.z; e.oga = m.oga; e.tid = L.tid; e.t = 0; const nara = Math.max(0, 1 - k.d / k.langst), n = kand.length; e.u += dts * Math.min(3, Math.max(1, n - 1)) * (vaken ? 2.4 : (0.22 + 1.3 * nara * nara + 0.5 * Math.min(1, k.m.fart / 2) + (k.d < 14 ? 2.5 : 0)) * (k.m.stallning === 'ligg' ? 0.45 : k.m.stallning === 'kna' ? 0.75 : 1) * (L.lugn[s.sida] > 0 && k.d > 40 ? 0.1 : 1)); } else e.u = Math.max(0, e.u - dts * 0.5); syn.set(k.m.id, e); };
+    const prova = k => { const e = syn.get(k.m.id) || { t: 9, u: 0, m: k.m }; k.langst *= gras(s, k.m); const ser = k.d <= k.langst && fri(s, k.m, k.d); e.nu = ser; if (ser) { const m = k.m, dT = e.tid === undefined ? 9 : L.tid - e.tid; e.vx = dT > 0.05 && dT < 0.7 ? (m.x - e.x) / dT : 0; e.vz = dT > 0.05 && dT < 0.7 ? (m.z - e.z) / dT : 0; e.x = m.x; e.y = m.y; e.z = m.z; e.oga = m.oga; e.tid = L.tid; e.t = 0; const nara = Math.max(0, 1 - k.d / k.langst), n = kand.length; e.u += dts * Math.min(3, Math.max(1, n - 1)) * (vaken ? 2.4 : (0.22 + 1.3 * nara * nara + 0.5 * Math.min(1, k.m.fart / 2) + (k.d < 14 ? 2.5 : 0)) * (k.m.stallning === 'ligg' ? 0.45 : k.m.stallning === 'kna' ? 0.75 : 1) * (L.lugn[s.sida] > 0 && k.d > 40 ? 0.1 : 1)); } else e.u = Math.max(0, e.u - dts * 0.5); syn.set(k.m.id, e); };
     const nu = s.mal && kand.find(k => k.m === s.mal); if (nu) prova(nu);
     const andra = kand.filter(k => k !== nu); if (andra.length) { prova(andra[s.synTur++ % andra.length]); if (!nu && andra.length > 1) prova(andra[s.synTur++ % andra.length]); }
     for (const [id, e] of syn) { if (e.nu) e.nu = false; else e.t += dts; if (e.t > 6) syn.delete(id); }      // också den han siktar på: annars följer han honom genom muren så länge han är uppe (tester/kunskap.test.mjs)
@@ -143,10 +145,13 @@ export function skapaLag({ K, hojd, slump = Math.random, val = LAGVAL }) {
     let rx = r[0] * d + sx * sida, ry = r[1] * d + upp, rz = r[2] * d + sz * sida; const q = hyp(rx, ry, rz); rx /= q; ry /= q; rz /= q; if (!foljd) s.skott = (s.skott || 0) + 1;
     const tr = K.strale(a.x, a.y, a.z, rx, ry, rz, d + 60, 'kula'), stopp = tr ? tr.t : d + 60; let traff = null, tt = 1e9, del = 'kropp'; const forbi = [], H = TRAFFREGLER.huvud;
     for (const o of lista) { if (o.sida === s.sida || !o.lever) continue;       // vem är närmast kulans bana?
-      if (o.huvud && !(rf && rf.varning) && m && !o.skyddad) { const hv = o.huvud, th = (hv.x - a.x) * rx + (hv.y - a.y) * ry + (hv.z - a.z) * rz; if (th > 0.5 && th <= stopp + 0.05 && hyp(hv.x - a.x - rx * th, hv.y - a.y - ry * th, hv.z - a.z - rz * th) < HUVUDRADIE) { if (th < tt) { tt = th; traff = o; del = o.arSpelare ? 'kropp' : 'huvud'; } continue; } }       // huvudet runt hörnet
+      if (o.huvud && !(rf && rf.varning) && m && !o.skyddad) { const hv = o.huvud, th = (hv.x - a.x) * rx + (hv.y - a.y) * ry + (hv.z - a.z) * rz, slut = o.arSpelare ? Math.min(th, stopp) : th; if (th > 0.5 && th <= stopp + 0.05 && hyp(hv.x - a.x - rx * slut, hv.y - a.y - ry * slut, hv.z - a.z - rz * slut) < HUVUDRADIE) { if (th < tt) { tt = th; traff = o; del = o.arSpelare ? 'kropp' : 'huvud'; } continue; } }       // huvudet runt hörnet
       const px = o.x - a.x, pz = o.z - a.z, t = (px * rx + pz * rz) / (rx * rx + rz * rz || 1); if (t < 0.5 || t > stopp + (o.soldat && o.soldat.golv !== undefined ? 1.6 : 0.3)) continue;      // den som står i ett fönster märker kulorna i väggen intill
       const h2 = hyp(px - rx * t, pz - rz * t), y = a.y + ry * t, dyy = Math.max(0, o.y + 0.1 - y, y - (o.y + o.oga + 0.08)), av = hyp(h2, dyy);
-      if (t <= stopp + 0.3 && av < (o.oga < 0.6 ? 0.3 : 0.27) && !(rf && rf.varning) && !(!m && o.arSpelare) && !o.skyddad) { if (t < tt) { tt = t; traff = o; del = !o.arSpelare && h2 < H.sida && Math.abs(y - o.y - o.oga) < H.hojd ? 'huvud' : 'kropp'; } } else if (av < 8) forbi.push({ mal: o, avst: av, t }); }
+      // När spelarens mitt är bakom hindret får bara delen av träffytan före stoppet räknas.
+      const radie = o.oga < 0.6 ? 0.3 : 0.27;
+      const skymd = o.arSpelare && tr && t > stopp && hyp(tr.x - o.x, Math.max(0, o.y + 0.1 - tr.y, tr.y - (o.y + o.oga + 0.08)), tr.z - o.z) >= radie;
+      if (t <= stopp + 0.3 && av < radie && !skymd && !(rf && rf.varning) && !(!m && o.arSpelare) && !o.skyddad) { if (t < tt) { tt = t; traff = o; del = !o.arSpelare && h2 < H.sida && Math.abs(y - o.y - o.oga) < H.hojd ? 'huvud' : 'kropp'; } } else if (av < 8) forbi.push({ mal: o, avst: av, t }); }
     let mangd = 0; if (!traff) del = null; else { mangd = traffskada(del, traff.arSpelare ? 'spelare' : 'soldat'); traff.skada(mangd, { fran: { x: s.x, y: s.y, z: s.z }, del, av: s }); }
     // de som kulan går nära, eller som sitter precis bakom det den tog i, märker det
     for (const f of forbi) if (f.mal.soldat && !f.mal.soldat.styrd && f.avst < val.forbi && f.t < tt) f.mal.soldat.beskjuten = (f.mal.soldat.beskjuten || 0) + (ksp || foljd ? (slump() < 0.4 ? 1 : 0) : 1);

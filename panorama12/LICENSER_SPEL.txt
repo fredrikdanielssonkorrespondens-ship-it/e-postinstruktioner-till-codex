@@ -2,7 +2,7 @@ SPELET
 
 Vapenmodeller (M1 Garand, Kar 98k, Gewehr 43, BAR, Thompson, M1 Carbine, Colt M1911 Walther P38 och soldaternas vapen, och troligen också kulsprutan MG 42, Springfield och Lee-Enfield):
 Gun models by TastyTony (https://sketchfab.com/TastyTony) and Pichuliru (https://www.patreon.com/Pichuliru), "Ultimate Low Poly Guns", https://opengameart.org/content/ultimate-low-poly-guns, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified.
-Bilderna i vapenmenyn är ritade av samma modeller. Träet på hyllorna och väggen bakom kommer från Poly Haven (wood_table_worn och dark_wooden_planks, CC0).
+Bilderna i vapenmenyn är ritade av samma modeller. Träet på hyllorna och väggen bakom kommer från Poly Haven (wood_table_worn och dark_wooden_planks, CC0). Grammofonen och skivorna är egna modeller, och träet på bänken under dem kommer från Poly Haven (brown_planks_09, CC0).
 
 Spelarens händer och ärmar: händerna bygger på Godot XR Tools och MakeHuman (CC0), tyget på ambientCG Fabric043 (CC0) och träet på Poly Haven walnut_veneer_02 (CC0). Kikarsiktena är byggda för spelet.
 
@@ -23,6 +23,8 @@ This work is based on "WW2 German Wehrmacht Soldier" (https://sketchfab.com/3d-m
 Fåglarna på Fältet (kråka, höna och tupp). Alla tre är CC0, alltså fria utan krav, men upphovspersonerna ska ha tack:
 "Raven" by Teh_Bucket, https://opengameart.org/content/raven-0
 "Chicken (animated)" and "Rooster (Animated)" by Čestmír Dammer (CDmir), https://opengameart.org/content/chicken-animated and https://opengameart.org/content/rooster-animated
+
+Grammofonen och skivorna, vindflöjlarna, korna med sitt vattenkar och sina ljud, arbetshästarna och deras ljud, den sårade kamratens rörelser och ljuden från gårdarna och byarna är egna, gjorda för spelet. De får inte användas i andra sammanhang utan lov.
 
 Three.js r160: MIT License, Copyright 2010-2023 three.js authors.
 

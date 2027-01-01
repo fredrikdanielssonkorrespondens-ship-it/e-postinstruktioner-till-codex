@@ -1,6 +1,6 @@
 // Panorama 12 – gräskarta och färgkarta för banor som inte har egna bilder (bana.makro). Marken ritas en gång rakt uppifrån när banan laddas:
 // karta: röd = hur tätt gräset står (0 på grus, vägar, golv, i vete, i vatten och under hus och murar), grön = hur högt, blå = hur torrt.
-// farg:  markens medelfärg på platsen, så att stråna får samma ton som marken de står på.
+// farg:  markens medelfärg på platsen, så att stråna får samma ton som marken de står på. Över grus och sten: samma ljushet men torr gräston, annars blir strån i fogarna grå eller rosa.
 // Kartorna går till js/nargras.js, som sätter riktiga strån närmast spelaren. Då är marken inte platt och målad när man ligger ner.
 const PX = 4;      // bildpunkter per meter som mest
 const BRUS = `float gh( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
@@ -15,13 +15,14 @@ const VS = `uniform vec4 omr; varying vec2 vU, vW; varying vec4 vC;
   gl_Position = vec4( ( p.xz - omr.xy ) * omr.zw * 2.0 - 1.0, 0.0, 1.0 ); }`;
 
 // Vilka fasta hinder står på marken? Där växer inget gräs. Löv och sådant man går rakt igenom räknas inte.
-export function golvytor({ lador = [], cylindrar = [], rum = [], hus = [], vete = [], veteLador = [] }, hojd, kant = 0.1) {
+export function golvytor({ lador = [], cylindrar = [], rum = [], hus = [], vete = [], land = [], veteLador = [] }, hojd, kant = 0.1) {
   const ut = [], mark = l => { const y = hojd(l.x, l.z); return l.ga !== false && l.material !== 'lov' && l.y0 < y + 0.3 && l.y1 > y + 0.12; };
   for (const l of lador) if (mark(l)) ut.push([l.x, l.z, l.bx + kant, l.bz + kant, l.rot || 0]);
   for (const l of cylindrar) if (mark(l)) ut.push([l.x, l.z, l.r + kant * 0.5, l.r + kant * 0.5, 0]);
   for (const r of rum) if (r.mitt && r.halv) ut.push([r.mitt[0], r.mitt[1], r.halv[0], r.halv[1], (r.vrid || 0) * Math.PI / 180]);
   for (const h of hus) if (h.ram) { const a = (h.ram.x0 + h.ram.x1) / 2, b = (h.ram.z0 + h.ram.z1) / 2, c = Math.cos(h.rot || 0), s = Math.sin(h.rot || 0); ut.push([h.x + a * c + b * s, h.z - a * s + b * c, (h.ram.x1 - h.ram.x0) / 2, (h.ram.z1 - h.ram.z0) / 2, h.rot || 0]); }
   for (const p of vete) ut.push([p.x, p.z, 1.5 * (p.skala || 1), 1.5 * (p.skala || 1), (p.vridGrader || 0) * Math.PI / 180]);
+  for (const p of land) ut.push([p.x, p.z, 2.95, 2.7, (p.vridGrader || 0) * Math.PI / 180]);      // kökslandet: luckrad jord mellan raderna
   for (const l of veteLador) ut.push([l.x, l.z, l.bx, l.bz, l.rot || 0]);
   return ut;
 }
@@ -40,7 +41,7 @@ export function gorGraskarta(THREE, renderer, { grupp, grans, hojd, ...hinder },
   const yta = (m, alfa) => { const k = m.uuid + alfa; if (!egna.has(k)) { const gras = /mark_gras/.test(m.name) ? 1 : 0, q = new THREE.ShaderMaterial({ vertexColors: !!m.vertexColors, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true, blending: THREE.NormalBlending, toneMapped: false,
     uniforms: { omr, bild: { value: m.map || null }, ton: { value: m.color || new THREE.Color(1, 1, 1) }, lage: { value: 0 }, gras: { value: gras }, alfa: { value: alfa ? 1 : 0 }, harBild: { value: m.map ? 1 : 0 } }, vertexShader: VS,
     fragmentShader: `uniform sampler2D bild; uniform vec3 ton; uniform float lage, gras, alfa, harBild; varying vec2 vU, vW; varying vec4 vC; ${BRUS}
-      void main() { vec4 t = harBild > 0.5 ? textureLod( bild, vU, 12.0 ) : vec4( 1.0 ), n = harBild > 0.5 ? textureLod( bild, vU, 3.0 ) : vec4( 1.0 ); float a = mix( 1.0, vC.a * n.a, alfa ); if ( lage > 0.5 ) { gl_FragColor = vec4( t.rgb * vC.rgb * ton, a ); return; }
+      void main() { vec4 t = harBild > 0.5 ? textureLod( bild, vU, 12.0 ) : vec4( 1.0 ), n = harBild > 0.5 ? textureLod( bild, vU, 3.0 ) : vec4( 1.0 ); float a = mix( 1.0, vC.a * n.a, alfa ); if ( lage > 0.5 ) { vec3 c = t.rgb * vC.rgb * ton; if ( gras < 0.5 ) c = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) * vec3( 0.98, 1.03, 0.60 ); gl_FragColor = vec4( c, a ); return; }
         float s = gb( vW * 0.16 ), f = gb( vW * 0.62 + 7.3 ); gl_FragColor = vec4( gras * ( 0.70 + 0.30 * smoothstep( 0.2, 0.7, 0.6 * s + 0.4 * f ) ), gras * ( 0.16 + 0.55 * s * ( 0.55 + 0.45 * f ) ), gras * ( 0.10 + 0.55 * gb( vW * 0.09 + 31.0 ) ), a ); }` }); egna.set(k, q); slang.push(q); } return egna.get(k); };
   ytor.forEach((o, i) => { const alfa = !!(o.material.transparent || o.material.alphaTest > 0), q = new THREE.Mesh(o.geometry, yta(o.material, alfa)); q.matrixAutoUpdate = false; q.matrixWorld.copy(o.matrixWorld); q.frustumCulled = false; q.renderOrder = (/mark_gras/.test(o.material.name) && !alfa ? 0 : alfa ? 2000 : 1000) + i; scen.add(q); });
   // hinder, golv, vete och vatten: inget gräs

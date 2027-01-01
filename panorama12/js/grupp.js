@@ -26,6 +26,7 @@ import { RACKVIDD } from './lag.js';
 import { GOMVAL, provaGom } from './gomstallen.js';
 import { HORNPLATS, hornhall, hornhojd, provaHorn } from './hornplats.js';
 import { skapaGomlage, vidSidan } from './gomlage.js';
+import { skapaSpanare } from './spanare.js';
 
 export const GRUPPVAL = {
   // var var och en går när det är lugnt: [meter åt höger, meter framåt] från ledaren. Kulsprutan får den tredje.
@@ -61,7 +62,7 @@ export function skapaPott(perBild = 1) { let kvar = perBild; const rop = [-99, -
 // Banans öppningar { x, z, bredd, typ } som undvik: en dörr eller en trång passage mellan två hus hålls fri, men husknuten bredvid får användas.
 export const sparrar = (oppningar = []) => oppningar.map(o => [o.x, o.z, o.typ === 'dorr' ? 0.9 : o.typ === 'trang' ? 0.2 + o.bredd / 2 : 0.8 + o.bredd / 2]);
 // gom: svårigheten ('latt', 'normal', 'svar') när soldaterna ska gömma sig, spana och skjuta i lugn takt på håll (js/gomlage.js), eller null.
-export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, undvik = [], tyst = false, slump = Math.random, vid = () => {}, val = GRUPPVAL, pott = skapaPott(), narmast = val.strid.narmastFiende, hus = null, horn = null, gom = null }) {
+export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, undvik = [], tyst = false, slump = Math.random, vid = () => {}, val = GRUPPVAL, pott = skapaPott(), narmast = val.strid.narmastFiende, hus = null, horn = null, gom = null, spana = null }) {
   const L = ledare, G = { alla: [], tid: 0, strid: false, stridT: 0, lugnT: 0, minne: new Map(), hot: null, flank: null, flankT: 8, sok: 0, ropT: 0, rop: {}, rapporter: new Map(), eldFri: !tyst, egna: [], sista: null };
   const led = { x: L.x, z: L.z, fart: 0, kx: 0, kz: -1, kurs: L.riktning || 0, stilla: 9, spar: [[L.x, L.z]], ankare: { x: L.x, z: L.z }, fallen: false };
   const lever = s => s.lever && s.synlig !== false, levande = () => G.alla.filter(lever), V = s => s.roll === 'ksp' ? val.ksp : val.skytt;
@@ -192,7 +193,7 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
   // ---------- gömläget på håll (js/gomlage.js) ----------
   // Han tittar upp med bara huvudet en stund (läget 'spanar'), reser geväret och skjuter några skott ('uppe' med a.gomUppe), och går ner igen. Ibland stannar han
   // nere länge, och då sticker det ibland fram en sko, en axel eller hjälmens kant (a.tecken). Han lämnar aldrig platsen för att skjuta.
-  const GL = gom ? skapaGomlage({ K, hojd, niva: gom, slump }) : null;
+  const GL = gom ? skapaGomlage({ K, hojd, niva: gom, slump }) : null, KIK = spana ? skapaSpanare({ K, hojd, slump, ...spana }) : null;      // spana = { framat, sag }: en av dem tar fram kikaren när det är lugnt (js/spanare.js)
   // Duger platsen? Den mäts en gång, och om igen när fienden har flyttat sig åt sidan. null = för nära, eller ett skydd som inte passar: då gäller det vanliga.
   function gomma(s, h) {
     const a = s.grp, p = a.plats; a.gomG = null; if (!GL || !h || !p || p.oppen || p.horn || !s.gomklipp || s.hus || s.kart || avst(s, h) < GL.val.fran) return null;
@@ -511,18 +512,18 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
   const HF = hus && hus.V && hus.fonster.length ? skapaHusfolje({ ...hus, nat, hojd, L, slump, slappt(s) { const i = s.grp && s.grp.plats0 !== undefined ? s.grp.plats0 : G.alla.indexOf(s); s.grp = nyttLage(i); s.grp.sett = s.beskjuten || 0; s.grp.skottSedan = s.skott || 0; s.eldForbud = true; } }) : null;
 
   // ---------- varje bildruta ----------
-  function satt(soldater) { G.alla = soldater; const k = soldater.findIndex(s => s.roll === 'ksp'); soldater.forEach((s, i) => { s.grp = nyttLage(i); ater(s); s.sida = sida; s.vana = GL ? GL.vana() : null; }); if (k >= 0 && k !== 2 && soldater.length > 2) { soldater[k].grp.plats0 = 2; soldater[2].grp.plats0 = k; } }
+  function satt(soldater) { if (KIK) KIK.nollstall(); G.alla = soldater; const k = soldater.findIndex(s => s.roll === 'ksp'); soldater.forEach((s, i) => { s.grp = nyttLage(i); ater(s); s.sida = sida; s.vana = GL ? GL.vana() : null; }); if (k >= 0 && k !== 2 && soldater.length > 2) { soldater[k].grp.plats0 = 2; soldater[2].grp.plats0 = k; } }
   // fiender och egna: målen (se js/lag.js). egna används för att hålla avstånd också till andra grupper.
   function uppdatera(dt, { fiender = [], egna = [] } = {}) {
     G.egna = egna; G.tid += dt; if (G.ropT > 0) G.ropT -= dt; foljLedaren(dt); if (HF) { HF.uppdatera(dt, G, G.alla.some(s => s.kart) ? G.alla.filter(s => !s.kart || s.hus) : G.alla); for (const s of G.alla) if (s.kart && s.kart.hus && s.kart.lage === 'gar' && !s.kart.vantar && s.hus && s.hus.fas === 'fonster' && s.grp.lage !== 'byter') { s.kart.lage = s.kart.hem ? 'hall' : 'framme'; s.kart.hem = false; } } const ser = seRunt(dt), l = HF ? levande().filter(s => !s.hus) : levande(); let nyss = false; for (const s of l) if ((s.beskjuten || 0) > s.grp.sett) nyss = true;
     // från lugnt till strid och tillbaka
-    if (!G.strid && G.hot && (ser || nyss || G.hot.t < 1.5)) { G.strid = true; G.stridT = 0; G.lugnT = 0; G.visat = false; if (!L.sprang) for (const s of l) { s.grp.reagera = -1; s.grp.lage = 'lugn'; } led.ankare = { x: L.x, z: L.z }; if (ser) rop(l.find(s => (s.synliga || []).length) || l[0], 'kontakt', 20); }
+    if (!G.strid && G.hot && (ser || nyss || G.hot.t < 1.5)) { G.strid = true; G.stridT = 0; G.lugnT = 0; G.visat = false; if (!L.sprang) for (const s of l) { s.grp.reagera = -1; if (!(KIK && KIK.har(s))) s.grp.lage = 'lugn'; } led.ankare = { x: L.x, z: L.z }; if (ser) rop(l.find(s => (s.synliga || []).length) || l[0], 'kontakt', 20); }
     if (!G.strid && nyss && !G.hot) { const s = l.find(q => (q.beskjuten || 0) > q.grp.sett); if (s) { const r = L.riktning || led.kurs; larm({ x: s.x + Math.sin(r) * 40, z: s.z - Math.cos(r) * 40 }); } }
     if (G.strid && !G.eldFri) { const T = val.tyst; if (nyss || (G.hot && ((!G.hot.osaker && hyp(G.hot.x - L.x, G.hot.z - L.z) < T.nara) || (G.stridT > T.langst && hyp(G.hot.x - L.x, G.hot.z - L.z) < T.langstAvst * RACKVIDD.k)))) G.eldFri = true; }
     if (G.strid) { G.stridT += dt; if (ser || nyss) G.lugnT = 0; else G.lugnT += dt;
-      if (!G.hot || G.lugnT > val.strid.lugnEfter || (G.lugnT > 5 && led.fart > 1 && G.hot.t > 5)) { G.strid = false; G.flank = null; G.minne.clear(); G.hot = null; G.eldFri = !tyst; if (!L.sprang) for (const s of l) { const a = s.grp; a.lage = 'lugn'; a.plats = null; a.satt = false; a.vill = null; a.laddar = 0; s.laddar = false; a.vagT = slump() * 0.6; a.reagera = -1; s.eldForbud = true; s.mal = null; s.eldMot = null; s.larm = false; } if (l.length) rop(l[0], 'klart', 45); } }
+      if (!G.hot || G.lugnT > val.strid.lugnEfter || (G.lugnT > 5 && led.fart > 1 && G.hot.t > 5)) { G.strid = false; G.flank = null; G.minne.clear(); G.hot = null; G.eldFri = !tyst; if (!L.sprang) for (const s of l) { if (KIK && KIK.har(s)) continue; const a = s.grp; a.lage = 'lugn'; a.plats = null; a.satt = false; a.vill = null; a.laddar = 0; s.laddar = false; a.vagT = slump() * 0.6; a.reagera = -1; s.eldForbud = true; s.mal = null; s.eldMot = null; s.larm = false; } if (l.length) rop(l[0], 'klart', 45); } }
     if (G.strid && !G.visat && G.stridT > 1.2 && G.hot && !G.hot.osaker) { G.visat = true; vinka('dar', 6); } stegaVink(dt, l);
-    if (G.strid) { if (!L.sprang) samordna(dt); prata(); sorja(); } for (const s of l) { if (s.klattrar || s.kastar) { s.grp.sett = s.beskjuten || 0; continue; } if (granatNara(s, dt)) continue; if (s.kart) kartsteg(s, dt); else if (L.sprang) framryck(s, dt); else if (G.strid) styr(s, dt); else gaMed(s, dt); if (GL) { if (s.kart || (!G.strid && !L.sprang)) { s.grp.gomG = null; s.grp.gomUppe = false; } gomVisa(s, dt); } }
+    if (G.strid) { if (!L.sprang) samordna(dt); prata(); sorja(); } if (KIK) KIK.uppdatera(dt, l, fiender); for (const s of l) { if (s.klattrar || s.kastar) { s.grp.sett = s.beskjuten || 0; continue; } if (granatNara(s, dt)) continue; if (KIK && KIK.har(s)) { s.grp.sett = s.beskjuten || 0; continue; } if (s.kart) kartsteg(s, dt); else if (L.sprang) framryck(s, dt); else if (G.strid) styr(s, dt); else gaMed(s, dt); if (GL) { if (s.kart || (!G.strid && !L.sprang)) { s.grp.gomG = null; s.grp.gomUppe = false; } gomVisa(s, dt); } }
     for (const s of l) { if (s.klattrar || s.kastar) continue; isar(s, dt); if (!s.kart && !L.sprang) hjalpEfter(s, fiender); }      // den som anfaller i språng (js/sprangvis.js) flyttas aldrig: två i gruppen kastades 80 m bakåt när paren hade kommit långt isär
     if (horn) { horn.forbered(L.x, L.z); for (const s of G.alla) vidHorn(s); }
   }
@@ -540,7 +541,7 @@ export function ledareAvSpelare(P, { siktar = () => false, laddar = () => false 
 // på plats och ingen är hårt nedtryckt.  sida: −1 eller 1 = kom från vänster eller höger om fienden, så att två grupper inte tar samma väg.  lage: 'anfall' (fram till stopp meter från fienden), 'forsvar' (stannar vid målet), 'patrull' (rundan om och om igen).
 // narmaste(x, z): { x, y, z, d } till närmaste levande fiende, sedd eller inte, eller null. Så nära hör man dem. I en by går annars gruppen rakt på spelaren i en gathörna.
 // led: mal är en lång väg punkt för punkt (Huset vid bron, 400 m). Då springer gruppen tills den är LEDNARA meter från slutet, och fortsätter längs leden även när någon skjuter på långt håll.
-export const LEDNARA = 120, LEDSTRID = 90;
+export const LEDNARA = 120, LEDSTRID = 90, ILMARSCH = 55;
 export function skapaAnforare({ nat, hojd, x, z, mal, lage = 'anfall', sida = 0, slump = Math.random, stopp = 24, sprang = [9, 15], paus = [5, 10], langpaus = GRUPPVAL.stadig.paus, langsprang = sprang, narmaste = null, led = false }) {
   // Kontakten är bruten: gå försiktigt dit fienden senast fanns, och leta sedan runt omkring. Hur nära beror på svårigheten (stopp): på lätt 22 meter, på svår 13.
   let letar = null; const letpunkt = G => { const p = G.sista; if (!p) return null; if (!letar || letar.tid !== p.tid) letar = { tid: p.tid, n: 0 }; let n = letar.n++; const hor = stopp * 0.55, forNara = q => { const f = q && narmaste && narmaste(q[0], q[1]); return !!f && f.d < hor; }; let q = null; for (let k = 0; k < 4; k++) { q = letplats(p, n); if (q && !forNara(q)) break; n = letar.n++; } return q; };
@@ -550,8 +551,10 @@ export function skapaAnforare({ nat, hojd, x, z, mal, lage = 'anfall', sida = 0,
   const nyVag = m => { vag = nat.vag(A.x, A.z, m[0], m[1], { max: 24000, rak: false }); i = 0; };
   // punkten i strid: rakt mot fienden, eller en bit åt sidan om gruppen ska gå runt
   const stridspunkt = h => { const d = hyp(h.x - A.x, h.z - A.z), r = mot(h.x, h.z, A.x, A.z); if (!sida || d < stopp + 6) return [h.x, h.z]; const ut = kl(d * 0.55, 14, 38), v = r + sida * kl(d / 60, 0.45, 1.15), p = nat.narmast(h.x + Math.sin(v) * ut, h.z - Math.cos(v) * ut, 6); return p || [h.x, h.z]; };
+  // ingen har sett någon på länge (js/gruppstrid.js): gruppen springer den sista långa biten i stället för att gå i fyra minuter. Nära fienden går den försiktigt igen.
+  let nara = 0, naraT = 0; const brattom = () => A.bradskar && nara > ILMARSCH;
   A.uppdatera = (dt, grupp) => {
-    const G = grupp.G, l = G.alla.filter(s => s.lever && s.synlig !== false); if (!l.length) { A.fart = 0; return; } let cx = 0, cz = 0; for (const s of l) { cx += s.x / l.length; cz += s.z / l.length; }
+    const G = grupp.G, l = G.alla.filter(s => s.lever && s.synlig !== false); if (!l.length) { A.fart = 0; return; } if (A.bradskar && (naraT -= dt) <= 0) { naraT = 1; const f = narmaste && narmaste(A.x, A.z); nara = f ? f.d : 0; } let cx = 0, cz = 0; for (const s of l) { cx += s.x / l.length; cz += s.z / l.length; }
     const h = G.hot, gick = A.fart > 0.5; let fart = 0;
     // hör han någon alldeles nära, bakom ett hörn: alla tar skydd åt det hållet i stället för att gå på
     if (!G.strid && narmaste && (horT -= dt) <= 0) { horT = 0.5; const f = narmaste(A.x, A.z); if (f && f.d < stopp * 0.55) grupp.larm({ x: f.x + (slump() - 0.5) * 5, y: f.y, z: f.z + (slump() - 0.5) * 5 }); }
@@ -559,8 +562,8 @@ export function skapaAnforare({ nat, hojd, x, z, mal, lage = 'anfall', sida = 0,
     if (forra && !G.strid && lage === 'anfall' && G.sista && !langtBort(G.sista)) { const p = letpunkt(G); if (p) nyVag(p); } forra = G.strid;
     // I strid väntar ledaren på gruppen innan han rycker fram. Har de hamnat för långt ifrån varandra går han till dem, annars står båda och väntar för alltid.
     if (G.strid && lage !== 'forsvar' && hyp(A.x - cx, A.z - cz) >= 14) { if ((skild += dt) > 12) { skild = 0; const p = nat.narmast(cx, cz, 6); if (p) { A.x = p[0]; A.z = p[1]; A.y = hojd(p[0], p[1]); vag = null; kvar = 0; } } } else skild = 0;
-    if (!G.strid) { const efter = hyp(A.x - cx, A.z - cz); if (efter > 9) vantat += dt; else if (efter < 6) vantat = 0; fart = lage === 'forsvar' && hyp(A.x - rundan[0][0], A.z - rundan[0][1]) < 2 ? 0 : efter > 9 && vantat < 5 ? 0 : letar ? 1.15 : led && hyp(A.x - rundan[rundan.length - 1][0], A.z - rundan[rundan.length - 1][1]) > LEDNARA ? 3 : 1.5; kvar = 0; t = 2 + slump() * 3; }
-    else if (kvar > 0) fart = 3; else if ((t -= dt) <= 0) { const langt = A.paLed, dh = h ? hyp(h.x - A.x, h.z - A.z) : 99; t = mellan(dh > GRUPPVAL.stadig.fran ? langpaus : langt ? [1.5, 4] : paus, slump()); const pa = l.filter(s => s.grp.lage !== 'gar' && s.grp.tryckt <= 0.5).length; if (lage !== 'forsvar' && pa >= Math.ceil(l.length / 2) && dh > stopp && hyp(A.x - cx, A.z - cz) < 14) { kvar = Math.min(mellan(langt ? [22, 38] : dh > GRUPPVAL.stadig.fran ? langsprang : sprang, slump()), dh - stopp); if (grupp.vinka) grupp.vinka('fram'); if (h && lage === 'anfall' && !langtBort(h)) nyVag(stridspunkt(h)); } }
+    if (!G.strid) { const efter = hyp(A.x - cx, A.z - cz); if (efter > 9) vantat += dt; else if (efter < 6) vantat = 0; fart = lage === 'forsvar' && hyp(A.x - rundan[0][0], A.z - rundan[0][1]) < 2 ? 0 : efter > 9 && vantat < 5 ? 0 : brattom() ? 3 : letar ? 1.15 : led && hyp(A.x - rundan[rundan.length - 1][0], A.z - rundan[rundan.length - 1][1]) > LEDNARA ? 3 : 1.5; kvar = 0; t = 2 + slump() * 3; }
+    else if (kvar > 0) fart = 3; else if ((t -= dt) <= 0) { const il = brattom(), langt = A.paLed || il, dh = h ? hyp(h.x - A.x, h.z - A.z) : 99; t = mellan(!il && dh > GRUPPVAL.stadig.fran ? langpaus : langt ? [1.5, 4] : paus, slump()); const pa = l.filter(s => s.grp.lage !== 'gar' && s.grp.tryckt <= 0.5).length; if (lage !== 'forsvar' && pa >= Math.ceil(l.length / 2) && dh > stopp && hyp(A.x - cx, A.z - cz) < 14) { kvar = Math.min(mellan(langt ? [22, 38] : dh > GRUPPVAL.stadig.fran ? langsprang : sprang, slump()), dh - stopp); if (grupp.vinka) grupp.vinka('fram'); if (h && lage === 'anfall' && !langtBort(h)) nyVag(stridspunkt(h)); } }
     if (h) A.riktning = mot(A.x, A.z, h.x, h.z);
     if (fart <= 0) { A.fart = 0; if (gick && !G.strid && grupp.vinka) grupp.vinka('halt', 4); return; }
     if (!vag || i >= vag.length) { let till = rundan[n]; if (led && vag && G.strid && n < rundan.length - 1 && hyp(A.x - till[0], A.z - till[1]) < 4) till = rundan[++n]; else if (led && n < rundan.length - 1) { if (vag && hyp(A.x - till[0], A.z - till[1]) < 6) till = rundan[++n]; } else if (vag && !G.strid) { if (lage === 'patrull') { n = (n + 1) % rundan.length; till = rundan[n]; } else if (n < rundan.length - 1) till = rundan[++n]; else { till = lage === 'anfall' ? letpunkt(G) : null; if (!till) { A.fart = 0; return; } } } nyVag(till); if (!vag) { A.fart = 0; if (++fast > 3) { fast = 0; n = (n + 1) % rundan.length; } return; } }

@@ -23,25 +23,45 @@ export function skapaMusik({ lista, fil, svar, lagevalen, ljud, spelaren, blick,
     for (const b of lagevalen) b.setAttribute('aria-pressed', String(b.dataset.g === 'musik:lage-' + lage));
   }
   async function visa() { fragar = 0; try { latar = await lagring.alla(); sag(latar.length ? '' : 'Lägg till låtar från telefonen. De stannar i din telefon.'); } catch { sag('Webbläsaren tillåter inte att låtar sparas här. Prova utan privat surfning.'); } rita(); }
+  let startNr = 0, dold = false;
+  function startaLat() {
+    if (dold) return;
+    const nr = ++startNr, l = el.play();
+    if (l) l.catch(() => {
+      if (nr !== startNr || !spelar) return;  // en avsiktlig paus kan avbryta ett väntande play()
+      spelar = false; sag('Den låten går inte att spela här.'); rita();
+    });
+  }
+  function paus(ja) {
+    if (dold === ja) return;
+    dold = ja;
+    if (!el || !spelar) return;
+    if (ja) { startNr++; el.pause(); } else startaLat();
+  }
   function spela(id) {
     const q = latar.find(k => k.id === id); if (!q) return; if (id === nu && el) { if (spelar) { el.pause(); spelar = false; rita(); return; } } else { if (!el) { el = new Audio(); el.addEventListener('ended', () => { const n = nasta(latar, nu); if (n) spela(n.id); else spelar = false; }); } if (id !== nu || !url) { if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(q.fil); el.src = url; } }
-    nu = id; spelar = true; koppla(); steg(1); const l = el.play(); if (l) l.catch(() => { spelar = false; sag('Den låten går inte att spela här.'); rita(); }); sag(''); rita();
+    nu = id; spelar = true; koppla(); steg(1); startaLat(); sag(''); rita();
   }
   async function taEmot(filer) {
     let nya = 0, stora = 0; for (const f of filer) { if (latar.length + nya >= MUSIK.mest) break; if (f.size > MUSIK.mestFil) { stora++; continue; } try { await lagring.lagg({ namn: latnamn(f.name), fil: new Blob([await f.arrayBuffer()], { type: f.type || 'audio/mpeg' }) }); nya++; } catch { sag('Det finns inte plats för fler låtar.'); return visa(); } }
-    await visa(); if (stora) sag('En fil var för stor (mest 40 MB).'); else if (nya) sag(nya === 1 ? 'En låt är tillagd.' : nya + ' låtar är tillagda.');
+    await visa(); if (stora) sag('Filen är för stor. Max 40 MB.'); else if (nya) sag(nya === 1 ? 'En låt är tillagd.' : nya + ' låtar är tillagda.');
   }
   fil.addEventListener('change', () => { const f = [...fil.files]; fil.value = ''; if (f.length) taEmot(f); });
   async function val(v) {
     if (v === 'lagg') { fil.click(); return; }                                             // anropas i själva trycket
     if (v.startsWith('lage-')) { lage = v.slice(5); try { localStorage.setItem('p12musiklage', lage); } catch { /* privat läge */ } rita(); return; }
     const id = +v.slice(v.indexOf('-') + 1); if (v.startsWith('spela-')) return spela(id);
-    if (v.startsWith('bort-')) { if (fragar !== id) { fragar = id; rita(); return; } if (nu === id && el) { el.pause(); spelar = false; nu = null; } await lagring.bort(id); return visa(); }
+    if (v.startsWith('bort-')) { if (fragar !== id) { fragar = id; rita(); return; } if (nu === id && el) {
+      el.pause(); spelar = false; nu = null;
+      el.removeAttribute('src'); el.load();
+      if (url) URL.revokeObjectURL(url);
+      url = '';
+    } await lagring.bort(id); return visa(); }
   }
   // Varje bild: styrka, sida och klang. Vid grammofonen hörs den genom tratten (smal klang), som bakgrund hörs låten som den är.
   function steg(dt) {
     if (!nod || !spelar) return; const p = plats(), vid = lage === 'grammofon' && p, h = vid ? grammofonljud(spelaren(), blick.B.yaw, p) : { styrka: MUSIK.bakgrund / MUSIK.volym, pan: 0 }, t = nod.c.currentTime;
     nod.g.gain.setTargetAtTime(MUSIK.volym * h.styrka, t, 0.08); if (nod.pan) nod.pan.pan.setTargetAtTime(h.pan, t, 0.08); nod.hp.frequency.setTargetAtTime(vid ? 260 : 20, t, 0.1); nod.lp.frequency.setTargetAtTime(vid ? 4200 : 20000, t, 0.1);
   }
-  return { visa, val, steg, taEmot, get spelar() { return spelar; }, get lage() { return lage; }, get nod() { return nod; }, paus(ja) { if (el && spelar) { if (ja) el.pause(); else el.play().catch(() => {}); } } };
+  return { visa, val, steg, taEmot, get spelar() { return spelar; }, get titel() { const q = latar.find(k => k.id === nu); return q ? q.namn : ''; }, get lage() { return lage; }, get nod() { return nod; }, paus };
 }

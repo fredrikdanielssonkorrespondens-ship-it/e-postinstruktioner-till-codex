@@ -6,6 +6,7 @@ import { SOLDATVAPEN, skurtakt } from '../js/soldatvapen.js';
 import { vidSidan, GOMLAGE } from '../js/gomlage.js';
 import { skapaHornplatser, stegaHornplats, hornSkjuter, hornoga, HORNPLATS } from '../js/hornplats.js';
 import { skjuterVid } from '../js/hornfigur.js';
+import { SARAD } from '../js/sarad.js';
 import { readFileSync } from 'node:fs';
 const rot = new URL('../', import.meta.url), js = n => import(new URL('js/' + n, rot));
 const { BANOR } = await js('bana.js'), { hojd: byhojd, sattMark } = await js('mark.js'), { DUELLPLATSER, NATSTART } = await js('nat/natspel.js');
@@ -38,7 +39,7 @@ export function skapaVarld(B, { slump = Math.random, platser = null } = {}) {
   const { K, hojd, nat } = B, lag = skapaLag({ K, hojd, slump }), sold = [], stat = { skott: [0, 0], fast: 0, fastPa: [], iHinder: 0, iHinderPa: [], fallna: [0, 0], egenEld: 0, langstOrder: 0, trampar: 0, flimmer: 0, flimmerPa: [], mot: [0, 1].map(() => Object.fromEntries(['spelare', 'soldat', 'tryck'].map(k => [k, { n: 0, varning: 0, traff: 0, stopp: 0 }]))) }, pott = skapaPott(1), W = { t: 0, handelser: [] };
   function soldat({ x, z, sida, roll = 'skytt', vapen = roll === 'ksp' ? (sida ? 'mg42' : 'bar') : 'gevar', riktning = 0 }) {
     const s = { i: sold.length, sida, roll, vapen, x, z, y: hojd(x, z), riktning, stallning: 'sta', lever: true, synlig: true, halsa: 100, larm: false, vaksam: 0, nastaSkott: 0, forstaSkott: true, skott: 0, sikt: 0, tank: slump() * 0.2, order: null, framme: false, fast: false, eldForbud: true, rorSig: false, fart: 0, beskjuten: 0, skymd: 0, skur: 0, dodT: 0, synliga: [], orderT: 0, hornklipp: roll === 'ksp' ? null : skjuterVid};
-    s.malet = malAvSoldat(s, { id: (sida ? 'f' : 'e') + s.i, skada: (m, o) => { if (!s.lever || !traffRaknas(s, m, W.t)) return; s.halsa -= m; if (s.halsa <= 0) { s.lever = false; s.dodT = 0; s.order = null; stat.fallna[sida]++; W.handelser.push({ t: W.t, vad: 'soldat', sida, av: o.av }); if (s.gruppen) s.gruppen.fallen(s); } } });
+    s.malet = malAvSoldat(s, { id: (sida ? 'f' : 'e') + s.i, skada: (m, o) => { if (!s.lever || (s.aker && s.aker.sar) || !traffRaknas(s, m, W.t)) return; s.halsa -= m; if (sida === 0 && (s.halsa <= SARAD.under || slump() < SARAD.direkt) && W.soldater && W.soldater.saras && W.soldater.saras(s, { del: m > 100 ? 'huvud' : 'kropp', av: o.av })) return; if (s.halsa <= 0) { s.lever = false; s.dodT = 0; s.order = null; stat.fallna[sida]++; W.handelser.push({ t: W.t, vad: 'soldat', sida, av: o.av }); if (s.gruppen) s.gruppen.fallen(s); } } });
     lag.lagg(s.malet); sold.push(s); return s;
   }
   // I gömläget på håll (js/gomlage.js) är det klippet som bestämmer var ögat och mynningen är.
@@ -47,6 +48,7 @@ export function skapaVarld(B, { slump = Math.random, platser = null } = {}) {
   const mynning = s => { if (s.gomU !== undefined && s.gom && s.gom.vill === 'sikta') return gomPunkt(s, 'mynning'); if (s.horn && s.huvud) { const st = HORNPLATS.mynning[s.stallning] ? s.stallning : 'sta', o = hornoga(s.horn, s.hornU, s.y, {}, st), [fr, ner] = HORNPLATS.mynning[st]; return { x: o.x + Math.sin(s.riktning) * fr, y: o.y - ner, z: o.z - Math.cos(s.riktning) * fr }; } const m = mynningAv(s), fx = Math.sin(s.riktning), fz = -Math.cos(s.riktning), stod = s.roll === 'ksp' && s.stallning === 'sta' ? stodhojd(K, s.x, s.y, s.z, fx, fz, s.stodFall || 0) : 0; return { x: s.x + fx * m[1], y: s.y + (stod || m[0]), z: s.z + fz * m[1] }; };      // samma höjder som i spelet
   function kropp(s, dt) {
     if (s.styrd) return; if (!s.lever) { s.dodT += dt; return; }
+    if (s.aker) { Object.assign(s, { order: null, mal: null, eldMot: null, sikt: 0, fart: 0, rorSig: false, stallning: 'kna', synliga: [] }); return; }      // låst till ett klipp (js/sarad.js)
     if ((s.tank -= dt) <= 0) { const steg = 0.16 + slump() * 0.08; s.tank = steg; lag.se(s, steg); } if (s.vaksam > 0) s.vaksam -= dt;
     let g = null; s.rorSig = false;
     if (s.order && !s.order.upp) { s.order.upp = true; s.resT = s.stallning === 'ligg' && (GANG[s.order.satt] || GANG.ga).st !== 'ligg' ? 0.35 : 0; }      // upp på knä först (js/soldat.js: RESA)
@@ -71,7 +73,7 @@ export function skapaVarld(B, { slump = Math.random, platser = null } = {}) {
   const grupper = [];
   // Samma yta som js/soldat.js har mot regin: en pott kroppar som ställs upp och används om.
   const kroppar = []; function stallUpp(defs) { defs.forEach((d, i) => { let s = kroppar[i]; if (!s) kroppar[i] = s = soldat({ x: d.x, z: d.z, sida: d.sida, roll: d.roll }); s.def = d; s.sida = d.sida; s.roll = d.roll; s.vapen = d.vapen; s.kpist = !!(SOLDATVAPEN[d.vapen] || {}).kpist; s.synlig = true; nyttLiv(s, d); }); for (let i = defs.length; i < kroppar.length; i++) { Object.assign(kroppar[i], { synlig: false, lever: false }); lag.taBort(kroppar[i].malet); } return kroppar.slice(0, defs.length); }
-  function nyttLiv(s, p) { Object.assign(s, { x: p.x, z: p.z, golv: p.golv, y: p.golv ?? hojd(p.x, p.z), riktning: p.riktning || 0, stallning: p.stallning || 'sta', lever: true, halsa: 100, larm: false, vaksam: 0, nastaSkott: 0, forstaSkott: true, sikt: 0, order: null, framme: false, fast: false, eldForbud: true, rorSig: false, fart: 0, skur: 0, dodT: 0, synliga: [], mal: null, eldMot: null, titta: null, syn: null, inr: null, inrMal: undefined, laddar: false, kadens: null, felK: 1, stodFall: 0 }); lag.lagg(s.malet); }
+  function nyttLiv(s, p) { Object.assign(s, { aker: null, x: p.x, z: p.z, golv: p.golv, y: p.golv ?? hojd(p.x, p.z), riktning: p.riktning || 0, stallning: p.stallning || 'sta', lever: true, halsa: 100, larm: false, vaksam: 0, nastaSkott: 0, forstaSkott: true, sikt: 0, order: null, framme: false, fast: false, eldForbud: true, rorSig: false, fart: 0, skur: 0, dodT: 0, synliga: [], mal: null, eldMot: null, titta: null, syn: null, inr: null, inrMal: undefined, laddar: false, kadens: null, felK: 1, stodFall: 0 }); lag.lagg(s.malet); }
   function taVapen(s, namn) { s.vapen = namn; s.roll = namn === 'mg42' || namn === 'bar' ? 'ksp' : 'skytt'; s.def = { ...s.def, vapen: namn, roll: s.roll }; s.skur = 0; s.hornklipp = null; }
   // En soldat som styrs utifrån (nätspelet): bara läget, ingen egen vilja. Samma yta som i js/soldat.js.
   function skapaStyrd(def = {}) { const s = { i: sold.length, x: 0, y: 0, z: 0, riktning: 0, stig: 0, stallning: 'sta', fart: 0, sida: 1, ...def, styrd: true, synlig: false, lever: true, halsa: 100, skyddad: false }; sold.push(s); return s; }
@@ -79,7 +81,7 @@ export function skapaVarld(B, { slump = Math.random, platser = null } = {}) {
   const undvik = sparrar(B.bana.oppningar);
   function grupp({ sida, ledare, soldater, anforare = null, vid, tyst = false, platser: pl = platser, horn = null, gom = null }) { const G = skapaGrupp({ gom, sida, ledare, nat, K, hojd, platser: pl, horn, undvik, tyst, slump, pott, vid }); G.satt(soldater); for (const s of soldater) s.gruppen = G; G.anforare = anforare; G.sida = sida; grupper.push(G); return G; }
   function steg(dt) { W.t += dt; pott.ny(); lag.uppdatera(dt); for (const s of sold) kropp(s, dt); for (const G of grupper) { if (G.anforare) G.anforare.uppdatera(dt, G); G.uppdatera(dt, { fiender: lag.fiender(G.sida), egna: lag.egna(G.sida) }); } }
-  return Object.assign(W, { B, K, hojd, nat, lag, sold, stat, pott, soldat, soldater: { lag, stallUpp, nyttLiv, taVapen, skapaStyrd, slappStyrd() {}, styr, styrdTraff() {} }, undvik, spelare, spelarsteg, grupp, grupper, steg, slump, mynning });
+  return Object.assign(W, { B, K, hojd, nat, lag, sold, stat, pott, soldat, soldater: { saras: null, kanSaras: true, losgor(s) { s.order = s.kart = s.titta = null; }, somna(s) { s.aker = null; s.lever = false; s.halsa = 0; s.dodT = 0; s.order = null; stat.fallna[0]++; }, lag, stallUpp, nyttLiv, taVapen, skapaStyrd, slappStyrd() {}, styr, styrdTraff() {} }, undvik, spelare, spelarsteg, grupp, grupper, steg, slump, mynning });
 }
 // Banans hushörn, som i js/huvud.js.
 export const hornen = B => B.horn || (B.horn = skapaHornplatser({ K: B.K, hojd: B.hojd, narmast: (x, z, m) => B.nat.narmast(x, z, m) }));

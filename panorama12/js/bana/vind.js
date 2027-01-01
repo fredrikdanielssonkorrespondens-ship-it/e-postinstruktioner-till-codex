@@ -15,6 +15,7 @@ export const VIND = {
   kort: 0.075,          // meter som toppen flyttas per meter höjd (vete, gräs och låga växter), när vinden är som starkast
   trad: 0.0006,         // meter per kvadratmeter höjd för träd: 6 cm på 10 meters höjd, 12 cm på 14 meter
   fladder: 0.014,       // meter som ett löv fladdrar
+  tyg: [1.98, 0.13, 0.035], // tvätt på lina: linans höjd över marken, hur långt tyget svänger ut per meter det hänger ner, och hur stora böljor som går i det
   maxHojd: 18,          // över den här höjden böjs trädet inte mer
   tryck: [0.85, 0.45]   // gräs som trycks ner: så stor del av höjden, och så stor del av radien där det är helt nere (resten går mjukt upp)
 };
@@ -62,6 +63,14 @@ export function vindkod(sort, V = VIND) {
     ${ut} }
 #endif
 `;
+  // Tvätten hänger: överkanten sitter still i nyporna, nederkanten svänger mest. Tyget går lätt ut från linan (modellens z) men knappt längs den (x).
+  if (sort === 'tyg') return `
+#ifdef USE_INSTANCING
+  { vec3 vIx = instanceMatrix[ 0 ].xyz; float vS2 = max( dot( vIx, vIx ), 0.000001 ), vD = max( ${tal(V.tyg[0])} - position.y, 0.0 ); vec3 vVag = vindVag( instanceMatrix[ 3 ].xz + position.xz * 0.6 );
+    vec3 vFl = ( vec3( vVag.x, 0.0, vVag.y ) * mat3( instanceMatrix ) ) / vS2 * ( vD * ${tal(V.tyg[1])} ); transformed.x += vFl.x * 0.15; transformed.z += vFl.z;
+    transformed.z += vD * ${tal(V.tyg[2])} * uVind.y * vVag.z * sin( uVind.x * 3.1 + position.y * 3.4 + position.x * 2.2 ); transformed.y += vD * vFl.z * vFl.z * 0.5; }
+#endif
+`;
   if (sort === 'platt' || sort === 'stam') return `
 #ifdef USE_INSTANCING
   { ${bas} ${boj} ${ut} }
@@ -76,6 +85,7 @@ export function vindSort(mat, instans, modell = '') {
   const n = (mat && mat.name) || ''; if (!n || /mark_|lovskrap|grus|skrap/.test(n)) return null;
   if (!instans) return mat.alphaTest > 0 && /vete|grastuva|tuva|sad|vass/.test(n) ? 'kort' : null;
   if (mat.alphaTest > 0 && /vass/.test(n)) return 'ort';                          // vassen vid floden (bro_saker/vassbuske_…) har roten vid y = 0
+  if (/^N44_tvatt/.test(n)) return 'tyg';                                        // tvätten på linan
   if (!/^(trad|skog)\//.test(modell)) return null;                              // bara växter: inga hus, grindar eller staket
   if (/platt/.test(n)) return 'platt';
   if (mat.alphaTest > 0) return /ormbunk|nassl|gras|ort|blomm/.test(n + modell) ? 'ort' : 'lov';
@@ -153,7 +163,7 @@ export const skakkod = (sort, S = SKAK) => `
 
 // styrka: 0 = stilla, 1 = lagom. Ger { koppla(material, sort), anslut(rot), tid(t), styrka(s), U, antal }.
 export function skapaVind(THREE, { motGrader = VIND.motGrader, styrka = 1, tal: V = VIND, medSpar = false } = {}) {
-  const r = motGrader * Math.PI / 180, U = { value: new THREE.Vector4(0, styrka, Math.sin(r), -Math.cos(r)) }, Ner = { value: new THREE.Vector4(0, 0, 1, 0) }, Sp = { uSpar: { value: null }, uDarr: { value: null }, uSparR: { value: new THREE.Vector4(0, 0, 0, 0) }, uSparO: { value: new THREE.Vector4(0, 0, 0, 1) }, uSparT: { value: THREE.Vector2 ? new THREE.Vector2() : { x: 0, y: 0 } } }, antal = { kort: 0, ort: 0, lov: 0, platt: 0, stam: 0, hornMedVikt: 0, kortRaknade: 0 };
+  const r = motGrader * Math.PI / 180, U = { value: new THREE.Vector4(0, styrka, Math.sin(r), -Math.cos(r)) }, Ner = { value: new THREE.Vector4(0, 0, 1, 0) }, Sp = { uSpar: { value: null }, uDarr: { value: null }, uSparR: { value: new THREE.Vector4(0, 0, 0, 0) }, uSparO: { value: new THREE.Vector4(0, 0, 0, 1) }, uSparT: { value: THREE.Vector2 ? new THREE.Vector2() : { x: 0, y: 0 } } }, antal = { kort: 0, ort: 0, lov: 0, platt: 0, stam: 0, tyg: 0, hornMedVikt: 0, kortRaknade: 0 };
   function koppla(mat, sort, spar = false) {
     const skak = medSpar && !spar && (sort === 'lov' || sort === 'ort'), sad = spar && /vete/.test(mat.name || '');
     if (!mat || !sort || mat.vindSort) return false; const kod = vindkod(sort, V); if (!kod) return false; mat.vindSort = sort;          // märket ligger på ytan själv: clone() tar inte med kopplingen

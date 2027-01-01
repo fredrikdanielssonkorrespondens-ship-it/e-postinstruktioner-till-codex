@@ -61,4 +61,110 @@ const svar = (data, bitar = 5) => ({ ok: true, body: new ReadableStream({ start(
   const h = []; const B = new Uint8Array(await hamta('x', 5, x => h.push(x), { fetch: async () => svar([a, b]), vanta })); ok([...B].join() === '1,2,3,4,5' && h.at(-1) === 1, 'bitarna hamnar i rätt ordning'); let forsok = 0;
   const C = new Uint8Array(await hamta('x', 5, () => {}, { fetch: async () => svar(++forsok === 1 ? [a, b, b] : forsok === 2 ? [a] : [a, b]), vanta })); ok(forsok === 3 && [...C].join() === '1,2,3,4,5', 'en för lång och en för kort fil hämtas om');
 }
+// NPK3, syntetiska filer och nycklar. Inga spelpaket behövs.
+{
+ const {packa3,hamtaOppna}=await import('../js/paket.js');
+ const n=nyNyckel(), felny=nyNyckel(), tom=new Uint8Array(0);
+ const fs=[tom,slump(33),slump(2380000),new Uint8Array(102400),slump(700000),tom].map((data,i)=>({namn:'prov'+i,typ:'x',data}));
+ const p=await packa3(fs,n,d=>new Uint8Array(deflateRawSync(d)));
+ const match=m=>m.size===fs.length && fs.every(f=>lika(f.data,m.get(f.namn).data));
+ ok(lika(p,await packa3(fs,n,d=>new Uint8Array(deflateRawSync(d)))),'NPK3 deterministisk även med komprimering');
+ ok(match(await oppna(p,n)) && (await oppna(await packa3([],n),n)).size===0,'NPK3 fil över tre block, tomma filer och tom lista');
+ const läs=(d,k=n,o={})=>hamtaOppna('prov',d.length,k,undefined,{vanta,fetch:async()=>svar(d,113),...o});
+ let ute=0;
+ ok(await kodAv(()=>läs(p,[felny,nyNyckel()],{fil:()=>ute++}))==='fel-nyckel' && !ute,'fel nyckel före första fil');
+ let vald;
+ ok(match(await läs(p,[felny,n],{vald:x=>vald=x})) && vald===n,'andra nyckeln fungerar');
+ const org=globalThis.DecompressionStream;
+ try {
+   globalThis.DecompressionStream=undefined;
+   ok(match(await läs(p,n,{fetch:async()=>({ok:true,arrayBuffer:async()=>p.buffer})})),'utan body och DecompressionStream');
+ } finally { globalThis.DecompressionStream=org; }
+ for (const i of [14,500,1000987,p.length-1]) {
+   const d=p.slice(); d[i]^=1;
+   ok(await kodAv(()=>läs(d))==='fel-fil','skada på plats '+i);
+ }
+ const bytt=p.slice(); bytt.set(p.subarray(1000088,2000088),88); bytt.set(p.subarray(88,1000088),1000088);
+ for (const d of [bytt,p.slice(0,-1),p.slice(0,1000088),new Uint8Array(p.length+1)]) {
+   if (d.length>p.length) d.set(p);
+   ok(await kodAv(()=>läs(d))==='fel-fil','blockföljd eller fel längd '+d.length);
+ }
+ for (const status of [206,200]) {
+   const steg=[],färdiga=new Map(),intervall=[];let anrop=0,tidig=false;
+   const fetch=async(url,opt)=>{
+     const r=opt.headers?.Range;
+     if (r) intervall.push(r);
+     if (++anrop===1) return svar(p.subarray(0,2300000),71);
+     tidig=färdiga.size===2;
+     if (status===200) return {...svar(p),status};
+     return {...svar(p.subarray(2000088)),status,headers:new Headers({'Content-Range':'bytes 2000088-'+(p.length-1)+'/'+p.length})};
+   };
+   const karta=await hamtaOppna('prov',p.length,n,a=>steg.push(a),{fetch,vanta,fil:async(n,f)=>{
+     if (färdiga.has(n)) throw Error('dublett'); färdiga.set(n,f);
+   }});
+   ok(tidig && anrop===2 && intervall.join()==='bytes=2000088-' && match(färdiga) && [...karta.values()].every(x=>x===null),'avbrott mitt i fil, '+status);
+   ok(steg.at(-1)===1 && steg.every((v,i)=>v>0 && (!i||v>steg[i-1])),'framsteg '+status);
+ }
+ let försök=0;
+ ok(await kodAv(()=>läs(p,n,{fetch:async()=>{försök++;throw Error('nät')}}))==='natet' && försök===5,'nätfel högst fem försök, '+försök);
+ for (const typ of ['NPK1','NPK2']) {
+   const gamla=last.slice(); gamla.set(new TextEncoder().encode(typ));
+   ok((await läs(gamla,[felny,nyckel])).size===3,typ+' via nya läsaren');
+ }
+ {
+   // Nätet slutar två gånger, med olika mycket av nästa block på plats.
+   const anrop=[],sett=new Set();
+   const fetch=async(url,opt)=>{
+     const x=opt.headers?.Range;
+     anrop.push(x||'start');
+     const från=[0,1000088,2000088][anrop.length-1],sista=anrop.length===3;
+     const del=p.subarray(från,sista?p.length:från+1000300);
+     let i=0;
+     const body={getReader:()=>({read:async()=>{
+       if (!i++) return {value:del};
+       if (!sista) throw Error('brutet');
+       return {done:true};
+     }})};
+     return {ok:true,status:från?206:200,body,headers:new Headers({'Content-Range':'bytes '+från+'-'+(p.length-1)+'/'+p.length})};
+   };
+   await läs(p,n,{fetch,fil:(f,g)=>{
+     if(sett.has(f)||!lika(g.data,fs[sett.size].data))throw Error('fel fil');
+     sett.add(f);
+   }});
+   ok(sett.size===fs.length && anrop.join()==='start,bytes=1000088-,bytes=2000088-','två brutna läsningar och två olika Range');
+   let gånger=0;
+   const kast=await kodAv(()=>läs(p,n,{fil:()=>{gånger++;throw Error('mottagare');}}));
+   ok(kast.includes('mottagare') && gånger===1,'mottagarfel upprepas inte');
+ }
+ // Nätet får brytas hur många gånger som helst så länge det går framåt. Fem försök i rad utan en enda ny hel bit räcker för att säga till.
+ {
+   const m=await packa3([{namn:'a',typ:'x',data:slump(3400000)},{namn:'b',typ:'x',data:slump(5100000)},{namn:'c',typ:'x',data:slump(90)}],n),bitar=Math.ceil((m.length-88)/1000000),från=o=>+(/bytes=(\d+)-/.exec(o.headers?.Range||'')||[0,0])[1];
+   const glappt=stopp=>{ let antal=0,döda=0; return {antal:()=>antal,döda:()=>döda,fetch:async(url,o)=>{ const f=från(o); antal++; if (f>=stopp) { döda++; throw Error('nät'); } const d=m.subarray(f,f+1000200); let i=0;
+     return {ok:true,status:f?206:200,headers:new Headers({'Content-Range':'bytes '+f+'-'+(m.length-1)+'/'+m.length}),body:{getReader:()=>({cancel:async()=>{},read:async()=>{ if (!i++) return {value:d}; if (f+d.length>=m.length) return {done:true}; throw Error('brutet'); }})}}; }}; };
+   const g=glappt(1e12),ut=[]; await läs(m,n,{fetch:g.fetch,fil:(f,x)=>ut.push(f+x.data.length)}); ok(bitar>=8 && g.antal()>=bitar && ut.join()==='a3400000,b5100000,c90','nätet bryts efter varje hel bit: allt kommer fram en gång, '+g.antal()+' hämtningar');
+   const h=glappt(4000000); ok(await kodAv(()=>läs(m,n,{fetch:h.fetch}))==='natet' && h.döda()===5,'när nätet dör mitt i görs fem försök till, '+h.döda());
+   const pauser=[]; await kodAv(()=>läs(m,n,{fetch:async()=>{throw Error('nät')},vanta:async ms=>pauser.push(ms)})); ok(pauser.join()==='700,1400,2800,5600','längre och längre paus mellan försöken, '+pauser.join());
+ }
+ // Minnet lämnas tillbaka så fort en bit är använd, men aldrig det som någon annan fortfarande läser ur.
+ {
+   const {slappMinne}=await import('../js/paket.js');
+   const u=new Uint8Array(100).fill(7),v=u.subarray(0,50); slappMinne(v); ok(v.length===50&&v[3]===7&&u.length===100,'en vy in i något annat släpps aldrig'); slappMinne(u); ok(u.length===0||!ArrayBuffer.prototype.transfer,'en egen buffert släpps direkt'); slappMinne(null); slappMinne(new Uint8Array(0));
+   const äkta=globalThis.crypto,kvar=[],krypto={subtle:{importKey:(...a)=>äkta.subtle.importKey(...a),deriveKey:(...a)=>äkta.subtle.deriveKey(...a),sign:(...a)=>äkta.subtle.sign(...a),digest:(...a)=>äkta.subtle.digest(...a),decrypt:async(v,k,d)=>{const r=await äkta.subtle.decrypt(v,k,d);kvar.push(d.buffer,r);return r;}}};
+   const ut=await läs(p,n,{krypto}); ok(match(ut)&&kvar.length>=6&&(!ArrayBuffer.prototype.transfer||kvar.every(b=>b.byteLength===0)),'alla låsta och öppna bitar är släppta efteråt, filerna är hela, '+kvar.length);
+   const org=ArrayBuffer.prototype.transfer; try { delete ArrayBuffer.prototype.transfer; ok(match(await läs(p,n)),'och utan stöd i webbläsaren fungerar allt som förut'); } finally { if (org) ArrayBuffer.prototype.transfer=org; }
+ }
+ const stora=Array.from({length:520},(_,i)=>{
+   const a=Math.floor(i*37500000/520),b=Math.floor((i+1)*37500000/520),d=new Uint8Array(b-a);
+   if(a<25000000)d.set(slump(Math.min(b,25000000)-a));
+   return {namn:'resurs/'+i,typ:'application/octet-stream',data:d};
+ });
+ for (const skriv of [packa,packa3]) {
+   const d=await skriv(stora,n);let topp=0,j=0,rätt=true;
+   await läs(d,n,{fetch:async()=>svar(d,600),minne:b=>topp=Math.max(topp,b),fil:(namn,f)=>{
+     const x=stora[j++]; rätt &&= x.namn===namn && lika(x.data,f.data);
+   }});
+   console.log(skriv.name,'paketbyte',d.length,'bufferttopp',topp);
+   ok(rätt && j===520 && (skriv===packa?topp>=75000000:topp>0 && topp<=12000000),'37,5 MB och 520 filer '+skriv.name);
+ }
+}
 console.log(fel ? `PAKET: ${fel} FEL av ${antal}` : `PAKET: alla ${antal} prov godkända`); process.exit(fel ? 1 : 0);

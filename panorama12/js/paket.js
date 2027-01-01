@@ -5,6 +5,7 @@
 // Nyckeln finns bara i länken, efter tecknet #. Den delen av en adress skickas aldrig till webbservern.
 //
 // Så är filen uppbyggd: "NPK2", 12 byte slumptal, sedan det krypterade innehållet. ("NPK1" är samma sak utan hopklämda filer.)
+// Spelets egna paket är "NPK3": samma innehåll låst i block om en megabyte, så att filerna kan lämnas ut medan resten hämtas och telefonen aldrig behöver hålla hela paketet i minnet. Se hamtaOppna.
 // Innehållet: 4 byte med listans längd, listan [{ n: namn, t: typ, o: start, l: längd, z: längd uppblåst }] och sedan filerna efter varandra.
 // z finns bara på filer som är hopklämda (deflate). Modeller och tabeller blir ungefär en tredjedel så stora, bilder och ljud lämnas som de är.
 
@@ -18,10 +19,15 @@ export function nyNyckel(krypto = globalThis.crypto) { return btoa(String.fromCh
 
 // filer: [{ namn, typ, data: Uint8Array }]. Samma innehåll och nyckel ger samma fil, så arkivet växer inte när inget har ändrats.
 // klam: funktion som klämmer ihop (i bygget: deflateRawSync i node). Utan den packas allt som det är.
-export async function packa(filer, nyckel, klam = null, krypto = globalThis.crypto) {
+function innehall(filer, klam) {
   if (klam) filer = filer.map(f => { const d = f.data.length > 200 ? klam(f.data) : f.data; return d.length < f.data.length * 0.94 ? { ...f, data: d, z: f.data.length } : f; });
   let o = 0; const lista = filer.map(f => { const rad = { n: f.namn, t: f.typ, o, l: f.data.length, z: f.z }; o += f.data.length; return rad; }), huvud = text.encode(JSON.stringify(lista));
   const inne = new Uint8Array(4 + huvud.length + o); new DataView(inne.buffer).setUint32(0, huvud.length, true); inne.set(huvud, 4); filer.forEach((f, i) => inne.set(f.data, 4 + huvud.length + lista[i].o));
+  return inne;
+}
+// Behåll skrivaren för jämförelse med gamla paket.
+export async function packa(filer, nyckel, klam = null, krypto = globalThis.crypto) {
+  const inne = innehall(filer,klam);
   const nb = tillByte(nyckel), blandat = new Uint8Array(nb.length + inne.length); blandat.set(nb); blandat.set(inne, nb.length);
   const iv = new Uint8Array(await krypto.subtle.digest('SHA-256', blandat)).slice(0, 12), k = await krypto.subtle.importKey('raw', nb, 'AES-GCM', false, ['encrypt']);
   const last = new Uint8Array(await krypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, inne)), ut = new Uint8Array(16 + last.length); ut.set(text.encode(MARKE)); ut.set(iv, 4); ut.set(last, 16); return ut;
@@ -52,6 +58,8 @@ export function blasUpp(u, langd) {
   }
   if (o !== langd) throw new PaketFel('fel-fil'); return ut;
 }
+// Lämnar tillbaka minnet direkt i stället för att vänta på att webbläsaren städar. Arrayen går inte att använda efteråt. Bara en array som äger hela sin buffert släpps, aldrig en vy in i något annat.
+export function slappMinne(u) { try { if (u && u.buffer.transfer && u.byteLength === u.buffer.byteLength && u.byteLength) u.buffer.transfer(0); } catch (e) { /* äldre webbläsare städar själva */ } }
 async function veckla(d, langd, egen) {
   if (!egen && typeof DecompressionStream === 'function') { try { const b = new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); if (b.length === langd) return b; } catch (e) { /* kan inte deflate-raw: räkna själv */ } }
   return blasUpp(d, langd);
@@ -72,7 +80,196 @@ export async function packaUpp(inne, o = {}) {
   const arbeta = async () => { while (nasta < lista.length) { const f = lista[nasta++], d = inne.subarray(bas + f.o, bas + f.o + f.l), fil = { typ: f.t, data: f.z === undefined ? d : await veckla(d, f.z, o.egen) }; if (o.fil) o.fil(f.n, fil); else klara.set(f.n, fil); } };
   await Promise.all(Array.from({ length: SAMTIDIGT }, arbeta)); return klara;
 }
-export const oppna = async (buf, nyckel, o = {}) => packaUpp(await dekryptera(buf, nyckel, o.krypto), o);
+// NPK3. Huvud: märke, paket-id 32, klarlängd u32 LE, nyckelkvittens 16,
+// kontrollsumma 32. Därefter block med GCM-tagg. Alla heltal är little endian.
+// Innehållsbundet id med HMAC och separat domän för varje funktion.
+// HKDF ger en egen AES-nyckel per paket. IV är id-prefix och blockindex.
+// Samma paket får avsiktligt samma byte. Likhet mellan paket är då synlig.
+const H = 88, B = 999984, TAG = 16;
+const FORSOK = 5;      // så många gånger i rad får hämtningen misslyckas utan att komma framåt: 0,7 + 1,4 + 2,8 + 5,6 sekunder räcker när telefonen byter från wifi till mobilnät
+const felFil = () => { throw new PaketFel('fel-fil'); };
+const samma = (a,b) => a.length === b.length && a.every((v,i) => v === b[i]);
+const vy = u => new DataView(u.buffer, u.byteOffset, u.byteLength);
+const hash = async (s,u) => new Uint8Array(await s.digest('SHA-256',u));
+const nytta = (h,i) => Math.min(B, vy(h).getUint32(36,true) - i*B);
+const antalBlock = h => Math.ceil(vy(h).getUint32(36,true)/B);
+const hela = h => H + vy(h).getUint32(36,true) + TAG*antalBlock(h);
+async function delnyckel(s,n,h,roll) {
+  const rot = await s.importKey('raw',tillByte(n),'HKDF',false,['deriveKey']);
+  const typ = roll === 'id' || roll === 'kvitto' ? {name:'HMAC',hash:'SHA-256',length:256} : {name:'AES-GCM',length:128};
+  return s.deriveKey({name:'HKDF',hash:'SHA-256',salt:h.subarray(4,36),info:text.encode('NPK3/'+(typ.name==='AES-GCM'?'block':roll))},rot,typ,false,[typ.name==='AES-GCM'?roll:'sign']);
+}
+async function kvitto(s,n,h) {
+  return new Uint8Array(await s.sign('HMAC',await delnyckel(s,n,h,'kvitto'),h.subarray(0,40))).slice(0,16);
+}
+function villkor(h,i) {
+  const iv = new Uint8Array(12), aad = new Uint8Array(H+8);
+  iv.set(h.subarray(4,12)); vy(iv).setUint32(8,i,true);
+  aad.set(h); vy(aad).setUint32(H,i,true); vy(aad).setUint32(H+4,antalBlock(h),true);
+  return {name:'AES-GCM',iv,additionalData:aad,tagLength:128};
+}
+export async function packa3(filer,nyckel,klam=null,krypto=globalThis.crypto) {
+  const s = krypto.subtle, inne = innehall(filer,klam);
+  if (vy(inne).getUint32(0,true)+4 > B || inne.length > 0xffffffff) felFil();
+  const h = new Uint8Array(H); h.set(text.encode('NPK3'));
+  const id = await delnyckel(s,nyckel,h,'id'); // nollsalt endast här
+  h.set(new Uint8Array(await s.sign('HMAC',id,inne)),4);
+  vy(h).setUint32(36,inne.length,true);
+  h.set(await kvitto(s,nyckel,h),40);
+  h.set(await hash(s,h.subarray(0,56)),56);
+  const k = await delnyckel(s,nyckel,h,'encrypt'), ut = new Uint8Array(hela(h));
+  ut.set(h);
+  for (let i=0;i<antalBlock(h);i++) {
+    const d = inne.subarray(i*B,(i+1)*B);
+    ut.set(new Uint8Array(await s.encrypt(villkor(h,i),k,d)),H+i*(B+TAG));
+  }
+  return ut;
+}
+async function valj(s,h,nycklar) {
+  if (!samma(await hash(s,h.subarray(0,56)),h.subarray(56)) || vy(h).getUint32(36,true)<4) felFil();
+  for (const n of nycklar) if (giltigNyckel(n) && samma(await kvitto(s,n,h),h.subarray(40,56)))
+    return {n,k:await delnyckel(s,n,h,'decrypt')};
+  throw new PaketFel(nycklar.length?'fel-nyckel':'ingen-nyckel');
+}
+// Ett pågående filinnehåll får spänna över många block. Ingen vy in i
+// klarblocket går vidare till mottagaren. Vänta även på en asynkron o.fil.
+function mottagare(o) {
+  const m = new Map();
+  let lista, j=0, fil=null, fyllt=0;
+  return async (u,h,mat) => {
+    let p=0;
+    if (!lista) {
+      p=4+vy(u).getUint32(0,true);
+      if (p>u.length) felFil();
+      try { lista=JSON.parse(lasText.decode(u.subarray(4,p))); } catch { felFil(); }
+      if (!Array.isArray(lista)) felFil();
+      let n=0;
+      for (const f of lista) {
+        if (!f || typeof f.n!=='string' || m.has(f.n) || f.o!==n || !Number.isSafeInteger(f.l) || f.l<0 ||
+          (f.z!==undefined && (!Number.isSafeInteger(f.z) || f.z<0))) felFil();
+        m.set(f.n,null); n+=f.l;
+      }
+      if (n+p!==vy(h).getUint32(36,true)) felFil();
+    }
+    while (j<lista.length) {
+      const f=lista[j];
+      if (p===u.length && f.l) break;
+      if (!fil) fil=new Uint8Array(f.l);
+      const n=Math.min(u.length-p,f.l-fyllt);
+      fil.set(u.subarray(p,p+n),fyllt); p+=n; fyllt+=n; mat(fil);
+      if (fyllt<f.l) break;
+      const data=f.z===undefined?fil:await veckla(fil,f.z,o.egen);
+      mat(fil,data); if (data!==fil) slappMinne(fil);
+      if (o.fil) await o.fil(f.n,{typ:f.t,data});
+      else m.set(f.n,{typ:f.t,data});
+      fil=null; fyllt=0; j++;
+    }
+    return {m,fil};
+  };
+}
+class Avbrott extends Error {}
+async function nat(fn) { try { return await fn(); } catch { throw new Avbrott(); } }
+function mata(o,...delar) {
+  if (o.minne) {
+    const set=new Set(delar.filter(Boolean).map(d=>d.buffer||d));
+    let n=0; for (const b of set) n+=b.byteLength;
+    o.minne(n);
+  }
+}
+async function aldre(buf,nycklar,o) {
+  for (const n of nycklar) {
+    let u;
+    try { u=await dekryptera(buf,n,o.krypto); }
+    catch(e) { if(e.kod==='fel-nyckel') continue; throw e; }
+    mata(o,buf,u); o.vald?.(n);
+    return packaUpp(u,o);
+  }
+  throw new PaketFel(nycklar.length?'fel-nyckel':'ingen-nyckel');
+}
+// Bara redan verifierade block överlever ett avbrott. Vid 200 verifieras
+// prefixet igen utan att mata mottagaren på nytt.
+export async function hamtaOppna(url,storlek,nycklar,vid=()=>{},o={}) {
+  const s=(o.krypto||globalThis.crypto).subtle, ta=mottagare(o);
+  const hämta=o.fetch||globalThis.fetch.bind(globalThis), vanta=o.vanta||(ms=>new Promise(r=>setTimeout(r,ms)));
+  if (!Array.isArray(nycklar)) nycklar=[nycklar];
+  let h,ny,klara=0,rest=null,m,andel=0,nadda=0;
+  const fram = a => { if(a>andel) vid(andel=a); };
+  for (let försök=1;försök<=FORSOK;försök++) {
+    let lasare, slut=false;
+    try {
+      const fran=klara?H+klara*(B+TAG):0;
+      const svar=await nat(()=>hämta(url,fran?{headers:{Range:'bytes='+fran+'-'}}:{}));
+      if (!svar.ok) throw new Avbrott();
+      const del=svar.status===206;
+      if (del && (!fran || svar.headers?.get('Content-Range')!=='bytes '+fran+'-'+(hela(h)-1)+'/'+hela(h))) felFil();
+      let bit=null,p=0,pos=del?fran:0;
+      if (svar.body?.getReader) lasare=svar.body.getReader();
+      else bit=new Uint8Array(await nat(()=>svar.arrayBuffer()));
+      async function mer() {
+        while (!bit || p===bit.length) {
+          bit=null; p=0;
+          if (!lasare) return false;
+          const r=await nat(()=>lasare.read());
+          if (r.done) { slut=true; return false; }
+          bit=r.value;
+        }
+        return true;
+      }
+      async function las(n) {
+        const d=new Uint8Array(n);
+        for (let q=0;q<n;) {
+          if (!await mer()) throw new Avbrott('kort');
+          const l=Math.min(n-q,bit.length-p);
+          mata(o,h,bit,d,rest);
+          d.set(bit.subarray(p,p+l),q); q+=l; p+=l; pos+=l;
+          const total=h?hela(h):storlek;
+          if (total && pos<total) fram(pos/total);
+        }
+        return d;
+      }
+      if (!del) {
+        const start=await las(4), namn=lasText.decode(start);
+        if (!h && MARKEN.includes(namn)) {
+          const delar=[start];
+          while (await mer()) { delar.push(bit.subarray(p)); pos+=bit.length-p; p=bit.length; if(storlek && pos<storlek) fram(pos/storlek); }
+          if (storlek && pos!==storlek) throw new Avbrott('kort');
+          const allt=new Uint8Array(pos); let q=0;
+          for (const a of delar) { allt.set(a,q); q+=a.length; }
+          delar.length=0;
+          const gamla=await aldre(allt.buffer,nycklar,o); fram(1); return gamla;
+        }
+        if (namn!=='NPK3') felFil();
+        const nytt=new Uint8Array(H); nytt.set(start); nytt.set(await las(H-4),4);
+        if (h && !samma(h,nytt)) felFil();
+        if (!h) {
+          ny=await valj(s,nytt,nycklar); h=nytt;
+          if (storlek && storlek!==hela(h)) felFil();
+        }
+      }
+      for (let i=del?klara:0;i<antalBlock(h);i++) {
+        let last=await las(nytta(h,i)+TAG), u;
+        try { u=new Uint8Array(await s.decrypt(villkor(h,i),ny.k,last)); } catch { felFil(); }
+        mata(o,h,bit,last,u,rest); slappMinne(last); last=null;
+        if (i<klara) { slappMinne(u); continue; }
+        if (i===antalBlock(h)-1 && await mer()) felFil();
+        if (!i) o.vald?.(ny.n);
+        const r=await ta(u,h,(...d)=>mata(o,h,bit,u,...d));
+        m=r.m; rest=r.fil; klara++; slappMinne(u);
+      }
+      fram(1); return m;
+    } catch (e) {
+      if (!(e instanceof Avbrott)) throw e;
+      if (klara>nadda) { nadda=klara; försök=0; }      // det gick framåt: räkna om från början
+      if (försök===FORSOK) throw new PaketFel(e.message==='kort'?'fel-fil':'natet');
+    } finally { if (lasare && !slut) try { await lasare.cancel(); } catch {} }
+    await vanta(700*2**Math.max(0,försök-1));
+  }
+}
+export async function oppna(buf,nyckel,o={}) {
+  const u=buf instanceof Uint8Array?buf:new Uint8Array(buf);
+  if (lasText.decode(u.subarray(0,4))!=='NPK3') return packaUpp(await dekryptera(buf,nyckel,o.krypto),o);
+  return hamtaOppna('',u.length,nyckel,undefined,{...o,fetch:async()=>({ok:true,arrayBuffer:async()=>u.buffer.slice(u.byteOffset,u.byteOffset+u.length)}),vanta:async()=>{}});
+}
 // Hämtar en fil och säger hur långt den kommit (0–1). Avbryts nätet görs två försök till.
 export async function hamta(adress, storlek = 0, vid = () => {}, o = {}) {
   const hamtare = o.fetch || ((...a) => globalThis.fetch(...a)), vanta = o.vanta || (ms => new Promise(r => setTimeout(r, ms)));

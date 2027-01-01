@@ -6,7 +6,7 @@
 // kopiera() MÅSTE anropas direkt i ett tryck (click). Annars får sidan inte lägga något i urklipp.
 
 export const SAFARITEXT = {
-  vilar: 'Gyrot släpps inte fram inne i appen. Kopiera länken och öppna spelet i Safari.',
+  vilar: 'För gyro behöver du öppna länken i Safari. Kopiera den här.',
   kopierad: 'Länken är kopierad. Öppna Safari, tryck på adressfältet och klistra in den.',
   visa: 'Länken gick inte att kopiera. Håll fingret på den, välj Kopiera och klistra in den i Safari.'
 };

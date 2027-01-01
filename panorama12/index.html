@@ -25,7 +25,7 @@
   <div id="fps" hidden></div>
   <div id="mitt" aria-hidden="true"></div><div id="traffmark" aria-hidden="true" hidden><i></i><i></i><i></i><i></i></div>
   <div id="ammo" role="button" aria-label="Ammunition. Tryck för att ladda om."><b id="ammoSkott">8</b><span id="ammoKlamrar">11</span></div>
-  <canvas id="karta" role="img" aria-label="Karta. Tryck för att göra den stor, tryck igen för att fälla ner den."></canvas><div id="kartyta" aria-hidden="true"></div>
+  <canvas id="karta" role="img" aria-label="Tryck för att förstora kartan. Tryck igen för att fälla ner den."></canvas><div id="kartyta" aria-hidden="true"></div>
   <div id="kartlist" role="slider" aria-label="Kartans längd. Dra neråt för en längre karta, uppåt för en kortare." aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
   <div id="status">
     <div id="lage">
@@ -77,7 +77,7 @@
       <div id="medval" hidden><span class="banord">Soldater</span><div class="valrad"><button type="button" data-med="1">Tre var</button><button type="button" data-med="0">Inga</button></div></div><div class="lagesrad"><button id="bjudin" class="andra" type="button">Bjud in motspelare</button><button id="spelaensam" class="andra" type="button" hidden>Spela ensam</button></div>
       <div id="ensamval" hidden><div class="kortrad" id="ensamkort"></div><span class="banord" id="ensamord">Uppdrag</span><div class="valrad" id="ensamscen"></div><span class="banord">Svårighet</span><div class="valrad" id="ensamniva"></div></div><p id="natinfo"></p><p id="natstatus"></p><p id="nathjalp" hidden></p>
       <div class="knapprad" id="natknappar" hidden><button id="natigen" class="andra" type="button">Försök igen</button><button id="natrapport" class="andra" type="button">Kopiera felrapport</button></div></div>
-    <p class="fot" id="startfot">Bäst i Safari med telefonen på bredden och ljudet på.</p>
+    <p class="fot" id="startfot">Spela i Safari med ljudet på.</p>
   </div>
 </section>
 
@@ -132,7 +132,7 @@
     </div>
     <div id="menyStyr" hidden>
       <div class="menytopp"><button data-g="tillbaka" type="button">‹ Tillbaka</button><h2>Styrning</h2></div>
-      <div class="styrval" role="group" aria-label="Så går du"><button data-g="styr:svep" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 40V9M14 18L24 8l10 10"/></svg><b>Svep</b><small>Dra uppåt en gång, så fortsätter du gå</small></button><button data-g="styr:spak" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17"/><circle class="fylld" cx="28" cy="18" r="7"/></svg><b>Spak</b><small>Håll och dra. Längst ut framåt springer du</small></button></div>
+      <div class="styrval" role="group" aria-label="Så går du"><button data-g="styr:svep" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 40V9M14 18L24 8l10 10"/></svg><b>Svep</b><small>Svep uppåt så fortsätter du gå</small></button><button data-g="styr:spak" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17"/><circle class="fylld" cx="28" cy="18" r="7"/></svg><b>Spak</b><small>Dra spaken helt uppåt för att springa</small></button></div>
       <button data-g="flytta" type="button">Flytta knapparna</button>
       <label class="inst"><span>Vibration</span><input id="vibval" type="checkbox"></label>
       <button data-g="vibprov" type="button">Prova vibration</button>
@@ -163,7 +163,7 @@
       <p id="natsvar" class="fot"></p>
       <textarea id="natrapporttext" readonly hidden rows="8" aria-label="Felrapport"></textarea>
       <pre id="natdetalj"></pre>
-      <p class="fot">Blinkar motspelaren är hen skyddad: nyss startad, eller har menyn öppen.</p>
+      <p class="fot">En blinkande motspelare är skyddad efter start eller i menyn.</p>
     </div>
     <div id="menyGyro" hidden>
       <div class="menytopp"><button data-g="tillbaka" type="button">‹ Tillbaka</button><h2>Gyrokontroll</h2></div>

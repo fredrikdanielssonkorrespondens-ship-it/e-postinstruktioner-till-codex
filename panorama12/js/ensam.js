@@ -23,6 +23,9 @@
 // Huset vid bron: vägarna fram till huset, punkt för punkt, för vägsökningen räcker inte 400 m i ett stycke. Muren har en öppning vid x -0,75 och grinden vid x 63.
 // Fredrik 31 december: "de ska ta sig ner gradvis i grupper om fyra, söka skydd bakom träd och buskar och komma närmare och närmare" (js/sprangvis.js).
 // Platser som kamraterna kan namnge i sina utrop (js/utrop.js). Den första som stämmer gäller; resten av vetet känns igen på underlaget.
+// Spanaren med kikaren (js/spanare.js): hållet fienden kommer ifrån (radianer från norr), och vad ställena heter när han berättar var han ser någon.
+export const HUSBROSPANA = { framat: 0.06, mark: { vete: 'i vetet', grus: 'på vägen' }, fran: [[50, 'på krönet'], [15, 'i backen']], annars: 'på fältet',
+  ord: [{ ord: 'på bron', x0: 57, x1: 71, z0: 95, z1: 117 }, { ord: 'på krönet', x0: -88, x1: 32, z0: -178, z1: -108 }, { ord: 'vid ån', x0: -114, x1: 114, z0: 82, z1: 107, sist: true }, { ord: 'på ängen', x0: -114, x1: 114, z0: 107, z1: 166, sist: true }] };
 export const HUSBROPLATSER = [{ id: 'bas', x0: -88, x1: 32, z0: -178, z1: -98 }, { id: 'bron', x0: 51, x1: 77, z0: 93, z1: 119 }, { id: 'garden', x0: -78, x1: 62, z0: 169.6, z1: 232 }, { id: 'muren', x0: -78, x1: 62, z0: 146, z1: 169.6 }];
 // Lederna går där man syns från muren (mätt i spelets egna bilder), inte bakom träden i östra lunden.
 // sten: över krönet öster om basen, ner bland stenblocken, till häcken, buskaget mitt i vetet, vägens diken och bron.  vast: över krönet i väster, ner genom
@@ -51,23 +54,23 @@ export const SCENARIER = {
   //   tillbaka: sekunder tills en fälld medspelare kommer tillbaka.  grupper: samlingsplats, uppgift och från vilket håll de kommer.
   //   vantar: gruppen kommer först när så många har fallit, eller efter så många sekunder.
   //   borja: spelaren och kamraterna börjar här i stället för på banans startplats. Den gäller fortfarande som platsen anfallet går mot.
-  gruppstrid: { namn: 'gruppstrid', titel: 'Gruppstrid', bana: 'falt', grupp: true, start: 'A', rad: 'Du och tre kamrater mot flera tyska grupper. Kamraterna följer dig, tar skydd och täcker dig. En av dem har kulspruta.', mal: 'Fäll alla. Dina tre kamrater följer dig.',
+  gruppstrid: { namn: 'gruppstrid', titel: 'Gruppstrid', bana: 'falt', grupp: true, sarade: true, start: 'A', borja: { x: -13.5, z: 79.5, riktning: 0.2 }, rad: 'Du och tre kamrater mot flera tyska grupper. Kamraterna följer dig, tar skydd och täcker dig. En av dem har kulspruta.', mal: 'Fäll alla. Dina tre kamrater följer dig.',
     fiender: { latt: 8, normal: 10, svar: 16 }, fonster: { latt: 1, normal: 2, svar: 3 }, samtidigt: 12, tillbaka: { latt: 20, normal: 30, svar: 45 },
     grupper: [{ x: 18, z: -62, sida: 1, lage: 'anfall' }, { x: -30, z: -45, sida: -1, lage: 'anfall' }, { x: 9, z: 2, sida: 0, lage: 'forsvar' }, { x: 2, z: -84, sida: 1, lage: 'anfall', vantar: { fallna: 5, tid: 100 } }] },
-  bystrid: { namn: 'bystrid', titel: 'Strid i byn', bana: 'byn', grupp: true, start: 'A', rad: 'Du och tre kamrater mot tyska grupper bland husen. Korta håll: gå från knut till knut.', mal: 'Fäll alla. De finns i byn.',
+  bystrid: { namn: 'bystrid', titel: 'Strid i byn', bana: 'byn', grupp: true, sarade: true, start: 'A', rad: 'Du och tre kamrater mot tyska grupper bland husen. Korta håll: gå från knut till knut.', mal: 'Fäll alla. De finns i byn.',
     fiender: { latt: 8, normal: 10, svar: 16 }, fonster: { latt: 1, normal: 2, svar: 3 }, samtidigt: 12, tillbaka: { latt: 20, normal: 30, svar: 45 },
     grupper: [{ x: 22, z: -50, sida: 1, lage: 'anfall' }, { x: -1, z: -30, sida: 0, lage: 'forsvar' }, { x: -40, z: -56, sida: -1, lage: 'anfall', vantar: { fallna: 4, tid: 90 } }, { x: 41, z: -24, sida: 1, lage: 'anfall', vantar: { fallna: 8, tid: 200 } }] },
-  prickstrid: { namn: 'prickstrid', titel: 'Strid över fältet', bana: 'prick', grupp: true, start: 'A', rad: 'Du och tre kamrater mot tyska grupper i andra byn. 250 meter öppen säd emellan: skjut på långt håll, eller kryp fram i säden.', mal: 'Fäll alla. De finns i norra byn och i säden.',
+  prickstrid: { namn: 'prickstrid', titel: 'Strid över fältet', bana: 'prick', grupp: true, sarade: true, start: 'A', borja: { x: 3.5, z: 156.5, riktning: 0.08 }, rad: 'Du och tre kamrater mot tyska grupper i andra byn. 250 meter öppen säd emellan: skjut på långt håll, eller kryp fram i säden.', mal: 'Fäll alla. De finns i norra byn och i säden.',
     fiender: { latt: 8, normal: 10, svar: 16 }, fonster: { latt: 1, normal: 2, svar: 3 }, samtidigt: 12, tillbaka: { latt: 20, normal: 30, svar: 45 },
     grupper: [{ x: 10, z: -40, sida: 1, lage: 'anfall' }, { x: -7, z: -118, sida: 0, lage: 'anfall' }, { x: -33, z: -50, sida: -1, lage: 'anfall', vantar: { fallna: 4, tid: 120 } }, { x: 30, z: -90, sida: 1, lage: 'anfall', vantar: { fallna: 6, tid: 220 } }] },
-  husbrostrid: { namn: 'husbrostrid', titel: 'Huset vid bron', bana: 'husbro', grupp: true, basen: true, gomlage: true, granater: true, start: 'B', utrop: HUSBROPLATSER, borja: { x: -28, z: 169.75, riktning: -0.02, egna: [[-33.6, 169.9], [-22.6, 169.9], [-30.4, 172.6]] }, rad: 'Du och tre kamrater ligger vid muren framför huset. Tyskarna anfaller genom vetet och över bron, och från basen på höjden skjuter en kulspruta.', mal: 'Stoppa anfallet och slå ut basen på höjden. Faller kulspruteskytten springer en annan dit.',
+  husbrostrid: { namn: 'husbrostrid', titel: 'Huset vid bron', bana: 'husbro', grupp: true, sarade: true, basen: true, gomlage: true, granater: true, start: 'B', utrop: HUSBROPLATSER, spana: HUSBROSPANA, borja: { x: -28, z: 169.75, riktning: -0.02, egna: [[-33.6, 169.9], [-22.6, 169.9], [-30.4, 172.6]] }, rad: 'Du och tre kamrater ligger vid muren framför huset. Tyskarna anfaller genom vetet och över bron, och från basen på höjden skjuter en kulspruta.', mal: 'Stoppa anfallet och slå ut basen på höjden. Faller kulspruteskytten springer en annan dit.',
     fiender: { latt: 12, normal: 17, svar: 22 }, basliv: { latt: 4, normal: 5, svar: 6 }, samtidigt: 14, tillbaka: { latt: 20, normal: 30, svar: 45 },      // basliv: så många håller basen från början (js/basliv.js). Resten är grupper om fyra
     kurir: { vag: 'kurir', hem: [[-21.8, -138.5], [-27.5, -138.9], [-33.6, -139.8]], tid: [30, 44], drojer: 80, antal: { latt: 0, normal: 2, svar: 2 } },      // kuriren på motorcykel (js/kurir.js): kommer han fram startar lastbilen genast, annars dröjer den så här många sekunder extra. På lätt kommer ingen lastbil och därför ingen kurir
     grupper: [{ x: -20.5, z: -129.5, sida: 0, lage: 'anfall', sprang: true, led: HUSBROLED.mitt }, { x: -58, z: -140, sida: -1, lage: 'anfall', sprang: true, led: HUSBROLED.vast, vilar: { fallna: 1, tid: 22 } }, { x: 91, z: -28, sida: 1, lage: 'anfall', sprang: true, led: HUSBROLED.vag, vantar: { fallna: 4, tid: 100 }, lastbil: { vag: 'lastbil', stopp: [90, -35] } }, { x: 16, z: -128, sida: 0, lage: 'anfall', sprang: true, led: HUSBROLED.sten, vantar: { fallna: 6, tid: 170 } }] },
   skogsstrid: { namn: 'skogsstrid', titel: 'Skogsstrid', bana: 'skog', grupp: true, start: 'A', rad: 'Du och tre kamrater mot tyska grupper i skogen, på ängen och vid gården. Korta håll bland stammarna, långa över ängen.', mal: 'Fäll alla. De finns i skogen, vid gården och på andra sidan ängen.',
     fiender: { latt: 8, normal: 10, svar: 16 }, fonster: { latt: 1, normal: 2, svar: 3 }, skarpa: { svar: 1.35 }, samtidigt: 12, tillbaka: { latt: 20, normal: 30, svar: 45 },
     grupper: [{ x: 4, z: -60, sida: 1, lage: 'anfall' }, { x: -35, z: -40, sida: -1, lage: 'anfall' }, { x: 40, z: 3, sida: 0, lage: 'forsvar' }, { x: -5, z: -82, sida: 1, lage: 'anfall', vantar: { fallna: 5, tid: 100 } }] },
-  kyrkstrid: { namn: 'kyrkstrid', titel: 'Strid vid kyrkan', bana: 'kyrkby', grupp: true, start: 'A', rad: 'Du och tre kamrater mot tyska grupper runt kyrkan. Korta håll längs bygatan, långa över åkrarna.', mal: 'Fäll alla. De finns på kyrkogården, vid torget och i norr.',
+  kyrkstrid: { namn: 'kyrkstrid', titel: 'Strid vid kyrkan', bana: 'kyrkby', grupp: true, sarade: true, start: 'A', rad: 'Du och tre kamrater mot tyska grupper runt kyrkan. Korta håll längs bygatan, långa över åkrarna.', mal: 'Fäll alla. De finns på kyrkogården, vid torget och i norr.',
     fiender: { latt: 8, normal: 10, svar: 16 }, fonster: { latt: 1, normal: 2, svar: 3 }, samtidigt: 12, tillbaka: { latt: 20, normal: 30, svar: 45 },
     grupper: [{ x: -12.6, z: -64.6, sida: -1, lage: 'anfall' }, { x: 25, z: 9, sida: 0, lage: 'forsvar' }, { x: 36.6, z: -73.6, sida: 1, lage: 'anfall', vantar: { fallna: 4, tid: 110 } }, { x: -20, z: -83, sida: -1, lage: 'anfall', vantar: { fallna: 7, tid: 220 } }] },
   strandstrid: { namn: 'strandstrid', titel: 'Upp från stranden', bana: 'strand', grupp: true, start: 'A', rad: 'Du och tre kamrater går i land. Ta skydd i groparna och bakom stenvallen, och rensa skyttegravarna och bunkrarna däruppe.', mal: 'Fäll alla. De finns i skyttegravarna, vid bunkrarna och på gården.',
@@ -98,17 +101,18 @@ export function ensamlank(val, plats = globalThis.location) {
 // Ger adressen som sidan ska ställas om till, eller null när inget ska ändras.  ensam=nej i adressen betyder duell.
 const VALMINNE = 'panorama12:spelval';
 // Det sparade valet: { lage: 'ensam' eller 'duell', scenario, niva }, eller null när inget är sparat. Uppdraget finns kvar också efter en duell.
-export function lasSpelval(lagring = globalThis.localStorage) {
+function hamtaLagring(namn) { try { return globalThis[namn]; } catch { return null; } }
+export function lasSpelval(lagring = hamtaLagring('localStorage')) {
   let m = null; try { m = JSON.parse(lagring.getItem(VALMINNE) || 'null'); } catch (e) { m = null; }
   if (!m || typeof m !== 'object') return null;
   return { lage: m.lage === 'duell' ? 'duell' : 'ensam', scenario: finns(SCENARIER, m.scenario) ? m.scenario : Object.keys(SCENARIER)[0], niva: finns(SVARIGHET, m.niva) ? m.niva : 'normal' };
 }
 // val = { scenario, niva } när man väljer att spela ensam, null när man väljer duellen.
-export function sparaSpelval(val, lagring = globalThis.localStorage) {
+export function sparaSpelval(val, lagring = hamtaLagring('localStorage')) {
   const forr = val ? null : lasSpelval(lagring), ny = val ? { lage: 'ensam', scenario: val.scenario, niva: val.niva } : { lage: 'duell', ...(forr ? { scenario: forr.scenario, niva: forr.niva } : {}) };
   try { lagring.setItem(VALMINNE, JSON.stringify(ny)); } catch (e) { /* lagring avstängd: då gäller förvalet nästa gång */ }
 }
-export function forvalEnsam(plats = globalThis.location, lagring = globalThis.localStorage) {
+export function forvalEnsam(plats = globalThis.location, lagring = hamtaLagring('localStorage')) {
   if (adressdelar(plats).some(d => /^(ensam|rum|gast)=/.test(d))) return null;                      // valet står redan i länken, eller så är det en inbjudan
   const m = lasSpelval(lagring); if (m && m.lage === 'duell') return null;
   return ensamlank(m ? { scenario: m.scenario, niva: m.niva } : { scenario: Object.keys(SCENARIER)[0], niva: 'normal' }, plats);

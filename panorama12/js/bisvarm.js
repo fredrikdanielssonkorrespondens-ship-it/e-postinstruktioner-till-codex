@@ -1,5 +1,10 @@
 // Panorama 12 – några bin som far ut och in vid kuporna. En enda ritning, och bara när man är nära.
-export const BIKUPOR = { husbro: { kupor: [[-83.87, 205.32], [-83.94, 204.16], [-83.85, 202.99], [-83.92, 201.86]], ut: [1, 0], hal: 0.34, antal: 26, syns: 15 } };      // ut = åt vilket håll flustret vetter, hal = hur högt upp det sitter
+export const BIKUPOR = {
+  falt: { kupor: [[-26.73, 80.53], [-25.74, 80.78], [-24.75, 80.88]], ut: [-0.017, 1.000], hal: 0.34, antal: 21, syns: 15 },
+  byn: { kupor: [[-42.76, -19.49], [-41.74, -19.37], [-40.76, -19.69]], ut: [0.135, 0.991], hal: 0.34, antal: 21, syns: 15 },
+  prick: { kupor: [[-12.40, 130.60], [-11.20, 130.66], [-10.00, 130.55], [-8.80, 130.62]], ut: [-0.022, -1.000], hal: 0.34, antal: 28, syns: 15 },
+  husbro: { kupor: [[-83.87, 205.32], [-83.94, 204.16], [-83.85, 202.99], [-83.92, 201.86]], ut: [1, 0], hal: 0.34, antal: 26, syns: 15 }
+};      // ut = åt vilket håll flustret vetter, hal = hur högt upp det sitter
 export function skapaBisvarm(THREE, { scen, bana, hojd, fro = 5 }) {
   const D = BIKUPOR[bana]; if (!D) return null; let f = fro * 7919; const s = () => (f = (f * 16807) % 2147483647) / 2147483647, n = D.antal, pos = new Float32Array(n * 3), B = [];
   for (let i = 0; i < n; i++) { const [x, z] = D.kupor[i % D.kupor.length]; B.push({ x, y: hojd(x, z) + D.hal, z, langd: 0.5 + 2.2 * s() * s(), t: s() * 9, fart: 0.35 + 0.4 * s(), sida: (s() - 0.5) * 1.5, upp: 0.25 + 1.3 * s(), a: s() * 6.3, b: s() * 6.3 }); }

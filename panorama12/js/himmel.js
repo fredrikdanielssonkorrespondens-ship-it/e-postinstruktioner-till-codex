@@ -1,14 +1,23 @@
 // Panorama 12 – himmel, sol och dis. En stor kupol med mjuk färgskala, solskiva och drivande moln (räknas i grafikkortet).
 // val (frivilligt): { zenit, horisont } för en bana med annat ljus än byn (se banvarld.js).
+// Den fotograferade himlen ligger i två lager, för 256 steg räcker inte till hela ljusomfånget och den jämna blå himlen blev trappsteg och rutor:
+// <namn>_ton.bin = den mjuka tonen (256 × 64 rutor, 16-bitars flyttal, horisonten först) och <namn>_moln.webp = molnen som avvikelse
+// från tonen (verktyg/himmel/tvalager.py). Delas av himlen, ån (flod.js) och havet (hav.js).
+export const TONRUTOR = [256, 64];
+export const HIMMELFOTO = `uniform highp sampler2D uFoto, uTon;
+      vec3 himmelmoln(vec2 p){ vec3 f = textureLod(uFoto, p, 0.0).rgb * 1.15 - 0.3; return f * (0.4 + 0.6 * abs(f)); }
+      vec3 himmelton(vec2 p){ return textureLod(uTon, p, 0.0).rgb; }
+      vec3 himmelfoto(vec2 p){ return max(himmelton(p) + himmelmoln(p), 0.0); }`;
 export function skapaHimmel(THREE, val = {}) {
   const solRiktning = new THREE.Vector3(-0.56, 0.5, 0.66).normalize();       // sen eftermiddag, solen snett bakom spelaren
   const farger = { zenit: new THREE.Color(val.zenit ?? 0x4f86c6), horisont: new THREE.Color(val.horisont ?? 0xd8dccb), mark: new THREE.Color(0xa9b08f), sol: new THREE.Color(0xfff0cf), dis: new THREE.Color(0xcfd6c8) };
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { uZenit: { value: farger.zenit }, uHorisont: { value: farger.horisont }, uMark: { value: farger.mark }, uSol: { value: solRiktning }, uSolFarg: { value: farger.sol }, uTid: { value: 0 }, uFoto: { value: null }, uHar: { value: 0 }, uFotoK: { value: new THREE.Vector4(1, 1, 1, 0.09) } },
+    uniforms: { uZenit: { value: farger.zenit }, uHorisont: { value: farger.horisont }, uMark: { value: farger.mark }, uSol: { value: solRiktning }, uSolFarg: { value: farger.sol }, uTid: { value: 0 }, uFoto: { value: null }, uTon: { value: null }, uHar: { value: 0 }, uFotoK: { value: new THREE.Vector4(1, 1, 1, 0.09) } },
     vertexShader: 'varying vec3 vR; void main(){ vR = normalize(position); vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w; }',
     fragmentShader: `
-      precision highp float; varying vec3 vR; uniform vec3 uZenit, uHorisont, uMark, uSol, uSolFarg; uniform float uTid; uniform sampler2D uFoto; uniform float uHar; uniform vec4 uFotoK;
+      precision highp float; varying vec3 vR; uniform vec3 uZenit, uHorisont, uMark, uSol, uSolFarg; uniform float uTid; uniform float uHar; uniform vec4 uFotoK;
+      ${HIMMELFOTO}
       float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float brus(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
       float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++){ s += a * brus(p); p = p * 2.03 + 11.7; a *= 0.5; } return s; }
@@ -20,12 +29,7 @@ export function skapaHimmel(THREE, val = {}) {
         c += uSolFarg * (pow(sd, 6.0) * 0.16 + pow(sd, 48.0) * 0.28);            // varmt sken runt solen
         if (uHar > 0.5) {                                                          // fotograferad himmel: solen sitter mitt i bilden, 30 grader upp, och bilden driver sakta
           float a = atan(r.x * uSol.z - r.z * uSol.x, r.x * uSol.x + r.z * uSol.z) / 6.2831853;
-          vec2 fp = vec2(0.5 + a + 0.012 * sin(uTid * 0.0045), clamp(asin(clamp(y, 0.0, 1.0)) / 1.5707963, 0.002, 0.998)); vec3 f = textureLod(uFoto, fp, 0.0).rgb;
-          // i kikarsiktet syns bildens packningsrutor i den jämna himlen. Där det nästan inte finns någon skillnad mellan grannarna tas medelvärdet runt om, men molnens kanter lämnas i fred
-          if (length(dFdx(r)) < 0.0005) {
-            vec3 g = f; for (int i = 0; i < 14; i++) { float v = float(i) * 2.39996, d = 2.2 + 0.95 * float(i); g += textureLod(uFoto, fp + vec2(cos(v) / 4096.0, sin(v) / 1024.0) * d, 0.0).rgb; } g /= 15.0;
-            f = mix(g, f, smoothstep(0.022, 0.07, dot(abs(f - g), vec3(1.0))));
-          }
+          vec2 fp = vec2(0.5 + a + 0.012 * sin(uTid * 0.0045), clamp(asin(clamp(y, 0.0, 1.0)) / 1.5707963, 0.002, 0.998)); vec3 f = himmelfoto(fp);
           f = f * f * 4.0 * uFotoK.rgb; f = mix(vec3(dot(f, vec3(0.3, 0.59, 0.11))), f, 0.8); f = mix(f, uHorisont, 0.12);      // dämpad: lite mindre färg och kontrast än fotot
           f /= 1.0 + 0.32 * max(0.0, max(f.r, f.g) - 0.75);
           c = mix(c, f, smoothstep(0.0, uFotoK.a, y));
@@ -41,12 +45,18 @@ export function skapaHimmel(THREE, val = {}) {
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
-        gl_FragColor.rgb += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.013;      // korn, så att bildens packningsrutor inte syns i den jämna blå himlen
+        gl_FragColor.rgb += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.0055;      // korn: skärmens egna 256 steg ska inte synas i den jämna blå himlen
       }`
   });
   const kupol = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), mat); kupol.scale.setScalar(2000); kupol.frustumCulled = false; kupol.renderOrder = -10; kupol.name = 'himmel';
-  // bild = himlen från 0 till 90 graders höjd, lagrad som roten ur ljuset delat med 4 (verktyg/himmel/baka.py)
-  function foto(bild, ton = [1, 1, 1, 0.09]) { bild.colorSpace = THREE.NoColorSpace; bild.wrapS = THREE.RepeatWrapping; bild.generateMipmaps = false; bild.minFilter = bild.magFilter = THREE.LinearFilter; bild.needsUpdate = true; mat.uniforms.uFoto.value = bild; mat.uniforms.uFotoK.value.set(...ton); mat.uniforms.uHar.value = 1; }
+  // bild = molnen, tabell = den mjuka tonen, från 0 till 90 graders höjd. Lagrade som roten ur ljuset delat med 4. Saknas någon av dem blir det den ritade himlen.
+  function foto(bild, ton, tabell) {
+    const n = TONRUTOR[0] * TONRUTOR[1]; if (!bild || !bild.image || bild.image.width < 9 || !tabell || tabell.byteLength !== n * 6) return false;
+    const in3 = new Uint16Array(tabell), ut = new Uint16Array(n * 4); for (let i = 0; i < n; i++) { ut.set(in3.subarray(i * 3, i * 3 + 3), i * 4); ut[i * 4 + 3] = 0x3C00; }
+    const T = new THREE.DataTexture(ut, TONRUTOR[0], TONRUTOR[1], THREE.RGBAFormat, THREE.HalfFloatType), U = mat.uniforms; T.wrapS = bild.wrapS = THREE.RepeatWrapping; T.wrapT = THREE.ClampToEdgeWrapping; bild.colorSpace = THREE.NoColorSpace;
+    for (const b of [T, bild]) { b.generateMipmaps = false; b.minFilter = b.magFilter = THREE.LinearFilter; b.needsUpdate = true; }
+    U.uFoto.value = bild; U.uTon.value = T; U.uFotoK.value.set(...ton); U.uHar.value = 1; return true;
+  }
   return { kupol, mat, foto, solRiktning, farger, uppdatera(t, kamera) { mat.uniforms.uTid.value = t; kupol.position.copy(kamera.position); } };
 }
 // Ljus som hör ihop med himlen. Solens skugga följer spelaren.

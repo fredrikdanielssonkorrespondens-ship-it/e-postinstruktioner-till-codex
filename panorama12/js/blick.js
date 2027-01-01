@@ -16,7 +16,10 @@ export function skapaBlick(THREE) {
   let senast = -1e9, antalProv = 0, forraYaw = null, yawAck = 0, enhPitch = 0, yaw0 = 0, pitch0 = 0, overP = 0, basYaw = 0, fYaw = 0, fPitch = 0, lada = null, villNolla = true, lyssnar = false, sekt = null;
   let luta = 0, forraLuta = null, vidLuta = null, lasP = null, lasY = null, offP = 0, offY = 0, kvarY = 0, kvarP = 0, rulle = 0, kvitt = 0, titt = 0, vidVrid = null, vridSida = 1, vridFran = null; const qVrid = new THREE.Quaternion(), hornet = new THREE.Vector3(), overst = new THREE.Vector3(), tvar = new THREE.Vector3(); let forraTvar = 0, hojdAck = 0, forraEnh = null, forraVinkLuta = 0;      // luta = telefonens lutning runt sin egen tvärled, utan hopp förbi lodrätt
   function vidProv(e) {
-    const p = provFranEvent(e); if (!p) return; senast = performance.now(); antalProv++; lov.handelse(p);
+    const p = provFranEvent(e); if (!p) return;
+    // Första mätningen kan komma före bildsteget som skulle ha upptäckt avbrottet.
+    const nu = performance.now(); if (antalProv && nu - senast > 3000) villNolla = true;
+    senast = nu; antalProv++; lov.handelse(p);
     eul.set(p.beta * D, p.alpha * D, -p.gamma * D, 'YXZ'); q.setFromEuler(eul).multiply(q1).multiply(q0.setFromAxisAngle(zee, -skarmGrader() * D));
     fram.set(0, 0, -1).applyQuaternion(q); uppat.set(0, 1, 0).applyQuaternion(q);
     { const v = Math.atan2(fram.y, uppat.y) / D; if (forraLuta === null) luta = v; else { let d = v - forraLuta; if (d > 180) d -= 360; if (d < -180) d += 360; luta += d; } forraLuta = v; if (vidLuta) vidLuta(luta, (Math.abs(e.timeStamp - senast) < 1000 ? e.timeStamp : senast) / 1000); }      // telefonens egen tid, så att en hackig bild inte ändrar farten

@@ -17,8 +17,11 @@ export const MUROVER = {
   punkter: [[0, 0, 1.71524], [0.16, 0.272, 1.68528], [0.3, 0.506, 1.52794], [0.44, 0.703, 1.40364], [0.6, 0.927, 1.49988], [0.77, 1.202, 1.72943], [0.9, 1.442, 1.96026], [1.04, 1.735, 2.13485], [1.18, 2.04, 2.10472], [1.32, 2.325, 1.71687], [1.43, 2.49, 0.84783], [1.54, 2.555, 0.13603], [1.6, 2.56, 0]],      // tid, meter framåt, fart
   fri: [0.2, 1.42],                                   // då är vänster hand fri från geväret (stöder sig på krönet)
   vanta: 1.6,                                         // står någon i vägen väntar han så länge vid muren (s)
-  avstand: { latt: 13, normal: 8, svar: 5.5 }         // så nära en av oss landar ingen, efter svårighet (m)
+  avstand: { latt: 13, normal: 8, svar: 5.5 },        // så nära en av oss landar ingen, efter svårighet (m)
+  ljud: [[0.38, 'hand'], [0.51, 'tyg'], [1.43, 'mark']]      // handen mot krönet, utrustningen mot stenen och båda stövlarna i marken: när ljuden börjar (s in i klippet)
 };
+// Banans egna ljud till klättringen (Spelstudions BC V1): banor/husbro/ljud/mur_*.mp3
+export const MURLJUD = ['hand_1', 'hand_2', 'tyg_1', 'tyg_2', 'gras_1', 'gras_2', 'grus_1', 'grus_2'];
 const S = (t, a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
 
 // Så långt fram har han kommit (m) efter t sekunder.

@@ -34,7 +34,7 @@ export function valjPlats(platser, mot, ser = () => false, slump = Math.random, 
 export function skapaDuell({ val = DUELLVAL, rum = '', minne = null, nu = () => Date.now() } = {}) {
   let match = 1, liv = 1, dod = 0, lever = true, halsa = 100, skydd = 0, omstart = -1, fas = 'spel', aktiv = false, varitAktiv = false, sedanStatus = 99, brattom = true, andrad = false;
   const mot = { kand: false, match: 0, liv: 0, dod: 0, lever: true, halsa: 100, skydd: false };
-  let ut = [], handelser = [];
+  let ut = [], handelser = [], startar = false;
   // Efter en omladdning fortsätter matchen: mina dödsfall och matchens nummer minns telefonen i 12 timmar. Livet får ett nytt nummer,
   // så att en träff som var på väg mot det gamla livet inte räknas.
   if (minne) { try { const s = JSON.parse(minne.las(MINNE) || 'null'); if (s && s.rum === rum && nu() - s.tid < 12 * 3600e3) { match = Math.max(1, s.match | 0); dod = Math.max(0, s.dod | 0); liv = Math.max(1, (s.liv | 0) + 1); } } catch (e) { /* trasigt minne: börja om */ } }
@@ -48,6 +48,8 @@ export function skapaDuell({ val = DUELLVAL, rum = '', minne = null, nu = () => 
     fas = 'slut'; omstart = -1; brattom = true; handelser.push({ typ: 'slut', ...resultat() });
   }
   function bytMatch(n, egen) {
+    // Händelser och spelarens kropp kan ännu tillhöra förra omgången.
+    handelser = []; ut = []; startar = true;
     match = n; dod = 0; liv++; skydd = val.skyddTid; omstart = -1; fas = 'spel'; Object.assign(mot, { kand: false, match: n, dod: 0 }); brattom = true; spara();    // mot.kand: vänta på motspelarens läge i den nya matchen
     if (egen) ut.push({ t: 'ny', m: n }); handelser.push({ typ: 'nymatch', egen, match: n });
   }
@@ -59,7 +61,8 @@ export function skapaDuell({ val = DUELLVAL, rum = '', minne = null, nu = () => 
     Object.assign(mot, { kand: true, match: m, liv: s.l | 0, dod: klamp(s.d | 0, 0, 999), lever: !!s.a, halsa: klamp(+s.h || 0, 0, 100), skydd: !!s.s });
     if (kandFore && mot.dod > fore && fas === 'spel') handelser.push({ typ: 'fallde', ...poang() });
     if (fas === 'slut' && mot.dod !== fore) handelser.push({ typ: 'slut', ...resultat() });      // båda föll samtidigt: resultatet rättas när motspelarens läge kommer
-    kollaSlut();
+    // Avgör inte en seger innan en redan godtagen träff fått verka.
+    if (!handelser.some(h => h.typ === 'traffad')) kollaSlut();
   }
   return {
     val, mot,
@@ -72,12 +75,12 @@ export function skapaDuell({ val = DUELLVAL, rum = '', minne = null, nu = () => 
     // Förbindelsen har kommit igång eller brutits.
     ansluten(ja) { mot.kand = false; if (ja) brattom = true; },
     // Ett meddelande från motspelaren. Allt som kommer utifrån kontrolleras.
-    tagEmot(b) {
+    tagEmot(b, film = null) {
       if (!b || typeof b !== 'object') return;
       if (b.t === 'st') tagStatus(b);
       else if (b.t === 'ny') { if ((b.m | 0) > match) bytMatch(b.m | 0, false); }
       else if (b.t === 'tr') {
-        if ((b.m | 0) === match && (b.l | 0) === liv && lever && !skyddad() && fas === 'spel') handelser.push({ typ: 'traffad', del: DELAR.includes(b.del) ? b.del : 'kropp', fran: punkt(b.p), flyg: klamp(+b.f || 0, 0, 2), vapen: klamp(b.v | 0, 0, 255) });
+        if ((b.m | 0) === match && (b.l | 0) === liv && lever && !skyddad() && fas === 'spel') handelser.push({ typ: 'traffad', liv, film, del: DELAR.includes(b.del) ? b.del : 'kropp', fran: punkt(b.p), flyg: klamp(+b.f || 0, 0, 2), vapen: klamp(b.v | 0, 0, 255) });
         else brattom = true;                                                                // träffen gällde inte: skicka mitt läge så att motspelaren ser varför
       }
     },
@@ -90,6 +93,7 @@ export function skapaDuell({ val = DUELLVAL, rum = '', minne = null, nu = () => 
     skot() { if (skydd > 0) { skydd = 0; brattom = true; } },
     // Min hälsa just nu, ur spelet. Anropas varje bildruta. Upptäcker själv när jag fälls.
     minHalsa(h, lev) {
+      if (startar) return;
       lev = !!lev; if (lev === lever && Math.abs(h - halsa) < 1) return; const fallen = lever && !lev; if (lev !== lever) brattom = true; else andrad = true; halsa = h; lever = lev;
       if (!fallen || fas !== 'spel') return;                                                // efter matchens slut räknas inget
       dod++; spara(); handelser.push({ typ: 'dod', ...poang() }); kollaSlut(); if (fas === 'spel') omstart = val.omstartTid;
@@ -97,13 +101,15 @@ export function skapaDuell({ val = DUELLVAL, rum = '', minne = null, nu = () => 
     // Jag bytte kropp med en av mina soldater: ett nytt nummer på livet, men inget skydd och ingen omstart.
     bytKropp() { liv++; brattom = true; spara(); },
     // Spelet har ställt mig på en ny plats, med full hälsa (svaret på 'omstart' och 'nymatch').
-    borjatOm() { liv++; skydd = val.skyddTid; omstart = -1; brattom = true; spara(); },
+    borjatOm() { startar = false; halsa = 100; lever = true; liv++; skydd = val.skyddTid; omstart = -1; brattom = true; spara(); },
     nyMatch() { bytMatch(Math.max(match, mot.match) + 1, true); },
     // Jag avslutar: inget mer räknas, och nästa gång jag öppnar samma rum börjar en ny match.
     lamna() { if (lamnad) return; const forr = [match, dod]; match = Math.max(match, mot.match) + 1; dod = 0; spara(); [match, dod] = forr; lamnad = true; fas = 'slut'; omstart = -1; },
     // Motspelaren avslutade: matchen står stilla tills hen kommer tillbaka (då börjar en ny, se natspel.js).
     avbruten() { fas = 'slut'; omstart = -1; },
     steg(dt) {
+      if (startar) return; // vänta på borjatOm innan något läge skickas
+      if (mot.dod >= val.malPoang && !handelser.some(h => h.typ === 'traffad')) kollaSlut();
       if (skydd > 0 && aktiv) { skydd -= dt; if (skydd <= 0) { skydd = 0; brattom = true; } }
       if (omstart > 0 && fas === 'spel') { omstart -= dt; if (omstart <= 0) { omstart = -1; handelser.push({ typ: 'omstart' }); } }
       sedanStatus += dt; if (brattom || (andrad && sedanStatus > 0.25) || sedanStatus > val.statusTid) { ut.push(status()); brattom = andrad = false; sedanStatus = 0; }

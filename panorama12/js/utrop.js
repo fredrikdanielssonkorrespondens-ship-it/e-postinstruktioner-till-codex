@@ -38,6 +38,7 @@ export const RADER = {
   bron: { prio: 3, rader: ['De är vid bron!', 'Tyskar på bron!', 'Nu är de ute på bron!', 'Jag ser dem på bron.'] },
   vete: { prio: 2, hall: true, rader: ['Det rör sig i vetet', 'Tyskar i vetet', 'Strån böjer sig i vetet', 'Något rör sig i vetet'] },
   faglar: { prio: 2, igen: 55, hall: true, rader: ['Fåglar lyfter', 'En flock skräms upp', 'Något skrämde fåglarna', 'Där flyger fåglar upp'] },      // js/smafaglar.js
+  spanare: { prio: 2, igen: 6, rader: ['Jag ser någon där borta.'] },      // kamraten med kikaren (js/spanare.js) säger själv var, hur många och hur långt bort
   bas: { prio: 1, igen: 100, rader: ['Jag ser huvuden uppe på krönet.', 'Där uppe, i skyttegraven. Hjälmar.', 'Ett huvud över kanten, på krönet.', 'Någon tittar upp ur graven däruppe.', 'Där stack någon upp huvudet, på krönet.'] },
   // lastbilen med förstärkning (js/lastbil.js)
   motorljud: { prio: 2, igen: 600, rader: ['Jag hör en motor.', 'Hör ni? En motor, uppifrån vägen.'] },
@@ -67,8 +68,8 @@ export function skapaUtrop({ visa, slump = Math.random }) {
     const gammal = ko.find(k => k.id === id); if (gammal) { Object.assign(gammal, d); return false; } ko.push({ id, prio: r.prio, t, ...d }); return true;
   }
   function sag(k, kamrater, v) {
-    const r = RADER[k.id], l = kamrater.filter(s => s.namn !== vems), vem = (l.length ? l : kamrater)[Math.floor(slump() * (l.length || kamrater.length))]; varv[k.id] = (varv[k.id] ?? Math.floor(slump() * r.rader.length)) + 1;
-    const rad = r.rader[varv[k.id] % r.rader.length]; vems = vem.namn; senast[k.id] = t; nast = t + UTROP.paus; nastViktig = t + UTROP.pausViktig;
+    const r = RADER[k.id], l = kamrater.filter(s => s.namn !== vems), vem = kamrater.find(s => s.namn === k.vem) || (l.length ? l : kamrater)[Math.floor(slump() * (l.length || kamrater.length))]; varv[k.id] = (varv[k.id] ?? Math.floor(slump() * r.rader.length)) + 1;
+    const rad = k.rad ? k.rad(v) : r.rader[varv[k.id] % r.rader.length]; vems = vem.namn; senast[k.id] = t; nast = t + UTROP.paus; nastViktig = t + UTROP.pausViktig;
     visa(`${vem.namn}: ` + (r.hall && k.x !== undefined ? `${rad}, ${hall(v.x, v.z, k.x, k.z, v.yaw)}!` : r.hall ? rad + '!' : rad), UTROP.tid); return k.id;
   }
   // En säker och färsk kontakt utanför basen: då är det inte lugnt längre.

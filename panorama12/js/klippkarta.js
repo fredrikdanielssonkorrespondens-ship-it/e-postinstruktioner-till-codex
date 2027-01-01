@@ -43,6 +43,9 @@ export const KLIPP = {
   murOver: ['Mur_Over'], murGranat: ['Mur_Granat'], murTryckt: ['Mur_Tryckt'],
   // slutet på uppdraget (js/slutscen.js): lägger geväret på marken och sträcker upp händerna, håller dem uppe, jublar med geväret i luften, och torkar pannan med ärmen
   slutGer: ['Ger_Upp'], slutUppe: ['Hander_Upp'], slutJubel: ['Jubel'], slutAndas: ['Andas_Ut'],
+  // den sårade kamraten (js/sarad.js, modeller/sarad.glb): han som träffades, och han som drar honom i skydd. Saknas ett klipp tas det näst bästa
+  sarFaller: ['Traffad_Rygg'], sarLigger: ['Sarad_Ligger'], sarVinkar: ['Sarad_Vinkar', 'Sarad_Ligger'], sarTag: ['Slapa_Tag'], sarDrar: ['Slapa'], sarDras: ['Slapas'], sarDrarIn: ['Slapa_Slut', 'Slapa_Slapp'], sarIn: ['Slapas_Slut', 'Slapas'],
+  sarSatts: ['Satt_Upp'], sarSatter: ['Satt_Hjalp'], sarForbinds: ['Forbinds_Sitter', 'Sarad_Sitter'], sarForbinder: ['Forbinder_Sitter', 'Forbinder'], sarSitter: ['Sarad_Sitter'], sarUpp: ['Upp_Igen', 'Sarad_Sitter'],
   teckenFramKna: ['Signal_Forward_Kneel'], teckenDarKna: ['Signal_There_Kneel'], teckenHaltKna: ['Signal_Halt_Kneel']
 };
 // Samma fem rörelser vid ett hörn till vänster (V), på knä (Kna) och liggande (Ligg), till exempel hornTittaKnaV: ['horn_titta_kna_v'].
@@ -50,7 +53,7 @@ export const KLIPP = {
 export const HORNVARIANTER = {};
 for (const st of ['', 'Kna', 'Ligg']) for (const sida of ['', 'V']) if (st || sida) for (const n of ['Sta', 'Titta', 'Sikta', 'Skott', 'Kast']) HORNVARIANTER['horn' + n + st + sida] = ['horn_' + n.toLowerCase() + (st && '_' + st.toLowerCase()) + (sida && '_v')];
 // Klipp som spelas en gång och stannar på sista bilden.
-export const EN_GANG = new Set(['slutGer', 'slutJubel', 'slutAndas', 'murOver', 'murGranat', 'lagUpp', 'lagNer', 'lagSikta', 'lagSiktaNer', 'tradSpanaV', 'tradSiktaV', 'sprangStart', 'sprangIn', 'teckenRopar', 'gomUpp', 'gomNer', 'gomSikta', 'tradSpana', 'tradSikta', 'tradIn', 'pekarRopar', 'bilTraffad', 'bilAv', 'bilAvV', 'mcDuckar', 'mcAv', 'mcUr', 'fonsterNer', 'fonsterUpp', 'fonsterKnaNer', 'fonsterKnaUpp', 'fonsterSkott', 'fonsterKnaSkott', 'fonsterOppna', 'traffad', 'traffadKna', 'traffadLigg', 'dyk', 'faller', 'fallerSnabbt', 'fallerFram', 'fallerV', 'fallerH', 'sjunkerMotMur', 'teckenFram', 'teckenDar', 'teckenHalt', 'teckenFramKna', 'teckenDarKna', 'teckenHaltKna']);
+export const EN_GANG = new Set(['sarFaller', 'sarVinkar', 'sarTag', 'sarDrarIn', 'sarIn', 'sarSatts', 'sarSatter', 'sarUpp', 'slutGer', 'slutJubel', 'slutAndas', 'murOver', 'murGranat', 'lagUpp', 'lagNer', 'lagSikta', 'lagSiktaNer', 'tradSpanaV', 'tradSiktaV', 'sprangStart', 'sprangIn', 'teckenRopar', 'gomUpp', 'gomNer', 'gomSikta', 'tradSpana', 'tradSikta', 'tradIn', 'pekarRopar', 'bilTraffad', 'bilAv', 'bilAvV', 'mcDuckar', 'mcAv', 'mcUr', 'fonsterNer', 'fonsterUpp', 'fonsterKnaNer', 'fonsterKnaUpp', 'fonsterSkott', 'fonsterKnaSkott', 'fonsterOppna', 'traffad', 'traffadKna', 'traffadLigg', 'dyk', 'faller', 'fallerSnabbt', 'fallerFram', 'fallerV', 'fallerH', 'sjunkerMotMur', 'teckenFram', 'teckenDar', 'teckenHalt', 'teckenFramKna', 'teckenDarKna', 'teckenHaltKna']);
 for (const k of FALLKLIPP) { KLIPP[k.namn] = [k.namn]; EN_GANG.add(k.namn); }      // fallen i modeller/soldatfall.glb heter likadant här som i filen (js/fallen.js)
 // Dyket: farten går från språng till stilla på så här lång tid (s), och sträckan är hälften av farten gånger tiden (4,3 m/s ger 1,3 m).
 export const DYK = { broms: 0.6, langd: 0.96 };

@@ -74,7 +74,10 @@ export function skapaLjud(laddare, { bana = '' } = {}) {
       const d = SLINGOR[namn], b = buf[d.fil]; if (slingor[namn] || !b) continue;
       const g = ctx.createGain(), slut = Math.min(d.till, b.duration), lang = slut - d.fran, vid = d.slumpstart ? Math.random() * lang * 0.9 : 0, sidor = breda.has(d.fil) && ctx.createStereoPanner ? [-1, 1] : [0]; g.gain.value = 0;
       const s = sidor.map(sida => { const k = ctx.createBufferSource(); k.buffer = b; k.loop = true; k.loopStart = d.fran; k.loopEnd = slut; if (sida) { const p = ctx.createStereoPanner(); p.pan.value = sida; k.connect(p); p.connect(g); } else k.connect(g); return k; }); let pn = null; if (d.vidVatten && ctx.createStereoPanner) { pn = ctx.createStereoPanner(); g.connect(pn); pn.connect(allt); } else g.connect(allt);
-      try { s.forEach((k, i) => k.start(0, d.fran + (vid + i * lang / 2) % lang)); slingor[namn] = { s, g, pn }; g.gain.setTargetAtTime(mal(namn), ctx.currentTime, 0.8); } catch (e) { /* ingen bakgrund */ }
+      try { s.forEach((k, i) => k.start(0, d.fran + (vid + i * lang / 2) % lang)); slingor[namn] = { s, g, pn }; g.gain.setTargetAtTime(mal(namn), ctx.currentTime, 0.8); } catch (e) {
+        delete slingor[namn];
+        for (const k of s) try { k.stop(); } catch { /* startade aldrig */ }
+      }
     }
   }
   function stallSlingor() { if (!ctx) return; for (const namn of Object.keys(slingor)) { const g = slingor[namn].g.gain; hall(g); g.setTargetAtTime(mal(namn), ctx.currentTime, 0.6); } }
@@ -168,6 +171,8 @@ export function skapaLjud(laddare, { bana = '' } = {}) {
     if (!ctx || !upplast) return; const t0 = tid() + (o.fordrojning || 0), os = ctx.createOscillator(), g = ctx.createGain(); os.type = o.form || 'sine'; os.frequency.setValueAtTime(frekvens, t0); if (o.till) os.frequency.exponentialRampToValueAtTime(o.till, t0 + langd);
     g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(volym, t0 + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t0 + langd); os.connect(g); g.connect(allt); if (o.eko) { const e = ctx.createGain(); e.gain.value = o.eko; g.connect(e); e.connect(eko); } try { os.start(t0); os.stop(t0 + langd + 0.05); } catch (e) { /* tyst */ }
   }
+  // Ett löst ljud som finns i en eller flera varianter (namn, eller namn_1, namn_2): aldrig samma två gånger i rad. Ger false om ingen finns.
+  const sistaAv = {}; function ettAv(namn, o) { const l = [namn, namn + '_1', namn + '_2'].filter(n => buf[n]); if (!l.length) return false; const kvar = l.length > 1 ? l.filter(n => n !== sistaAv[namn]) : l, n = kvar[Math.floor(Math.random() * kvar.length)]; sistaAv[namn] = n; spela(n, o); return true; }
   const SKURLJUD = { skott_mg42: 'ksp_fjarran', skott_bar: 'bar_fjarran', skott_mp40: 'mp40_fjarran' };      // kulsprutorna: ett ljud per skott på nära håll, en hel skur på långt
   const S = {
     // Ett rop från en medspelare: vem = 'a', 'b' eller 'c'. Finns ropet inte blir det tyst.
@@ -202,8 +207,16 @@ export function skapaLjud(laddare, { bana = '' } = {}) {
     mekanik() { if (tid() - laddT < 0.3) return; spela('slutstycke_stang_b', { volym: 0.4, slump: 0.08, reserv: () => puff({ frekvens: 1900, langd: 0.06, volym: 0.4, q: 3 }) }); },
     fiendeBult(pos) { if (pos && avstand(pos) > MIX.bultLangst) return; grupp('fiende_bult', { pos }); },
     kastarSig(underlag, pos) { if (pos && avstand(pos) > 25) return; grupp('kastar_sig_' + yta(underlag), { pos }); },
-    // En fiende tar sig över en stenmur (js/murover.js): utrustningen mot stenen, och sedan båda stövlarna i marken
-    overMur(pos, landar) { if (avstand(pos) > 34) return; if (!landar) { grupp('kompis_skrammel', { pos, volym: 1.8, ref: 9 }); return; } const u = yta(mark && mark(pos.x, pos.z)); for (const om of [0, 0.07]) grupp(GRUPPER['steg_' + u] ? 'steg_' + u : 'steg_gras', { pos, volym: 3.2, ref: 9, fordrojning: om }); },
+    // En fiende tar sig över en stenmur (js/murover.js). del: 'hand' = handflatan mot krönet, 'tyg' = kläder och utrustning mot stenen, 'mark' = båda stövlarna i marken.
+    // Banans egna ljud (Spelstudions BC V1) om de finns, annars skramlet och stegen ur ljudkartan.
+    overMur(pos, del) {
+      if (avstand(pos) > 34) return; const u = yta(mark && mark(pos.x, pos.z)), sl = del !== 'mark'; if (ettAv('mur_' + (sl ? del : u === 'gras' ? 'gras' : 'grus'), { pos, ref: 9, volym: { hand: 0.25, tyg: 0.55 }[del] || 0.5, slump: 0.06 })) return;
+      if (del === 'tyg') grupp('kompis_skrammel', { pos, volym: 1.8, ref: 9 }); else if (!sl) for (const om of [0.02, 0.09]) grupp(GRUPPER['steg_' + u] ? 'steg_' + u : 'steg_gras', { pos, volym: 3.2, ref: 9, fordrojning: om });
+    },
+    // Slutet på ett vunnet uppdrag (js/slutscen.js, Spelstudions BB V1). vad = 'knan_1', 'knan_2', 'gevar', 'armar' eller 'rem'. På hård mark slår geväret i sten eller trä.
+    slutet(vad, pos) { const h = vad === 'gevar' ? hard(mark && mark(pos.x, pos.z)) : 'jord'; if (h !== 'jord' && ny('stoter_' + h, { pos, ref: 5 })) return; ettAv('slut_' + vad, { pos, ref: 5, volym: vad === 'armar' ? 0.6 : 0.45, slump: 0.05 }); },
+    // En sårad kamrat dras i skydd och förbinds (js/sarad.js, Spelstudions BO V1). 'dras' låter som gräs eller grus efter marken där han är
+    sarad(vad, pos) { if (avstand(pos) > 32) return; const d = vad === 'dras'; ettAv('sar_' + vad + (d ? yta(mark && mark(pos.x, pos.z)) === 'gras' ? '_gras' : '_grus' : ''), { pos, ref: 5, volym: d ? 0.6 : 0.75, slump: d ? 0 : 0.04 }); },
     kompisSkrammel(pos) { if (pos && avstand(pos) > KOMPISSTEG.langst) return; grupp('kompis_skrammel', { pos }); },
     hylsa() { if (egenSkur) return; const u = mark && mark(lyss.x, lyss.z); if (u && u !== 'grus' && ny('hylsa_' + hard(u), { fordrojning: 0.35 })) return; grupp('hylsa', { fordrojning: 0.35 }); },
     utrustning(styrka = 1) { grupp('utrustning', { volym: styrka }); },
@@ -322,7 +335,8 @@ export function skapaLjud(laddare, { bana = '' } = {}) {
   // Lösa ljud som hör till en modul och inte till ljudkartan (kattens jamande, vattnet ur tunnorna). Anropas innan första trycket: då packas de upp med de andra.
   // Saknas filen är det tyst.
   // Ligger ljudet i en banas mapp måste banans paket vara hämtat först. Annars finns filen inte på den byggda sidan.
-  function extra(namn, fil) { const b = /^banor\/([a-z]+)\//.exec(fil); if (!ctx && !ra[namn]) ra[namn] = Promise.resolve(b ? laddare.bana(b[1]) : null).then(() => laddare.buffert(fil)).catch(() => null); }
+  // bana: filen ligger i den banans paket fast den hör till en annan mapp (BARA_BANAN i verktyg/bygg_lank.mjs).
+  function extra(namn, fil, bana = (/^banor\/([a-z]+)\//.exec(fil) || [])[1]) { if (!ctx && !ra[namn]) ra[namn] = Promise.resolve(bana ? laddare.bana(bana) : null).then(() => laddare.buffert(fil)).catch(() => null); }
   S.katt = pos => spela('katt_mjau', { pos, ref: 9, volym: 0.9, slump: 0.08 });
   // Lastbilens motor (js/lastbil.js): en slinga som följer bilen. styrka 0 eller pos null = den tystnar. varv 0–1 = tomgång till full fart.
   // Finns ingen inspelad fil (lastbil_motor) räknas slingan ut här: sextio tändningar på 1,6 sekunder, med avgasrörets mullrande under.
@@ -343,7 +357,10 @@ export function skapaLjud(laddare, { bana = '' } = {}) {
     if (!mot) {
       const lp = ctx.createBiquadFilter(), eq = ctx.createBiquadFilter(), g = ctx.createGain(), pn = ctx.createStereoPanner ? ctx.createStereoPanner() : null, tva = buf[F + '_tomgang'] && buf[F + '_last']; lp.type = 'lowpass'; lp.frequency.value = 900; eq.type = 'peaking'; eq.frequency.value = 620; eq.Q.value = 0.5; eq.gain.value = tva ? 8 : 0; g.gain.value = 0;
       const s = (tva ? [utanSkarv(buf[F + '_tomgang']), utanSkarv(buf[F + '_last'])] : [motorslinga()]).map((b, i) => { const q = ctx.createBufferSource(), v = ctx.createGain(); q.buffer = b; q.loop = true; v.gain.value = i ? 0 : 1; q.connect(v); v.connect(eq); return { q, v }; }); eq.connect(lp); lp.connect(g); if (pn) { g.connect(pn); pn.connect(allt); } else g.connect(allt);
-      try { for (const x of s) x.q.start(0, Math.random()); } catch (e) { return; } mot = motorer[id] = { s, g, lp, pn };
+      try { for (const x of s) x.q.start(0, Math.random()); } catch (e) {
+        for (const x of s) try { x.q.stop(); } catch { /* startade aldrig */ }
+        return;
+      } mot = motorer[id] = { s, g, lp, pn };
     }
     const p = plats(pos, 48), tva = mot.s.length > 1, k = Math.min(1, varv / 0.4), m = k * k * (3 - 2 * k); mot.g.gain.setTargetAtTime((tva ? 2.4 : 1.15) * (egen && id === 'mc' ? 1.55 : 1) * p.niva * styrka * (0.62 + 0.38 * varv), t, 0.12); mot.lp.frequency.setTargetAtTime(Math.min(tva ? 4200 : 2600, p.lp), t, 0.2); if (mot.pn) mot.pn.pan.setTargetAtTime(p.pan, t, 0.1);
     if (tva) { mot.s[0].v.gain.setTargetAtTime(1 - m, t, 0.12); mot.s[1].v.gain.setTargetAtTime(m, t, 0.12); mot.s[0].q.playbackRate.setTargetAtTime((0.92 + 0.6 * varv) * snabb, t, 0.3); mot.s[1].q.playbackRate.setTargetAtTime((0.68 + 0.42 * varv) * snabb, t, 0.3); } else mot.s[0].q.playbackRate.setTargetAtTime(0.62 + 0.62 * varv, t, 0.3);
@@ -351,12 +368,15 @@ export function skapaLjud(laddare, { bana = '' } = {}) {
   S.bil = (namn, pos, volym = 1, fordon = 'lastbil') => spela(fordon + '_' + namn, { pos, ref: 26, volym, slump: 0.06 });      // lastbilen: broms, stannar, baklam, dorr, dack. Motorcykeln ('mc'): gas, stannar, valter
   // Slingor som hör till en plats (js/gardsljud.js): styrkan följer avståndet och är helt borta vid ut meter. Den som varit tyst en stund stängs av. pos null = tona ut.
   const lokala = new Map(), hela = new Map();
-  S.slinga = (id, namn, pos, { ref = 4, ut: grans = 14, volym: v = 1 } = {}) => {
+  // hel = slingans längd i sekunder: den spelas orörd och följer fas, så att tuggandet går i takt med kons käke. Skiljer det för mycket börjar den om, annars skyndar den på eller väntar in.
+  const avbrutna = q => { q.g.gain.setTargetAtTime(0, ctx.currentTime, 0.02); q.s.onended = () => { q.s.disconnect(); q.g.disconnect(); if (q.pn) q.pn.disconnect(); }; try { q.s.stop(ctx.currentTime + 0.15); } catch (e) { /* redan stoppad */ } };
+  S.slinga = (id, namn, pos, { ref = 4, ut: grans = 14, volym: v = 1, hel = 0, fas = 0 } = {}) => {
     if (!ctx || !upplast) return; const t = ctx.currentTime, b = buf[namn], p = pos && b ? plats(pos, ref) : null, styrka = p ? v * p.niva * Math.max(0, Math.min(1, (grans - p.d) / (grans * 0.45))) * (inne ? 0.35 : 1) * (I.bakgrund ?? 1) : 0; let q = lokala.get(id);
+    if (q && hel && p) { q.f = (q.f + (t - q.tf) * q.takt) % hel; q.tf = t; let d = (fas - q.f) % hel; if (d > hel / 2) d -= hel; else if (d < -hel / 2) d += hel; if (Math.abs(d) > 0.3 && t - q.t0 > 2) { avbrutna(q); lokala.delete(id); q = null; } else q.s.playbackRate.value = q.takt = 1 + Math.max(-0.07, Math.min(0.07, d * 0.8)); }
     if (!q) {
-      if (styrka < 0.008) return; if (!hela.has(namn)) hela.set(namn, utanSkarv(b));
-      const s = ctx.createBufferSource(), g = ctx.createGain(), pn = ctx.createStereoPanner ? ctx.createStereoPanner() : null; s.buffer = hela.get(namn); s.loop = true; g.gain.value = 0; s.connect(g); if (pn) { g.connect(pn); pn.connect(allt); } else g.connect(allt);
-      try { s.start(0, Math.random() * s.buffer.duration * 0.9); } catch (e) { return; } q = { s, g, pn, sist: t }; lokala.set(id, q);
+      if (styrka < 0.008) return; if (!hel && !hela.has(namn)) hela.set(namn, utanSkarv(b)); const d0 = hel && b.duration - hel > 0.015 ? 0.02506 : 0;      // d0: telefoner som lämnar kvar mp3-filens tysta början hoppar över den
+      const s = ctx.createBufferSource(), g = ctx.createGain(), pn = ctx.createStereoPanner ? ctx.createStereoPanner() : null; s.buffer = hel ? b : hela.get(namn); s.loop = true; if (hel) { s.loopStart = d0; s.loopEnd = Math.min(b.duration, d0 + hel); } g.gain.value = 0; s.connect(g); if (pn) { g.connect(pn); pn.connect(allt); } else g.connect(allt);
+      try { s.start(0, hel ? d0 + fas % hel : Math.random() * s.buffer.duration * 0.9); } catch (e) { return; } q = { s, g, pn, sist: t, t0: t, f: fas % (hel || 1), tf: t, takt: 1 }; lokala.set(id, q);
     }
     q.g.gain.setTargetAtTime(styrka, t, 0.22); if (q.pn && p) q.pn.pan.setTargetAtTime(p.pan * 0.85, t, 0.18);
     if (styrka > 0.004) q.sist = t; else if (t - q.sist > 5) { try { q.s.stop(); } catch (e) { /* redan stoppad */ } q.s.disconnect(); q.g.disconnect(); if (q.pn) q.pn.disconnect(); lokala.delete(id); }

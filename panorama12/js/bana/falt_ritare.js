@@ -14,6 +14,7 @@
 // Trädens löv (N44_lov...) får tre saker till: kort som ses från kanten löses upp löv för löv i stället för att bli långa streck, löven tunnas inte ut på håll, och löv närmare än en halv meter från kameran försvinner i stället för att bli stora och suddiga.
 // Version 5: nära kameran försvinner löven fläck för fläck i lövens egen storlek (LOVBRUS), i stället för i ett prickmönster som syntes på skärmen när man satt i en buske eller stod vid ett övervuxet hörn. Fläckarna sitter fast på löven när man rör sig.
 import { siktNara, VAXTKORT } from './siktnara.js';
+import { putsad, PUTSMUR } from './puts.js';
 const LOVBRUS = `
  float lovHash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
  float lovVarde( vec2 p ) { vec2 i = floor( p ), f = p - i; f = f * f * ( 3.0 - 2.0 * f );
@@ -152,12 +153,12 @@ export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45
   // varje träd och buske får en egen, liten ton: ljushet och hur gul eller blå grönskan är. Styrs av platsen, så att den alltid blir likadan
   const slumpa = (x, z, k) => { const v = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
   const egenTon = (x, z) => { const l = 0.84 + 0.30 * slumpa(x, z, 1), v = 0.20 * (slumpa(x, z, 2) - 0.5); return [l * (1 + v), l, l * (1 - 1.1 * v)]; };
-  const saker = [], sorter = new Map(), H = new THREE.Object3D(), skjuv = new THREE.Matrix4();
+  const saker = [], sorter = new Map(), H = new THREE.Object3D(), skjuv = new THREE.Matrix4(), putsade = new Map(), BAR = [0, 0, 0, 0];
   // skalaX och skalaZ: sträckt längs modellens egna axlar
   const lagg = (p, avstand, min, nara = skugga) => {
     H.position.set(p.x, p.y, p.z); H.rotation.set(0, p.vridGrader * G, 0); const s = p.skala || 1, br = s * (p.bredd || 1); H.scale.set(br * (p.skalaX || 1), s, br * (p.skalaZ || 1)); H.updateMatrix(); const M = H.matrix.clone();
     if (p.lutning || p.lutningZ) M.multiply(skjuv.set(1, 0, 0, 0, p.lutning || 0, 1, p.lutningZ || 0, 0, 0, 0, 1, 0, 0, 0, 0, 1));      // lutar längs modellens x, och för säden också längs z
-    saker.push({ sort: p.modell, M, x: p.x, y: p.y, z: p.z, s: p.skala || 1, ton: /vetegras/.test(p.modell) ? p.ton || [1, 1, 1] : /^(trad|skog|hack)\//.test(p.modell) ? egenTon(p.x, p.z, p.modell).map((t, i) => t * (p.ton ? p.ton[i] : 1)) : null, avstand, min, dolj: ((p.tak || !doljer(p.modell)) && p.dolj) || Infinity, nara: kastar(p.modell) ? nara : 0 }); const q = sorter.get(p.modell) || { antal: 0, nivaer: new Set() }; q.antal++; for (let i = min; i < avstand.length; i++) q.nivaer.add(i); sorter.set(p.modell, q);
+    saker.push({ sort: p.modell, M, x: p.x, y: p.y, z: p.z, s: p.skala || 1, ton: /vetegras/.test(p.modell) ? p.ton || [1, 1, 1] : /^(trad|skog|hack)\//.test(p.modell) ? egenTon(p.x, p.z, p.modell).map((t, i) => t * (p.ton ? p.ton[i] : 1)) : null, puts: p.puts || null, avstand, min, dolj: ((p.tak || !doljer(p.modell)) && p.dolj) || Infinity, nara: kastar(p.modell) ? nara : 0 }); const q = sorter.get(p.modell) || { antal: 0, nivaer: new Set() }; q.antal++; if (p.puts) q.puts = true; for (let i = min; i < avstand.length; i++) q.nivaer.add(i); sorter.set(p.modell, q);
   };
   for (const p of bana.placering) lagg(p, p.avstand, 0);
   for (const p of bana.hackInre || []) lagg(p, [0, 5, 16, 44], 0, 18);
@@ -166,19 +167,19 @@ export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45
   for (const [namn, q] of sorter) {
     q.niva = []; q.sfar = new THREE.Sphere();
     for (const i of q.nivaer) {
-      const rot = await fil(`${namn}_lod${i}.glb`), attr = new THREE.InstancedBufferAttribute(new Float32Array(q.antal * 16), 16); attr.setUsage(THREE.DynamicDrawUsage); const meshar = [], ton = /^(trad|skog|hack)\//.test(namn) ? new THREE.InstancedBufferAttribute(new Float32Array(q.antal * 3), 3) : null; ton?.setUsage(THREE.DynamicDrawUsage); const toner = new THREE.InstancedBufferAttribute(new Float32Array(q.antal).fill(1), 1); toner.setUsage(THREE.DynamicDrawUsage);
+      const rot = await fil(`${namn}_lod${i}.glb`), attr = new THREE.InstancedBufferAttribute(new Float32Array(q.antal * 16), 16); attr.setUsage(THREE.DynamicDrawUsage); const meshar = [], ton = /^(trad|skog|hack)\//.test(namn) ? new THREE.InstancedBufferAttribute(new Float32Array(q.antal * 3), 3) : null; ton?.setUsage(THREE.DynamicDrawUsage); const toner = new THREE.InstancedBufferAttribute(new Float32Array(q.antal).fill(1), 1); toner.setUsage(THREE.DynamicDrawUsage); const puts = q.puts ? new THREE.InstancedBufferAttribute(new Float32Array(q.antal * 4), 4) : null; puts?.setUsage(THREE.DynamicDrawUsage);
       rot.traverse(o => {
-        if (!o.isMesh) return; o.geometry.setAttribute('aTona', toner); tona(o.material); const m = new THREE.InstancedMesh(o.geometry, o.material, 0); m.instanceMatrix = attr; if (ton) m.instanceColor = ton; m.count = 0; m.visible = false; m.frustumCulled = false; m.name = `${namn}_lod${i}`;
+        if (!o.isMesh) return; o.geometry.setAttribute('aTona', toner); if (puts && PUTSMUR.test(o.material.name)) { o.material = putsade.get(o.material) || putsade.set(o.material, putsad(o.material)).get(o.material); o.geometry.setAttribute('aPuts', puts); } tona(o.material); const m = new THREE.InstancedMesh(o.geometry, o.material, 0); m.instanceMatrix = attr; if (ton) m.instanceColor = ton; m.count = 0; m.visible = false; m.frustumCulled = false; m.name = `${namn}_lod${i}`;
         m.userData.kastar = m.castShadow = i < 2 && kastar(namn) && o.material.name !== 'N44_hostra' && !(i && /byggdelar/.test(o.material.name)); m.receiveShadow = true; m.userData.roll = 'fast'; m.userData.himmelTathet = /vetegras|kvist_|taggtrad/.test(namn) ? 0 : /buske|hack_norm|ormbunke|nassla|bjornbar/.test(namn) ? 0.4 : namn.startsWith('trad/') ? bana.lovTathet || 0.5 : 1; m.userData.syns = m.userData.alla = 0; m.onBeforeShadow = () => { m.count = m.userData.alla; }; m.onAfterShadow = () => { m.count = m.userData.syns; }; grupp.add(m); meshar.push(m);
       });
       if (!meshar.length) throw Error(`falt_ritare: ${namn}_lod${i}.glb gav inget att rita`);
-      q.niva[i] = { attr, ton, toner, meshar, n: 0, rot }; const r = new THREE.Box3().setFromObject(rot).getBoundingSphere(new THREE.Sphere()); if (r.radius > q.sfar.radius) q.sfar.copy(r);
+      q.niva[i] = { attr, ton, toner, puts, meshar, n: 0, rot }; const r = new THREE.Box3().setFromObject(rot).getBoundingSphere(new THREE.Sphere()); if (r.radius > q.sfar.radius) q.sfar.copy(r);
     }
   }
   for (const s of saker) { s.q = sorter.get(s.sort); s.mitt = s.q.sfar.center.clone().applyMatrix4(s.M); s.r = s.q.sfar.radius * s.s; }
   const fr = new THREE.Frustum(), PM = new THREE.Matrix4(), sf = new THREE.Sphere(), fore = new Float32Array(18);
   const bakom = [];      // det som står nära men utanför bilden: ligger sist i listan och ritas bara i skuggkartan
-  const fyllEn = (n, s, t) => { if (n.ton) n.ton.array.set(s.ton, n.n * 3); n.toner.array[n.n] = t; s.M.toArray(n.attr.array, n.n++ * 16); };
+  const fyllEn = (n, s, t) => { if (n.ton) n.ton.array.set(s.ton, n.n * 3); if (n.puts) n.puts.array.set(s.puts || BAR, n.n * 4); n.toner.array[n.n] = t; s.M.toArray(n.attr.array, n.n++ * 16); };
   // L = det som en kamera minns (vilken nivå varje sak hade och när den byttes). nu = tiden i sekunder. hopp = kameran flyttades långt på en gång, då byts allt direkt.
   // valj ger nivån, -1 = utanför bilden, -2 = för långt bort för att ritas.
   function fyll(valj, L = null, nu = 0, hopp = false) {
@@ -195,7 +196,7 @@ export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45
     }
     for (const q of sorter.values()) for (const n of q.niva) if (n) n.syns = n.n;
     for (let j = 0; j < bakom.length; j += 2) { const s = saker[bakom[j]], n = s.q.niva[bakom[j + 1]]; if (n && n.n < s.q.antal) { fyllEn(n, s, 1); n.nara = true; } }
-    for (const q of sorter.values()) for (const n of q.niva) if (n) { n.attr.needsUpdate = n.toner.needsUpdate = true; if (n.ton) n.ton.needsUpdate = true; for (const m of n.meshar) { m.castShadow = m.userData.kastar && n.nara; m.userData.alla = n.n; m.count = m.userData.syns = n.syns; m.visible = n.syns > 0; } }
+    for (const q of sorter.values()) for (const n of q.niva) if (n) { n.attr.needsUpdate = n.toner.needsUpdate = true; if (n.ton) n.ton.needsUpdate = true; if (n.puts) n.puts.needsUpdate = true; for (const m of n.meshar) { m.castShadow = m.userData.kastar && n.nara; m.userData.alla = n.n; m.count = m.userData.syns = n.syns; m.visible = n.syns > 0; } }
   }
   const minnen = new WeakMap(), klocka = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
   // Väljer nivå och vad som syns. Räknar bara om när kameran har rört sig.

@@ -40,7 +40,8 @@ export function skapaSpaning({ lag, K, P, blick, zoom = () => 1, fiender = () =>
     if ((nasta -= dt) <= 0) { nasta = val.takt; for (let i = 0, n = 0; i < F.length && n < val.stralar; i++) { const m = F[tur++ % F.length]; if (!m.lever) continue; n++; if (serJag(m)) min.set(m.id, tid); } }
     for (const m of F) {
       if (!m.lever) { minne.delete(m.id); min.delete(m.id); continue; }
-      const jag = tid - (min.get(m.id) ?? -99) < val.minns, av = egna.filter(s => s.lever && s.synlig !== false && s.synliga && s.synliga.includes(m)); if (jag || av.length) sag(m); const e = minne.get(m.id); if (!e) continue; e.jag = jag; e.av = av; e.nu = jag || av.length > 0;
+      const jag = tid - (min.get(m.id) ?? -99) < val.minns, av = egna.filter(s => s.lever && s.synlig !== false && s.synliga && s.synliga.includes(m)), kik = egna.some(s => s.lever && s.kikSer === m);      // kikSer: den kamraten med kikaren pekar ut (js/spanare.js)
+      if (jag || av.length || kik) sag(m); const e = minne.get(m.id); if (!e) continue; e.jag = jag; e.av = av; e.nu = jag || kik || av.length > 0;
     }
     for (const [id, e] of minne) { if (!e.nu) e.t += dt; if (e.t > val.kvar || !F.includes(e.mal)) minne.delete(id); }
     // den som faller får ett kors

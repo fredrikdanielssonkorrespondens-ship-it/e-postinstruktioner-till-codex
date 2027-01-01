@@ -45,7 +45,10 @@ export function peerVag({ rum, vard, server = {}, kod = '' }) {
       if (peer !== p || !vard) { stangTyst(c); return; }
       // bara två spelare. Men har den förra motspelaren varit tyst en stund är det troligen samma person som har laddat om: släpp in.
       if (conn && conn.open && nu() - hort < 2500) { c.on('open', () => { try { c.send({ t: 'fullt' }); } catch (e) { /* stängd */ } setTimeout(() => stangTyst(c), 400); }); return; }
-      if (conn) { const gammal = conn; conn = null; dc = null; stangTyst(gammal); }
+      if (conn) {
+        const gammal = conn; conn = null; dc = null; stangTyst(gammal);
+        V.satt('vantar', vantetext); // ny telefon eller omladdning, nollställ även om gamla vägen inte stängt
+      }
       koppla(c); clearTimeout(vaktT); vaktT = setTimeout(() => gavUpp(c, 'motspelaren ringde, men förbindelsen blev aldrig klar'), VARDTID);
     });
     // Förbindelsen till mötesplatsen föll bort: försök igen med längre och längre paus. Den till motspelaren rörs inte.
@@ -106,7 +109,7 @@ export function peerVag({ rum, vard, server = {}, kod = '' }) {
       if (conn !== c) { stangTyst(c); return; }                         // ett gammalt försök som blev klart för sent
       clearTimeout(vaktT); reserv = false; hort = nu(); misslyckade = 0; V.svart = false; behall = false; lyssna(c);
       const pc = c.peerConnection;
-      try { dc = pc.createDataChannel('lage', { negotiated: true, id: KANAL, ordered: false, maxRetransmits: 0 }); dc.binaryType = 'arraybuffer'; dc.onmessage = e => { hort = nu(); if (e.data instanceof ArrayBuffer) V.vid.data(e.data); }; }
+      try { dc = pc.createDataChannel('lage', { negotiated: true, id: KANAL, ordered: false, maxRetransmits: 0 }); dc.binaryType = 'arraybuffer'; dc.onmessage = e => { if (conn !== c) return; hort = nu(); if (e.data instanceof ArrayBuffer) V.vid.data(e.data); }; }
       catch (e) { dc = null; }
       setTimeout(() => { if (conn === c && (!dc || dc.readyState !== 'open')) reserv = true; }, 3000);          // den snabba kanalen öppnades inte: använd den säkra i stället
       V.satt('ansluten', '', ''); typ();
@@ -143,18 +146,25 @@ export function peerVag({ rum, vard, server = {}, kod = '' }) {
 
   V.skicka = buf => {
     if (dc && dc.readyState === 'open') { if (dc.bufferedAmount < 16384) dc.send(buf); return; }
+    // Kanalen kan stängas även efter att tresekunderskontrollen lyckats.
+    if (dc && dc.readyState === 'closed') reserv = true;
     if (reserv && conn && conn.open) { const u = new Uint8Array(buf); conn.send({ t: 'd', d: String.fromCharCode(...u) }); }
   };
   V.skickaSakert = obj => { if (conn && conn.open) conn.send(obj); };
+  let hamtar = false;
   V.starta = () => {
-    V.satt('kopplar', 'kopplar upp mot mötesplatsen …'); import('../vendor/peerjs.esm.js').then(m => { Peer = m.Peer; nyPeer(); }, () => V.satt('fel', 'nätdelen gick inte att hämta. Ladda om sidan'));
+    if (stangd || hamtar) return;
+    hamtar = true;
+    V.satt('kopplar', 'kopplar upp mot mötesplatsen …'); import('../vendor/peerjs.esm.js').then(m => {
+      hamtar = false; if (stangd) return; Peer = m.Peer; nyPeer();
+    }, () => { hamtar = false; if (!stangd) V.satt('fel', 'nätdelen gick inte att hämta. Ladda om sidan'); });
     // En värd som väntar anmäler sig på nytt då och då. Annars kan hen stå och vänta på en mötesplats som har glömt hen.
     clearInterval(takt); if (vard) takt = setInterval(() => {
       if (stangd || conn || !peer || peer.destroyed || !peer.open || nu() - anmaldT < ANMAL_OM) return; if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       friska('har väntat en stund');
     }, 5000);
   };
-  V.stang = () => { stangd = true; clearTimeout(timer); clearTimeout(ringT); clearInterval(takt); rensa(); try { if (peer) peer.destroy(); } catch (e) { /* redan borta */ } };
+  V.stang = () => { stangd = true; lossa(); clearTimeout(timer); clearTimeout(ringT); clearInterval(takt); rensa(); try { if (peer) peer.destroy(); } catch (e) { /* redan borta */ } };
   // Knappen Försök igen: riv allt och börja om från början.
   V.omstart = () => {
     if (stangd) return; V.notera('försöker igen (knappen)'); clearTimeout(timer); timer = null; clearTimeout(ringT); rensa(); const p = peer; peer = conn = dc = null; try { if (p) p.destroy(); } catch (e) { /* redan borta */ }
@@ -168,9 +178,16 @@ export function peerVag({ rum, vard, server = {}, kod = '' }) {
     if (conn && conn.open) { if (borta > 15) { const c = conn, h = hort; clearTimeout(tystT); tystT = setTimeout(() => { if (conn === c && hort === h) { V.notera('tyst från motspelaren efter pausen: kopplar om'); stangTyst(c); } }, 3000); } }
     else if (!vard) senareRing(1200);
   }
+  let lossa = () => {};
   if (typeof document !== 'undefined') {
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { gomdT = Date.now(); V.notera('sidan göms'); } else if (gomdT) { const borta = (Date.now() - gomdT) / 1000; gomdT = 0; synsIgen(borta); } });
-    globalThis.addEventListener('online', () => { V.notera('telefonen har nät igen'); synsIgen(99); }); globalThis.addEventListener('offline', () => V.notera('telefonen tappade nätet'));
+    const synlig = () => { if (document.visibilityState === 'hidden') { gomdT = Date.now(); V.notera('sidan göms'); } else if (gomdT) { const borta = (Date.now() - gomdT) / 1000; gomdT = 0; synsIgen(borta); } };
+    const ater = () => { V.notera('telefonen har nät igen'); synsIgen(99); }, borta = () => V.notera('telefonen tappade nätet');
+    document.addEventListener('visibilitychange', synlig);
+    globalThis.addEventListener('online', ater); globalThis.addEventListener('offline', borta);
+    lossa = () => {
+      document.removeEventListener?.('visibilitychange', synlig);
+      globalThis.removeEventListener?.('online', ater); globalThis.removeEventListener?.('offline', borta);
+    };
   }
   return V;
 }

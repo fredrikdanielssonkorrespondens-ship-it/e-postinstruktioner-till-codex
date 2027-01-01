@@ -12,3 +12,4 @@ Y,X=np.meshgrid(yy,xx,indexing='ij'); o=np.stack([map_coordinates(np.minimum(f[.
 med=np.median(o.mean(2)); o=o/med*.42; print(n,'sol',round(el,1),'horisont',o[-40:].mean((0,1)).round(3),'zenit',o[:60].mean((0,1)).round(3),'95%',np.percentile(o,95).round(2))
 # lagras som roten ur (ljus/4): 0–4 räcker, resten är solen som spelet ritar själv
 Image.fromarray((np.clip(o/4,0,1)**.5*255+.5).astype('uint8')).save(D+ut+'.webp',quality=95,method=5)
+np.save(D+ut+'.npy',np.sqrt(np.clip(o/4,0,1)).astype('f4'))      # full precision till tvalager.py, som gör filerna spelet läser

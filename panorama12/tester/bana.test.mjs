@@ -82,7 +82,8 @@ for (const [namn, info] of Object.entries(BANOR)) {
   if (bana.fjarran) { const F = lasJ('fjarran/fjarran.json'), fel = [];      // landskapet utanför banan: varje sak finns i sin fil, har högst en liten bild och ryms i bildminnet
     for (const f of [F.data || 'fjarran.bin', F.textur, F.falt, F.berg && F.berg.fil]) if (f && !existsSync(join(mapp, 'fjarran', f))) fel.push(f);
     for (const q of F.modeller || []) { const v = join(mapp, 'fjarran', q.fil); if (!existsSync(v)) { fel.push(q.fil); continue; } const b = readFileSync(v), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8'));
-      if (!(j.nodes || []).some(o => o.name === q.nod) || (j.images || []).length > 1 || b.length > 400e3 || ![q.x, q.y, q.z, q.vrid, q.skala].every(Number.isFinite)) fel.push(q.fil + ':' + q.nod); }
+      if (!(j.nodes || []).some(o => o.name === q.nod) || (j.images || []).length > 1 || b.length > 400e3 || ![q.x, q.y, q.z, q.vrid, q.skala].every(Number.isFinite)) fel.push(q.fil + ':' + q.nod);
+      const at = q.yta ? Object.keys(j.meshes[0].primitives[0].attributes) : []; if (q.yta && !(q.yta === 'mark' || q.yta === 'krita' && F.hav && at.includes('TEXCOORD_1') && at.includes('COLOR_0'))) fel.push(q.fil + ': ytan ' + q.yta + ' saknar sina mått'); if (q.yta && (j.images || []).length) fel.push(q.fil + ': ska inte ha någon bild'); }
     ok(!fel.length, namn + ': allt i landskapet utanför banan finns och är litet', fel.join()); }
   for (const [n, r] of Object.entries(material)) for (const s of ['farg', 'normal', 'orm']) if (r[s]) { medBild.add(r[s]); ok(existsSync(join(mapp, 'bilder', r[s])), namn + ': bilden finns: ' + r[s] + ' (' + n + ')'); }
   for (const v of bana.extrafiler || []) if (v.startsWith('bilder/')) medBild.add(v.split('/').pop());      // kartorna över markens färg, gräset och vetet läses av js/banvarld.js
@@ -109,6 +110,7 @@ for (const [namn, info] of Object.entries(BANOR)) {
   ok(fri([A.x, A.z]) && fri([B.x, B.z]) && Math.hypot(A.x - B.x, A.z - B.z) > (namn === 'byn' ? 80 : 100), namn + ': startplatserna står fritt och långt isär', Math.round(Math.hypot(A.x - B.x, A.z - B.z)) + ' m');
   ok(!K.fritt(A.x, mark.hojd(A.x, A.z) + 1.6, A.z, B.x, mark.hojd(B.x, B.z) + 1.6, B.z, 'sikt'), namn + ': startplatserna ser inte varandra');
   const stangda = (bana.platser || []).filter(p => !fri([p[1], p[2]])).map(p => p[0]), utanNamn = (bana.platser || []).filter(p => !(info.platsnamn || {})[p[0]]).map(p => p[0]);
+  if (namn === 'husbro') ok(mark.yta(-37.6, 180.2) === 'grus' && mark.yta(-34.4, 173.9) === 'jord' && mark.yta(-36, 168) === '' && ytor.trampat.length === 4 && !ytor.vagar.some(v => ytor.trampat.some(t => t.id === v.id)), namn + ': gårdsplanen låter som grus, stigen som jord, och de ritas inte på kartan', [mark.yta(-37.6, 180.2), mark.yta(-34.4, 173.9), mark.yta(-36, 168)].join());
   ok((bana.platser || []).length >= (namn === 'husbro' ? 2 : 6) && !stangda.length, namn + ': alla platser att börja om på står fritt', stangda.join());
   ok(!utanNamn.length, namn + ': varje plats har ett namn på svenska (js/bana.js)', utanNamn.join());
   ok((bana.platser || []).every(p => p[1] > G.x0 && p[1] < G.x1 && p[2] > G.z0 && p[2] < G.z1), namn + ': alla platser ligger inom banan');

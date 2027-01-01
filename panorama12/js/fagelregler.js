@@ -108,4 +108,9 @@ export function vridMot(a, b, steg) { let d = (b - a) % (Math.PI * 2); if (d > M
 // Vinkeln runt lodlinjen som vänder en fågel (näbben mot −z i filen) åt hållet (dx, dz).
 export function riktningTillVinkel(dx, dz) { return Math.atan2(-dx, -dz); }
 // Ett tal mellan 0 och 1 som är detsamma varje gång för samma frö: fåglarna ska stå på samma ställen varje gång banan laddas.
-export function slumpare(fro = 1) { let s = (fro >>> 0) || 1; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+export function slumpare(fro = 1) { let s = (fro >>> 0) || 1; const dra = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  // Även tillståndet 0 ska gå att återläsa utan att ersättas med startfröet 1.
+  dra.las = () => s;
+  dra.aterstall = v => { s = v >>> 0; };
+  return dra;
+}

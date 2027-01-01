@@ -59,7 +59,8 @@ export function banlank(namn, plats = globalThis.location) {
 // laddas banan lättare nästa gång: steg 1 halverar ytkartorna (normal och blankhet), steg 2 halverar också färgbilderna.
 // "Framme" ligger i flikens eget minne, så att två flikar inte stör varandra. Steget ligger i det gemensamma minnet och
 // stannar kvar tills spelaren ändrar bildkvaliteten i menyn.
-export function minnesvakt(namn, flik = globalThis.sessionStorage, minne = globalThis.localStorage) {
+function hamtaLagring(namn) { try { return globalThis[namn]; } catch { return null; } }
+export function minnesvakt(namn, flik = hamtaLagring('sessionStorage'), minne = hamtaLagring('localStorage')) {
   const n = 'panorama12:banvakt:' + namn, las = m => { try { return m ? m.getItem(n) : null; } catch (e) { return null; } };
   const satt = (m, v) => { try { if (!m) return; if (v === null) m.removeItem(n); else m.setItem(n, v); } catch (e) { /* utan lagring finns ingen vakt */ } };
   let steg = Math.max(0, Math.min(2, Math.round(+las(minne)) || 0)); const dog = las(flik) === 'framme';
@@ -67,6 +68,6 @@ export function minnesvakt(namn, flik = globalThis.sessionStorage, minne = globa
   return { get steg() { return steg; }, dog, framme() { satt(flik, 'framme'); }, borta() { satt(flik, null); }, nollstall() { steg = 0; satt(minne, null); } };
 }
 // Spärr mot att sidan laddar om sig om och om igen när två spelare inte kommer överens om banan: högst två byten på en minut.
-export function farBytaBana(minne = globalThis.sessionStorage, nu = Date.now()) {
+export function farBytaBana(minne = hamtaLagring('sessionStorage'), nu = Date.now()) {
   try { const l = JSON.parse(minne.getItem('panorama12:banbyten') || '[]').filter(t => nu - t < 60000); if (l.length >= 2) return false; l.push(nu); minne.setItem('panorama12:banbyten', JSON.stringify(l)); return true; } catch (e) { return true; }
 }

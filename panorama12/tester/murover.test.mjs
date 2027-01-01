@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { skapaKollision } from '../js/kollision.js';
 import { skapaGangnat } from '../js/gangnat.js';
 import { skapaBanmark } from '../js/banmark.js';
-import { MUROVER, overfram, overhojd, overmark, overfall, klatterplatser, skapaMurover } from '../js/murover.js';
+import { MUROVER, overfram, overhojd, overmark, overfall, klatterplatser, skapaMurover, MURLJUD } from '../js/murover.js';
 let fel = 0, antal = 0; const ok = (v, text, info = '') => { antal++; if (!v) { fel++; console.log('FEL:', text, info); } }, hyp = Math.hypot, V = MUROVER;
 
 // ---------- kurvorna ----------
@@ -35,4 +35,9 @@ if (existsSync(join(rot, 'husbro_bana.json'))) {
   ok(norr.length > 60, 'stenmuren går att klättra över på många ställen', String(norr.length)); ok(ms < 400, 'och det går fort att räkna ut', ms.toFixed(0)); ok(!P.some(q => q.z < 100), 'inga ställen i basen eller på kullen', P.filter(q => q.z < 100).slice(0, 4).map(q => [q.x.toFixed(0), q.z.toFixed(0)]).join(' '));
   let over = 0, langre = 0; const T0 = performance.now(); for (let x = -76; x <= 48; x += 4) { const a = nat.narmast(x, 158, 4), b = nat.narmast(x + 3, 174, 4); if (!a || !b) continue; const v0 = nat.vag(a[0], a[1], b[0], b[1], { max: 24000 }), v = M.nat.vag(a[0], a[1], b[0], b[1], { max: 24000 }); if (!v) continue; if (v.some(p => p.over)) over++; if (v0 && nat.langd(v, a[0], a[1]) > nat.langd(v0, a[0], a[1]) + 0.01) langre++; } ok(over >= 18 && langre === 0, 'vägen in går oftast över muren', `${over} ${langre}`); console.log(`64 vägar på ${(performance.now() - T0).toFixed(0)} ms, ${over} av 32 över muren`);
 }
+{ // Ljuden när någon klättrar över: handen på muren, tyget mot stenen och landningen, i den ordningen och medan han är där.
+  const L = MUROVER.ljud, pa = t => { const p = MUROVER.punkter; let i = 1; while (i < p.length - 1 && p[i][0] < t) i++; const a = p[i - 1], b = p[i], q = (t - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * q; };
+  ok(L.map(v => v[1]).join() === 'hand,tyg,mark' && L.every(([t], i) => t > (i ? L[i - 1][0] : 0) && t < MUROVER.langd), 'ljuden kommer i rätt ordning inne i klippet', JSON.stringify(L));
+  ok(pa(L[0][0]) < MUROVER.mitt && pa(L[1][0]) < MUROVER.mitt && pa(L[2][0]) > MUROVER.mitt + 0.5, 'hand och tyg hörs på hitsidan, landningen på andra sidan', L.map(v => pa(v[0]).toFixed(2)).join());
+  ok(['hand', 'tyg', 'gras', 'grus'].every(v => MURLJUD.filter(f => f.startsWith(v + '_')).length === 2), 'två olika inspelningar av varje ljud'); }
 console.log(fel ? `MUROVER: ${fel} FEL av ${antal}` : `MUROVER: alla ${antal} prov godkända`); process.exit(fel ? 1 : 0);

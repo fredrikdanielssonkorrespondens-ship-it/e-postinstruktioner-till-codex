@@ -28,12 +28,14 @@ const geo = (pos, index) => ({ attributes: { position: new BufferAttribute(new F
   lika(vindSort(m('N44_lov2_platt', 0.4), true, 'trad/ek_a_lod3'), 'platt', 'platta fjärrträd'); lika(vindSort(m('N44_bark2'), true, 'trad/ek_a_lod0'), 'stam', 'stammen');
   lika(vindSort(m('N44_bark2'), true, 'falt/staket_a_lod0'), null, 'trä som inte är ett träd rörs inte'); lika(vindSort(m('N44_byggdelar', 0.5), true, 'falt/stenhus_b_lod0'), null, 'hus rörs inte');
   lika(vindSort(m('N44_lov2_vass', 0.4), true, 'bro_saker/vassbuske_hog_lod0'), 'ort', 'vassen böjs som gräs'); lika(vindSort(m('N44_vete_v2', 0.4), true, 'falt/hostack_a_lod0'), null, 'höstacken står still'); lika(vindSort(m('N44_grastuva', 0.4), true, 'falt/jordvall_b_lod0'), null, 'gräset på jordvallen står still');
+  lika(vindSort(m('N44_tvatt'), true, 'gardar/tvatt_b_lod0'), 'tyg', 'tvätten på linan'); lika(vindSort(m('NK_tra_ljus'), true, 'gardar/tvatt_b_lod0'), null, 'tvättstolparna står still'); lika(vindSort(m('N44_tvatt'), false), null, 'bara instanser');
   lika(vindSort(m('N44_stenmur'), true, 'trad/ek_a_lod0'), null, 'sten i en trädmodell rörs inte'); lika(vindSort(m('N44_ormbunke', 0.4), true, 'skog/ormbunke_a_lod0'), 'ort', 'ormbunkar böjs som gräs');
   lika(vindSort(m('N44_lov2', 0.4), true, 'skog/hassel_a_lod0'), 'lov', 'skogens buskar'); lika(vindSort(null, true, 'trad/ek_a_lod0'), null, 'ingen yta');
 }
 // ---- koden i shadern
 {
-  for (const s of ['kort', 'ort', 'lov', 'platt', 'stam']) { const k = vindkod(s); sant(k.includes('vindVag('), s + ': använder vågen'); sant(k.includes(s === 'kort' ? '#ifndef USE_INSTANCING' : '#ifdef USE_INSTANCING'), s + ': rätt sorts ritning'); lika((k.match(/{/g) || []).length, (k.match(/}/g) || []).length, s + ': klamrarna går jämnt ut'); lika((k.match(/\(/g) || []).length, (k.match(/\)/g) || []).length, s + ': parenteserna går jämnt ut'); }
+  sant(vindkod('tyg').includes(VIND.tyg[0].toFixed(5) + ' - position.y'), 'tyget hänger från linan: överkanten sitter still'); sant(VIND.tyg[1] * 1.2 + VIND.tyg[2] * 1.2 < 0.25, 'ett lakan svänger högst 25 cm i nederkanten');
+  for (const s of ['kort', 'ort', 'lov', 'platt', 'stam', 'tyg']) { const k = vindkod(s); sant(k.includes('vindVag('), s + ': använder vågen'); sant(k.includes(s === 'kort' ? '#ifndef USE_INSTANCING' : '#ifdef USE_INSTANCING'), s + ': rätt sorts ritning'); lika((k.match(/{/g) || []).length, (k.match(/}/g) || []).length, s + ': klamrarna går jämnt ut'); lika((k.match(/\(/g) || []).length, (k.match(/\)/g) || []).length, s + ': parenteserna går jämnt ut'); }
   lika(vindkod('annat'), '', 'okänd sort ger ingen kod'); sant(vindkod('lov').includes('smoothstep'), 'löven fladdrar inte vid marken'); sant(!vindkod('stam').includes('sin('), 'stammen fladdrar inte'); sant(!vindkod('platt').includes('sin('), 'platta träd fladdrar inte');
   sant(vindkod('kort').includes('vind *'), 'korten använder hörnets vikt');
   const V = skapaVind(THREE, { motGrader: 90 }); nara(V.riktning[0], 1, 'öst är +x'); nara(V.riktning[1], 0, 'öst har ingen z', 1e-6); const N = skapaVind(THREE, { motGrader: 0 }); nara(N.riktning[1], -1, 'norr är −z');

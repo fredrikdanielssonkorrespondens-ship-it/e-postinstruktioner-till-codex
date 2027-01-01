@@ -7,7 +7,7 @@
 //   Ger { fran, till } eller null när det inte går just nu.
 import { figurvapen, spelarvapen } from './soldatvapen.js';
 const hyp = Math.hypot;
-export const kanByta = s => !!s && s.lever && s.synlig !== false && !(s.dyk >= 0);
+export const kanByta = s => !!s && s.lever && s.synlig !== false && !(s.dyk >= 0) && !s.aker && !s.lanad;
 // Vapnet kamraten bär, som spelarens vapen. s.bar = spelarens eget namn på det, när spelaren har burit det förut.
 export const vapenHos = (s, VAPEN) => s.bar && VAPEN[s.bar] && figurvapen(s.bar) === s.vapen ? s.bar : spelarvapen(s.vapen, VAPEN) || 'garandjarn';
 export function bytKropp({ s, P, R, blick, spelare, vapen, soldater, grupp, VAPEN, mot = null, V = null, husvag = null, fonster = [] }) {

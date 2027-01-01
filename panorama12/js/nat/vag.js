@@ -39,7 +39,7 @@ export function lokalVag({ rum }) {
   V.skickaSakert = obj => { if (andra) kanal.postMessage({ fran: jag, b: obj }); };
   V.starta = () => { V.satt('vantar', 'väntar på motspelaren …'); kanal.postMessage({ fran: jag, hej: 1 }); takt = setInterval(() => { if (!andra) kanal.postMessage({ fran: jag, hej: 1 }); }, 700); };
   const hejda = () => { try { kanal.postMessage({ fran: jag, hejda: 1 }); } catch (e) { /* redan stängd */ } };
-  V.stang = () => { clearInterval(takt); hejda(); kanal.close(); }; addEventListener('pagehide', hejda);
+  V.stang = () => { clearInterval(takt); globalThis.removeEventListener?.('pagehide', hejda); hejda(); kanal.close(); }; addEventListener('pagehide', hejda);
   return V;
 }
 
