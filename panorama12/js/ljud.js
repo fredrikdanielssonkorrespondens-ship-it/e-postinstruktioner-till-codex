@@ -276,6 +276,8 @@ export function skapaLjud(laddare, { bana = '' } = {}) {
     karta(uppe) { knapp(uppe ? 'karta_oppna' : 'karta_stang'); },
     borjar() { knapp('knapp_start'); },
     // Uppdraget är klart: striden tonas ner, och en sekund senare kommer ljudet.
+    // En fiende fälld av en själv: två korta metallklanger när strecket hoppar fram, en tredje och ljusare vid träff i huvudet, och ett litet slag när strecket sitter på plats.
+    falld(huvud) { ton(988, 0.3, 0.09, { eko: 0.12 }); ton(1976, 0.16, 0.035); ton(1480, 0.42, 0.085, { fordrojning: 0.09, eko: 0.16 }); ton(2960, 0.2, 0.03, { fordrojning: 0.09 }); if (huvud) { ton(1976, 0.6, 0.085, { fordrojning: 0.19, eko: 0.22 }); ton(3952, 0.3, 0.03, { fordrojning: 0.19 }); } puff({ frekvens: 420, frekvens2: 160, langd: 0.09, volym: 0.4, q: 1.2, fordrojning: 0.4, vag: 'egen' }); puff({ frekvens: 3600, langd: 0.03, volym: 0.16, q: 4, fordrojning: 0.4, vag: 'egen' }); },
     vinst() { if (!harNy('uppdrag_klart')) return; if (varld) sank(varld, { niva: 0.3, ner: 1, tid: 3, upp: 2 }); ny('uppdrag_klart', { vag: 'knapp', fordrojning: 1 }); },
     // Kroppen: för lågt i tak, pipan tar i något (sten eller trä, högst ett var 0,8 s), orken är slut, och man kastar sig ner.
     hjalm() { ny('hjalm_stoter'); },

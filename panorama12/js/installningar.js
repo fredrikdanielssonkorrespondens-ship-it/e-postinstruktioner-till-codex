@@ -75,6 +75,8 @@ export const SCHEMA = [
   { id: 'granatMaxPartiklar', grupp: 'Handgranat', namn: 'Högsta antal partiklar', varde: 420, min: 100, max: 900, steg: 20, enhet: 'st' },
   // --- Förbättringar (tillägg C). Alla går att stänga av.
   { id: 'stodPa', grupp: 'Förbättringar', namn: '1. Stadigare sikte med stöd eller liggande', varde: true, typ: 'bool' },
+  { id: 'lyftPa', grupp: 'Förbättringar', namn: '1. Titta över en mur genom att lyfta telefonen (på huk)', varde: true, typ: 'bool' },
+  { id: 'lyftKraft', grupp: 'Förbättringar', namn: '1. Så mycket huvudet följer med när telefonen lyfts', varde: 1, min: 0.4, max: 2.5, steg: 0.1, enhet: '×' },
   { id: 'andningPa', grupp: 'Förbättringar', namn: '2. Andningsrörelse och Håll andan', varde: true, typ: 'bool' },
   { id: 'hallAndanTid', grupp: 'Förbättringar', namn: '2. Hur länge man kan hålla andan', varde: 10, min: 1, max: 20, steg: 0.5, enhet: 's' },
   { id: 'flammaStorlek', grupp: 'Förbättringar', namn: '3. Mynningsflammornas storlek', varde: 1, min: 0.4, max: 2, steg: 0.1, enhet: '×' },

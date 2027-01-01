@@ -40,17 +40,18 @@ const VINKANT = `
 `;
 // Gräs, vete och vass är platta kort. Ligger man mitt i en tuva fyllde ett enda kort hela skärmen med suddiga stora bildpunkter. Därför glesnar korten strå för strå
 // närmast ögat, räknat längs marken (NARKORT meter: inget kvar, alla kvar). Avståndet räknas i sidled, så att ett strå försvinner helt och inte klipps av på mitten.
-export const NARKORT = [0.42, 1.15];
-const NARA = [`#include <project_vertex>
+export const BAKKRONA = { trad: 60, buske: 30 };      // meter: så långt ut har träden och buskarna utanför banan en riktig krona
+export const NARKORT = [0.42, 1.15], NARTUVA = [0.14, 0.42];      // det höga gräset viker undan för kroppen (js/bana/vind.js, TUVLUT), så bara det allra närmaste glesnar
+const NARA = (m => { const n = /tuva/.test(m.name || '') ? NARTUVA : NARKORT; return [`#include <project_vertex>
  { vec4 nP = vec4( transformed, 1.0 );
  #ifdef USE_INSTANCING
   nP = instanceMatrix * nP;
  #endif
   vNara = ( modelMatrix * nP ).xz - cameraPosition.xz; }`, `
  #ifdef USE_MAP
- { float nL = length( vNara ); if ( nL < ${NARKORT[1].toFixed(2)} ) { float nB = 0.06 + 0.88 * lovVarde( vec2( vMapUv.x * 46.0, 2.5 ) ); diffuseColor.a *= smoothstep( nB - 0.10, nB + 0.10, smoothstep( ${NARKORT[0].toFixed(2)}, ${NARKORT[1].toFixed(2)}, nL ) * 1.10 ); } }
+ { float nL = length( vNara ); if ( nL < ${n[1].toFixed(2)} ) { float nB = 0.06 + 0.88 * lovVarde( vec2( vMapUv.x * 46.0, 2.5 ) ); diffuseColor.a *= smoothstep( nB - 0.10, nB + 0.10, smoothstep( ${n[0].toFixed(2)}, ${n[1].toFixed(2)}, nL ) * 1.10 ); } }
  #endif
-`];
+`]; });
 // Fjärrträden är två skivor i kors med samma bild. Med ljus efter var sin riktning blev den ena mörk och den andra ljus, och kronan delades av ett mörkt kryss.
 // Nu ritas bara den ena skivan, och den vrids runt stammen så att den alltid vetter mot kameran. Hälften av träden visar bilden spegelvänd, så att de inte ser lika ut.
 // Rundningen i kronan ligger i normalbilden, och räknas därför alltid från det håll man tittar. Löven på det runda trädet pekar åt alla håll och fångar ljus även mot solen: därför lutas normalen uppåt, mest när solen står framför kameran.
@@ -99,7 +100,7 @@ export function mattaLov(m) {
     // växter ritade i 3D (fältet tunn i material.json): smala strån som annars försvinner på håll
     if (tunn) f = f.replace('#include <alphatest_fragment>', '\n#ifdef USE_MAP\n { vec2 vq = fwidth( vMapUv ) * vec2( textureSize( map, 0 ) ); diffuseColor.a *= 1.0 + 0.30 * clamp( 0.5 * log2( max( dot( vq, vq ), 1.0 ) ), 0.0, 4.0 ); }\n#endif\n#include <alphatest_fragment>');
     if (blom || ho) f = f.replace('material.specularF90 = 0.0;', 'material.specularF90 = 0.0;\n material.specularColor = vec3( 0.0 );').replace('#include <alphatest_fragment>', '\n#ifdef USE_MAP\n { vec2 vq = fwidth( vMapUv ) * vec2( textureSize( map, 0 ) ); diffuseColor.a *= 1.0 + 0.34 * clamp( 0.5 * log2( max( dot( vq, vq ), 1.0 ) ), 0.0, 4.0 ); }\n#endif\n#include <alphatest_fragment>');      // tuvor som ritas från båda sidor: samma ljus fram och bak
-    if (kort) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vNara;').replace('#include <project_vertex>', NARA[0]); f = f.replace('#include <common>', '#include <common>\nvarying vec2 vNara;' + LOVBRUS).replace('#include <alphatest_fragment>', NARA[1] + '#include <alphatest_fragment>'); }
+    if (kort) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vNara;').replace('#include <project_vertex>', NARA(m)[0]); f = f.replace('#include <common>', '#include <common>\nvarying vec2 vNara;' + LOVBRUS).replace('#include <alphatest_fragment>', NARA(m)[1] + '#include <alphatest_fragment>'); }
     // solen lyser igenom tunna blad: den sida som vetter från solen får en del av ljuset, gulare än det som speglas. Annars blir allt i motljus nästan svart. (directLight är solen, med skuggan inräknad)
     if (lov || vin || kort || platt) f = f.replace('#include <lights_fragment_begin>', '#include <lights_fragment_begin>\n#if NUM_DIR_LIGHTS > 0\n reflectedLight.directDiffuse += directLight.color * max( 0.0, - dot( geometryNormal, directLight.direction ) ) * ' + (vin ? '0.50' : lov ? '0.42' : '0.30') + ' * BRDF_Lambert( material.diffuseColor * vec3( 1.14, 1.10, 0.52 ) );\n#endif');
     // de platta fjärrträden: en enda skiva som vänder sig mot kameran (se PLATT)
@@ -107,7 +108,7 @@ export function mattaLov(m) {
        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n \n#if NUM_DIR_LIGHTS > 0\n normal = normalize( normal + viewMatrix[ 1 ].xyz * mix( 1.3, 0.2, smoothstep( - 0.8, 0.7, directionalLights[ 0 ].direction.z ) ) );\n#endif');
       s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + PLATT[0]).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + PLATT[1]); }
     s.fragmentShader = f; };
-  m.customProgramCacheKey = () => 'ljusigenom1' + (lov ? 'mattaLov5m' : vin ? 'mattaLov2vin' : platt ? 'mattaLov5p' : vass ? 'mattaLov1kv' : tuva ? (tunn ? 'mattaLov1ktt' : 'mattaLov1kt') : blom ? 'mattaLov1kb' : /hostra/.test(m.name) ? 'mattaLov1h2' : kort ? (tunn ? 'mattaLov1kst' : 'mattaLov1k') : 'mattaLov1'); return m;
+  m.customProgramCacheKey = () => 'ljusigenom1' + (lov ? 'mattaLov5m' : vin ? 'mattaLov2vin' : platt ? 'mattaLov5p' : vass ? 'mattaLov1kv' : tuva ? (tunn ? 'mattaLov2ktt' : 'mattaLov2kt') : blom ? 'mattaLov1kb' : /hostra/.test(m.name) ? 'mattaLov1h2' : kort ? (tunn ? 'mattaLov1kst' : 'mattaLov1k') : 'mattaLov1'); return m;
 }
 export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45, marginal = 1.5 }) {
   // bana.skuggmodell = namn som har en gemensam enkel skuggform (rutan med skuggmodell: true) och därför inte kastar skugga själva
@@ -166,14 +167,15 @@ export async function skapaFalt(THREE, { bana, ladda, skugga = bana.skugga || 45
   for (const p of bana.placering) lagg(p, p.avstand, 0);
   for (const p of bana.hackInre || []) lagg(p, [0, 5, 16, 44], 0, 18);
   for (const p of bana.hack || []) lagg(p, [0, 0, 12, 40], 1, 8);
-  for (const p of bana.bakgrund) lagg(p, [0, 0, 0, 0], 3, 0);
+  // Träden utanför banan är platta bilder på håll, men de närmaste står bara 10–40 meter bort. Där får de samma krona som banans egna träd på det avståndet, annars ser man två korsade skivor. Träden kastar skugga också i den nivån, annars mörknar trädet och marken under i ett hopp när man går närmare än 28 meter.
+  for (const p of bana.bakgrund) lagg(p, [0, 0, 0, /buske/.test(p.modell) ? BAKKRONA.buske : BAKKRONA.trad], 2);
   for (const [namn, q] of sorter) {
     q.niva = []; q.sfar = new THREE.Sphere();
     for (const i of q.nivaer) {
       const rot = await fil(`${namn}_lod${i}.glb`), attr = new THREE.InstancedBufferAttribute(new Float32Array(q.antal * 16), 16); attr.setUsage(THREE.DynamicDrawUsage); const meshar = [], ton = /^(trad|skog|hack)\//.test(namn) ? new THREE.InstancedBufferAttribute(new Float32Array(q.antal * 3), 3) : null; ton?.setUsage(THREE.DynamicDrawUsage); const toner = new THREE.InstancedBufferAttribute(new Float32Array(q.antal).fill(1), 1); toner.setUsage(THREE.DynamicDrawUsage); const puts = q.puts ? new THREE.InstancedBufferAttribute(new Float32Array(q.antal * 4), 4) : null; puts?.setUsage(THREE.DynamicDrawUsage);
       rot.traverse(o => {
         if (!o.isMesh) return; o.geometry.setAttribute('aTona', toner); if (puts && PUTSMUR.test(o.material.name)) { o.material = putsade.get(o.material) || putsade.set(o.material, putsad(o.material)).get(o.material); o.geometry.setAttribute('aPuts', puts); } tona(o.material); const m = new THREE.InstancedMesh(o.geometry, o.material, 0); m.instanceMatrix = attr; if (ton) m.instanceColor = ton; m.count = 0; m.visible = false; m.frustumCulled = false; m.name = `${namn}_lod${i}`;
-        m.userData.kastar = m.castShadow = i < 2 && kastar(namn) && o.material.name !== 'N44_hostra' && !(i && /byggdelar/.test(o.material.name)); m.receiveShadow = true; m.userData.roll = 'fast'; m.userData.himmelTathet = /vetegras|kvist_|taggtrad/.test(namn) ? 0 : /buske|hack_norm|ormbunke|nassla|bjornbar/.test(namn) ? 0.4 : namn.startsWith('trad/') ? bana.lovTathet || 0.5 : 1; m.userData.syns = m.userData.alla = 0; m.onBeforeShadow = () => { m.count = m.userData.alla; }; m.onAfterShadow = () => { m.count = m.userData.syns; }; grupp.add(m); meshar.push(m);
+        m.userData.kastar = m.castShadow = i < (namn.startsWith('trad/') ? 3 : 2) && kastar(namn) && o.material.name !== 'N44_hostra' && !(i && /byggdelar/.test(o.material.name)); m.receiveShadow = true; m.userData.roll = 'fast'; m.userData.himmelTathet = /vetegras|kvist_|taggtrad/.test(namn) ? 0 : /buske|hack_norm|ormbunke|nassla|bjornbar/.test(namn) ? 0.4 : namn.startsWith('trad/') ? bana.lovTathet || 0.5 : 1; m.userData.syns = m.userData.alla = 0; m.onBeforeShadow = () => { m.count = m.userData.alla; }; m.onAfterShadow = () => { m.count = m.userData.syns; }; grupp.add(m); meshar.push(m);
       });
       if (!meshar.length) throw Error(`falt_ritare: ${namn}_lod${i}.glb gav inget att rita`);
       q.niva[i] = { attr, ton, toner, puts, meshar, n: 0, rot }; const r = new THREE.Box3().setFromObject(rot).getBoundingSphere(new THREE.Sphere()); if (r.radius > q.sfar.radius) q.sfar.copy(r);

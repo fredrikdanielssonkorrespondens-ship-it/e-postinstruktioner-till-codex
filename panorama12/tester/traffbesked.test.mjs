@@ -25,7 +25,7 @@ function klient(){
   soldater:{skapaStyrd:()=>({lever:true}),styr(){},styrdTraff:tom,slappStyrd:tom},
   R:{S:{stallning:'sta'}},vapen,granater:{},K:{},vid:h=>logg.push(h)});
  const ta=n.vag.vid.besked, bild=()=>{t+=1/60;n.uppdatera(1/60)};
- const s={natspel:n,ensamIgang:()=>false,knack:k=>vib.push(k),VIB:{traff:'träff'},skottvib:()=>'skott',
+ const s={egenKamrat:s=>!!s&&!!s.ilag&&s.sida===0,strecka:tom,sistaDel:null,streckVantar:null,natspel:n,ensamIgang:()=>false,knack:k=>vib.push(k),VIB:{traff:'träff'},skottvib:()=>'skott',
   hud:{traff:h=>hud.push(h)},vapen,traffaDjur:tom,skramDjur:tom,P,soldater:{hordSkott:tom},bil:null,kurir:null,skyddsbesked:tom};
  runInNewContext(kod,s);
  const skjut=(del='kropp')=>s.vapenHandelse('skott',{traff:del?{typ:'soldat',soldat:n.soldat,del,x:0,y:1,z:-15}:null,
@@ -55,7 +55,7 @@ prov('Ensam markering och miss utan nät',a=>{
 });
 for(const del of ['arm','huvud','ben','kropp'])prov('Samma träffdel i båda filmerna och i tr för '+del,(a,b)=>{
  b.P.halsa=20;a.skjut(del);a.bild();const tr=a.ut.find(m=>m.t==='tr'),fi=a.ut.find(m=>m.t==='fi');
- assert.equal(PROTOKOLL,35);assert.deepEqual(DELAR,['huvud','kropp','ben']);assert.equal(tr.del,del==='arm'?'kropp':del);
+ assert.equal(PROTOKOLL,36);assert.deepEqual(DELAR,['huvud','kropp','ben']);assert.equal(tr.del,del==='arm'?'kropp':del);
  a.ut.forEach(b.ta);b.bild();b.ut.forEach(a.ta);assert.equal(b.P.halsa,0);
  assert.deepEqual([DELAR[fi.d],a.filmer()[0].del,b.filmer()[0].del],[tr.del,tr.del,tr.del]);
 });

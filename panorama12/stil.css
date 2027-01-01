@@ -103,8 +103,9 @@ button { font: inherit; color: inherit; touch-action: none; cursor: pointer; }
   #start:has(#natruta:not([hidden])) .startruta > * { grid-column: 1; } #start:has(#natruta:not([hidden])) .startruta > #natruta { grid-column: 2; grid-row: 1 / span 9; align-content: start; } .kortrad .bankort { flex-basis: 70px; } .kortrad .bankort i { aspect-ratio: auto; height: min(104px, 25vh); } }
 #natruta { display: grid; gap: 8px; } #natruta p { margin: 0; font-size: 13px; line-height: 1.35; } #natstatus { color: var(--gul); min-height: 1.35em; }
 #fps { position: absolute; top: calc(var(--st) + 50px); left: 50%; transform: translateX(-50%); font: 11px/1.2 ui-monospace, Menlo, monospace; background: rgba(0, 0, 0, 0.5); padding: 2px 6px; border-radius: 6px; white-space: pre; }
-#mitt { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; opacity: 0.55; transition: opacity 0.12s; background:
-  linear-gradient(#fff, #fff) 50% 0 / 1.5px 6px no-repeat, linear-gradient(#fff, #fff) 50% 100% / 1.5px 6px no-repeat, linear-gradient(#fff, #fff) 0 50% / 6px 1.5px no-repeat, linear-gradient(#fff, #fff) 100% 50% / 6px 1.5px no-repeat; filter: drop-shadow(0 0 1px #000); }
+/* Hårkorset utan sikte: brett glapp i mitten (--hk, js/hoftkors.js). Kulan hamnar någonstans innanför strecken. */
+#mitt { --hk: 30px; position: absolute; left: 50%; top: 50%; width: calc(var(--hk) * 2 + 18px); height: calc(var(--hk) * 2 + 18px); transform: translate(-50%, -50%); opacity: 0.6; transition: opacity 0.12s; background:
+  linear-gradient(#fff, #fff) 50% 0 / 1.5px 9px no-repeat, linear-gradient(#fff, #fff) 50% 100% / 1.5px 9px no-repeat, linear-gradient(#fff, #fff) 0 50% / 9px 1.5px no-repeat, linear-gradient(#fff, #fff) 100% 50% / 9px 1.5px no-repeat; filter: drop-shadow(0 0 1px #000); }
 #mitt.dold { opacity: 0; }
 #kikare { position: absolute; top: calc(var(--st) + 52px); right: calc(var(--sh) + 206px); width: 132px; height: 132px; border-radius: 12px; border: 1px solid var(--kant); background: rgba(10, 14, 12, 0.6); }
 
@@ -121,7 +122,7 @@ body.helsikte:not(.flyttar) #eld.rund.stor::after { content: attr(data-skott); p
 body.helsikte:not(.flyttar) :is(#andas, #ladda) { position: fixed; left: calc(var(--sv) + 12px + 62px); bottom: calc(var(--sb) + 14px); translate: none !important; transform: none; } body.helsikte:not(.flyttar) #ladda { bottom: calc(var(--sb) + 14px + 64px); }
 @media (orientation: landscape) { body.helsikte:not(.flyttar) #andas { left: calc(var(--sv) + 12px); bottom: calc(var(--sb) + 78px); } body.helsikte:not(.flyttar) #ladda { left: calc(var(--sv) + 74px); bottom: calc(var(--sb) + 78px); } }
 body.helsikte :is(#traffmark, #granatnara) { left: var(--hs-x, 50%); top: var(--hs-y, 50%); }
-body.helsikte #traffmark { transform: scale(1.6); }      /* i helskärmssiktet ska träffen synas direkt: märket ramar in den som träffades */
+body.helsikte #traffmark { transform: scale(2.1); }      /* i helskärmssiktet ska träffen synas direkt: märket ramar in den som träffades */
 #eld .granatbild { display: none; width: 62%; height: 76%; stroke-linejoin: round; } #eld.granatlage svg { display: none; } #eld.granatlage .granatbild { display: block; } #eld.granatlage { background: rgba(224, 241, 164, 0.3); border-color: var(--gul); }
 #eld.granatlage.tryckt { box-shadow: 0 0 0 7px rgba(224, 241, 164, 0.45); }
 /* duellens resultat: en liten ruta mitt på skärmen */
@@ -395,9 +396,24 @@ body.kartlage #bytruta { right: auto; left: var(--bytx, 180px); top: calc(var(--
   #sikta { width: 74px; height: 74px; background-size: 74px 74px; background-position: center; } #sikta small { display: none; }
 }
 /* Träffmärket: egna kulan tog i någon */
-#traffmark { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; --f: #fff; } #traffmark[hidden] { display: none; } #traffmark.huvud { --f: #ffd257; } #traffmark.falld { --f: #ff4a35; }
-#traffmark i { position: absolute; left: -1.25px; top: -5px; width: 2.5px; height: 10px; border-radius: 1px; background: var(--f); box-shadow: 0 0 2px #000; animation: traffin 0.12s ease-out; } #traffmark.falld i { height: 14px; top: -7px; }
-#traffmark i:nth-child(1) { transform: rotate(45deg) translateY(-14px); } #traffmark i:nth-child(2) { transform: rotate(135deg) translateY(-14px); } #traffmark i:nth-child(3) { transform: rotate(225deg) translateY(-14px); } #traffmark i:nth-child(4) { transform: rotate(315deg) translateY(-14px); } @keyframes traffin { from { opacity: 0; } }
+#traffmark { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; --f: #fff; --ut: -14px; } #traffmark[hidden] { display: none; } #traffmark.huvud { --f: #ffd257; } #traffmark.falld { --f: #ff4a35; } #traffmark.kamrat { --f: #6fd08a; }
+#traffmark i { position: absolute; left: -1.5px; top: -5.5px; width: 3px; height: 11px; border-radius: 1px; background: var(--f); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 7px var(--f); animation: traffin 0.22s cubic-bezier(0.2, 1.7, 0.4, 1); transform: rotate(var(--v)) translateY(var(--ut)); } #traffmark.falld i { height: 15px; top: -7.5px; width: 3.5px; }
+#traffmark i:nth-of-type(1) { --v: 45deg; } #traffmark i:nth-of-type(2) { --v: 135deg; } #traffmark i:nth-of-type(3) { --v: 225deg; } #traffmark i:nth-of-type(4) { --v: 315deg; } @keyframes traffin { from { opacity: 0; transform: rotate(var(--v)) translateY(-34px) scaleY(1.8); } }
+#traffmark b { position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--f); opacity: 0; animation: traffring 0.5s ease-out; } #traffmark.traff b, #traffmark.kamrat b { display: none; } @keyframes traffring { from { opacity: 0.95; transform: scale(0.35); } to { opacity: 0; transform: scale(2.1); } }
+/* ---- en kamrat i skottlinjen: namnet i grönt strax under hårkorset, innan man skjuter ---- */
+#kamratsikte { position: absolute; left: 50%; top: 50%; transform: translate(-50%, 26px); padding: 2px 8px; border-radius: 5px; background: rgba(12, 30, 18, 0.62); color: #8fe3a6; font: 700 13px/1.25 "Saira Semi Condensed", "Arial Narrow", system-ui, sans-serif; letter-spacing: 0.03em; white-space: nowrap; pointer-events: none; } #kamratsikte[hidden] { display: none; } body.helsikte #kamratsikte { left: var(--hs-x, 50%); top: var(--hs-y, 50%); transform: translate(-50%, 46px); font-size: 15px; }
+/* ---- strecken uppe till höger: ett för varje fälld fiende (js/fallstreck.js) ---- */
+#streck { position: fixed; z-index: 71; right: calc(var(--sh) + 9px); top: calc(var(--st) + 86px); pointer-events: none; text-align: right; color: #f4f0e2; font-family: "Saira Semi Condensed", "Arial Narrow", system-ui, sans-serif; } #streck[hidden] { display: none; }
+#streck .rad { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px 9px; max-width: 168px; } #streck .rad i { position: relative; display: flex; gap: 4px; height: 20px; }
+#streck s { display: block; width: 3px; height: 20px; border-radius: 1.5px; background: #f4f0e2; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.7); text-decoration: none; } #streck s.huvud { background: #ffcf4a; }
+#streck s.tvars { position: absolute; left: 50%; top: 50%; height: 33px; margin: -16.5px 0 0 -1.5px; rotate: 62deg; }
+#streck s.ny { animation: streckin 0.62s cubic-bezier(0.3, 0, 0.3, 1) both; } @keyframes streckin { 0% { opacity: 0; transform: translate(-15vw, 9vh) scale(1); } 24% { opacity: 1; transform: translate(-11vw, 8vh) scale(6.2); } 44% { transform: translate(-10vw, 7vh) scale(5.4); } 70% { transform: translate(0, 0) scale(1.7); } 82% { transform: translate(0, 0) scale(0.85); } 100% { transform: none; } }
+#streck p { margin: 7px 0 0; opacity: 0; transform: translateX(26px); transition: opacity 0.3s, transform 0.3s; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, 0.7); } #streck.visar p { opacity: 1; transform: none; transition: opacity 0.12s 0.34s, transform 0.3s cubic-bezier(0.2, 1.6, 0.4, 1) 0.34s; }
+#streck p b { display: block; font-size: 21px; line-height: 1.05; font-weight: 750; letter-spacing: 0.02em; text-transform: uppercase; color: #ff6a50; } #streck.huvud p b { color: #ffcf4a; } #streck p span { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#streck.landat .rad { animation: streckslag 0.3s ease-out; } @keyframes streckslag { 35% { transform: scale(1.14); filter: brightness(1.5); } }
+body.helsikte #streck { top: calc(var(--st) + 16px); } body.filmar #streck { top: calc(9% + 10px); } body.kartlage #streck { visibility: hidden; }
+@media (orientation: landscape) { #streck { top: calc(var(--st) + 58px); } }
+@media (prefers-reduced-motion: reduce) { #streck s.ny, #traffmark i, #traffmark b { animation-duration: 0.01s; } }
 #laddtips { margin: 0; min-height: 2.7em; font-size: 14px; line-height: 1.35; color: #e7dfc6; border-left: 2px solid var(--massing); padding-left: 10px; opacity: 0; transition: opacity 0.35s; } #laddtips.syns { opacity: 1; }
 /* Menyknappen i samma form som rutorna bredvid */
 #menyknapp { border-radius: 6px; width: 40px; height: 36px; top: calc(var(--st) + 6px); border: 1px solid rgba(231, 223, 198, 0.3); background: rgba(12, 16, 13, 0.6); } #menyknapp::after { content: ""; position: absolute; inset: -6px; } #menyknapp svg { stroke: var(--kram); stroke-width: 1.8; }

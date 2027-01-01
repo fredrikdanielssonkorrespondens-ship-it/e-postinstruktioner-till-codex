@@ -295,14 +295,27 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
   // Vem ska han skjuta på? Den som syns bäst och är närmast. Två skjuter hellre på var sin.
   function valjMal(s) { let bast = null, bp = -1e9; const langst = val.skjutLangst[s.roll === 'ksp' ? 'ksp' : 'skytt'] * RACKVIDD.k; for (const m of s.synliga || []) { if (!m.lever || m.skyddad) continue; const d = avst(s, m); if (d > langst) continue; let andra = 0; for (const o of G.alla) if (o !== s && lever(o) && o.mal === m) andra++;
     const p = -d * 0.03 + (m === s.mal ? 0.7 : 0) + (m.stallning === 'sta' ? 0.5 : m.stallning === 'kna' ? 0.2 : 0) + (m.fart > 1 ? 0.2 : 0) - andra * 0.45 + (d < 15 ? 1 : 0) + (L.manniska && hyp(m.x - L.x, m.z - L.z) < 15 ? 1.2 : 0); if (p > bp) { bp = p; bast = m; } } return bast; }
-  const intill = s => (s.synliga || []).find(m => m.lever && !m.skyddad && avst(m, s) < 7);
+  function intill(s) {
+    const l = s.synliga; if (!l) return;
+    for (let i = 0; i < l.length; i++) {
+      const m = l[i]; if (m.lever && !m.skyddad && avst(m, s) < 7) return m;
+    }
+  }
   function hamna(s) { const a = s.grp, p = a.plats; a.paPlats = 0; if (p && p.oppen && G.eldFri) { a.lage = 'uppe'; a.t = mellan(V(s).uppe, slump()); a.skott0 = s.skott || 0; a.skymd0 = s.skymd || 0; a.kvarSkott = Math.round(mellan(V(s).skott, slump())); a.sag = false; s.stallning = p.eld.st; s.eldForbud = false; } else { a.lage = 'nere'; s.stallning = p ? p.lag : 'kna'; a.t = mellan(V(s).nere, slump()) * 0.5; } }
   // Korta steg mellan skyddet och eldplatsen gör han med blicken mot fienden (js/soldat.js: s.order.mot)
   const mothot = s => { if (s.order && G.hot) s.order.mot = { x: G.hot.x, z: G.hot.z }; };
   function resPa(s) { const a = s.grp, e = a.plats.eld; if (hyp(e.x - s.x, e.z - s.z) > 0.4) { if (e.st === 'ligg' && s.stallning === 'ligg' && hyp(e.x - s.x, e.z - s.z) < 1.8) { a.lage = 'tillEld'; ga(s, [[e.x, e.z]], 'kryp'); mothot(s); return; } a.lage = 'tillEld'; ga(s, [[e.x, e.z]], e.st === 'sta' ? 'ga' : 'huka', e.st === 'sta' ? 1.7 : 1.1); mothot(s); } else uppe(s); }
   const pahall = s => !!G.hot && avst(s, G.hot) > val.stadig.fran;
   function uppe(s) { const a = s.grp, k = pahall(s) ? val.stadig.lugn : 1; a.lage = 'uppe'; a.gomUppe = false; a.t = mellan(V(s).uppe, slump()) * k; a.skott0 = s.skott || 0; a.skymd0 = s.skymd || 0; a.kvarSkott = Math.round(mellan(V(s).skott, slump()) * k); a.sag = false; a.gangerUppe++; s.stallning = a.plats.eld.st; s.eldForbud = false; s.skurVila = false; }
-  const kamratFlyttar = s => G.alla.some(o => o !== s && lever(o) && o.grp && o.grp.lage === 'gar' && o.order && avst(o, s) < 45);
+  function kamratFlyttar(s) {
+    const l = G.alla;
+    for (let i = 0; i < l.length; i++) {
+      if (!(i in l)) continue;
+      const o = l[i];
+      if (o !== s && lever(o) && o.grp && o.grp.lage === 'gar' && o.order && avst(o, s) < 45) return true;
+    }
+    return false;
+  }
   // Den som faller får dem närmast att tveka en stund. Hur länge varierar från man till man.
   function sorja() { for (const o of G.alla) { const nu = lever(o); if (o.grp && o.grp.levde && !nu) for (const s of G.alla) if (s !== o && lever(s) && avst(o, s) < 9) s.grp.tvekar = G.tid + 0.8 + slump() * 2.2; if (o.grp) o.grp.levde = nu; } }
   function styr(s, dt) {

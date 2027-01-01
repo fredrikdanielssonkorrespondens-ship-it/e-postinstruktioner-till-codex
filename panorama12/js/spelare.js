@@ -1,5 +1,6 @@
 // Panorama 12 – spelaren: var soldaten står, hur hög han är (stå / knä / ligg), hur han rör sig mot hinder och mark,
 // stöd för vapnet, andning och hälsa. Kameran får aldrig hamna under marken.
+import { LYFT } from './lyft.js';
 import { I } from './installningar.js';
 import { hojd, stegunderlag, vattendjup, vadfart, LIGGDJUP, MAXDJUP } from './mark.js';
 import { START, TESTBANA, KANT } from './karta.js';
@@ -88,10 +89,12 @@ export function skapaSpelare(THREE, K, R, blick, kamera, vid = () => {}, plats =
     // Vid ett öppet fönster läggs geväret på fönsterbrädan när man siktar: ögat söker sig till höjden där framstocken vilar. Tittar man brant ner reser man sig lite över kanten.
     P.brada = null; P.kant = null; const villStod = I.stodPa && P.lever && st !== 'ligg' && (P.siktar || P.villSikta) && P.fartNu < 1.1; if (villStod && K.vaning) { const w = K.vaning.fonsterVid(P.x, P.y, P.z, b.yaw); if (w && w.oppet) { const o = w.fonster.brost - P.y + Math.max(BRADA.over, P.stodOver || 0) + Math.max(0, Math.tan(-b.pitch)) * (w.avstand + 0.3); if (o < OGA.sta + 0.05 && o - OGA[st] < 0.35 && o - (w.fonster.brost - P.y) < BRADA.hogst) P.brada = o; } }
     // Likadant bakom en mur, en vall eller en dikeskant (js/stod.js)
-    if (P.brada === null && villStod) { const k = stodkant(K, hojd, P, b.yaw, b.pitch, st, P.stodOver, P.stodUpp || 0); if (k) { P.kant = k; P.brada = k.oga; } }
+    if (P.brada === null && villStod) { const k = stodkant(K, hojd, P, b.yaw, b.pitch, st, P.stodOver, P.lyft && P.lyft.S.aktiv ? Math.max(P.stodUpp || 0, LYFT.uppMer) : P.stodUpp || 0); if (k) { P.kant = k; P.brada = k.oga; } }
     // Fingret hålls på ställningsknappen bakom en mur: upp med huvudet, upp till skjutläge eller ner i skydd (js/stallknappar.js, js/stod.js)
+    // Telefonen lyfts rakt upp bakom en mur: huvudet följer med, steglöst (js/lyft.js). När man siktar ligger vapnet på muren och höjden är låst.
+    const lyH = P.lyft ? P.lyft.steg(dt, { far: P.lever && st === 'kna' && P.fartNu < 0.9 && !P.resa && !P.gom && !(P.horn && P.horn.aktiv), hitta: () => stodkant(K, hojd, P, b.kropp, 0, st, P.stodOver, Math.max(P.stodUpp || 0, LYFT.uppMer)), fotY: P.y, vila: OGA.kna, tak: OGA.sta, siktar: !!(P.siktar || P.villSikta) }) : null;
     let resH = null; if (P.resa && P.brada === null && P.lever && st !== 'ligg' && P.fartNu < 0.9) { const k = stodkant(K, hojd, P, b.kropp, 0, st, P.stodOver, P.stodUpp || 0); if (k) { const [h, vilar] = resaOga(P.resa, k, P, st); resH = h; if (vilar) { P.kant = k; P.brada = h; } } }
-    const mal = P.brada ?? resH ?? OGA[st], tau = mal < P.oga ? 0.1 : P.brada !== null ? 0.13 : 0.2; P.oga += (mal - P.oga) * (1 - Math.exp(-dt / tau));
+    const mal = P.brada ?? resH ?? lyH ?? OGA[st], tau = P.brada === null && resH === null && lyH !== null && Math.abs(lyH - P.oga) < 0.12 ? LYFT.mjuk : mal < P.oga ? 0.1 : P.brada !== null ? 0.13 : 0.2; P.oga += (mal - P.oga) * (1 - Math.exp(-dt / tau));
     // --- gung i steget / kryptaget ---
     const maxf = farter(st)[farter(st).length - 1] || 1, rel = Math.min(1, P.fartNu / maxf), ph = P.fas * Math.PI * 2;
     let gy = 0, gx = 0, roll = 0;

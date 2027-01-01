@@ -10,6 +10,7 @@
 // Vinden är två vågor som rullar i vindens riktning, och byar som gör den starkare och svagare över fältet.
 // Gräs och låga växter trycks också ner runt den som ligger och tittar runt ett hushörn (tryck), så att hen ser något. Bara i den egna bilden.
 // Solskuggorna vajar inte med: skuggan ritas med Three.js egen djupyta, och rörelsen är högst en dryg decimeter i en trädtopp.
+import { AKERKARTA } from './akerkarta.js';
 export const VIND = {
   motGrader: 70,        // dit vinden blåser, som på en kompass: 0 = norr (−z), 90 = öster (+x). 70 = svag vind från väst-sydväst
   kort: 0.075,          // meter som toppen flyttas per meter höjd (vete, gräs och låga växter), när vinden är som starkast
@@ -116,21 +117,31 @@ export function sparvikt(THREE, geometri) {
   const kort = new Map(); for (let i = 0; i < n; i++) { const q = hitta(i); if (!kort.has(q)) kort.set(q, []); kort.get(q).push(i); } const A = new Float32Array(n * 4), K = new Float32Array(n * 2); let antal = 0;
   for (const k of kort.values()) { if (k.length !== 4) continue; const s = k.slice().sort((a, b) => P.getY(a) - P.getY(b) || a - b), H = Math.max(...k.map(i => h.getX(i))); if (H < 0.05) continue;
     const upp = k.filter(i => h.getX(i) > H * 0.5), ner = k.filter(i => h.getX(i) <= H * 0.5); if (upp.length !== 2 || ner.length !== 2) continue; const [a, b] = ner, dx = P.getX(b) - P.getX(a), dz = P.getZ(b) - P.getZ(a), L = Math.hypot(dx, dz); if (L < 0.02) continue;
-    const m = (uv.getX(b) - uv.getX(a)) / L, y0 = (uv.getY(a) + uv.getY(b)) / 2, y1 = (uv.getY(upp[0]) + uv.getY(upp[1])) / 2; for (const i of k) { A.set([(y1 - y0) / H, m * dx / L, m * dz / L, H], i * 4); K.set([(uv.getX(i) - (uv.getX(a) + uv.getX(b)) / 2) / (m || 1), L / 2], i * 2); } antal++; }
+    const m = (uv.getX(b) - uv.getX(a)) / L, y0 = (uv.getY(a) + uv.getY(b)) / 2, y1 = (uv.getY(upp[0]) + uv.getY(upp[1])) / 2; for (const i of k) { A.set([(y1 - y0) / H, m * dx / L, m * dz / L, H], i * 4); K.set([(uv.getX(i) - (uv.getX(a) + uv.getX(b)) / 2) / (Math.abs(m) || 1), L / 2], i * 2); } antal++; }
   geometri.setAttribute('spA', new THREE.BufferAttribute(A, 4)); geometri.setAttribute('spKA', new THREE.BufferAttribute(K, 2)); return antal;
 }
 export const SPARKOD = { reser: [4, 45], kvar: 0.4, tid: 4, ner: 0.72, luta: 0.45, darr: 0.16, stra: 0.03, star: 0.82, oppen: 0.5 };
+// Högt gräs runt en själv viker undan i stället för att försvinna (Fredrik 1 januari: "gräset försvinner när man går mot det"). Hela tuvan lutar sig bort från kroppen, lägre ju närmare man står,
+// och reser sig igen när man har gått förbi. Varje kort lutar stelt kring sin fot, räknat från kortets mitt, så att bilden inte töjs ut. uSparO = platsen (x, z), kraften och radien (js/huvud.js).
+export const TUVLUT = { mest: 1.2, in: 0.2, radie: [0.35, 0.5] };      // radianer som mest, andelen av radien där tuvan ligger helt, och radien = [fast, per meter öppning]
+// Samma räkning i vanlig kod, för prov: tuvans lutning i radianer på avståndet d. o = [x, z, kraft, radie]
+export function tuvlut(d, o) { const R = TUVLUT.radie[0] + TUVLUT.radie[1] * o[3], a = Math.min(1, Math.max(0, (d - TUVLUT.in * R) / ((1 - TUVLUT.in) * R))); return TUVLUT.mest * Math.min(1, o[2] * 1.25) * (1 - a * a * (3 - 2 * a)); }
+const tuvVert = `
+  if ( uSparO.z > 0.01 && spA.w > 0.0 ) { vec2 tR = spA.yz / max( length( spA.yz ), 0.0001 ), tC = ( modelMatrix * vec4( position, 1.0 ) ).xz - tR * spKA.x - uSparO.xy; float tD = length( tC ), tL = ${tal(TUVLUT.radie[0])} + ${tal(TUVLUT.radie[1])} * uSparO.w;
+    float tV = ${tal(TUVLUT.mest)} * min( 1.0, uSparO.z * 1.25 ) * ( 1.0 - smoothstep( ${tal(TUVLUT.in)} * tL, tL, tD ) ); transformed.xz += tC / max( tD, 0.12 ) * ( vind * sin( tV ) ); transformed.y -= vind * ( 1.0 - cos( tV ) ); }
+`;
 const sparVert = inst => `
   spV = spA; spH = vind; spK = spKA; vec4 spW = vec4( position, 1.0 );
   ${inst ? '#ifdef USE_INSTANCING\n  spW = instanceMatrix * spW; { vec3 q = mat3( instanceMatrix ) * vec3( spA.y, 0.0, spA.z ); float l = length( instanceMatrix[ 0 ].xyz ); spV.yz = q.xz / max( l * l, 0.0001 ); }\n#endif' : ''}
   spP = ( modelMatrix * spW ).xz;
 `;
+const AKER_HUVUD = 'uniform sampler2D uAker; uniform vec4 uAkerR;\n';
 const SPAR_HUVUD = 'uniform sampler2D uSpar; uniform sampler2D uDarr; uniform vec4 uSparR; uniform vec4 uSparO; uniform vec2 uSparT; varying vec4 spV; varying float spH; varying vec2 spP; varying vec2 spK;';
 const sparFrag = ( S, sad ) => `#ifdef USE_MAP
   vec2 spUv = vMapUv; float spMork = 1.0;
   if ( uSparT.y > 0.5 && spV.w > 0.0 ) {
     vec2 st = ( spP - uSparR.xy ) * uSparR.zw; vec4 sp = texture2D( uSpar, st ); float dr = texture2D( uDarr, st ).r;
-    vec2 oV = spP - uSparO.xy; float oD = length( oV ), oN = oD + 0.17 * uSparO.w * sin( spP.x * 3.3 + 1.7 * sin( spP.y * 2.3 ) ) * sin( spP.y * 2.9 + 0.6 ), op = uSparO.z * ( 1.0 - smoothstep( 0.32 * uSparO.w, uSparO.w, oN ) );      // stråna runt en själv: nedtryckta och lutade utåt, mindre och mindre ju längre bort
+    vec2 oV = spP - uSparO.xy; float oD = length( oV ), oN = oD + 0.17 * uSparO.w * sin( spP.x * 3.3 + 1.7 * sin( spP.y * 2.3 ) ) * sin( spP.y * 2.9 + 0.6 ), op = ${sad ? 'uSparO.z * ( 1.0 - smoothstep( 0.32 * uSparO.w, uSparO.w, oN ) )' : '0.0'};      // vetets strån runt en själv: nedtryckta och lutade utåt, mindre och mindre ju längre bort
     if ( sp.r > 0.02 || dr > 0.01 || op > 0.01 ) {
       float brus = sin( spP.x * 5.1 + 1.3 * sin( spP.y * 4.3 ) ) * sin( spP.y * 5.7 + 1.1 * sin( spP.x * 3.7 ) );
       float alder = uSparT.x - ( sp.a * 255.0 - 1.0 ) * ${tal(S.tid)}, l = sp.r * mix( 1.0, ${tal(S.kvar)}, smoothstep( ${tal(S.reser[0])}, ${tal(S.reser[1])}, alder ) );
@@ -147,12 +158,16 @@ const sparFrag = ( S, sad ) => `#ifdef USE_MAP
 #endif`;
 
 // Säden är breda kort. Ytterst i fältet syntes sidorna som raka, lodräta kanter och alla strån var lika höga. Här glesnar korten strå för strå mot sidan, och de yttersta stråna är kortare.
-export const SADKANT = { glest: 0.42, kort: [0.06, 0.30], in: 0.9, stra: 0.03, vag: 0.06, smal: 0.45 };      // meter in där det glesnar, hur mycket kortare (minst, mer per strå), meter in där det tar slut, stråets bredd, hur mycket höjden varierar mjukt över fältet, och halva bredden på de små korten intill ögat, som lämnas hela
+export const SADKANT = { glest: 0.42, kort: [0.06, 0.30], in: 0.9, stra: 0.02, vag: 0.06, smal: 0.45, fot: 0.2, rand: [0.3, 1.5], gles: 0.34, smalvy: [0.05, 0.14] };      // meter in där det glesnar, hur mycket kortare (minst, mer per strå), meter in där det tar slut, stråets bredd, hur mycket höjden varierar mjukt över fältet, halva bredden på de små korten intill ögat, som lämnas hela inne i fältet, hur ojämnt stråna börjar nere vid marken, var fältets rand börjar och slutar i meter in från kanten (js/bana/akerkarta.js), och hur många strån som saknas allra ytterst, och när ett kort som ses nästan från kanten försvinner (sinus för vinkeln: minst, mer per strå) – annars blir det en suddig bräda
 const sadKant = S => `
+  float kVy = abs( dot( normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ), normalize( vViewPosition ) ) );
+  if ( kVy < ${tal(S.smalvy[0] + S.smalvy[1])} && kVy < ${tal(S.smalvy[0])} + ${tal(S.smalvy[1])} * fract( sin( floor( dot( spP, vec2( 43.0, 31.0 ) ) ) * 12.9898 ) * 43758.5453 ) ) discard;
   if ( spK.y > 0.01 ) { float kD = spK.y - abs( spK.x ), kM = max( length( spV.yz ), 0.0001 ), kF = 1.0 - ${tal(S.vag)} * ( 0.5 + 0.5 * sin( spP.x * 1.9 + 1.3 * sin( spP.y * 1.1 ) ) * sin( spP.y * 1.7 + 1.1 * sin( spP.x * 0.9 ) ) );
-    if ( kD < ${tal(S.in)} && spK.y > ${tal(S.smal)} ) {
+    float kRand = uAkerR.z > 0.0 ? 1.0 - smoothstep( ${tal(S.rand[0])}, ${tal(S.rand[1])}, texture2D( uAker, ( spP - uAkerR.xy ) * uAkerR.zw ).r * ${tal(AKERKARTA.max)} ) : 0.0;
+    if ( kD < ${tal(S.in)} && ( spK.y > ${tal(S.smal)} || kRand > 0.0 ) ) {
+      float kStyrka = max( kRand, smoothstep( ${tal(S.smal)}, ${tal(S.smal + 0.2)}, spK.y ) );
       float kW = ${tal(S.stra)} * exp2( ceil( log2( max( 1.0, fwidth( vMapUv.x ) / kM * 1.5 / ${tal(S.stra)} ) ) ) ), kI = floor( vMapUv.x / ( kM * kW ) ) + floor( spK.y * 917.0 ), k1 = fract( sin( kI * 12.9898 ) * 43758.5453 ), k2 = fract( sin( kI * 78.233 + 1.3 ) * 12543.123 );
-      if ( kD < min( ${tal(S.glest)}, spK.y * 0.7 ) * k1 ) discard; kF *= 1.0 - ( ${tal(S.kort[0])} + ${tal(S.kort[1])} * k2 ) * ( 1.0 - smoothstep( 0.0, min( ${tal(S.in)}, spK.y * 1.3 ), kD ) ); }
+      if ( kD < min( ${tal(S.glest)}, spK.y * 0.7 ) * k1 * kStyrka || spH < ${tal(S.fot)} * k2 * kRand || fract( k1 * 7.31 + k2 * 3.17 ) < ${tal(S.gles)} * kRand ) discard; kF *= 1.0 - ( ${tal(S.kort[0])} + ${tal(S.kort[1])} * k2 ) * ( 1.0 - smoothstep( 0.0, min( ${tal(S.in)}, spK.y * 1.3 ), kD ) ); }
     float kN = spH / kF; if ( kN > spV.w ) discard; spUv.y += spV.x * ( kN - spH ); }
 `;
 // Nere mellan stråna i ett sädesfält är det skugga. Utan den syntes kortens raka fot som en linje mot marken, när man sitter eller ligger i fältet.
@@ -172,17 +187,17 @@ export const skakkod = (sort, S = SKAK) => `
 
 // styrka: 0 = stilla, 1 = lagom. Ger { koppla(material, sort), anslut(rot), tid(t), styrka(s), U, antal }.
 export function skapaVind(THREE, { motGrader = VIND.motGrader, styrka = 1, tal: V = VIND, medSpar = false } = {}) {
-  const r = motGrader * Math.PI / 180, U = { value: new THREE.Vector4(0, styrka, Math.sin(r), -Math.cos(r)) }, Ner = { value: new THREE.Vector4(0, 0, 1, 0) }, Sp = { uSpar: { value: null }, uDarr: { value: null }, uSparR: { value: new THREE.Vector4(0, 0, 0, 0) }, uSparO: { value: new THREE.Vector4(0, 0, 0, 1) }, uSparT: { value: THREE.Vector2 ? new THREE.Vector2() : { x: 0, y: 0 } } }, antal = { kort: 0, ort: 0, lov: 0, platt: 0, stam: 0, tyg: 0, hornMedVikt: 0, kortRaknade: 0 };
+  const r = motGrader * Math.PI / 180, U = { value: new THREE.Vector4(0, styrka, Math.sin(r), -Math.cos(r)) }, Ner = { value: new THREE.Vector4(0, 0, 1, 0) }, Sp = { uSpar: { value: null }, uDarr: { value: null }, uSparR: { value: new THREE.Vector4(0, 0, 0, 0) }, uSparO: { value: new THREE.Vector4(0, 0, 0, 1) }, uSparT: { value: THREE.Vector2 ? new THREE.Vector2() : { x: 0, y: 0 } } }, Ak = { uAker: { value: null }, uAkerR: { value: new THREE.Vector4(0, 0, 0, 0) } }, antal = { kort: 0, ort: 0, lov: 0, platt: 0, stam: 0, tyg: 0, hornMedVikt: 0, kortRaknade: 0 };
   function koppla(mat, sort, spar = false) {
-    const skak = medSpar && !spar && (sort === 'lov' || sort === 'ort'), sad = spar && /vete/.test(mat.name || '');
+    const skak = medSpar && !spar && (sort === 'lov' || sort === 'ort'), sad = spar && /vete/.test(mat.name || ''), tuva = spar && !sad && sort === 'kort';
     if (!mat || !sort || mat.vindSort) return false; const kod = vindkod(sort, V); if (!kod) return false; mat.vindSort = sort;          // märket ligger på ytan själv: clone() tar inte med kopplingen
     const forr = mat.onBeforeCompile, forrNyckel = Object.prototype.hasOwnProperty.call(mat, 'customProgramCacheKey') ? mat.customProgramCacheKey : null;
     mat.onBeforeCompile = function (s, rend) {
       if (forr) forr.call(this, s, rend); s.uniforms.uVind = U; s.uniforms.uTryck = Ner; if (s.vertexShader.includes('vindVag(')) return; if (skak) Object.assign(s.uniforms, Sp);
-      if (spar && s.fragmentShader) { Object.assign(s.uniforms, Sp); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SPAR_HUVUD).replace('#include <map_fragment>', sparFrag(SPARKOD, sad) + (sad ? FOTSKUGGA : '')); }
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + (sort === 'kort' || spar ? 'attribute float vind;\n' : '') + (spar ? 'attribute vec4 spA; attribute vec2 spKA; varying vec4 spV; varying float spH; varying vec2 spP; varying vec2 spK;\n' : '') + (skak ? SKAK_HUVUD : '') + GEMENSAM).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (spar ? sparVert(sort === 'ort') : '') + kod + (skak ? skakkod(sort) : ''));
+      if (spar && s.fragmentShader) { Object.assign(s.uniforms, Sp, sad ? Ak : null); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SPAR_HUVUD + (sad ? AKER_HUVUD : '')).replace('#include <map_fragment>', sparFrag(SPARKOD, sad) + (sad ? FOTSKUGGA : '')); }
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + (sort === 'kort' || spar ? 'attribute float vind;\n' : '') + (spar ? 'attribute vec4 spA; attribute vec2 spKA; varying vec4 spV; varying float spH; varying vec2 spP; varying vec2 spK;\n' : '') + (tuva ? 'uniform vec4 uSparO;\n' : '') + (skak ? SKAK_HUVUD : '') + GEMENSAM).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (spar ? sparVert(sort === 'ort') : '') + kod + (tuva ? tuvVert : '') + (skak ? skakkod(sort) : ''));
     };
-    mat.customProgramCacheKey = function () { return (forrNyckel ? forrNyckel.call(this) : '') + '|vind2:' + sort + (spar ? sad ? ':spar5' : ':spar2c' : '') + (skak ? ':skak1' : ''); };
+    mat.customProgramCacheKey = function () { return (forrNyckel ? forrNyckel.call(this) : '') + '|vind2:' + sort + (spar ? sad ? ':spar8' : tuva ? ':spar3t' : ':spar2c' : '') + (skak ? ':skak1' : ''); };
     mat.needsUpdate = true; antal[sort]++; return true;
   }
   // Går igenom allt under rot. Körs en gång när banan är byggd, före himmelsljusets anslutScen.
@@ -200,5 +215,7 @@ export function skapaVind(THREE, { motGrader = VIND.motGrader, styrka = 1, tal: 
   function oppna(x, z, kraft, radie) { Sp.uSparO.value.set(x, z, kraft, Math.max(0.2, radie)); }
   // Kopplar in spårkartan: { karta, darr (texturer), grans }. Ger { tid(s), pa(ja) }.
   function spar({ karta, darr, grans: g }) { Sp.uSpar.value = karta; Sp.uDarr.value = darr; Sp.uSparR.value.set(g.x0, g.z0, 1 / (g.x1 - g.x0), 1 / (g.z1 - g.z0)); Sp.uSparT.value.y = 1; return { tid(t) { Sp.uSparT.value.x = t; }, pa(ja) { Sp.uSparT.value.y = ja ? 1 : 0; } }; }
-  return { U, Ner, Sp, antal, spar, koppla, anslut, tryck, oppna, tid(t) { U.value.x = t % 3600; }, styrka(s) { U.value.y = Math.max(0, +s || 0); }, get riktning() { return [U.value.z, U.value.w]; } };
+  // Kartan över avståndet till åkrarnas kant (akerkarta(ytor)). Utan karta ser vetet ut som inne i fältet överallt.
+  function aker(k) { if (!k || !THREE.DataTexture) return false; const t = new THREE.DataTexture(k.data, k.w, k.h, THREE.RedFormat, THREE.UnsignedByteType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; Ak.uAker.value = t; Ak.uAkerR.value.set(k.x0, k.z0, 1 / (k.w * k.ruta), 1 / (k.h * k.ruta)); return true; }
+  return { U, Ner, Sp, Ak, antal, spar, aker, koppla, anslut, tryck, oppna, tid(t) { U.value.x = t % 3600; }, styrka(s) { U.value.y = Math.max(0, +s || 0); }, get riktning() { return [U.value.z, U.value.w]; } };
 }

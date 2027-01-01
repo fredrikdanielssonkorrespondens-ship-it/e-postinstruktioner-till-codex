@@ -1,13 +1,17 @@
 // Panorama 12 – bilden inne i ett sikte. Världen ritas en gång till med smalare synfält och visas bara på siktets lins.
 // Då förstoras det man ser genom siktet, medan allt runtomkring är som vanligt. Kan användas till vilket sikte som helst.
 import { SIKTNARA, naraFor } from './bana/siktnara.js';
-export function skapaSiktbild(THREE, { renderer, scen, kamera }) {
-  const rt = new THREE.WebGLRenderTarget(256, 256, { type: THREE.HalfFloatType, samples: 2, stencilBuffer: false }), kam = new THREE.PerspectiveCamera(20, 1, 0.3, kamera.far), fram = new THREE.Vector3(0, 0, -1), q = new THREE.Quaternion();
+// Grafiken skiljer på djup med ett begränsat antal steg, och stegen blir glesare ju närmare kameran de börjar. Började siktets bild 30 cm från ögat var ett steg 2 cm på 315 meter.
+// Fönsterfoder, hörnstenar och bjälkar sitter bara 1–2 cm utanför väggen, så de bytte plats med väggen hela tiden och blinkade (Fredrik 1 januari). Är det fritt framför ögat börjar bilden därför längre fram.
+export const NARPLAN = { fritt: 2, nara: 0.3 };      // meter
+export function skapaSiktbild(THREE, { renderer, scen, kamera, fritt = null }) {
+  const rt = new THREE.WebGLRenderTarget(256, 256, { type: THREE.HalfFloatType, samples: 2, stencilBuffer: false }), kam = new THREE.PerspectiveCamera(20, 1, 0.3, kamera.far), fram = new THREE.Vector3(0, 0, -1), q = new THREE.Quaternion(), blick = new THREE.Vector3();
   rt.texture.generateMipmaps = false; let anrop = 0, trianglar = 0;
   // Siktets kamera: samma öga som spelaren, men riktad som siktet och med siktets smala synfält.
   function stall(rikt, tanHalv) {
     kamera.updateMatrixWorld(); kamera.matrixWorld.decompose(kam.position, kam.quaternion, kam.scale); kam.scale.set(1, 1, 1); kam.quaternion.multiply(q.setFromUnitVectors(fram, rikt));
-    const fov = Math.max(0.5, 2 * Math.atan(tanHalv) * 180 / Math.PI); if (Math.abs(kam.fov - fov) > 0.001) { kam.fov = fov; kam.updateProjectionMatrix(); } kam.updateMatrixWorld();
+    const fov = Math.max(0.5, 2 * Math.atan(tanHalv) * 180 / Math.PI), near = fritt && fritt(kam.position, blick.copy(fram).applyQuaternion(kam.quaternion), NARPLAN.fritt, tanHalv) ? NARPLAN.fritt : NARPLAN.nara;
+    if (Math.abs(kam.fov - fov) > 0.001 || kam.near !== near) { kam.fov = fov; kam.near = near; kam.updateProjectionMatrix(); } kam.updateMatrixWorld();
   }
   // ---- vad ligger under hårkorset? ----
   // Träffytorna är enkla former, och skydden också. Därför kunde en hjälm som syntes över en vall ändå räknas som dold. När man skjuter genom kikaren

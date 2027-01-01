@@ -36,7 +36,7 @@ function spel(musik={paus:tom}) {
     kartlist:{mat:tom},P:{omrade:'t'},R:skapaRorelse(),VERSION:'prov',laddare:{fel:[]},
     flyt:{matt:()=>false,steg:tom},sving:{avbryt:tom},hornSlut:tom,andasUt:tom,nere:new Set(),pekare:new Map(),
     varld:{aterskapa:()=>s.ater++},ater:0,steg:dt=>s.tid+=dt,tid:0,requestAnimationFrame:tom,
-    forraMs:0,redo:true,provStyrd:false,rita:()=>s.bilder++,bilder:0,kamratmarken:tom,
+    forraMs:0,redo:true,provStyrd:false,rita:()=>s.bilder++,bilder:0,kamratmarken:tom,streckbild:tom,
     fpsJamn:30,trogT:0,snabbT:0,skalning:1,fpsT:1,I:{visaFps:false},performance:{now:()=>1000},
     gom:ja=>{s.document.hidden=ja;h.visibilitychange()},h
   };

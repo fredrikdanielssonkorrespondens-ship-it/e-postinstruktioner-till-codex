@@ -1,4 +1,4 @@
-// Suget mot hushörn och låga murar (js/horn.js, js/mursug.js): under 45 % av farten dras man mjukt in och stannar. Kör: node tester/mursug.test.mjs
+// Suget mot hushörn och låga murar (js/horn.js, js/mursug.js): vid hörn under 45 % av farten, vid murar i alla farter, bromsar man mjukt in och stannar. Kör: node tester/mursug.test.mjs
 import { skapaKollision } from '../js/kollision.js';
 import { skapaRorelse } from '../js/styrning.js';
 import { skapaHornlage, HORN } from '../js/horn.js';
@@ -33,7 +33,10 @@ for (const [yaw, namn] of [[0, 'rakt'], [0.5, 'snett'], [-0.7, 'mer snett']]) {
   ok(!!stodkant(mur, plan, { x: g.P.x, y: 0, z: g.P.z }, yaw, 0, 'sta'), 'muren: där går det att stödja vapnet, ' + namn);
 }
 { const g = ga(mur, -4, 1, Math.PI / 2, 0.3, 3); ok(!g.stopp && g.P.x > -1, 'muren: går man längs den stannar man inte', g.P.x); }
-{ const g = ga(mur, 0, 3, 0, 0.6, 1); ok(!g.stopp, 'muren: över 45 procent händer inget'); }
+for (const a of [0.6, 1]) { const g = ga(mur, 0, 6, 0, a), d = g.P.z - I.spelarRadie; ok(g.stopp && d > 0 && d < 0.14, `muren: stannar också när man springer, ${a * 100} procent`, d.toFixed(3)); ok(g.storst < 0.9, 'muren: bromsar, tvärstannar inte', g.storst.toFixed(2)); }
+{ // den som vill vidare går igen: samma mur stannar en inte en gång till
+  const P = { x: 0, y: 0, z: 1, lever: true, horn: null }, R = skapaRorelse(), M = skapaMursug({ P, K: mur, R }); let st = 0; R.sattStallning('sta'); R.stanna = (g => () => { st++; g(); })(R.stanna);
+  for (let i = 0; i < 600 && !st; i++) { P.z -= 0.01; M.uppdatera(dt); } const vid1 = P.z; for (let i = 0; i < 30; i++) { P.z -= 0.0005; M.uppdatera(dt); } ok(st === 1, 'muren: går man på ändå stannar den inte en gång till', st); for (let i = 0; i < 130; i++) { P.z += 0.01; M.uppdatera(dt); } for (let i = 0; i < 400 && st < 2; i++) { P.z -= 0.01; M.uppdatera(dt); } ok(st === 2 && Math.abs(P.z - vid1) < 0.05, 'muren: kommer man tillbaka stannar man igen', st); }
 ok(hittaMur(varld(K => K.laggLada({ x: 0, z: -0.3, bx: 6, bz: 0.3, y0: 0, y1: 4, material: 'sten' })), 0, 0, 1, 0, -1) === null, 'en husvägg är ingen låg mur');
 ok(hittaMur(varld(K => K.laggLada({ x: 0, z: -0.3, bx: 0.15, bz: 0.15, y0: 0, y1: 1.1, material: 'tra' })), 0, 0, 1, 0, -1) === null, 'en stolpe är ingen mur');
 ok(hittaMur(varld(K => K.laggLada({ x: 0, z: -0.3, bx: 6, bz: 0.3, y0: 0, y1: 0.3, material: 'sten' })), 0, 0, 1, 0, -1) === null, 'en trottoarkant är ingen mur');

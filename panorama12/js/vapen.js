@@ -8,6 +8,7 @@ import { helmatt, zoomsteg } from './helsikte.js';
 import { VAPEN } from './vapenlista.js';
 import { STOD, stodOver } from './stod.js';
 import { HORN } from './horn.js';
+import { hoftkula } from './hoftkors.js';
 import { skapaVapenhander, hindersank, LADDA_NY } from './vapenhander.js';
 
 // Helt kikarsikte: med ett kikarsikte går man alltid rakt in i det, utan något steg däremellan (Fredrik 31 december). Var det sitter på skärmen står i js/helsikte.js.
@@ -156,8 +157,8 @@ export function skapaVapen(THREE, o) {
     if (!T.kanSkjuta) { if (T.tom && T.laddar < 0 && T.sedanSkott > 0.25) { ljud.S.torrklick(); T.sedanSkott = 0; if (T.klamrar > 0) ladda(); } else if (T.hindrad && T.sedanSkott > 0.4) { T.sedanSkott = 0; vid('sparrad', T.hindTyp); } return false; }
     T.skott--; T.sedanSkott = 0; T.kick = D.auto ? 0.45 : 1; T.bultT = 0; spelare.rekyl((D.rekyl || 1) * (P.stod ? 0.45 : R.S.stallning === 'ligg' ? 0.6 : R.S.stallning === 'kna' ? 0.85 : 1)); P.hallerAndan && (P.luft = Math.max(0, P.luft - 0.08));
     kamera.getWorldPosition(oga); kamera.getWorldQuaternion(qK);
-    // riktning: genom siktet när man siktar, annars rakt fram med spridning
-    const a = T.ads; siktRiktning(v1); v2.set((Math.random() - 0.5) * 0.045, (Math.random() - 0.5) * 0.045, -1).normalize(); rikt.copy(v2).lerp(v1, a * a).normalize(); if (D.spridning) { const s = D.spridning * (P.stod ? 0.4 : 1); rikt.x += (Math.random() - 0.5) * 2 * s; rikt.y += (Math.random() - 0.5) * 2 * s; } rikt.applyQuaternion(qK);
+    // riktning: genom siktet när man siktar, annars någonstans innanför det breda hårkorset (T.hoft = tangens för vinkeln ut till strecken, js/hoftkors.js)
+    const a = T.ads; siktRiktning(v1); { const [hx, hy] = hoftkula(T.hoft || 0.045, Math.random(), Math.random()); v2.set(hx, hy, -1).normalize(); } rikt.copy(v2).lerp(v1, a * a).normalize(); if (D.spridning) { const s = D.spridning * (P.stod ? 0.4 : 1); rikt.x += (Math.random() - 0.5) * 2 * s; rikt.y += (Math.random() - 0.5) * 2 * s; } rikt.applyQuaternion(qK);
     hoger.set(1, 0, 0).applyQuaternion(qK); uppK.set(0, 1, 0).applyQuaternion(qK);
     // Genom siktet går kulan rakt dit hårkorset pekar, på alla avstånd: det man ser i hårkorset är det man träffar (Fredrik 31 december). Bara den som slår på "Kulan faller med avståndet" får räkna med fallet.
     const rak = a > 0.5 && !I.kulfall; if (!rak && I.kulfall) rikt.addScaledVector(uppK, traffvinkel(D.v0) * (0.3 + 0.7 * a)).normalize();

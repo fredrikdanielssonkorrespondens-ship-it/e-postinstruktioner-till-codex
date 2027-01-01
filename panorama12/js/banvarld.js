@@ -14,8 +14,10 @@ import { sattMark, LIGGDJUP } from './mark.js';
 import { skapaFormlinjer } from './formlinjer.js';
 import { skapaRok } from './rok.js';
 import { skapaFalt } from './bana/falt_ritare.js';
+import { narsten } from './bana/narsten.js';
 import { skapaHoggras } from './hoggras.js';
 import { skapaVind } from './bana/vind.js';
+import { akerkarta } from './bana/akerkarta.js';
 import { aMark, skapaAa, falt as AAFALT } from './aa.js';
 import { laggBro, klippGras } from './bro.js';
 import { skapaVagbom } from './vagbom.js';
@@ -71,6 +73,9 @@ function skapaYtor(THREE, bilder, material, mjuk = true) {
     if (rad.farg) m.map = bilder.get(rad.farg);
     if (rad.orm) { m.roughnessMap = m.metalnessMap = bilder.get(rad.orm); if (rad.skugga) { m.aoMap = bilder.get(rad.orm); m.aoMapIntensity = rad.skugga; } }
     if (rad.normal) { m.normalMap = bilder.get(rad.normal); m.normalScale.set(rad.normalskala, A.tangent ? rad.normalskala : -rad.normalskala); }      // utan tangenter i modellen vänds y, som i GLTFLoader
+    // Foder, hörnstenar och bjälkar ligger 1–2 cm utanför väggen. På håll räcker inte djupets steg till, så de får ett litet försprång och blinkar inte mot väggen.
+    if (/byggdelar|korsvirke/.test(namn)) { m.polygonOffset = true; m.polygonOffsetFactor = 0; m.polygonOffsetUnits = -4; }
+    if (!rad.blandad && !rad.urklipp) narsten(m);      // korn och gropar i stenen på nära håll
     if (rad.blandad) { m.transparent = true; m.depthWrite = false; } else if (rad.urklipp) { m.alphaTest = rad.urklipp; mjukKant(THREE, m, mjuk); }
     if (rad.dubbel) { m.side = THREE.DoubleSide; if (rad.blandad && /taggtrad/i.test(namn)) m.forceSinglePass = true; }      // taggtråden ritas en gång, inte baksidan först
     m.vertexColors = !!A.color; m.flatShading = !A.normal; ytor.set(nyckel, m); return m;
@@ -121,7 +126,7 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   // Vind i gräs, vete och löv (js/bana/vind.js). Läggs på ytorna här, innan himmelsljuset ansluts: det bygger vidare på samma shader.
   // res.vind === false: ingen vind läggs in alls, och då kostar den ingenting. bana.vindMot = dit vinden blåser, i grader (0 = norr).
   scen.onBeforeRender = r => falt.skuggpass(r.shadowMap.enabled && (r.shadowMap.autoUpdate || r.shadowMap.needsUpdate));      // det som står bakom ryggen är med bara när skuggorna ritas om
-  const vind = res.vind === false ? null : skapaVind(THREE, { motGrader: bana.vindMot, styrka: res.vindStyrka ?? 1, medSpar: !!res.spar }); if (vind) vind.anslut(falt.grupp);
+  const vind = res.vind === false ? null : skapaVind(THREE, { motGrader: bana.vindMot, styrka: res.vindStyrka ?? 1, medSpar: !!res.spar }); if (vind) { if (res.spar) vind.aker(akerkarta(ytor)); vind.anslut(falt.grupp); }
   { const klara = new Set(); let tak = false; falt.grupp.traverse(o => { if (o.isMesh && (/^N44_berg(hall)?$/.test(o.material.name) || (o.material.name === 'N44_granit' && bana.makro)) && !klara.has(o.material)) { klara.add(o.material); bergYta(THREE, o.material); } if (o.isMesh && o.material.name === 'N44_vetetak' && !klara.has(o.material)) { klara.add(o.material); vetetakYta(THREE, o.material, { spar: vind && res.spar ? vind.Sp : null, vind: vind ? vind.U : null }); tak = true; } }); if (tak) falt.grupp.traverse(o => { if (o.isMesh && /^N44_vete/.test(o.material.name) && o.material.name !== 'N44_vetetak' && !klara.has(o.material)) { klara.add(o.material); kortUnderTak(o.material); } }); }      // vetefältens tak av ax
   // lastbilen med förstärkning (js/lastbil.js): tre nivåer. Saknas någon av dem kommer förstärkningen till fots som förut.
   const lastbil = (bana.extrafiler || []).includes('modeller/lastbil_lod0.glb') ? await Promise.all([0, 1, 2].map(i => ladda('modeller/lastbil_lod' + i + '.glb'))).catch(e => { console.warn('lastbilen', e); return null; }) : null;
