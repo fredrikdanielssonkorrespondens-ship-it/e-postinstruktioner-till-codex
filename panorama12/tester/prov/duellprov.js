@@ -93,10 +93,10 @@ const vanta = ms => new Promise(r => setTimeout(r, ms)), SLO = FEL ? 700 : 350; 
   ok(a.soldat.blod === 1 && a.mark > 0, 'A ser en blodfläck på B, och stänk bakom', a.soldat.blod + ' fläck, ' + a.mark + ' stänk');
   ok(bb.rakna.flamma === 1 && bb.rakna.skottljud === 1, 'B ser flamman vid A:s gevär och hör skottet därifrån', bb.rakna.flamma + ' flamma, ' + bb.rakna.skottljud + ' ljud');
   ok(a.rakna.besked.includes('Träff i kroppen.') && Math.round(a.d.mot.halsa) === 80, 'A får veta att skottet tog', JSON.stringify(a.rakna.besked.slice(-2)));
-  await bild(B, '2_B_traffad');
+  // Ingen bild tas mellan träffarna: att rita tar över tre sekunder i datorn, och då ger spelet B ett kort skydd, som när telefonen har varit i fickan.
   // ---------- 3. fler träffar: andra tar ner farten och orken till hälften, tredje till en fjärdedel, femte fäller ----------
   const sorg = [[60, 0.5, 'andra träffen: högst halva farten och orken'], [40, 0.25, 'tredje träffen: högst en fjärdedel'], [20, 0.25, 'fjärde träffen: B lever fortfarande']];
-  for (const [halsa, tak, namn] of sorg) { s = await skjutPa(A, halsa === 40 ? 'ben' : 'kropp'); bb = await tills(B, l => l.jag.halsa <= halsa + 0.5, 3); ok(s === 'sköt' && bb && bb.jag.lever && Math.abs(bb.jag.halsa - halsa) < 0.6 && bb.jag.sar === tak && bb.jag.ork <= tak + 1e-6, namn, bb ? { halsa: bb.jag.halsa, fart: bb.jag.sar, ork: +bb.jag.ork.toFixed(2) } : 'ingen träff'); if (halsa === 40) { await bild(A, '2_A_ser_B_sarad'); await bild(B, '2_B_sarad'); } }
+  for (const [halsa, tak, namn] of sorg) { s = await skjutPa(A, halsa === 40 ? 'ben' : 'kropp'); bb = await tills(B, l => l.jag.halsa <= halsa + 0.5, 3); ok(s === 'sköt' && bb && bb.jag.lever && Math.abs(bb.jag.halsa - halsa) < 0.6 && bb.jag.sar === tak && bb.jag.ork <= tak + 1e-6, namn, bb ? { halsa: bb.jag.halsa, fart: bb.jag.sar, ork: +bb.jag.ork.toFixed(2) } : 'ingen träff'); }
   a = await las(A); ok(a.soldat.blod >= 3, 'A ser fler blodfläckar på B', a.soldat.blod);
   s = await skjutPa(A, 'kropp'); bb = await tills(B, l => !l.jag.lever, 3); a = await tills(A, l => !l.soldat.lever && l.d.poang.jag === 1, 3);
   ok(s === 'sköt' && bb && a, 'femte träffen fäller B, och A ser soldaten falla', s); ok(a && !a.soldat.ras, 'B faller med ett vanligt fall, inte som vid ett huvudskott', a && a.soldat.bas);

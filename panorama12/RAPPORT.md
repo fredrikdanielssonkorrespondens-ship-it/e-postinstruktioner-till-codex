@@ -1,7 +1,65 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4s)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4w)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 4v och 4w – sårade kamrater, högt gräs som gömmer, kor och hästar, och en rättad pausruta
+
+Byggt och utlagt på förmiddagen den 1 januari 2027, bara i mappen `panorama12/prov/`. Samma provlänk och samma nyckel. Version 7, Duell 1 och flygspelets mapp är orörda.
+4v: kod `main` 3e54b16, sidan `gh-pages` 0d5b81c. 4w: kod `main` d61a781, sidan `gh-pages` aa0cab7. **Inget av detta är godkänt som färdigt.**
+**Förbindelsens version är 35** (34 i 4s). Båda spelarna måste ladda om sidan.
+
+### Nytt i 4w
+
+- **Rättat: pausrutan gick inte att stänga** när telefonen hade tappat bilden. Felet kom med 4v. Nu laddas sidan om av sig själv, med färre detaljer om det behövs.
+- **En flik som har legat öppen hämtar den nya versionen.** Mitt i en match för två blir det en knapp i menyn.
+- **Menyn visar det senaste felet** längst ner.
+
+### Nytt i 4v
+
+- **En sårad kamrat** dras i skydd, får förband och kommer tillbaka.
+- **Högt gräs gömmer** den som ligger, med skylten Gömd.
+- **Kor** vid Huset vid bron och på Fältet, **hästar** i Byn och på Prickskyttebanan, med egna ljud.
+- **Utseende:** nya hus, himmel, kust, berg, gräs, vete, blommor, vindflöjlar och tvätt som rör sig. Grammofon på en bänk på alla banor.
+- **Mindre att hämta,** och hämtningen fortsätter där den var om nätet bryts.
+
+### Vikt
+
+| Bana | Bildminne | Trianglar 4s | Trianglar 4v | Ritanrop 4s | Ritanrop 4v |
+|---|---|---|---|---|---|
+| Huset vid bron | 116 MB | 292 000 | 303 000 | 190 | 201 |
+| Fältet | 98 MB | 294 000 | 276 000 | 124 | 156 |
+| Byn | 101 MB | 239 000 | 211 000 | 123 | 138 |
+| Prickskyttebanan | 101 MB | 185 000 | 457 000 | 85 | 294 |
+
+Prickskyttebanan har en ny startplats, med blicken längs fältet. Från samma plats och åt samma håll är skillnaden liten: 509 000 trianglar i 4s och 534 000 i 4v. Banan var alltså lika tung förut, men det syntes inte från den gamla startplatsen.
+
+Hela sidan är 108,9 MB (151,9 i 4s).
+
+### FUNGERAR (provat här, i dator)
+
+- **35 prov på de låsta sidorna är gröna:** 20 på 4v och 15 på 4w. Duellprovet var rött först. Felet låg i provet: det tog en bild mellan träffarna, och då gav spelet den träffade ett kort skydd. Provet är rättat och hela duellen är grön.
+- **Borttappad bild:** bilden togs bort med flit på den utlagda sidan. Spelet laddades om efter 5,7 sekunder och gick att starta igen.
+- **Anfallet** på Huset vid bron når muren, och två spelare kan spela en hel match i samma dator.
+- **De utlagda sidorna:** 22 av 22 filer lika med bygget, båda gångerna.
+
+### FUNGERAR INTE eller är svagt
+
+- **Prickskyttebanan** ligger långt över riktmärket (300 000 trianglar, 150 ritanrop) när man ser längs fältet. Huset vid bron och Fältet ligger över i ritanrop.
+- **4v lades ut före de långa proven,** för att länken skulle komma snabbt. Pausrutans fel upptäcktes inte av proven.
+- **Enhetsproven:** alla gröna utom ett, de fyra banorna som väntar på Fredriks ja.
+
+### INTE TESTAT
+
+- **Rättningen i 4w är inte provad på telefon.** Fredrik skrev att spelet inte kom igång i 4v. Det är inte säkert att den borttappade bilden var orsaken.
+
+### Inställningar som är nya
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Väntan innan sidan laddas om när bilden är borta | 3,5 sekunder | `vanta` i `js/bildvakt.js` |
+| Omladdningar av sig själv | högst 2 på 5 minuter | `hogst` och `fonster` i `js/bildvakt.js` |
+| Tid i en annan app innan spelet letar efter en ny version | 60 sekunder | `minst` i `js/nyversion.js` |
 
 ## Provversion 4s – bilderna tar mindre än hälften av minnet, och uppdraget får ett slut
 
