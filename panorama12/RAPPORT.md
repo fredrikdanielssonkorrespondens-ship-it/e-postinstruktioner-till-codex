@@ -1,7 +1,57 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4w)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4x)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 4x – mindre grafikminne, lättare gräs på håll och en häst i Byn
+
+Byggt och utlagt på kvällen den 1 januari 2027, bara i mappen `panorama12/prov/`. Kod `main` 51f2306, sidan `gh-pages` 60c5f23. Samma provlänk och samma nyckel. Version 7, Duell 1 och flygspelets mapp är orörda. **Inget av detta är godkänt som färdigt.** Förbindelsens version är kvar på 35.
+
+### Nytt
+
+- **Mindre grafikminne:** himlen, landskapet på håll, horisonten och effektbilden packas också, och skuggans djup tar halva platsen.
+- **Lättare gräs på håll** (över 60 meter) och sikten i färre delar.
+- **Ingen återvändsgränd när bilden försvinner:** det finns alltid en knapp. En match för två laddas aldrig om av sig själv.
+- **Hämtningen** tål servrar som svarar på ett ovanligt sätt.
+- **Utseende:** mjukare vetekanter, rättade kyrkor, ruiner och jordvallar, horisonter utan hack.
+- **Byn:** en bunden häst vid en höhäck på torget.
+
+### Vikt
+
+Räknat från startplatsen, på den låsta sidan:
+
+| Bana | Bildminne 4v | Bildminne 4x | Trianglar 4v | Trianglar 4x | Ritanrop 4x |
+|---|---|---|---|---|---|
+| Huset vid bron | 116 MB | 91 MB | 303 000 | 311 000 | 201 |
+| Fältet | 98 MB | 77 MB | 276 000 | 262 000 | 141 |
+| Byn | 101 MB | 81 MB | 211 000 | 217 000 | 125 |
+| Prickskyttebanan | 101 MB | 81 MB | 457 000 | 367 000 | 280 |
+
+Hela sidan är 109,0 MB (108,9 i 4w).
+
+### FUNGERAR (provat här, i dator)
+
+- **35 prov på den låsta sidan är gröna.** Duellprovet var rött först. Felet låg i provet: det sköt direkt efter en omladdning, innan siktet var uppe, och då sprider skottet som det ska. Efter rättningen var det grönt fyra gånger av fyra.
+- **Borttappad bild:** togs bort med flit på den utlagda sidan. Spelet laddades om efter 5,7 sekunder och gick att starta igen.
+- **Alla fyra banor** startar och går att skjuta på. 22 av 22 filer på sidan är lika med bygget.
+
+### FUNGERAR INTE eller är svagt
+
+- **Prickskyttebanan** är lättare men fortfarande över riktmärket (300 000 trianglar, 150 ritanrop). Huset vid bron ligger också över.
+- **De långa proven kördes efter utläggningen,** för att länken skulle komma snabbt.
+- **Enhetsproven:** alla gröna utom ett, de fyra banorna som väntar på Fredriks ja.
+
+### INTE TESTAT
+
+- **Ingenting är provat på telefon**, inte heller att bilden stannar kvar bättre där.
+
+### Inställningar som är nya
+
+| Vad | Värde nu | Var |
+|---|---|---|
+| Avståndet där gräset byter till den lätta formen | 60 meter | `avstand` i `js/bana/tuvniva.js` |
+| Hur stora rutor gräset slås ihop i | 1,15 meter | `cell` i `js/bana/tuvniva.js` |
+| Hur vetekanten glesnar | 0,42 meter in | `glest` i `SADKANT`, `js/bana/vind.js` |
 
 ## Provversion 4v och 4w – sårade kamrater, högt gräs som gömmer, kor och hästar, och en rättad pausruta
 

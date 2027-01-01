@@ -74,7 +74,8 @@ const vanta = ms => new Promise(r => setTimeout(r, ms)), SLO = FEL ? 700 : 350; 
     const m = del === 'huvud' ? s.tp.hk.clone() : del === 'ben' ? s.tp.knaH.clone().lerp(s.tp.fotH, 0.3) : s.tp.hals.clone().lerp(s.tp.backen, 0.5); m.y += fel; const d = m.sub(k);
     G.blick.sattRiktning(Math.atan2(d.x, -d.z), Math.atan2(d.y, Math.hypot(d.x, d.z))); G.vapen.T.sikta = true; return true; }, [del, fel]);
   const skjut = p => p.evaluate(() => { const G = window.__p12, T = G.vapen.T; if (!T.kanSkjuta) return 'kan inte: ' + T.varfor; G.handling('eld-ner'); G.handling('eld-upp'); return 'sköt'; });
-  const skjutPa = async (p, del, fel = 0) => { await sikta(p, del, fel); await vanta(900); await sikta(p, del, fel); await vanta(120); for (let i = 0; i < 30; i++) { const s = await skjut(p); if (s === 'sköt') return s; await vanta(100); } return 'kunde inte skjuta'; };
+  // Vänta ut en omladdning och tills siktet är uppe igen. Skjuter man innan dess sprider skottet, som det ska.
+  const skjutPa = async (p, del, fel = 0) => { await sikta(p, del, fel); await vanta(900); for (let i = 0; i < 60 && !await p.evaluate(() => { const T = window.__p12.vapen.T; return T.kanSkjuta && T.ads > 0.99; }); i++) await vanta(100); await sikta(p, del, fel); await vanta(120); for (let i = 0; i < 30; i++) { const s = await skjut(p); if (s === 'sköt') return s; await vanta(100); } return 'kunde inte skjuta'; };
 
   // ---------- 1. start ----------
   ok(await tills(A, l => l.ansluten && l.mot, 30) && await tills(B, l => l.ansluten && l.mot, 10), 'fönstren hittar varandra');
