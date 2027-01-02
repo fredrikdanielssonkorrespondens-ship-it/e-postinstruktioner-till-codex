@@ -18,7 +18,7 @@ import { HORNFIGUR } from '../hornfigur.js';
 import { packaFilmlage, lasFilmlage, skyttLage } from '../repris.js';
 import { filmfro, filmzon } from '../fallen.js';
 
-export const NATVERSION = 'provversion 5a';
+export const NATVERSION = 'provversion 5b';
 // Platser runt byn där man börjar och börjar om. Alla ligger på fri mark, och ingen står i ett hinder (provat i webbläsare).
 // riktning: 0 = norrut (mot −z), π/2 = österut (mot +x). Alla är vända mot torget.
 const mot = (x, z) => Math.atan2(TORG.x - x, -(TORG.z - z));
@@ -95,14 +95,16 @@ export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu
   const punkt = p => Array.isArray(p) && p.length === 3 && p.every(v => Number.isFinite(v) && Math.abs(v) < 5000) ? p : null;
   P.duell = true; P.skyddad = true; let motHarGrupp = true; // Huset vid bron. Båda använder samma matchnummer även efter omladdning.
   const ettHus = bana === 'husbro' && start.vard?.id === 'hojden' && start.gast?.id === 'huset';
-  const protokoll = ettHus ? String(PROTOKOLL) + '-husbro-1' : PROTOKOLL;
+  const byter = ettHus || !!lag2;      // lagen byter sida efter varje match: Huset vid bron, och banor med egna lag (Vägskälet)
+  const protokoll = ettHus ? String(PROTOKOLL) + '-husbro-1' : lag2 ? `${PROTOKOLL}-${bana}-2` : PROTOKOLL;
   function egenStart(n = D.match) {
-    const bytt = ettHus && n % 2 === 0;
+    const bytt = byter && n % 2 === 0;
     return Boolean(val.vard) !== bytt ? start.vard : start.gast;
   }
+  const mittLag = () => egenStart() === start.vard ? 0 : 1;
   function andraStart() { return egenStart() === start.vard ? start.gast : start.vard; }
   // Medspelarna: mina tre styrs här, motspelarens tre visas efter det som kommer över nätet (gruppnat.js).
-  const G = grupp ? skapaGruppnat({ ...grupp, lagen: lag2 && (val.vard ? [lag2[0], lag2[1]] : [lag2[1], lag2[0]]), D, soldater, P, mot, K, skickaSakert: m => { if (ansluten()) vag.skickaSakert(m); }, vid: h => { if (h.typ === 'skadad') spelare.skada(h.mangd, h.fran ? { x: h.fran[0], y: h.fran[1], z: h.fran[2] } : null, true); else vid(h); } }) : null;
+  const G = grupp ? skapaGruppnat({ ...grupp, lagen: lag2 && (() => ({ mitt: lag2[mittLag()], deras: lag2[1 - mittLag()], start: egenStart() })), D, soldater, P, mot, K, skickaSakert: m => { if (ansluten()) vag.skickaSakert(m); }, vid: h => { if (h.typ === 'skadad') spelare.skada(h.mangd, h.fran ? { x: h.fran[0], y: h.fran[1], z: h.fran[2] } : null, true); else vid(h); } }) : null;
   // Medspelarna av eller på. Spelet får veta det, för då byts också vilka vapen spelaren kan välja.
   function sattGrupp(ja) { if (!G) return; const forr = G.pa; G.satt(ja); if (G.pa !== forr) vid({ typ: 'medspelare', pa: G.pa }); }
   if (G) { G.stallUpp(egenStart()); G.satt(val.grupp, true); }      // spelaren är inte flyttad till sin start ännu: soldaterna börjar där matchen börjar, inte där spelaren råkar stå
@@ -310,5 +312,5 @@ export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu
   // Jag avslutar spelet: motspelaren får veta det, och matchen räknas inte vidare. Den som anropar väntar en kort stund innan förbindelsen stängs, så att beskedet hinner fram.
   function avsluta() { if (ansluten()) vag.skickaSakert({ t: 'av' }); D.lamna(); }
   vag.starta();
-  return { egenStart, andraStart, avsluta, get avslutad() { return avslutad; }, medspelare, grupp: G, egna: () => G && G.pa ? G.egna : null, kamrater: () => G ? G.kamrater() : null, egetSkott(d) { if (G) G.egetSkott(d.s, d.m, d.r, d.langd, d.tr); }, granat(p, kvar) { if (G) G.granat(p, kvar); }, uppdatera, skott, fonster, tagitVapen, granatKastad, granatSmall, duelltext, hjalp, felrapport, forsokIgen, nyMatch: () => D.nyMatch(), duell: D, vag, soldat: mot, get rad() { return rad; }, get kort() { return kort; }, get ansluten() { return ansluten(); }, get motspelare() { return mott; }, matt: () => N.matt(nu()), lank: () => natlank(val, undefined, true, bana), bana, get banfel() { return banfel; }, stang() { if (G) G.satt(false); soldater.styr(mot, null); soldater.slappStyrd(mot); if (G) G.deras.forEach(soldater.slappStyrd); P.skyddad = P.duell = false; vag.stang(); } };
+  return { egenStart, andraStart, mittLag, avsluta, get avslutad() { return avslutad; }, medspelare, grupp: G, egna: () => G && G.pa ? G.egna : null, kamrater: () => G ? G.kamrater() : null, egetSkott(d) { if (G) G.egetSkott(d.s, d.m, d.r, d.langd, d.tr); }, granat(p, kvar) { if (G) G.granat(p, kvar); }, uppdatera, skott, fonster, tagitVapen, granatKastad, granatSmall, duelltext, hjalp, felrapport, forsokIgen, nyMatch: () => D.nyMatch(), duell: D, vag, soldat: mot, get rad() { return rad; }, get kort() { return kort; }, get ansluten() { return ansluten(); }, get motspelare() { return mott; }, matt: () => N.matt(nu()), lank: () => natlank(val, undefined, true, bana), bana, get banfel() { return banfel; }, stang() { if (G) G.satt(false); soldater.styr(mot, null); soldater.slappStyrd(mot); if (G) G.deras.forEach(soldater.slappStyrd); P.skyddad = P.duell = false; vag.stang(); } };
 }

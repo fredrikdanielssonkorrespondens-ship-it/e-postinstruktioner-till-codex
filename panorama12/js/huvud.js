@@ -119,9 +119,9 @@ const BANA = NAT.pa ? spelbana(lasBana()) : lasBana(), BANINFO = BANOR[BANA], KA
 const KANENSAM = !NAT.pa || NAT.vard;      // här går det att spela ensam. På den utlagda sidan är NAT.pa alltid på, även när man spelar ensam: fråga aldrig efter !NAT.pa för det som hör till ensamspelet
 let ENSAM = NAT.pa && NAT.vard ? lasEnsamval() : null, ensam = null; if (ENSAM && SCENARIER[ENSAM.scenario].bana !== BANA) ENSAM = null;       // BY: byn, som är byggd i kod. Annars en bana från miljöchatten (banvarld.js)
 const $ = id => document.getElementById(id);
-lasInstallningar(); if (BANINFO.spel) banvapen(NAT.grupp !== false); else if (BANINFO.vapen) lanaVapen(BANINFO.vapen);
+lasInstallningar(); if (BANINFO.spel) banvapen(NAT.grupp !== false, NAT.pa && !NAT.vard ? 1 : 0); else if (BANINFO.vapen) lanaVapen(BANINFO.vapen);
 // Banor med egna lag bestämmer vapnet: värdens lag bakom murarna (också mot datorn), gästens vid vägskälet, och samma gevär för båda i en mot en.
-function banvapen(medLag) { const S = BANINFO.spel, v = ENSAM ? S.lag[0].spelare : medLag ? S.lag[NAT.pa && !NAT.vard ? 1 : 0].spelare : S.ensamma; lasVapen(v.vapen, { kar98k: 'kikarZoom', g43: 'g43Zoom' }[v.vapen], v.zoom); return v.vapen; }
+function banvapen(medLag, lag) { const S = BANINFO.spel, v = ENSAM ? S.lag[0].spelare : medLag ? S.lag[lag].spelare : S.ensamma; lasVapen(v.vapen, { kar98k: 'kikarZoom', g43: 'g43Zoom' }[v.vapen], v.zoom); return v.vapen; }
 const kval = { ...(KVALITET[I.kvalitet] || KVALITET.mellan) };
 let lage = 'start', redo = false, villStarta = false, t = 0, forraMs = 0, skalning = 1, lada = null, wake = null;
 let spar = null, varld, spelare, vapen, granater, fx, marken = null, soldater, scen, P, oversikt, kartlist, siktbild, helsikte = null, vridTot = 0, sving = skapaKastsving(), kastLas = 0, kastTips = 0, svingStor = false, aktivAxel = 'sida', axelT = 0, forraRa = [0, 0], dodT = -1, natspel = null, byggd = false;
@@ -414,7 +414,7 @@ let hornlista = null; const hornen = () => hornlista || (hornlista = skapaHornpl
 const ledaren = () => ledareAvSpelare(P, { siktar: () => vapen.T.ads > 0.5, laddar: () => vapen.T.laddar >= 0 }), oppningar = () => sparrar((((skyddsplatser || {}).oppningar || []).length ? skyddsplatser : varld.bana || {}).oppningar);
 // Med tre medspelare i laget bär spelaren ett gevär med kikarsikte: kulsprutan och de vanliga gevären finns hos kamraterna.
 const medLag = () => !!(natspel && natspel.egna());
-function medVapen() { if (BANINFO.spel) { const id = banvapen(!!(natspel && natspel.grupp && natspel.grupp.pa)); if (id !== vapen.id && !egetVapen) valjVapen(id, true); } hud.valtVapen(vapen.id); }      // alla vapen får väljas, också med medspelare (Fredrik 26 december)
+function medVapen() { if (BANINFO.spel) { const id = banvapen(!!(natspel && natspel.grupp && natspel.grupp.pa), natspel ? natspel.mittLag() : 0); if (id !== vapen.id && !egetVapen) valjVapen(id, true); } hud.valtVapen(vapen.id); }      // alla vapen får väljas, också med medspelare (Fredrik 26 december)
 function regi() {
   if (!ENSAM) return ensam; const st = varld.duell ? varld.duell.start : NATSTART, slag = SCENARIER[ENSAM.scenario].grupp ? 'grupp' : 'ensam';
   if (!regier[slag]) { const del = { soldater, spelare, nat: gang(), K: varld.K, hojd: gahojd, start: { A: st.vard, B: st.gast }, vid: ensamHandelse };
@@ -852,7 +852,7 @@ function duellHandelse(h) {
   else if (h.typ === 'fallde') { if (h.avMig) strecka({ del: sistaDel, langd: Math.hypot(natspel.soldat.x - P.x, natspel.soldat.z - P.z), slag: 'spelare' }); sistaDel = ''; hud.besked((h.avMig ? 'Du fällde motspelaren.' : 'Motspelaren föll.') + ` Ställning ${st}.`, 3.5); }
   else if (h.typ === 'dod') { if (D.fas === 'spel') hud.besked(`Du blev fälld. Ställning ${st}. Du börjar strax om på en ny plats.`, DUELLVAL.omstartTid); }
   else if (h.typ === 'omstart' || h.typ === 'nymatch') {
-    P.bas = { ...h.plats }; if (h.typ === 'nymatch' && glasrutor) glasrutor.nollstall(); if (h.typ === 'nymatch') { streckVantar.length = 0; fallstreck.nollstall(); } if (h.typ === 'nymatch' && marken) marken.rensa(); if (h.typ === 'nymatch' && lackage) lackage.nollstall(); if (h.typ === 'nymatch') { if (faglar) faglar.nollstall(); if (gardsljud) gardsljud.nollstall(); duellflockar(h.match ?? D.match); if (katt) katt.nollstall(); if (betesdjur) betesdjur.nollstall(); if (harar) harar.nollstall(); } if (h.typ === 'nymatch' && varld.vaning) varld.vaning.stangAlla(); if (h.typ === 'nymatch') egnaKroppen(); bytBana(P.omrade); visaSlut(null);
+    P.bas = { ...h.plats }; if (h.typ === 'nymatch' && glasrutor) glasrutor.nollstall(); if (h.typ === 'nymatch') { streckVantar.length = 0; fallstreck.nollstall(); } if (h.typ === 'nymatch' && marken) marken.rensa(); if (h.typ === 'nymatch' && lackage) lackage.nollstall(); if (h.typ === 'nymatch') { if (faglar) faglar.nollstall(); if (gardsljud) gardsljud.nollstall(); duellflockar(h.match ?? D.match); if (katt) katt.nollstall(); if (betesdjur) betesdjur.nollstall(); if (harar) harar.nollstall(); } if (h.typ === 'nymatch' && varld.vaning) varld.vaning.stangAlla(); if (h.typ === 'nymatch') { egnaKroppen(); if (BANINFO.spel) medVapen(); } bytBana(P.omrade); visaSlut(null);
     hud.besked(h.typ === 'nymatch' ? `Ny match, 0–0. Först till ${DUELLVAL.malPoang} vinner. Du står ${h.plats.namn}.` : `Du börjar om ${h.plats.namn}. Skyddad i ${DUELLVAL.skyddTid} sekunder.`, 4);
   } else if (h.typ === 'slut') visaSlut(h);
 }

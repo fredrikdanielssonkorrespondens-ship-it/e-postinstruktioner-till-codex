@@ -35,7 +35,7 @@ export const BANOR = {
     karttext: [["Södra byn", 3, 150], ["Norra byn", -3, -150], ["Diket", -35, 60], ["Vallen", 34, -88], ["Vägskälet", 0, 0]] },
   // Fredriks kortbana (ritad på kartan 2 januari): norra halvan av Prickskyttebanan, från norra byn till strax söder om vägskälet. Samma filer som prick (filer), så inget nytt hämtas.
   // spel: gränsen man kan gå inom, startplatserna, platserna att börja om på och lagens vapen. Resten av landskapet syns men går inte att nå.
-  //   lag[0] = värden, bakom murarna: soldaterna stannar på sina platser (haller).  lag[1] = gästen, vid vägskälet: soldaterna följer med.
+  //   Lagen byter sida efter varje match. lag[0] = värden i första matchen, bakom murarna: soldaterna stannar på sina platser (haller).  lag[1] = gästen i första matchen, vid vägskälet: soldaterna följer med.
   //   folk: [x, z, riktning] vid starten.  spelare / ensamma: gevär och högsta förstoring med lag och i en mot en. Vapnen går inte att byta.
   vagskal: { namn: 'vagskal', filer: 'prick', rackvidd: 1.9, vapen: 'kar98k', titel: 'Vägskälet', rad: 'Norra halvan av Prickskyttebanan. Ett lag bakom byns murar, ett vid vägskälet. 140 meter emellan.', motsatt: 'på andra sidan vetet', medspelare: true, mapp: 'banor/prick/', skydd: 'skyddsplatser.json',
     karttext: [["Norra byn", -3, -150], ["Kyrkan", -25, -173], ["Vallen", 34, -88], ["Vägskälet", 0, 0]],
