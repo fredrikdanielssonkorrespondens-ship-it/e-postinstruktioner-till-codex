@@ -55,7 +55,7 @@ prov('Ensam markering och miss utan nät',a=>{
 });
 for(const del of ['arm','huvud','ben','kropp'])prov('Samma träffdel i båda filmerna och i tr för '+del,(a,b)=>{
  b.P.halsa=20;a.skjut(del);a.bild();const tr=a.ut.find(m=>m.t==='tr'),fi=a.ut.find(m=>m.t==='fi');
- assert.equal(PROTOKOLL,36);assert.deepEqual(DELAR,['huvud','kropp','ben']);assert.equal(tr.del,del==='arm'?'kropp':del);
+ assert.equal(PROTOKOLL,37);assert.deepEqual(DELAR,['huvud','kropp','ben']);assert.equal(tr.del,del==='arm'?'kropp':del);
  a.ut.forEach(b.ta);b.bild();b.ut.forEach(a.ta);assert.equal(b.P.halsa,0);
  assert.deepEqual([DELAR[fi.d],a.filmer()[0].del,b.filmer()[0].del],[tr.del,tr.del,tr.del]);
 });

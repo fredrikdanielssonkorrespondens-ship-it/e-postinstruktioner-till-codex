@@ -1,12 +1,13 @@
 // Prov av hur soldaterna faller (js/fallen.js), håret under hjälmen (js/har.js) och armskottet som går vidare in i kroppen. Kör: node tester/fallen.test.mjs
 import * as THREE from '../js/vendor/three.module.js';
-import { FALLKLIPP, FALL, sarzon, valjFall, marklut, filmfro, froslump, filmzon } from '../js/fallen.js';
+import { FALLKLIPP, FALL, sarzon, valjFall, marklut, filmfro, froslump, filmzon, fallstart } from '../js/fallen.js';
 import { KLIPP, EN_GANG } from '../js/klippkarta.js';
 import { skapaHar, HARFARG, HARFORM } from '../js/har.js';
 let fel = 0, antal = 0; const ok = (v, text, mer = '') => { antal++; if (!v) { fel++; console.log('FEL:', text, '|', mer); } };
 const slumpen = f => { let s = f; return () => (s = (s * 16807) % 2147483647) / 2147483647; }, ZON = ['huvud', 'hals', 'axel', 'brost', 'mage', 'ben'];
 
 // ---------- listan ----------
+for (const [st, h, v] of [['sta', 1.62, 'sta'], ['sta', 1.04, 'kna'], ['sta', 0.4, 'ligg'], ['kna', 1.06, 'kna'], ['kna', 1.55, 'sta'], ['ligg', 0.35, 'ligg'], ['ligg', 1, 'kna'], ['sta', null, 'sta'], ['kna', 1.3, 'kna']]) ok(fallstart(st, h) === v, `den som träffas med huvudet på ${h} m (${st}) faller från ${v}`, fallstart(st, h));
 ok(FALLKLIPP.length >= 10, 'minst tio olika fall', FALLKLIPP.length); ok(new Set(FALLKLIPP.map(k => k.namn)).size === FALLKLIPP.length, 'inga dubbletter');
 for (const k of FALLKLIPP) {
   ok(KLIPP[k.namn] !== undefined && EN_GANG.has(k.namn), k.namn + ': finns i klippkartan och spelas en gång'); ok(k.duns > 0 && k.duns < k.langd && k.slapp < k.duns, k.namn + ': släpper vapnet före dunsen och ligger före slutet', [k.slapp, k.duns, k.langd].join());

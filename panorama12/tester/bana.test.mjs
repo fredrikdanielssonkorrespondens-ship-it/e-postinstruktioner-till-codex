@@ -62,7 +62,7 @@ ok(lasBana(plats('', '#bana=finnsinte')) === 'by' && lasBana(plats('', '#bana=__
 
 // ---------- banans filer ----------
 for (const [namn, info] of Object.entries(BANOR)) {
-  if (!info.mapp) continue; const mapp = join(rot, info.mapp);
+  if (!info.mapp || info.filer) continue; const mapp = join(rot, info.mapp);
   if (!existsSync(mapp)) { ok(false, 'banans mapp saknas: ' + info.mapp + ' (kör verktyg/packa_bana.py)'); continue; }
   const lasJ = f => JSON.parse(readFileSync(join(mapp, f), 'utf8')), bana = lasJ(namn + '_bana.json'), hojdnat = lasJ(namn + '_hojd.json'), koll = lasJ(namn + '_kollision.json'), ytor = lasJ(namn + '_ytor.json'), material = lasJ('material.json').material;
   ok(bana.namn === namn, namn + ': banans fil har rätt namn');

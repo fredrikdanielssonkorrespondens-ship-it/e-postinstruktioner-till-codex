@@ -11,7 +11,7 @@ import { traffskada, traffRaknas, sartak } from './traffregler.js';
 import { motStracka, kroppstraff } from './traffyta.js';
 import { skapaBlod } from './blod.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { FALL, FALLKLIPP, valjFall, marklut, sarzon, froslump } from './fallen.js';
+import { FALL, FALLKLIPP, valjFall, fallstart, marklut, sarzon, froslump } from './fallen.js';
 import { stegaVag, stodhojd, STODNARA, kvarAvVagen, vidVagg, VAGGSTEG, INSTEG, inISkydd, SPRANGSTEG, sprangfart, bromsfart } from './gangnat.js';
 import { vidSidan } from './gomlage.js';
 import { SARAD } from './sarad.js';
@@ -600,7 +600,7 @@ export function skapaSoldater(THREE, { scen, K, spelare, gltf, gevar, kulspruta 
     return d0 && topp <= V0.hogst ? { d: d0 - 0.04, topp } : null;
   }
   function nyttFall(s, sprang, fran, film) {
-    const kr = s.riktning + s.kroppsvinkel, start = s.stallning, v = fran ? vinkel(Math.atan2(fran.x - s.x, -(fran.z - s.z)) - kr) : (slumpa() - 0.5) * 6.2; if (start === 'sta' && !sprang && !s.styrd && Math.abs(v) <= 0.85 && s.F.klipp.sjunkerMotMur && slumpa() < 0.6 && murBakom(s, kr)) return null;
+    const kr = s.riktning + s.kroppsvinkel, start = s.styrd ? s.stallning : fallstart(s.stallning, s.tp && s.tp.hk ? s.tp.hk.y - s.y : null), v = fran ? vinkel(Math.atan2(fran.x - s.x, -(fran.z - s.z)) - kr) : (slumpa() - 0.5) * 6.2; if (start === 'sta' && !sprang && !s.styrd && Math.abs(v) <= 0.85 && s.F.klipp.sjunkerMotMur && slumpa() < 0.6 && murBakom(s, kr)) return null;
     const vn = start === 'sta' && !sprang ? varnFramfor(s, kr) : null, fart = sprang ? s.styrd ? s.riktning : s.malR : kr;
     const k = provfall ? FALLKLIPP.find(q => q.namn === provfall) : valjFall({ zon: s.sarZon || 'brost', v, start, varn: !!vn, sprang, avstand: film && fran ? Math.hypot(fran.x - s.x, fran.z - s.z) : Math.hypot(P.x - s.x, P.z - s.z), film: !!s.styrd && !s.medspelare, finns: n => !!s.F.klipp[n], nyss: film ? [] : nyssFallna, slump: slumpa,
       fritt: q => { if (q.varn) return true; const [x0, x1, z0, z1] = q.plats, f = sprang ? FALL.sprang[q.namn] : 0, r = 0.2; return q.hall === 'stallet' || (platsFri(s, fart, q.hall === 'vanster' ? x1 - r : q.hall === 'hoger' ? x0 + r : 0, (q.hall === 'fram' ? z1 - r : q.hall === 'bak' ? z0 + r : 0) + f) && (q.hall === 'fram' || q.hall === 'bak' || (platsFri(s, fart, 0, z1 - r) && platsFri(s, fart, 0, z0 + r)))); } });

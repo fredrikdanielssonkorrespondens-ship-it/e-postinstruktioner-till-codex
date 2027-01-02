@@ -14,7 +14,7 @@ function prov(n,v){console.log(v?'OK':'FEL',n);alla++;if(!v)fel++}
 try{
  write(join(dir,'package.json'),'{"type":"module"}');
  for(const fil of ['egenlank','paket','modellklam'])write(join(dir,fil+'.js'),read(new URL('../js/'+fil+'.js',import.meta.url)));
- write(join(dir,'bana.js'),'export const lasBana=()=>null,spelbana=()=>null;');
+ write(join(dir,'bana.js'),'export const lasBana=()=>null,spelbana=()=>null,banfiler=n=>n;');
  write(join(dir,'ensam.js'),'export const forvalEnsam=()=>null;');
  for(const med of [true,false]){
   if(!med)delete ArrayBuffer.prototype.transfer;

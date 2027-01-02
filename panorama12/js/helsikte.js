@@ -119,7 +119,8 @@ export function skapaHelsikte(THREE, { textur }) {
     skott(styrka = 1) { fart += 7.5 * styrka; },      // kolven slår mot axeln: kikaren hoppar till och kommer tillbaka
     // dt, vrid = { x, y } blickens riktning nu (radianer), forstoring: en snabb vridning ger en skugga från sidan, precis som när ögat inte hinner med
     steg(dt, vrid, forstoring = 8) {
-      fart += (-knuff * 260 - fart * 25) * dt; knuff += fart * dt; if (Math.abs(knuff) < 1e-4 && Math.abs(fart) < 1e-3) knuff = fart = 0;
+      for (let t = Math.min(dt, 0.25); t > 0; t -= 1 / 60) { const h = Math.min(t, 1 / 60); fart += (-knuff * 260 - fart * 25) * h; knuff += fart * h; }      // korta steg: en bildruta som dröjer får inte kasta iväg kikaren
+      if (Math.abs(knuff) < 1e-4 && Math.abs(fart) < 1e-3) knuff = fart = 0;
       let vx = 0, vy = 0; if (forra.x !== null && dt > 0) { vx = Math.atan2(Math.sin(vrid.x - forra.x), Math.cos(vrid.x - forra.x)) / dt; vy = (vrid.y - forra.y) / dt; } forra.x = vrid.x; forra.y = vrid.y;
       const k = 1 - Math.exp(-dt / 0.09), tak = v => Math.max(-0.10, Math.min(0.10, v)); oga.x += (tak(vx * 0.10) - oga.x) * k; oga.y += (tak(-vy * 0.10) - oga.y) * k;
     },

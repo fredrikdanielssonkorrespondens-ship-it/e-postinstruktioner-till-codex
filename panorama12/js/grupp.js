@@ -437,7 +437,8 @@ export function skapaGrupp({ sida = 0, ledare, nat, K, hojd, platser = null, und
       return;
     }
     if (a.laddar > 0) { a.laddar -= dt; if (a.laddar <= 0) { s.laddar = false; a.skottSedan = s.skott || 0; } } else if ((s.skott || 0) - a.skottSedan >= v.magasin) { a.laddar = v.ladda; s.laddar = true; s.laddTid = v.ladda; }
-    const nere = a.tryckt > 0.3 || a.laddar > 0, m = valjMal(s), h = G.hot, skjuter = G.eldFri && !nere;
+    if (k.vaxla && (k.vaxlaT = (k.vaxlaT ?? slump() * 2) - dt) <= 0) { k.nere = !k.nere; k.vaxlaT = k.nere ? mellan([1.6, 3.6], slump()) : mellan([4, 8], slump()); }      // vakten bakom en mur: uppe en stund och skjuter, nere en stund
+    const nere = k.nere || a.tryckt > 0.3 || a.laddar > 0, m = valjMal(s), h = G.hot, skjuter = G.eldFri && !nere;
     if (m && (s.skymd || 0) > (k.skymd0 || 0) + 2) { k.skymd0 = s.skymd; k.hogre = k.st === 'ligg' && k.hogre !== 'kna' ? 'kna' : 'sta'; k.hogreT = 6; } else if (!m && k.hogre && (k.hogreT -= dt) <= 0) k.hogre = null;      // pipan tar i något: lite högre upp
     s.stallning = nere ? (k.st === 'ligg' ? 'ligg' : 'kna') : k.hogre || k.st; s.kurar = nere && a.tryckt > 0.5 && !s.laddar; s.larm = G.strid;
     s.mal = skjuter ? m : null; s.eldMot = skjuter && !m && s.roll === 'ksp' && h && !h.osaker && h.t < 5 ? { x: h.x, y: h.y - 0.3, z: h.z } : null; s.eldForbud = !(s.mal || s.eldMot); s.titta = { x: s.x + Math.sin(k.r) * 30, z: s.z - Math.cos(k.r) * 30 };

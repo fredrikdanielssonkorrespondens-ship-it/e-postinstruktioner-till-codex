@@ -33,11 +33,26 @@ export const BANOR = {
   prick: { namn: 'prick', rackvidd: 1.9, titel: 'Prickskyttebanan', rad: 'Två byar med 250 meter säd emellan. För gevär med kikarsikte.', motsatt: 'i andra byn', medspelare: true, mapp: 'banor/prick/', skydd: 'skyddsplatser.json',
     platsnamn: {"starten_syd": "bakom huset i södra byn", "starten_norr": "bakom huset i norra byn", "sodra_torget": "på södra torget", "sodra_oppna": "vid det öppna huset i söder", "sodra_ruinen": "vid ruinen i söder", "norra_torget": "på norra torget", "norra_oppna": "vid det öppna huset i norr", "norra_ruinen": "vid ruinen i norr", "bakom_soder": "i gränden bakom södra byn", "bakom_norr": "i gränden bakom norra byn"},
     karttext: [["Södra byn", 3, 150], ["Norra byn", -3, -150], ["Diket", -35, 60], ["Vallen", 34, -88], ["Vägskälet", 0, 0]] },
+  // Fredriks kortbana (ritad på kartan 2 januari): norra halvan av Prickskyttebanan, från norra byn till strax söder om vägskälet. Samma filer som prick (filer), så inget nytt hämtas.
+  // spel: gränsen man kan gå inom, startplatserna, platserna att börja om på och lagens vapen. Resten av landskapet syns men går inte att nå.
+  //   lag[0] = värden, bakom murarna: soldaterna stannar på sina platser (haller).  lag[1] = gästen, vid vägskälet: soldaterna följer med.
+  //   folk: [x, z, riktning] vid starten.  spelare / ensamma: gevär och högsta förstoring med lag och i en mot en. Vapnen går inte att byta.
+  vagskal: { namn: 'vagskal', filer: 'prick', rackvidd: 1.9, vapen: 'kar98k', titel: 'Vägskälet', rad: 'Norra halvan av Prickskyttebanan. Ett lag bakom byns murar, ett vid vägskälet. 140 meter emellan.', motsatt: 'på andra sidan vetet', medspelare: true, mapp: 'banor/prick/', skydd: 'skyddsplatser.json',
+    karttext: [["Norra byn", -3, -150], ["Kyrkan", -25, -173], ["Vallen", 34, -88], ["Vägskälet", 0, 0]],
+    spel: { grans: { x0: -64.4, x1: 64.4, z0: -189.4, z1: 24 },
+      start: { vard: { id: 'muren', namn: 'bakom muren', x: 7.1, z: -130.9, riktning: 2.95 }, gast: { id: 'eken', namn: 'vid vägskälet', x: 33.7, z: 6.4, riktning: -0.19 } },
+      platser: [['bakom ruinen', -42, -144], ['bakom västra huset', -18, -148], ['bakom tornet', 12, -152], ['bakom östra huset', 48, -146], ['vid kalvariet', 12, -161], ['bakom muren', 7.1, -130.9],
+        ['bakom eken', 24, 9], ['vid häcken', 18, 6], ['bakom buskarna', 42, -2], ['väster om vägen', -25, 14], ['bakom vraket', -14, -2], ['vid östra kanten', 62, -4], ['vid vägskälet', 33.7, 6.4]],      // dolda för de andra lagets platser vid starten, utom de två startplatserna
+      ensamma: { vapen: 'kar98k', zoom: [4, 8] },
+      lag: [{ haller: true, spelare: { vapen: 'g43', zoom: [2, 4] }, folk: [{ roll: 'skytt', vapen: 'kar98k', plats: [-28.5, -140.4, 2.73] }, { roll: 'skytt', vapen: 'kar98k', plats: [49.5, -132.4, 3.24] }, { roll: 'ksp', vapen: 'mg42', plats: [-18.2, -129.9, 2.8] }] },
+        { spelare: { vapen: 'kar98k', zoom: [4, 8] }, folk: [{ roll: 'ksp', vapen: 'bar', plats: [38, 0.4, -0.2] }, { roll: 'ksp', vapen: 'bar', plats: [28.4, 8.2, -0.2] }, { roll: 'ksp', vapen: 'mg42', plats: [42.1, 5.7, -0.25] }] }] } },
   husbro: { namn: 'husbro', rackvidd: 1.9, vapen: 'enfield', titel: 'Huset vid bron', rad: 'Ett hus vid en bro, vetefält och en tysk bas uppe på höjden. För gevär med kikarsikte.', motsatt: 'på andra sidan bron', medspelare: true, mapp: 'banor/husbro/', skydd: 'skyddsplatser.json',
     fint: [{ x0: -46, x1: -6, z0: -146, z1: -104 }],      // basen på höjden: där är gångnätets rutor en halv meter, för skyttegraven är för smal för meterstora (js/delnat.js)
     platsnamn: {"hojden": "på höjden", "huset": "i huset"},
     karttext: [["Höjden", -69.74, -189], ["Tysk bas", -30, -112], ["Huset", -43.25, 181.84], ["Bron", 64.11, 106.175], ["Buskaget", 23, 10]] }
 };
+// Banans filer: en bana kan använda en annan banas filer (Vägskälet är halva Prickskyttebanan).
+export const banfiler = namn => (BANOR[namn] && BANOR[namn].filer) || namn;
 const delar = plats => (String(plats.search || '').replace(/^\?/, '') + '&' + String(plats.hash || '').replace(/^#/, '')).split('&');
 // Banan som adressen pekar ut. Ett namn som inte finns ger byn.
 export function lasBana(plats = globalThis.location) {

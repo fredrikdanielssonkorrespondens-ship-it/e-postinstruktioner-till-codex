@@ -2,7 +2,7 @@
 // Läser nyckeln ur länken, hämtar det låsta paketet och lämnar över filerna till laddaren (globalThis.P12PAKET).
 import { nyckelUrLank, hamtaOppna, skapaDelar, slappMinne, PaketFel } from './paket.js';
 import { arPackad, vecklaModell } from './modellklam.js';
-import { lasBana, spelbana } from './bana.js';
+import { lasBana, spelbana, banfiler } from './bana.js';
 import { forvalEnsam } from './ensam.js';
 
 const MINNE = 'panorama12:nyckel', filer = globalThis.P12FILER;                // P12FILER fylls i av bygget: { start: [adress, storlek], paket: [adress, storlek], banor: { namn: [adress, storlek] }, delar: { namn: [adress, storlek, [filer]] } }
@@ -59,7 +59,7 @@ else {
     if (!banor.has(namn)) { del.bana[1] = f[1]; const p = iTur(f, a => { del.bana[0] = a; rakna(); }).then(() => { del.bana[0] = 1; rakna(); }); p.catch(e => visaStopp(e && e.kod)); banor.set(namn, p); }
     return banor.get(namn);
   };
-  paket.bana(spelbana(lasBana()));
+  paket.bana(banfiler(spelbana(lasBana())));
   // Varje vapen har ett eget litet paket. Det hämtas först när vapnet väljs (js/laddare.js, packad). Går det inte att hämta visas ingen stoppsida: spelaren behåller vapnet hen har.
   const delar = skapaDelar(filer.delar, (namn, d) => las(d).then(tillAdresser)); paket.del = delar.del; paket.delat = delar.delat;
 }

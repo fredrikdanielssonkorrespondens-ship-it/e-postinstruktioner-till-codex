@@ -136,7 +136,14 @@ export function las() {
 const VALT = 'panorama12:vapenvalt'; let lant = null;
 export function lanaVapen(id) { try { if (localStorage.getItem(VALT) || 'vapen' in JSON.parse(localStorage.getItem(NYCKEL) || '{}')) return false; } catch (e) { /* lagring avstängd */ } lant = id; I.vapen = id; return true; }
 export function valtSjalv() { lant = null; try { localStorage.setItem(VALT, '1'); } catch (e) { /* lagring avstängd */ } }
-export function spara() { try { const ut = {}; for (const s of SCHEMA) if (I[s.id] !== s.varde && !(lant && s.id === 'vapen' && I.vapen === lant)) ut[s.id] = I[s.id]; localStorage.setItem(NYCKEL, JSON.stringify(ut)); } catch (e) { /* lagring avstängd */ } }
+// En bana kan också bestämma vapnet och hur mycket kikarsiktet förstorar (BANOR.<bana>.spel). Spelarens egna val ligger kvar och sparas som de var.
+const last = new Map();
+export function lasVapen(id, zoomId, [min, max]) {
+  const lagg = (k, v) => { if (!last.has(k)) last.set(k, { v: I[k] }); I[k] = v; }; lagg('vapen', id); if (!zoomId) return;
+  const s = SCHEMA.find(a => a.id === zoomId); if (!s) return; lagg(zoomId, max); s.min = min; s.max = max;
+}
+export const vapenLast = () => last.has('vapen');
+export function spara() { try { const ut = {}; for (const s of SCHEMA) if (last.has(s.id)) { if (last.get(s.id).v !== s.varde) ut[s.id] = last.get(s.id).v; } else if (I[s.id] !== s.varde && !(lant && s.id === 'vapen' && I.vapen === lant)) ut[s.id] = I[s.id]; localStorage.setItem(NYCKEL, JSON.stringify(ut)); } catch (e) { /* lagring avstängd */ } }
 export function satt(id, v) { const s = SCHEMA.find(a => a.id === id); if (!s) return; I[id] = begransa(s, v); spara(); for (const f of lyssnare) f(id, I[id]); }
 export function aterstall() { Object.assign(I, STANDARD); spara(); for (const f of lyssnare) f(null, null); }
 export function vidAndring(f) { lyssnare.add(f); return () => lyssnare.delete(f); }

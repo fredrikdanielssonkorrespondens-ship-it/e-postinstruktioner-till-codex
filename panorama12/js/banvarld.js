@@ -40,8 +40,8 @@ const BILDSLAG = ['farg', 'normal', 'orm'];
 
 // Banans datafiler. Ger null om någon saknas. På sidan med egen länk hämtas banans paket först (laddare.bana).
 export async function laddaBandata(laddare, info) {
-  await laddare.bana(info.namn);
-  const m = info.mapp, n = info.namn, [bana, hojdnat, kollision, ytor, material] = await Promise.all(['_bana', '_hojd', '_kollision', '_ytor'].map(s => laddare.json(m + n + s + '.json')).concat(laddare.json(m + 'material.json')));
+  const m = info.mapp, n = info.filer || info.namn; await laddare.bana(n);
+  const [bana, hojdnat, kollision, ytor, material] = await Promise.all(['_bana', '_hojd', '_kollision', '_ytor'].map(s => laddare.json(m + n + s + '.json')).concat(laddare.json(m + 'material.json')));
   if (!(bana && hojdnat && kollision && ytor && material)) return null;
   const skydd = info.skydd ? await laddare.json(m + info.skydd) : null;            // färdiga skyddsplatser för de datorstyrda. Utan dem letar de själva (js/gangnat.js)
   return { bana, hojdnat, kollision, ytor, material: material.material, skydd };
@@ -163,8 +163,8 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
 
   // ---------- platser: start, omstart i duellen och kartan ----------
   const G = bana.bana, mot = (x, z, m) => Math.atan2(m[0] - x, -(m[1] - z)), namn = (bana.namn === 'husbro' && bana.platsnamn?.hojden && bana.platsnamn?.huset ? bana.platsnamn : info.platsnamn) || {};
-  const start = n => { const s = bana.start[n]; return { x: s.x, z: s.z, riktning: mot(s.x, s.z, s.titta || [0, 0]) }; }, A = start('A'), B = start('B');
-  const platser = (bana.platser || []).map(([id, x, z]) => { const s = [A, B].find(s => Math.hypot(s.x - x, s.z - z) < 0.5); return { id, namn: namn[id] || 'på en ny plats', x, z, riktning: s ? s.riktning : mot(x, z, [0, 0]) }; });
+  const S = info.spel || null, start = n => { if (S) return S.start[n === 'A' ? 'vard' : 'gast']; const s = bana.start[n]; return { x: s.x, z: s.z, riktning: mot(s.x, s.z, s.titta || [0, 0]) }; }, A = start('A'), B = start('B');
+  const platser = S ? S.platser.map(([namn, x, z]) => ({ id: [A, B].find(s => s.namn === namn)?.id || namn, namn, x, z, riktning: [A, B].find(s => s.namn === namn)?.riktning ?? mot(x, z, [0, -62]) })) : (bana.platser || []).map(([id, x, z]) => { const s = [A, B].find(s => Math.hypot(s.x - x, s.z - z) < 0.5); return { id, namn: namn[id] || 'på en ny plats', x, z, riktning: s ? s.riktning : mot(x, z, [0, 0]) }; });
   const hitta = s => platser.find(p => Math.hypot(p.x - s.x, p.z - s.z) < 0.5) || { ...s, id: 'start', namn: 'vid starten' };
 
   // ---------- mjukt himmelsljus: mörkare under kronor, vid väggfoten och i hörn ----------
@@ -204,8 +204,8 @@ export async function skapaBanvarld(THREE, renderer, res, kval) {
   // självt har räknat ut i grafikkortet. Utan omgivningsbilden saknas himlens ljus i alla skuggor och hela banan blir mörk (Fredriks bilder 30 december).
   function aterskapa() { omgivning(); if (ritaGraskarta) try { ritaGraskarta(); } catch (e) { console.warn('gräskartan', e); } }
   return { scen, K, vaning, dorrar, aterskapa, kikare: kikfil, basklipp, smafagel, lastbil, motorcykel, vagbom, forrad: { x: 0, y: 0, z: 0, satt() {} }, himmel, ljus, natur: null, gras, fjarran, omr, mal: [], falt, vind, mark, bana, himmelsljus, anslutHimmelsljus, bakning, uppdatera, forSikte, efterSikte, forvarm, bytOmrade() {}, visaFormer, gallra(kamera) { if (gras) gras.gallra(kamera); }, get omrade() { return 'a'; },
-    plats: { start: hitta(A), grans: { x0: G.x0 + 0.6, x1: G.x1 - 0.6, z0: G.z0 + 0.6, z1: G.z1 - 0.6 } },
+    plats: { start: hitta(A), grans: S ? S.grans : { x0: G.x0 + 0.6, x1: G.x1 - 0.6, z0: G.z0 + 0.6, z1: G.z1 - 0.6 } },
     bryn: mark.bryn(bana.vatten), duell: { platser, start: { vard: hitta(A), gast: hitta(B) } }, skyddsplatser: medGomstallen(a ? torra(data.skydd, mark) : data.skydd || null, bana.gomstallen, mark.hojd),
-    karta: { vagar: ytor.vagar || [], placering: bana.placering || [], ytor, platser: ((namn === bana.platsnamn && Array.isArray(bana.karttext) ? bana.karttext : info.karttext) || []).map(([n, x, z]) => ({ namn: n, x, z, omrade: 'a' })), omraden: { a: { x0: G.x0 - 4, x1: G.x1 + 4, z0: G.z0 - 4, z1: G.z1 + 4 } } },
+    karta: { vagar: ytor.vagar || [], placering: bana.placering || [], ytor, platser: ((namn === bana.platsnamn && Array.isArray(bana.karttext) ? bana.karttext : info.karttext) || []).map(([n, x, z]) => ({ namn: n, x, z, omrade: 'a' })), omraden: { a: { x0: G.x0 - 4, x1: G.x1 + 4, z0: G.z0 - 4, z1: (S ? S.grans.z1 : G.z1) + 4 } } },
     info: { modeller: falt.antal, medSlut: medSlut.length, former: K.former.length, bilder: bilder.size, ytor: Object.keys(material).length, get himmelsljus() { return himmelsljus.klar ? (anslutet ? 'på' : 'läst') : 'saknas'; } } };
 }

@@ -18,7 +18,7 @@ import { HORNFIGUR } from '../hornfigur.js';
 import { packaFilmlage, lasFilmlage, skyttLage } from '../repris.js';
 import { filmfro, filmzon } from '../fallen.js';
 
-export const NATVERSION = 'provversion 4y';
+export const NATVERSION = 'provversion 5a';
 // Platser runt byn där man börjar och börjar om. Alla ligger på fri mark, och ingen står i ett hinder (provat i webbläsare).
 // riktning: 0 = norrut (mot −z), π/2 = österut (mot +x). Alla är vända mot torget.
 const mot = (x, z) => Math.atan2(TORG.x - x, -(TORG.z - z));
@@ -79,7 +79,7 @@ export async function delaLank(lank) {
 // bana = banans namn, platser = var man kan börja om, start = { vard, gast }. Utan dem gäller byn.
 // Värden bestämmer banan. Har gästen en annan bana säger spelet till med händelsen 'bytbana', och inget spelas förrän de har samma.
 // grupp = det som behövs för tre medspelare var: { ledare, nat, hojd, platser, undvik } (se gruppnat.js), eller null om banan saknar dem.
-export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu = () => performance.now() / 1000, vidLage = () => {}, vid = () => {}, bana = 'by', platser = DUELLPLATSER, start = NATSTART, grupp = null }) {
+export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu = () => performance.now() / 1000, vidLage = () => {}, vid = () => {}, bana = 'by', platser = DUELLPLATSER, start = NATSTART, grupp = null, lag: lag2 = null }) {
   // Två lokala provflikar delar localStorage. Håll deras poäng och liv skilda
   // även från den vanliga duellen. Vid sidbyte behåller båda sin nätroll.
   const roll = val.vard ? ':lokal:vard' : ':lokal:gast';
@@ -102,10 +102,10 @@ export function skapaNatspel({ val, soldater, spelare, R, vapen, granater, K, nu
   }
   function andraStart() { return egenStart() === start.vard ? start.gast : start.vard; }
   // Medspelarna: mina tre styrs här, motspelarens tre visas efter det som kommer över nätet (gruppnat.js).
-  const G = grupp ? skapaGruppnat({ ...grupp, D, soldater, P, mot, K, skickaSakert: m => { if (ansluten()) vag.skickaSakert(m); }, vid: h => { if (h.typ === 'skadad') spelare.skada(h.mangd, h.fran ? { x: h.fran[0], y: h.fran[1], z: h.fran[2] } : null, true); else vid(h); } }) : null;
+  const G = grupp ? skapaGruppnat({ ...grupp, lagen: lag2 && (val.vard ? [lag2[0], lag2[1]] : [lag2[1], lag2[0]]), D, soldater, P, mot, K, skickaSakert: m => { if (ansluten()) vag.skickaSakert(m); }, vid: h => { if (h.typ === 'skadad') spelare.skada(h.mangd, h.fran ? { x: h.fran[0], y: h.fran[1], z: h.fran[2] } : null, true); else vid(h); } }) : null;
   // Medspelarna av eller på. Spelet får veta det, för då byts också vilka vapen spelaren kan välja.
   function sattGrupp(ja) { if (!G) return; const forr = G.pa; G.satt(ja); if (G.pa !== forr) vid({ typ: 'medspelare', pa: G.pa }); }
-  if (G) { G.stallUpp(egenStart()); G.satt(val.grupp, ettHus); }
+  if (G) { G.stallUpp(egenStart()); G.satt(val.grupp, true); }      // spelaren är inte flyttad till sin start ännu: soldaterna börjar där matchen börjar, inte där spelaren råkar stå
   // Endast i Huset vid bron. En begäran och högst ett svar per anslutning.
   // Samma tre positioner som i gruppflödet, vid behov via den säkra kanalen.
   let bett = null, svarat = false, reservlag = null;

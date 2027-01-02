@@ -40,6 +40,8 @@ const AVEN = {
   hals: { Fall_Chest_Slow: 0.25, Fall_Head_Drop: 0.2 }, axel: { Fall_Chest_Back: 0.35, Fall_Stagger: 0.25 }, ben: { Fall_Knees_Face: 0.35, Fall_Sit: 0.3, Fall_Kneel_Side: 1, Fall_Prone_Drop: 1 },
   brost: { Fall_Belly: 0.15 }, mage: { Fall_Knees_Face: 0.3, Fall_Chest_Slow: 0.25, Fall_Kneel_Side: 0.5 }, huvud: { Fall_Kneel_Side: 0.4 }
 };
+// Den som träffas mitt i en rörelse (på väg upp eller ner) faller från den ställning han verkligen har. Annars reser han sig först, och det ser ut som om skottet missade. huvud = huvudets höjd över fötterna
+export const fallstart = (st, huvud) => !(huvud > 0) ? st : huvud < 0.55 ? 'ligg' : huvud < 1.22 ? 'kna' : huvud > 1.4 ? 'sta' : st === 'ligg' ? 'kna' : st;
 // Var i kroppen: u = 0 vid höften, 1 vid nacken, sid = meter vid sidan av ryggraden
 export const sarzon = (u, sid) => u > 0.93 && sid < 0.1 ? 'hals' : u > 0.66 && sid > 0.115 ? 'axel' : u > 0.5 ? 'brost' : 'mage';
 // Reprisen i spelet för två visas på båda telefonerna, och samma film ska ge samma fall. Fröet räknas ur filmens egna tal (skottets nummer och platsen

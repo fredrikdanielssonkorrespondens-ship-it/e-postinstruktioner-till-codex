@@ -81,11 +81,13 @@ export function lasGrupp(buf) {
 //   { typ: 'fiende', hant: 'fallen', nr, av: 'jag' | 'kamrat' | null }      en av motspelarens soldater föll
 //   { typ: 'kamrat', hant: 'fallen' | 'tillbaka', nr }          en av mina
 //   { typ: 'rop', s, vad }                                      en av mina ropar, eller en av deras (s.sida säger vilken)
-export function skapaGruppnat({ D, soldater, P, mot, ledare, nat, K, hojd, platser = null, undvik = [], hus = null, horn = null, slump = Math.random, vid = () => {}, skickaSakert = () => {}, val = GRUPPNAT }) {
+export function skapaGruppnat({ D, soldater, P, mot, ledare, nat, K, hojd, platser = null, undvik = [], hus = null, horn = null, slump = Math.random, vid = () => {}, skickaSakert = () => {}, val = GRUPPNAT, lagen = null }) {
+  // lagen = [mitt lag, motspelarens] när banan har egna lag (BANOR.<bana>.spel.lag): { haller, folk: [{ roll, vapen, plats: [x, z, riktning] }] }. Annars de vanliga tre.
+  const MINA = lagen ? lagen[0].folk.map((d, i) => ({ roll: d.roll, vapen: d.vapen, figur: EGNA[i].figur, plats: d.plats })) : EGNA, DOM = lagen ? lagen[1].folk.map(d => ({ roll: d.roll, vapen: d.vapen })) : DERAS, haller = !!(lagen && lagen[0].haller);
   const lag = soldater.lag, pott = skapaPott(1), mina = skapaGrupp({ hus, horn, sida: 0, ledare, nat, K, hojd, platser, undvik, tyst: true, slump, pott, vid: (typ, d) => vid({ typ, ...d }) });
   const mottagare = Array.from({ length: val.antal }, () => skapaMottagare({ ...NATVAL, takt: val.takt, buffertMin: 0.12, buffertMax: 0.5 }));
   const liv = Array.from({ length: val.antal }, () => Math.floor(slump() * 256)), bort = liv.map(() => 0), levde = liv.map(() => false), traffad = Array.from({ length: val.antal + 1 }, () => ({ t: -99, av: null }));
-  let egna = [], deras = [], pa = false, skydd = 0, tid = 0, seq = 0, nasta = 0, skottId = 0, ko = [], vantande = [], skrap = 0, byte = 0, start = null, igang = true, forraT0 = -1e9; const sedda = new Map();
+  let egna = [], deras = [], pa = false, skydd = 0, tid = 0, seq = 0, nasta = 0, skottId = 0, ko = [], vantande = [], skrap = 0, byte = 0, start = null, hemstart = null, igang = true, forraT0 = -1e9; const sedda = new Map();
 
   // ---------- de som finns på andra sidan ----------
   // Motspelaren som ett mål för mina soldater. För spelare gäller den dolda regeln i js/inriktning.js, precis som i ensamspelet.
@@ -94,7 +96,7 @@ export function skapaGruppnat({ D, soldater, P, mot, ledare, nat, K, hojd, plats
     get huvud() { return mot.lever && mot.tp && (mot.hnK > 0.3 || mot.hnF > 0.3) ? mot.tp.hk : null; },
     get lever() { return pa && mot.lever && mot.synlig !== false && (mot.omrade || 'a') === 'a'; }, get dod() { return pa && !mot.lever && mot.synlig !== false; }, get skyddad() { return !!mot.skyddad; }, skada: (m, o) => traffade(0, m, o) };
   function gorDeras() {
-    if (deras.length) return; deras = DERAS.slice(0, val.antal).map((d, i) => { const s = soldater.skapaStyrd({ ...d, sida: 1 }); Object.assign(s, { sida: 1, roll: d.roll, vapennamn: d.vapen, nr: i, livnr: -1, medspelare: true, omrade: 'a' }); s.malet = malAvSoldat(s, { id: 'deras' + i, skada: (m, o) => traffade(i + 1, m, o) }); return s; });
+    if (deras.length) return; deras = DOM.slice(0, val.antal).map((d, i) => { const s = soldater.skapaStyrd({ ...d, sida: 1 }); Object.assign(s, { sida: 1, roll: d.roll, vapennamn: d.vapen, nr: i, livnr: -1, medspelare: true, omrade: 'a' }); s.malet = malAvSoldat(s, { id: 'deras' + i, skada: (m, o) => traffade(i + 1, m, o) }); return s; });
   }
 
   // ---------- träffar ----------
@@ -118,13 +120,20 @@ export function skapaGruppnat({ D, soldater, P, mot, ledare, nat, K, hojd, plats
   // ---------- mina egna ----------
   // Ställer mina tre bredvid mig, med full hälsa: när duellen öppnas och när en ny match börjar.
   function stallUpp(plats) {
-    start = plats; if (!pa || !plats) return; const r = plats.riktning || 0;
-    const defs = EGNA.slice(0, val.antal).map((d, i) => { const [h, f] = PLATS[i], p = nat.narmast(plats.x + Math.cos(r) * h + Math.sin(r) * f, plats.z + Math.sin(r) * h - Math.cos(r) * f, 5) || [plats.x, plats.z]; return { ...d, x: p[0], z: p[1], riktning: r, stallning: 'sta', sida: 0, grupp: 'egna' }; });
-    egna = soldater.stallUpp(defs); P.namn = NAMN.du; egna.forEach((s, i) => { s.nr = i; s.namn = NAMN.kamrater[i]; s.ammo = s.bar = null; s.ork = 1; liv[i] = (liv[i] + 1) & 255; bort[i] = 0; levde[i] = true; }); mina.satt(egna); mina.G.eldFri = false; mina.G.strid = false; mina.G.minne.clear(); skydd = val.skydd; ko = []; sagVapen();
+    start = plats; if (plats && !hemstart) hemstart = plats; if (!pa || !plats) return; const r = plats.riktning || 0;
+    const egen = lagen && hyp(plats.x - hemstart.x, plats.z - hemstart.z) < 3; const defs = MINA.slice(0, val.antal).map(({ plats: q, ...d }, i) => { if (q && egen) { const p = nat.narmast(q[0], q[1], 4) || [plats.x, plats.z]; return { ...d, x: p[0], z: p[1], riktning: q[2], stallning: 'sta', sida: 0, grupp: 'egna' }; } const [h, f] = PLATS[i], p = nat.narmast(plats.x + Math.cos(r) * h + Math.sin(r) * f, plats.z + Math.sin(r) * h - Math.cos(r) * f, 5) || [plats.x, plats.z]; return { ...d, x: p[0], z: p[1], riktning: r, stallning: 'sta', sida: 0, grupp: 'egna' }; });
+    egna = soldater.stallUpp(defs); P.namn = NAMN.du; egna.forEach((s, i) => { s.nr = i; s.namn = NAMN.kamrater[i]; s.ammo = s.bar = null; s.ork = 1; liv[i] = (liv[i] + 1) & 255; bort[i] = 0; levde[i] = true; }); mina.satt(egna); mina.G.eldFri = false; mina.G.strid = false; mina.G.minne.clear(); skydd = val.skydd; ko = []; if (haller) egna.forEach((s, i) => tillPosten(s, i)); sagVapen();
   }
+  // Laget som håller sina platser: soldaten går till sin post och blir där, vaktar framåt och skjuter på dem han ser. Kartläget kan fortfarande skicka honom någon annanstans.
+  function tillPosten(s, i) {
+    const q = MINA[i].plats, p = nat.narmast(q[0], q[1], 4); if (!p) return; const d = hyp(p[0] - s.x, p[1] - s.z), vag = d > 1.2 ? nat.vag(s.x, s.z, p[0], p[1], { max: 14000 }) : [p]; if (!vag) return;
+    mina.kartorder(s, { vag, satt: 'huka', fart: 2.4, st: 'sta', vaxla: true, r: q[2], ny: d > 1.2, lage: d > 1.2 ? 'gar' : 'hall', x: p[0], z: p[1] });
+  }
+  // Posten duger att komma tillbaka på när ingen fiende är nära den eller ser den.
+  const postenFri = q => !lag.fiender(0).some(m => m.lever && (hyp(m.x - q[0], m.z - q[1]) < val.minstFiende || K.fritt(m.x, m.y + m.oga, m.z, q[0], hojd(q[0], q[1]) + 1.2, q[1], 'sikt')));
   // Vilka vapen mina tre bär. Skickas när en match börjar, när telefonerna får kontakt och när jag byter kropp (byt = 1–3).
-  const sagVapen = (byt = 0) => { if (pa && egna.length) skickaSakert({ t: 'gk', v: egna.map((s, i) => s.vapen === EGNA[i].vapen ? '' : s.vapen), b: byt }); };
-  function derasVapen(l) { if (!Array.isArray(l)) return; deras.forEach((s, i) => { const v = typeof l[i] === 'string' && Object.hasOwn(SOLDATVAPEN, l[i]) ? l[i] : DERAS[i].vapen; s.vapennamn = v; s.roll = SOLDATVAPEN[v].ksp ? 'ksp' : 'skytt'; }); }
+  const sagVapen = (byt = 0) => { if (pa && egna.length) skickaSakert({ t: 'gk', v: egna.map((s, i) => s.vapen === MINA[i].vapen ? '' : s.vapen), b: byt }); };
+  function derasVapen(l) { if (!Array.isArray(l)) return; deras.forEach((s, i) => { const v = typeof l[i] === 'string' && Object.hasOwn(SOLDATVAPEN, l[i]) ? l[i] : DOM[i].vapen; s.vapennamn = v; s.roll = SOLDATVAPEN[v].ksp ? 'ksp' : 'skytt'; }); }
   // Jag tog över soldaten s: han och jag har bytt plats. Nya nummer på båda liven, så att en träff som var på väg mot den ena inte räknas på den andra.
   function bytt(s) { const i = egna.indexOf(s); if (i < 0) return; liv[i] = (liv[i] + 1) & 255; D.bytKropp(); sagVapen(i + 1); }
   // En av mina soldater sköt. tr = det kulan tog i, eller null. js/soldat.js säger till här, i samma ögonblick.
@@ -137,8 +146,8 @@ export function skapaGruppnat({ D, soldater, P, mot, ledare, nat, K, hojd, plats
     if (spelar) { pott.ny(dt); mina.uppdatera(dt, { fiender: lag.fiender(0), egna: lag.egna(0) }); }
     egna.forEach((s, i) => {
       if (s.lever) { levde[i] = true; bort[i] = 0; return; } if (levde[i]) { levde[i] = false; mina.fallen(s); vid({ typ: 'kamrat', hant: 'fallen', nr: i }); }
-      if (!spelar || D.fas !== 'spel' || (bort[i] += dt) < val.tillbaka || !P.lever) return; const p = mina.omstartsplats(lag.fiender(0), val.minstFiende); if (!p) { bort[i] = val.tillbaka - 1; return; }
-      liv[i] = (liv[i] + 1) & 255; soldater.nyttLiv(s, { x: p.x, z: p.z, riktning: ledare.riktning || 0 }); mina.ater(s, p); levde[i] = true; bort[i] = 0; vid({ typ: 'kamrat', hant: 'tillbaka', nr: i });
+      if (!spelar || D.fas !== 'spel' || (bort[i] += dt) < val.tillbaka || !P.lever) return; const q = haller && MINA[i].plats, n = q && postenFri(q) && nat.narmast(q[0], q[1], 4), p = n ? { x: n[0], z: n[1] } : mina.omstartsplats(lag.fiender(0), val.minstFiende); if (!p) { bort[i] = val.tillbaka - 1; return; }
+      liv[i] = (liv[i] + 1) & 255; soldater.nyttLiv(s, { x: p.x, z: p.z, riktning: ledare.riktning || 0 }); mina.ater(s, p); if (haller) tillPosten(s, i); levde[i] = true; bort[i] = 0; vid({ typ: 'kamrat', hant: 'tillbaka', nr: i });
     });
   }
   // Åt vilket håll geväret pekar i höjdled: mot målet, eller mot platsen han håller nere.

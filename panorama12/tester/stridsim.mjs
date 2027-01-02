@@ -25,8 +25,9 @@ function laddaByn() {
 }
 export function laddaBana(namn = 'falt') {
   if (namn === 'by') return laddaByn();
-  const las = n => JSON.parse(readFileSync(new URL(`banor/${namn}/${n}`, rot), 'utf8')), bana = las(namn + '_bana.json'), kol = las(namn + '_kollision.json');
-  const mark = skapaBanmark({ hojdnat: las(namn + '_hojd.json'), ytor: las(namn + '_ytor.json') }), K = skapaKollision({ hojd: mark.hojd, vatten: mark.vatten, markslag: mark.markslag }); sattMark(namn === 'by' ? null : mark);
+  const fil = (BANOR[namn] || {}).filer || namn, S = (BANOR[namn] || {}).spel, las = n => JSON.parse(readFileSync(new URL(`banor/${fil}/${n}`, rot), 'utf8')), bana = las(fil + '_bana.json'), kol = las(fil + '_kollision.json');
+  if (S) { bana.bana = S.grans; bana.start = { A: S.start.vard, B: S.start.gast }; bana.platser = S.platser; }      // en bana som är en del av en annan (Vägskälet)
+  const mark = skapaBanmark({ hojdnat: las(fil + '_hojd.json'), ytor: las(fil + '_ytor.json') }), K = skapaKollision({ hojd: mark.hojd, vatten: mark.vatten, markslag: mark.markslag }); sattMark(namn === 'by' ? null : mark);
   for (const l of kol.lador) K.laggLada(l); for (const c of kol.cylindrar) K.laggCylinder(c); for (const l of kol.veteLador || []) K.laggLada(l);
   RACKVIDD.k = (BANOR[namn] || {}).rackvidd || 1;
   const nat = skapaGangnat({ K, hojd: mark.hojd, grans: bana.bana, ruta: (BANOR[namn] || {}).ruta }), sk = medGomstallen(las('skyddsplatser.json'), bana.gomstallen, mark.hojd); nat.forbered(); if ((sk.oppningar || []).length) bana.oppningar = sk.oppningar; return { bana, kol, mark, K, nat, hojd: mark.hojd, skydd: sk, fonster: oppnaFonster(K, sk.platser, { placering: bana.placering, alla: process.env.FONSTER === 'alla' }) };      // som i js/huvud.js: skyddsfilens öppningar gäller före banans

@@ -46,7 +46,7 @@ export function skyddslista({ K, platser = [], matt = null, nara = Infinity }) {
 
 // Var han gömmer sig och varifrån han skjuter, när fienden är vid h. sd: 1 = ut åt höger om skyddet (gevär på höger axel), −1 = åt vänster.
 export function lageBakom(q, h, sd = 1) {
-  if (q.typ === 'sten') return { x: q.x, z: q.z, lag: q.lag, eld: { x: q.x, z: q.z, st: q.st } };
+  if (q.typ === 'sten' && q.lag) return { x: q.x, z: q.z, lag: q.lag, eld: { x: q.x, z: q.z, st: q.st } };
   if (q.p) return { x: q.x, z: q.z, lag: q.p.lag, eld: { x: q.p.eld.x, z: q.p.eld.z, st: q.p.eld.st } };
   const r = hall(q.x, q.z, h.x, h.z), tr = q.typ === 'trad', bak = tr ? q.r + 0.36 : q.r * 0.7 + 0.32, ut = (tr ? q.r + 0.24 : q.r + 0.34) * sd, x = q.x - Math.sin(r) * bak, z = q.z + Math.cos(r) * bak;
   return { x, z, lag: tr ? 'sta' : q.h > 1.3 ? 'kna' : 'ligg', eld: { x: x + Math.cos(r) * ut, z: z + Math.sin(r) * ut, st: tr ? 'sta' : 'kna' } };
