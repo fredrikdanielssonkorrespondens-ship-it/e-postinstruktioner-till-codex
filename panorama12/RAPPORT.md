@@ -1,7 +1,41 @@
-# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 4y)
+# Rapport – Normandie Panorama 12: version 7, Duell 1, Ljud 2, banan Fältet och Spela ensam (senast: provversion 5b)
 
 Byggd av Claude på Fredriks uppdrag, 24–25 december 2026, efter instruktionen "del 3" och tillägget.
 Allt nedan är provat **i en dator utan grafikkort och utan telefon**. Fredrik har provat version 4 på sin iPhone med den egna länken: **gyrot fungerade bra**. Version 5 har Fredrik kommenterat, och svaren ligger i version 6. Version 6 har Fredrik kommenterat, och svaren ligger i version 7. Version 7 och Duell 1 är inte provade på en telefon än.
+
+## Provversion 5a och 5b – ny bana: Vägskälet
+
+Byggt och utlagt på morgonen den 2 januari 2027, bara i mappen `panorama12/prov/`. 5a: kod `main` 25df0cb, sidan `gh-pages` dbb9936. 5b: kod `main` 8753c8b, sidan `gh-pages` fc8127a. Samma provlänk och samma nyckel. Version 7, Duell 1 och flygspelets mapp är orörda. Fredrik beställde banan och sidbytet samma natt. **Utseendet och placeringarna är inte godkända som färdiga.** Förbindelsens version är 37, och Vägskälet har ett eget tillägg.
+
+### Nytt
+
+- **Vägskälet:** norra halvan av Prickskyttebanan, ungefär 140 meter mellan lagen. Banan använder Prickskyttebanans filer, så inget eget paket hämtas.
+- **Bakom murarna:** Gewehr 43 med högst 4 gångers förstoring, en MG 42 och två Kar 98k som håller sina platser.
+- **Vid vägskälet:** Kar 98k med upp till 8 gånger, en MG 42 och två BAR som följer med spelaren.
+- **En mot en:** båda har Kar 98k med 8 gånger. Vapnen går inte att byta på banan, och valen på andra banor ändras inte.
+- **Ensam:** datorns soldater kommer genom vetet från vägskälet.
+- **5b:** lagen byter sida efter varje match. Startplats, soldater, vapen och förstoring följer med.
+- **Rättat på alla banor:** gästens soldater börjar vid gästens start, kikaren kastas inte iväg när en bildruta dröjer, och den som träffas mitt i en rörelse faller från rätt ställning.
+
+### FUNGERAR (provat här, i dator)
+
+- **34 av 35 prov på den låsta sidan var gröna direkt.** Det röda räknade banorna på startsidan och väntade sig fyra i stället för fem. Provet är rättat och grönt.
+- **Två spelare på Vägskälet:** tre matcher i rad, med och utan medspelare. Rätt sida, vapen och förstoring varje gång.
+- **Alla fem banor** startade och gick att skjuta på i 5a. Vägskälet är också startat på den utlagda sidan i 5b. 22 av 22 filer är lika med bygget.
+
+### FUNGERAR INTE eller är svagt
+
+- **Vikten:** 352 000 trianglar och 280 ritanrop från murarna, över riktmärket (300 000 och 150).
+- **De långa proven kördes efter utläggningen.** Rundan på 5a avbröts och kördes på 5b.
+- **Enhetsproven:** alla gröna utom ett, de fyra banorna som väntar på Fredriks ja.
+
+### INTE TESTAT
+
+- Telefon, två riktiga telefoner, och sidbytet efter en match som spelats klart på poäng på Vägskälet.
+
+### Nya inställningar
+
+Platser, gräns, vapen och förstoring för Vägskälet står i `js/bana.js`, under `vagskal`.
 
 ## Provversion 4y – murar, titta över med telefonen och ett streck för varje fälld fiende
 
